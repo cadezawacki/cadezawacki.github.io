@@ -15,6 +15,46 @@ var ok = t.ok;
 ok(I.cover('ambry') === 'ambry/cover' && I.person('ambry', 'ida') === 'ambry/people/ida' && I.avatar('ambry', 'ida') === 'ambry/avatars/ida-graphic' &&
   I.thing('practice', 'umbrella') === 'practice/things/umbrella' && I.picture('linden', 'postcard') === 'linden/pictures/postcard', 'keys follow the lists’ file names');
 
+// the hands of a painted clock: where their tips come to lie (drawn from the middle up to the XII, one unit long)
+(function () {
+  function m(svg, k) { var x = new RegExp('class="kp-dial-' + k + '" style="transform:matrix\\(([^)]*)\\)"').exec(svg); return x ? x[1].split(',').map(Number) : null; }
+  function tip(svg, k) { var v = m(svg, k); return v ? [v[4] - v[2], v[5] - v[3]] : null; }
+  function at(svg, k, x, y) { var p = tip(svg, k); return !!p && Math.hypot(p[0] - x, p[1] - y) < 0.02; }
+  function shut(svg, k) { return new RegExp('class="kp-dial-' + k + '" style="display:none"').test(svg); }
+  var d = { w: 100, h: 100, c: [50, 40], up: [0, -20], side: [16, 2], look: 'iron' }, s = I.hands(d, 180);
+  ok(at(s, 'm', 50, 20) && at(s, 'h', 66, 42), 'three o’clock: the long hand at the XII, the short one at the III');
+  ok(at(I.hands(d, 540), 'h', 34, 38) && at(I.hands(d, 360), 'h', 50, 60), 'nine o’clock and six o’clock');
+  s = I.hands(d, 18 * 60 + 30);
+  ok(at(s, 'm', 50, 60) && tip(s, 'h')[0] < 50 && tip(s, 'h')[0] > 41, 'half past six: the short hand is on its way to the VII');
+  ok(I.hands(d, 1440).replace(/kpd\d+/g, '') === I.hands(d, 0).replace(/kpd\d+/g, '') && at(I.hands(d, 1440), 'h', 50, 20) && at(I.hands(d, -60), 'h', 50 + 16 * Math.sin(11 * Math.PI / 6), 40 + 2 * Math.sin(11 * Math.PI / 6) - 20 * Math.cos(11 * Math.PI / 6)), 'midnight is twelve o’clock, and an hour before it eleven');
+  ok(at(I.hands(Object.assign({}, d, { side: [-16, 2] }), 180), 'h', 34, 42), 'from behind, the III is on the left');
+  ok(at(I.hands(Object.assign({}, d, { long: 0.5 }), 0), 'm', 50, 30) && at(I.hands(Object.assign({}, d, { fat: 2 }), 0), 'm', 50, 20), 'shorter hands end sooner, wider ones do not end elsewhere');
+  // painted numbers to point at, and some of them beyond the edge of the picture
+  var n = { w: 100, h: 100, c: [50, 0], look: 'shadow', n: { 3: [90, 10], 4: [80, 40], 5: [60, 50] } };
+  s = I.hands(n, 4 * 60 + 15);
+  var h = tip(s, 'h'), a3 = Math.atan2(40, 30), a4 = Math.atan2(50, 10), a = Math.atan2(h[1], h[0] - 50);
+  ok(at(s, 'm', 90, 10) && Math.abs(a - (a3 + (a4 - a3) / 4)) < 0.01, 'a quarter past four: at the painted III, and a quarter of the way from the IV to the V');
+  s = I.hands(n, 4 * 60 + 50);
+  ok(shut(s, 'm') && !shut(s, 'h'), 'ten to five: the X is not in the picture, and the long hand is not either');
+  ok(at(I.hands(n, 300), 'h', 60, 50) && shut(I.hands(n, 320), 'h') && at(I.hands(n, 320), 'm', 80, 40), 'five o’clock is to be seen, and twenty past is not');
+  ok(/<filter id="(kpd\d+)"/.test(s) && s.indexOf('url(#' + /<filter id="(kpd\d+)"/.exec(s)[1] + ')') > 0 && /<filter id="(kpd\d+)"/.exec(I.hands(n, 0))[1] !== /<filter id="(kpd\d+)"/.exec(s)[1], 'a shadow is soft, each by itself');
+  ok(/viewBox="0 0 100 100"/.test(I.hands(d, 0)) && /viewBox="10 20 30 40"/.test(I.hands(d, 0, [10, 20, 30, 40])), 'over all of the picture, or a part of it');
+  ok(I.hands(null, 60) === '' && I.hands({ w: 9, h: 9 }, 60) === '' && I.hands(d) === '' && I.hands(d, NaN) === '' && I.hands(d, null) === '', 'no dial or no time: no hands');
+  // a dial that was painted bare
+  s = I.hands(Object.assign({}, d, { marks: 'strokes' }), 0);
+  ok((s.match(/ rotate\(|"rotate\(/g) || []).length === 12, 'twelve strokes');
+  s = I.hands(Object.assign({}, d, { marks: 'roman' }), 0);
+  var num = (s.match(/<path d="[^"]*" stroke-width="\.034" transform="translate\([^)]*\)"/g) || []).map(function (x) { return { strokes: (x.match(/M/g) || []).length, at: /translate\(([^)]*)\)/.exec(x)[1] }; });
+  ok(num.map(function (x) { return x.strokes; }).join() === '4,1,2,3,2,1,2,3,4,3,2,3' && num[0].at === '0,-0.9' && num[3].at === '0.9,0' && num[6].at === '0,0.9' && num[9].at === '-0.9,0', 'the numbers from XII to XI, each in its place: ' + JSON.stringify(num.map(function (x) { return x.strokes; })));
+  ok(!/<path[^>]*rotate/.test(I.hands(Object.assign({ marks: 'strokes' }, n), 0)), 'painted numbers need none');
+  // on they go
+  var g = { h: { style: {} }, m: { style: { display: 'none' } } }, svg = { querySelector: function (q) { return g[q.slice(-1)]; } };
+  I.turn(svg, n, 260);
+  ok(/^matrix\(/.test(g.h.style.transform) && /^matrix\(/.test(g.m.style.transform) && g.m.style.display === '' && g.h.style.display === '', 'turned on: both to be seen');
+  I.turn(svg, n, 290);
+  ok(g.m.style.display === 'none' && g.h.style.display === '', 'and one gone from the picture again');
+})();
+
 // nothing listed: nothing to show, the drawings stay
 I._reset(null, 'B/');
 ok(!I.has('ambry/cover') && I.url('ambry/cover') === null && I.tag('ambry/cover', 40) === '' && I.pick(['ambry/cover']) === null, 'no list: no pictures');
@@ -78,6 +118,28 @@ ok(I.scene('numbers', 'bog', holds([])) === null && I.scene('numbers', 'bog', ho
 ok(I.scene('numbers', 'mast', holds(['time:night', 'low_water'])) === 'numbers/scenes/mast-night' && I.scene('numbers', 'mast', holds(['low_water'])) === 'numbers/scenes/mast-low', 'scene: when two hold and are as specific, the one listed first (SCENES.txt’s order, kept in index.json)');
 ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) === '' && I.scene('numbers', 'light', holds(['time:night'])) === 'numbers/scenes/light', 'scene: a picture that won’t load gives way to the room’s own');
 
+// a room that has changed since it was painted: drawn, where it can be drawn, until the change is painted too
+I._reset({ files: { 'numbers/scenes/pier': 'numbers/scenes/pier.webp?aaaaaa', 'numbers/scenes/pier-night': 'numbers/scenes/pier-night.webp?bbbbbb', 'numbers/scenes/pier-gone': 'numbers/scenes/pier-gone.webp?cccccc' },
+  when: { 'numbers/scenes/pier-night': 'time:night', 'numbers/scenes/pier-gone': 'flood storm late' },
+  miss: { 'numbers/scenes/pier-flood': 'flood storm', 'numbers/scenes/pier-lamp': 'lamp:lit', 'numbers/scenes/pier-night': 'never', 'numbers/scenes/pi': 'flood', '../x': 'flood' } }, 'B/');
+ok(I.scene('numbers', 'pier', holds([]), true) === 'numbers/scenes/pier', 'miss: nothing changed: the painting');
+ok(I.scene('numbers', 'pier', holds(['flood', 'storm']), true) === null, 'miss: changed, and not painted so: none, and the room is drawn');
+ok(I.scene('numbers', 'pier', holds(['flood', 'storm'])) === 'numbers/scenes/pier', 'miss: with no drawing to go to, the painting as it was');
+ok(I.scene('numbers', 'pier', holds(['time:night', 'lamp:lit']), true) === 'numbers/scenes/pier-night' && I.scene('numbers', 'pier', holds(['time:night', 'flood', 'storm']), true) === null && I.scene('numbers', 'pier', holds(['flood', 'storm', 'late']), true) === 'numbers/scenes/pier-gone', 'miss: the view with more to its condition decides, and a painted one comes first');
+ok(I.scene('numbers', 'pier', null, true) === 'numbers/scenes/pier', 'miss: no conditions, no change');
+// a thing from close to: a picture of its own while its condition holds, and variants as a room has them
+I._reset({ files: { 'numbers/closeups/set': 'numbers/closeups/set.webp?abc12301', 'numbers/closeups/set-lit': 'numbers/closeups/set-lit.webp?abc12302', 'numbers/closeups/desk': 'numbers/closeups/desk.webp?abc12303',
+  'numbers/moments/chapter-0': 'numbers/moments/chapter-0.webp?abc12304', 'numbers/moments/end-keep': 'numbers/moments/end-keep.webp?abc12305' },
+  when: { 'numbers/closeups/set': '!dark|lamp:lit', 'numbers/closeups/set-lit': 'power' } }, '');
+ok(I.closeup('numbers', 'desk', holds([])) === 'numbers/closeups/desk' && I.closeup('numbers', 'desk', null) === 'numbers/closeups/desk', 'closeup: a thing’s own, always');
+ok(I.closeup('numbers', 'set', holds(['!dark|lamp:lit'])) === 'numbers/closeups/set' && I.closeup('numbers', 'set', holds([])) === null && I.closeup('numbers', 'set', null) === null, 'closeup: with a condition, only while that holds');
+ok(I.closeup('numbers', 'set', holds(['!dark|lamp:lit', 'power'])) === 'numbers/closeups/set-lit' && I.closeup('numbers', 'set', holds(['power'])) === null, 'closeup: changed, as a room is; not without its own condition');
+ok(I.closeup('numbers', 'lamp', holds([])) === null && I.closeup('practice', 'set', holds(['!dark|lamp:lit'])) === null, 'closeup: none');
+// a chapter as it opens, and the ending that was chosen
+ok(/^<img class="kp-img kp-moment" src="img\/numbers\/moments\/chapter-0\.webp\?abc12304" width="960" height="640" /.test(I.plate('numbers', 'chapter-0')) && /end-keep/.test(I.plate('numbers', 'end-keep')), 'plate: ' + I.plate('numbers', 'chapter-0'));
+ok(I.plate('numbers', 'chapter-1') === '' && I.plate('numbers', 'end-undefined') === '' && I.plate('numbers', 'closeups') === '', 'plate: none');
+ok(I.failed(fakeImg(I.plate('numbers', 'end-keep'))) === '' && I.plate('numbers', 'end-keep') === '', 'plate: one that won’t load is left out');
+
 // a thing's other views and states (the storybook pictures)
 (function () {
   var f = function (k) { return k + '.webp?abcdef12'; }, files = {};
@@ -104,6 +166,22 @@ ok(I.failed(fakeImg(I.tag('numbers/scenes/light-night', 960, 'kp-scene-img'))) =
   ok(I.views('practice', 'w_archive_photo').map(function (x) { return x.key; }).join() === 'practice/pictures/w_archive_photo_back' && !I.views('practice', 'w_front_pens').length, 'views: the back of a photograph; a state alone is no closer look');
   I.failed(fakeImg(I.tag('practice/things/w_front_mints_partial', 40)));
   ok(I.thingNow('practice', 'w_front_mints', ['partial']) === 'practice/things/w_front_mints', 'thingNow: a picture that won’t load gives way to its own');
+})();
+
+// a thing whose looks the story changes: its picture while that is true, a picture of how it is later, else none
+(function () {
+  var f = function (k) { return k + '.webp?abcdef12'; }, files = {}, T = 'longquiet/things/';
+  ['lights', 'lights-few', 'lights-one', 'bowls', 'bowls_empty', 'chest', 'hive', 'hive-open'].forEach(function (k) { files[T + k] = f(T + k); });
+  var when = {}; when[T + 'lights-few'] = 'up'; when[T + 'lights-one'] = 'up late'; when[T + 'bowls'] = 'unwashed'; when[T + 'hive'] = 'frost'; when[T + 'hive-open'] = 'thaw'; when[T + 'gone'] = 'frost';
+  I._reset({ files: files, when: when }, 'B/');
+  var now = function (id, on, looks) { var k = I.thingNow('longquiet', id, looks || [], on && holds(on)); return k && k.slice(T.length); };
+  ok(now('lights', []) === 'lights' && now('lights', ['up']) === 'lights-few' && now('lights', ['up', 'late']) === 'lights-one', 'thingNow: as it was, then as it is, the more particular first');
+  ok(now('bowls', ['unwashed']) === 'bowls' && now('bowls', []) === null && now('bowls', null) === null, 'thingNow: a picture with a condition of its own, only while that holds');
+  ok(now('bowls', [], ['empty']) === 'bowls_empty', 'thingNow: how the world says it is comes first');
+  ok(now('hive', ['frost']) === 'hive' && now('hive', ['thaw']) === 'hive-open' && now('hive', []) === null && now('hive', ['frost', 'thaw']) === 'hive-open', 'thingNow: one picture for before, one for after');
+  ok(now('chest', []) === 'chest' && now('chest', null) === 'chest' && now('gone', ['frost']) === null, 'thingNow: no condition, always; no picture, never');
+  I.failed(fakeImg(I.tag(T + 'hive-open', 40)));
+  ok(now('hive', ['thaw']) === null, 'thingNow: a later picture that won’t load does not bring back what is no longer true');
 })();
 
 // loading: fresh first, this device's copy if the network fails, nothing if neither

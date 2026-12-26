@@ -277,6 +277,23 @@ test('order: shuffle is deterministic and never starts solved', function () {
   }
   assert.ok(P.orderScore(P.orderShuffle(['x', 'y'], ['x', 'y'], 1), ['x', 'y']) === 0);
 });
+test('order: a dragged row lands where it is seen to, first and last places too', function () {
+  var row = function (top, high) { return { top: top, bottom: top + high }; };
+  var even = [row(100, 40), row(146, 40), row(192, 40), row(238, 40)], tall = [row(100, 40), row(146, 90), row(242, 40), row(288, 64)];
+  [even, tall].forEach(function (rects) {
+    var last = rects.length - 1;
+    rects.forEach(function (r, from) {
+      assert.strictEqual(P.orderDrop(rects, from, 0), from, 'left where it was');
+      // the list stops a row at its own edges: as far as it goes up is first, as far as it goes down is last
+      assert.strictEqual(P.orderDrop(rects, from, rects[0].top - r.top), 0, 'row ' + from + ' to the top');
+      assert.strictEqual(P.orderDrop(rects, from, rects[last].bottom - r.bottom), last, 'row ' + from + ' to the bottom');
+      // laid over another row, it takes that row's place
+      rects.forEach(function (q, to) { assert.strictEqual(P.orderDrop(rects, from, to < from ? q.top - r.top : q.bottom - r.bottom), to, from + ' over ' + to); });
+      // a little nudge isn't a move
+      assert.strictEqual(P.orderDrop(rects, from, 6), from); assert.strictEqual(P.orderDrop(rects, from, -6), from);
+    });
+  });
+});
 test('match + anagram helpers', function () {
   assert.strictEqual(P.matchScore({ a: '1', b: '3' }, { a: '1', b: '2', c: '3' }), 1);
   assert.ok(P.anagramFits('NWRE', 'WREN'));

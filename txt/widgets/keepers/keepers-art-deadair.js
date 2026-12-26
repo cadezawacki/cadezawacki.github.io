@@ -15,7 +15,7 @@
   var jaw = k.jaw, ears = k.ears, neck = k.neck, face = k.face;
 
   // one pastel accent per character
-  var COL = { desmond: '#c7b7ea', teddy: '#f2919f', hollis: '#ecc879', pruitt: '#a8c6f0', winnie: '#a6dcc0', vivian: '#d9c08a' };
+  var COL = { desmond: '#c7b7ea', teddy: '#f2919f', hollis: '#ecc879', pruitt: '#a8c6f0', winnie: '#a6dcc0', vivian: '#d9c08a', midge: '#8fd3d0' };
 
   // a pencil mustache under the nose, for the Night Clerk
   function pencilMustache() { return P('M27.4 35.4Q29.8 34.2 31.6 35M32.4 35Q34.2 34.2 36.6 35.4', { sw: 1.2 }); }
@@ -122,6 +122,23 @@
         P('M6 64C6.8 54.6 12.6 49.4 22.6 46.6M58 64C57.2 54.6 51.4 49.4 41.4 46.6'),
         P('M32 50.6V64'),
         D(29.6, 55.4, 0.8), D(29.6, 60.4, 0.8)
+      ].join('');
+    },
+
+    // the sound-effects engineer at the console with you: a short bob, headphones on, a pencil behind each ear
+    midge: function (m) {
+      var c = COL.midge;
+      return [
+        P('M21.2 34.6C19.4 27 20.2 14.4 32 14.4C43.8 14.4 44.6 27 42.8 34.6'),
+        P('M23.4 27.4C26 25.6 28 22.6 28.6 19.4C31 23.6 36.4 26.2 40.6 26.6'),
+        P(jaw(32, 26, 41, 9)),
+        face(m, { by: 25.2, my: 37, mw: 2.3 }),
+        P('M20.6 27.4C19.6 16.6 24.6 10.4 32 10.4C39.4 10.4 44.4 16.6 43.4 27.4'),
+        A('M18.4 27.4Q18.4 25.8 20 25.8H22.6V34.6H20Q18.4 34.6 18.4 33Z', c), A('M45.6 27.4Q45.6 25.8 44 25.8H41.4V34.6H44Q45.6 34.6 45.6 33Z', c),
+        P('M17 21.4L21.4 25.6M47 21.4L42.6 25.6', { sw: 1.3 }),
+        neck(32, 3.4, 40.4, 44.6),
+        P('M6 64C6.8 54.2 13.4 48.8 24.4 46.2M58 64C57.2 54.2 50.6 48.8 39.6 46.2'),
+        P('M24.4 46.2Q32 52.4 39.6 46.2'), thin('M23 48.6Q32 55.6 41 48.6', 1)
       ].join('');
     }
   };

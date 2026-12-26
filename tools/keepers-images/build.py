@@ -4,7 +4,7 @@
     python3 tools/keepers-images/build.py <folder or file> [...]
     python3 tools/keepers-images/build.py --index      (only rewrite the list)
 
-Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt or FIXTURES.txt, by its path
+Each file is matched to a name in IMAGES.txt, AVATARS.txt, WORLD.txt, SCENES.txt, FIXTURES.txt, MOMENTS.txt or STATES.txt, by its path
 (ambry/people/ida.png) or, when that is the only name it can be, by its file
 name alone (ida-graphic.png). A thing may also come in other views or states, named
 for the thing and what it shows: <name>_single (one of a group), _single_<part> (one part of
@@ -12,7 +12,8 @@ it: _single_ticket), _inside, _back, _free or _upright (off its hook or out of i
 _open (or _open_<which>), _closed, _empty, _partial, _full, _lit (or _on), _unlit or _off, _spent, _folded, _unfolded,
 _collapsed, _extended, _capped, _stretched, _unwrapped, _uncoiled, _unwound, _unrolled, _uncovered, _untied, _tilted
 (scales with something on them), _spinning, _erased, _bare, _inked, _blank and _completed (a puzzle on it
-not begun, and done), _inside_<part> and <part>_back; the
+not begun, and done), _inside_<part> and <part>_back, _half (half eaten),
+_crumpled, _removed (what is left where it was taken from), _off_hook and _cup_empty; the
 game shows each when it fits. It is cropped to its shape, scaled to the size
 the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
 img/index.json is rewritten to list every picture there. The game uses a
@@ -28,19 +29,29 @@ import json
 import os
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, 'txt', 'widgets', 'keepers', 'img')
-LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt')]
+LISTS = [os.path.join(HERE, 'IMAGES.txt'), os.path.join(HERE, 'AVATARS.txt'), os.path.join(HERE, 'WORLD.txt'), os.path.join(HERE, 'SCENES.txt'), os.path.join(HERE, 'FIXTURES.txt'), os.path.join(HERE, 'MOMENTS.txt'), os.path.join(HERE, 'STATES.txt')]
 NAME = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)\.png — ', re.M)
 # a room picture's variant, and when the game shows it: scenes/<room>-night.png — when: time:night — …
-WHEN = re.compile(r'^([a-z]+/scenes/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
+# (a close-up and a thing have them too, and may have a condition of their own: a thing's is in STATES.txt)
+WHEN = re.compile(r'^([a-z]+/(?:scenes|closeups|things)/[a-z0-9_-]+)\.png — when: ([^—\n]+?) — ', re.M)
+WHILE = re.compile(r'^([a-z]+/things/[a-z0-9_]+) while (\S[^\n]*)$', re.M)
 INPUT = ('.png', '.jpg', '.jpeg', '.webp')
 # another view of a listed thing, or the thing in another state: <name>_<variant>
-VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed)$')
+VARIANT = re.compile(r'^(?:single(?:_[a-z]+)*|inside(?:_[a-z]+)*|[a-z]+_back|back|free|upright|open(?:_[a-z]+)?|closed|empty|partial|full|lit|on|unlit|off|spent|folded|unfolded|collapsed|extended|capped|stretched|unwrapped|uncoiled|unwound|unrolled|uncovered|untied|tilted|spinning|erased|bare|inked|blank|completed|half|crumpled|removed|off_hook|cup_empty|without_[a-z]+)$')
+# files that came under another name than the game's
+RENAMED = {
+    'aurelia/things/w_a_director_paperweight_letters': 'aurelia/things/w_a_director_paperweight_single_letters',
+    'linden/things/w_concourse_chocolate_wrapped': 'linden/things/w_concourse_chocolate_full',
+    'linden/things/w_parlor_tea_things_jam_inside': 'linden/things/w_parlor_tea_things_inside_jam',
+    'numbers/things/w_cottage_pipe_cleaners_bundle': 'numbers/things/w_cottage_pipe_cleaners_single_bundle',
+}
 
 # the size each kind is kept at: about twice the largest the game shows it
 SIZE = {
@@ -50,6 +61,8 @@ SIZE = {
     'things': (480, 480),       # the bag at 40 to 56 px, the image editor at 240 px
     'pictures': (960, 720),     # the photographs and postcards, the width of the chat
     'scenes': (960, 640),       # the rooms, in the map's room card, up to 480 px wide
+    'moments': (960, 640),      # a chapter's opening and an ending, the width of the story
+    'closeups': (1200, 800),    # a thing to lean in to, as big as the stage
 }
 QUALITY = 82
 
@@ -68,9 +81,15 @@ def whens():
     out = {}
     for p in LISTS:
         with open(p, encoding='utf-8') as f:
-            for k, c in WHEN.findall(f.read()):
-                out[k] = c.strip()
+            t = f.read()
+        for k, c in WHEN.findall(t) + WHILE.findall(t):
+            out[k] = c.strip()
     return out
+
+
+def sketches():
+    with open(os.path.join(HERE, 'SKETCH.txt'), encoding='utf-8') as f:
+        return [l.strip() for l in f if l.strip() and l[0] != '#']
 
 
 def listed(key, keys):
@@ -93,6 +112,7 @@ def kind(key):
 def match(rel, keys, views=True):
     """rel: the file's path under the folder given, lower case, without its extension"""
     rel = rel.replace(os.sep, '/').lower()
+    rel = next((RENAMED[k] for k in RENAMED if rel == k or rel.endswith('/' + k)), rel)
     by_path = [k for k in keys if rel == k or rel.endswith('/' + k)]
     if by_path:
         return by_path[0], None
@@ -158,7 +178,7 @@ def convert(src, key):
         im = im.convert('RGB')
     im = fit(im, w, h)
     buf = io.BytesIO()
-    im.save(buf, 'WEBP', quality=QUALITY, method=6)
+    im.save(buf, 'WEBP', quality=QUALITY, method=5)   # (6 takes some fifty times as long over a cut-out, to save one or two percent)
     dst = os.path.join(OUT, key + '.webp')
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, 'wb') as f:
@@ -218,17 +238,30 @@ def index(keys):
         files[k] = files[v]
     os.makedirs(OUT, exist_ok=True)
     # bytes: what each file weighs, for the download sizes in the game's settings;
-    # when: the condition under which a room's variant picture is shown
+    # when: the condition under which a room's variant picture is shown, or a thing's picture is right
     out = {'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}
     w = {k: c for k, c in whens().items() if k in files}
     if w:
         # in the lists' order: when two variants' conditions both hold and have as many words,
         # the game shows the one listed first
         out['when'] = w
+    # a changed room that has not been painted yet, while the room itself has: the room's own
+    # painting stays, but for the ones in SKETCH.txt, which the game draws itself until then
+    sketch = set(sketches())
+    m = {k: c for k, c in whens().items() if k in sketch and k not in files and k.rsplit('-', 1)[0] in files}
+    if m:
+        out['miss'] = m
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, indent=1)
         f.write('\n')
     return files, stray
+
+
+def work(job):
+    try:
+        return convert(*job), None
+    except Exception as e:  # a file Pillow can't read
+        return None, str(e)
 
 
 def main(args):
@@ -248,7 +281,7 @@ def main(args):
             todo.append((a, os.path.splitext(os.path.abspath(a))[0]))
         else:
             sys.exit(a + ': no such file or folder')
-    done, skipped, seen = 0, [], {}
+    done, skipped, seen, jobs = 0, [], {}, []
     for p, rel in sorted(todo):
         key, why = match(rel, keys)
         if not key:
@@ -258,13 +291,15 @@ def main(args):
             skipped.append(p + ' is ' + key + ' again (already have ' + seen[key] + ')')
             continue
         seen[key] = p
-        try:
-            dst, n = convert(p, key)
-        except Exception as e:  # a file Pillow can't read
-            skipped.append(p + ' could not be read: ' + str(e))
-            continue
-        done += 1
-        print('%-48s %6.1f KB  %s' % (key, n / 1024, os.path.relpath(p)))
+        jobs.append((p, key))
+    # one picture for each of the computer's cores at a time
+    with ProcessPoolExecutor(max(1, min(len(jobs), os.cpu_count() or 1))) as pool:
+        for (p, key), (got, why) in zip(jobs, pool.map(work, jobs)):
+            if not got:
+                skipped.append(p + ' could not be read: ' + why)
+                continue
+            done += 1
+            print('%-48s %6.1f KB  %s' % (key, got[1] / 1024, os.path.relpath(p)), flush=True)
     files, stray = index(set(keys))
     views = sum(1 for k in files if k not in keys)
     stood = sum(1 for k in files if k in keys and not files[k].startswith(k + '.'))

@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE
-73 people and 1 stranger
+102 people and 1 stranger
 
 An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.
 File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in
@@ -105,7 +105,7 @@ numbers/avatars/tova-graphic.png — Tova · accent #F3D77A on her sweater — A
 numbers/avatars/dagny-graphic.png — Dagny · accent #CDB8E0 on her cardigan — A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.
 numbers/avatars/eskil-graphic.png — Father Eskil · accent #DFE6EE on his collar — A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.
 numbers/avatars/edda-graphic.png — Edda · accent #B9C6D3 on her roll-neck sweater — A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.
-numbers/avatars/rune-graphic.png — Rune Aske · accent #E8A87C on his duffel coat — A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.
+numbers/avatars/rune-graphic.png — Rune Aske (again) · accent #E8A87C on his duffel coat — A big, heavy man of fifty-two with a full gray beard and thick, untidy hair, a duffel coat with horn toggles. A kind, careful face.
 
 == The Likeness
 likeness/avatars/dimity-graphic.png — Mrs. Dimity · accent #D9C8E8 on her frilled mob cap — A little stooped old woman of seventy, white hair under a big frilled mob cap, a knitted shawl crossed at the breast, a feather duster held up beside her shoulder. Kind, crinkled eyes.
@@ -114,6 +114,43 @@ likeness/avatars/tolley-graphic.png — Tolley · accent #B9C0CC on the badge on
 likeness/avatars/isabeau-graphic.png — Isabeau Lark · accent #B9D6AE on the goggles hanging at her neck — A tall young woman of thirty, dark hair (solid ink) pinned up with a pencil stuck through it, a pair of round goggles hanging at her neck on a strap, a leather apron bib over a velvet coat.
 likeness/avatars/cottle-graphic.png — Sir Ambrose Cottle · accent #E8A2A2 on the carnation in his buttonhole — A big, glossy man of fifty with bushy side-whiskers and a bald, shining crown, a high starched collar and a white tie, a carnation in his buttonhole and a watch chain across his waistcoat. A bought smile.
 likeness/avatars/butler-graphic.png — the Steam Butler · accent #E9CF8A on its two round lamp eyes — A tall brass automaton: a smooth domed head like a polished kettle, two round glowing lamp eyes, a grille of short bars for a mouth, a bow tie at the neck of a tailcoat. No eyebrows, no nose.
+
+== The Long Quiet
+longquiet/avatars/juniper-graphic.png — Juniper · accent #A9E6C9 on the collar of its coveralls — A ship’s mind in the shape of a person of no particular age: short hair lifting as if under water, a sprig with three round berries behind one ear, plain coveralls with a wide collar. A clear, attentive, worried face.
+longquiet/avatars/osric-graphic.png — Osric Vance · accent #A9BCD8 on his jacket — A big, round-shouldered man of fifty-nine, cropped beard, reading glasses hanging on a cord, a jacket with a patch at the shoulder. He looks a little past the viewer, half smiling.
+longquiet/avatars/bexley-graphic.png — Bexley Tan · accent #F0B27A on her coveralls — A small, square woman of forty-six with a square jaw, black hair (solid ink) cut short and crooked by herself, coveralls with a wrench standing in the top pocket. A glare for a machine you can’t see.
+longquiet/avatars/imogen-graphic.png — Dr. Imogen Sato · accent #CDD4DA on her cardigan — A long-faced, straight-backed woman of fifty-one, black hair (solid ink) with one white streak pinned up with a glass thermometer, a white coat open over a cardigan. Precise, cold, tired.
+longquiet/avatars/caspian-graphic.png — Caspian Reyes · accent #E9CF8A on the star patch on his jacket — A lean, charming man of forty-three, a dark ponytail (solid ink) over one shoulder, stubble as a few dots, a flight jacket with one round patch with a star in it. A very practiced smile.
+longquiet/avatars/lettie-graphic.png — Lettie Oduya · accent #A9D3A4 on her head wrap — A broad, calm woman of fifty-four with a wide head wrap knotted at the front, a few tight curls escaping under it, round earrings, an apron with the handles of shears showing at the pocket.
+longquiet/avatars/ingrid-graphic.png — Captain Ingrid Sol · accent #F3CF6B on the sun on her cuff — A small, very upright woman of fifty with short white hair, a high-collared captain’s jacket buttoned to the throat, one hand holding a cup at the bottom of the frame, a round sun embroidered on the cuff.
+
+== Midnight at the Meridian
+meridian/avatars/abel-graphic.png — Abel Finch · accent #B4566A on his cap — A tall man of sixty-three, straight as a rail. An elevator operator’s flat cap set a little to the left, a white mustache, a high collar and two rows of brass buttons. Kind, patient eyes.
+meridian/avatars/leonie-graphic.png — Leonie Auberon · accent #9FB2CC on her dress — A small, very upright woman of sixty-one. Hair in a flawless knot on top, a high lace collar up to the chin, a closed locket on a chain. Chin level, eyes that have not slept.
+meridian/avatars/lisle-graphic.png — Amity Lisle · accent #CBB3DF on her shawl — A small old lady with white curls drawn as one scalloped outline and a ribbon tied in them, a knitted shawl to the chin. A sweet, dimpled smile and very bright, watchful eyes.
+meridian/avatars/thorne-graphic.png — Lucian Thorne · accent #D9B25A on his vest — A man of forty-five built like a safe: a square jaw, a thick neck, hair oiled flat (solid ink), wide lapels, an unlit cigar in the corner of his mouth.
+meridian/avatars/bastien-graphic.png — Bastien Corvo · accent #E8DCC0 on his bow tie — A narrow man of fifty-two, black hair combed flat and parted in the middle (solid ink), a wing collar and a bow tie, a tailcoat, one eyebrow higher than the other, his head carried as if there were a tray on it.
+meridian/avatars/stroud-graphic.png — Percival Stroud · accent #A9C7B9 on his tie — A pleasant, tired man of fifty-six, thin gray hair combed across, an old-fashioned collar and a wide tie, a stethoscope round his neck. The dots of his eyes are smaller than anybody else’s.
+meridian/avatars/ottilie-graphic.png — Ottilie Marchetti · accent #6FAE86 on her dress — A quick young woman of thirty-one, dark hair (solid ink) in one set wave over the forehead, a drop earring, bare shoulders and the straps of an evening dress. Her chin is lifted.
+
+== A Murder in Miniature
+nutshell/avatars/pike-graphic.png — Chief Pike · accent #ECCA6C on the star on his chest — A broad, slow man of fifty-seven, hair cropped like a lawn (a flat top of short strokes), a wide weathered face, an overcoat with big lapels and one five-pointed star on it.
+nutshell/avatars/grieve-graphic.png — Dr. Grieve · accent #CFD6DC on his soft scarf — A tall, stooping man of fifty-one, hair receding at the temples, tired, kind eyes with one line under each, a soft scarf wrapped once and tucked into a dark overcoat (solid ink).
+nutshell/avatars/nora-graphic.png — Nora Teale · accent #DFE8EE on the bib of her apron — A square, upright woman of sixty-one, hair pulled back into a tight bun, a plain high collar, a starched apron bib with two straps. Lips just parted, as if she were counting.
+nutshell/avatars/ezekiel-graphic.png — Ezekiel Marsh · accent #F0C987 on the flat pencil behind his ear — A long, spare old man of seventy with a full white beard and shaggy eyebrows, a flat carpenter’s pencil behind one ear, a checked shirt (a few crossing lines) under an apron strap.
+nutshell/avatars/everett-graphic.png — Everett Thrale · accent #A9D3A0 on the eyeshade on his forehead — A thin, stooping man of forty-four, sandy hair going back at the temples, a banker’s eyeshade pushed up on his forehead, a collar and tie under a suit cut for somebody wider.
+nutshell/avatars/philippa-graphic.png — Philippa Thrale · accent #C3DAF2 on the neck of her nightgown — A small, quick woman of thirty-eight, dark curls (solid ink) coming down out of their pins on one side, a man’s cardigan over a round-necked nightgown. On the point of laughing or crying.
+nutshell/avatars/jude-graphic.png — Jude Okafor · accent #ECC879 on the stopwatch at his chest — A slim young man of twenty-four, very straight, close-cropped tight curls (solid ink), round spectacles, a white collar under a knitted vest, a stopwatch hanging on a cord. Polite, unreadable.
+
+== The Vanishing Act
+vanishing/avatars/dot-graphic.png — Dot Sparrow · accent #E8B4B8 on her pillbox cap — A thin girl of fourteen, hair scraped straight back, a round pillbox cap on a chin strap, a tunic with two rows of buttons that was made for somebody bigger, the strap of a program tray round her neck. Nothing gets past her.
+vanishing/avatars/cosmo-graphic.png — Cosmo Bellweather · accent #C9A227 on the marigold in his buttonhole — A heavy, handsome man of forty-four, oiled hair (solid ink) with a pale streak at the temple, a waxed mustache with turned-up points, a dinner jacket and a bow tie, a marigold in his buttonhole. A smile he can’t put down.
+vanishing/avatars/barnaby-graphic.png — Barnaby Crisp · accent #9FB0C4 on his checked vest — A broad, heavy man of fifty-seven, a bald crown and bushy side whiskers, a loud checked vest (a few bold crossing lines) with a watch chain across it. A wide smile that has been on for twenty-two years.
+vanishing/avatars/brill-graphic.png — Sergeant Brill · accent #8FA5B8 on his cape — A compact, weathered police sergeant of forty-five, short hair flattened by the helmet under his arm, a buttoned tunic and a short cape with a chain clasp, a notebook held up at the bottom of the frame.
+vanishing/avatars/harriet-graphic.png — Harriet Stagg · accent #8E9B7E on her cardigan — A spare, upright woman of thirty-four, hair pinned flat with a center parting, a pencil behind one ear, a man’s cardigan open over a plain blouse, a small watch pinned to it. She is listening for something.
+vanishing/avatars/marguerite-graphic.png — Marguerite · accent #D9C3E2 on her spangled bodice — A slight young woman of twenty-two, dark hair (solid ink) in a low knot with one curl loose at the temple, a plain shawl slipping off a spangled bodice (a few dots). Large, careful eyes.
+vanishing/avatars/ignatius-graphic.png — Ignatius Cole · accent #C7A98B on his apron — A lean, stooping man of sixty-one, cropped hair, round spectacles pushed up on his forehead, a stub of chalk behind his right ear, a collarless shirt under a long bibbed apron.
+vanishing/avatars/plum-graphic.png — Gideon Plum · accent #B8C9BF on his vest — A small, round man of seventy in a flat cap (solid ink), bushy side whiskers, a buttoned vest, a pencil on a string round his neck, the two ears and closed eyes of a big sleeping cat at the bottom of the frame.
 
 == Shared
 shared/avatars/stranger-graphic.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.

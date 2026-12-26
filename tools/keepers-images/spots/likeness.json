@@ -1,0 +1,50 @@
+{
+  "cloakroom": {
+    "things": { "mirror": [39, 8, 24, 48], "pegs": [0, 5, 36, 76], "bench": [35, 63, 33, 14], "counter": [84, 62, 16, 38], "w_cloakroom_doormat": [67, 80, 18, 14] },
+    "ways": { "e": [78, 50] }
+  },
+  "vestibule": {
+    "things": { "desk": [20, 60, 24, 20], "gazettes": [36, 57, 8, 6], "w_vestibule_notice": [31, 43, 7, 18], "w_vestibule_stair": [76, 45, 11, 33], "w_vestibule_lamp": [24, 46, 6, 14], "w_vestibule_hatstand": [15, 29, 9, 50] },
+    "ways": { "w": [5, 50], "e": [96, 50], "n": [52, 45], "d": [82, 62] }
+  },
+  "office": {
+    "things": { "safe": [74, 32, 10, 32], "wastebasket": [91, 59, 6, 13], "patents": [27, 2, 53, 34], "telephone": [91, 23, 7, 23], "w_office_clock": [46, 25, 5, 10], "w_office_blotter": [31, 53, 24, 6], "w_office_desk": [12, 52, 60, 38] },
+    "ways": { "w": [18, 40] }
+  },
+  "steps": {
+    "things": { "w_steps_ribbon": [28, 54, 30, 6] },
+    "ways": { "n": [47, 50] }
+  },
+  "nave": {
+    "things": { "plinth": [29, 60, 38, 25], "lift": [89, 38, 8, 30], "sawdust": [0, 72, 100, 28], "sheets": [0, 36, 33, 28], "w_nave_great_clock": [44, 24, 9, 16], "w_nave_ropes": [20, 66, 58, 20] },
+    "ways": { "n": [47, 52], "w": [10, 40], "e": [84, 40], "u": [93, 52] }
+  },
+  "booth": {
+    "things": { "scraps": [18, 76, 38, 21], "workbench": [59, 56, 41, 42], "celesta": [11, 47, 17, 38], "automata": [69, 25, 25, 13], "w_booth_sign": [9, 9, 88, 9] },
+    "ways": { "w": [6, 50] }
+  },
+  "tea": {
+    "things": { "cart": [54, 38, 24, 42], "palms": [0, 32, 38, 36], "w_tea_awning": [0, 6, 48, 28] },
+    "ways": { "e": [89, 45] }
+  },
+  "motion": {
+    "things": { "velocipede": [25, 4, 56, 29], "omnibus": [1, 28, 26, 50], "w_motion_nest": [32, 70, 34, 18], "w_motion_bell": [26, 32, 11, 38] },
+    "ways": { "n": [62, 55], "e": [94, 50] }
+  },
+  "wonders": {
+    "things": { "organ": [73, 2, 24, 70], "telescope": [40, 25, 28, 52], "engine": [20, 27, 20, 45], "w_wonders_moss": [80, 17, 15, 6], "w_wonders_bellows": [74, 58, 19, 12] },
+    "ways": { "w": [8, 45] }
+  },
+  "gallery": {
+    "things": { "railing": [27, 30, 38, 70], "w_gallery_gutter": [55, 40, 12, 60], "w_gallery_panes": [70, 0, 30, 85] },
+    "ways": {}
+  },
+  "boiler": {
+    "things": { "valves": [15, 1, 70, 42], "hatch": [2, 47, 12, 28], "w_boiler_gauges": [30, 26, 29, 13] },
+    "ways": { "u": [92, 55], "w": [8, 60] }
+  },
+  "strongroom": {
+    "things": { "crates": [0, 15, 18, 80], "pedestal": [39, 30, 17, 68], "w_strongroom_rack": [31, 15, 36, 15] },
+    "ways": { "e": [93, 64] }
+  }
+}

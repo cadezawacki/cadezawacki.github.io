@@ -1,0 +1,382 @@
+# The Vanishing Act: the recording script of its big scenes.
+#
+# One block for every line of a scene that is read aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+#   horn               after the speaker: the line comes out of a phonograph (build.js, TONES).
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js vanishing
+#
+# The narrator: warm, dry and close, somebody who has worked in theaters all their life, telling
+# you about one from the next seat with the lights down. Never points at a joke. Goes quiet, not
+# grand, when it matters. Harriet Stagg, 34: low, clear, unhurried, plain London speech, the calmest
+# voice in the building; she confesses in exactly the same voice, and it only slows down.
+# Dot Sparrow, 14: quick, clear, certain; everything she says is a fact.
+#
+# One player is both people here, and they always have their own names, so the names are recorded.
+# Alma’s and Reuben’s tellings of a moment differ: recorded is the one told to whoever does it.
+# Harriet’s seven cues are one take, cut into its calls: the voice Reuben hears from behind the
+# flat in the first scene is the cylinder that he finds in the fourth, word for word.
+
+say Zephyrin = /ˈzɛfərɪn/
+say A13 = A thirteen
+
+# ---- the opening: Alma
+
+=== 0ha5tvb04zcjzv narrator
+[warm, low, close] Saturday, the second house, and the Marigold smells of gas, oranges and wet wool.
+You have been front of house here for four days. You count the tickets, and you keep the gallery off the circle stairs, and you have one real job, which comes round in about ten minutes. There are two doors behind you, at the back of the stalls. When the limelight swings off the stage and lands on them, you pull them open, and the great Zephyrin, who was shut in a box on the stage not a minute ago, [slower] walks in past you with his arms out.
+[quieter] You used to know somebody who could build a box like that. You know who built this one. You have known since October {1908|nineteen oh eight}.
+[dry] Mr. Crisp knows nothing about it. He hired the pair of you on the same Tuesday, and he has put your old partner in the prompt corner, on the far side of the stage.
+[quiet] The two of you have not said good evening yet.
+
+# ---- the opening: Reuben
+
+=== 1rzaah00iwlz9a narrator
+[warm, low, close] Saturday, the second house, the prompt corner, and it smells of gas, hot glue and lavender water.
+[dry] You are the assistant stage manager, and you are four days old. When a number is called, you put up the switch with that number on it. You do not come round the flat to see who is calling. Miss Stagg has told you that twice.
+[quieter] Out on the stage, behind a cloth with marigolds on it, there is a black box on casters. You know it better than your own hands, because you made it, in a railway arch in Bermondsey, in the winter of {1905|nineteen oh five}. [slower] In your inside pocket is a piece of paper that says what you got for it.
+[quiet] Alma used to stand in the dark half of that box eight times a week, and trust you about the hinges. Alma thinks that it was stolen off a train.
+Alma is at the back of the stalls tonight, minding the doors. You have not said good evening yet.
+
+# ---- calling the Cabinet
+
+=== 140g8iu1xevds2 harriet horn
+[calm, clear, calling] One.
+
+=== 0kcmg0h18jhpgp narrator
+[low, close] The lime comes up, the band comes in, and the masked man walks down to the footlights and puts out his arms. Something heavy drops on the boards out there. [dry] The drummer, who is a gentleman, covers it with a roll.
+
+=== 100rv3b07k0hv9 harriet horn
+[calm, clear, calling] Two. Doors open.
+
+=== 15qulot0aaq14b harriet horn
+[calm, clear, calling] Three. Pistol, dark.
+
+=== 08eed4g1rzcotw narrator
+[low, dry] The third lamp is an empty socket with no wire on it. You put the switch up anyway, out of manners. Nothing goes bang. Then there is a gap, long enough to drink a cup of tea in, and the band look at each other and go round again.
+
+=== 1e0uekm0lxclo8 harriet horn
+[calm, clear, calling] Four. Doors to.
+
+=== 17pj4bw1gv0guc narrator
+[quiet] You hear them shut.
+
+=== 024bcp51i267dx harriet horn
+[calm, clear, calling] Five. Doors open.
+
+=== 1fi69rx0fkkxq7 narrator
+[quiet] You hear four hundred people see an empty box.
+
+=== 18la8db1o53edd harriet horn
+[calm, clear, calling] Six. Lime to the house.
+
+=== 1nj4sec1cimxmw narrator
+[quiet] The light goes off the stage like water out of a basin. It is out front now, … and it is Alma’s.
+
+# ---- the doors
+
+=== 0rikeu013vtu46 narrator
+[low, close] You take a handle in each hand, and the light lands on you, and you pull.
+What comes in is the foyer. Black and white tiles. A weighing machine. [dry] Somebody’s umbrella.
+[low] You have been told what to do about this part. Stand aside, look at the doorway, and count three. You count three. … You count ten. The band gets to the end of its last eight bars, and plays them again, and then again. Somebody in the gallery starts to laugh, and by the sixth time round has stopped.
+[hushed] Nobody walks in.
+[low] Mr. Dovey brings the band off by hand. The house claps a little, because it has paid. Then it puts its coats on and goes home in the rain, four hundred people, hardly talking, past you and a girl with a jug of dried peas.
+At half past ten the iron safety curtain comes down, as the law says it must. It stops two inches off the stage, with a bang that you feel in your teeth, … and all the lights in the house go out.
+
+# ---- chapter one
+
+=== 1x9nuv40lofn26 narrator
+[low] Chapter {1|One}.
+The Iron.
+The house shut in two
+
+=== 0mlq1le1jkondg narrator
+[low, close] The house has gone home. What is left on your side of the iron is a dark theater, Mr. Crisp, Mr. Bellweather, Dot Sparrow with her jug of peas, and one man asleep in the front row.
+Somebody ought to talk to the prompt corner. [quieter] There is a speaking tube in the office.
+
+# ---- the speaking tube
+
+=== 1d0xriq18v8ktg narrator
+[low] The whistle shrieks once and stops, and somebody at the other end draws breath.
+“Prompt corner,” you say, because that is what you are.
+[dry] There is a pause about as long as a train.
+[quiet] “Front of house,” says Alma.
+
+# ---- Dot
+
+=== 1ik6mnm1nl0lwi narrator
+[low] She has not put the tray down, although there is nobody left to sell to.
+
+=== 1pbydse0hws1f0 dot
+[certain, a little cross] Nobody will tell me anything. So I’ll tell YOU something instead.
+
+=== 0h2mzmo06mof42 dot
+[plain, certain] He was shorter tonight.
+
+# ---- one too many
+
+=== 19evxc008n85w2 narrator
+[low] Four hundred and eleven in. … Four hundred and eleven out.
+[slower] And a man in A13.
+[low] Nobody sold him that seat, because nobody sells that seat. Nobody counted him in at the front doors. [quieter] So how did he get there, and how long has he been there?
+
+# ---- chapter two
+
+=== 09t7re014lnjeq narrator
+[low] Chapter {2|Two}.
+The Man in A13.
+Eleven o’clock
+
+# ---- the hat
+
+=== 1s5uumf0mbf9x9 narrator
+[hushed] You go down the aisle in that white light, with your shadow going down ahead of you, and nobody anywhere makes a sound. You lift the hat off his face.
+It is Zephyrin.
+[quiet] It is Norbert Gladwell, forty-eight, who is supposed to be lost. His eyes are not quite shut. Behind his ear there is a mark with a corner to it. When you touch his hand, to see, it is as cold as the brass on the pit rail.
+[slow] He has been in the front row the whole time. He sat there all through his own act. Four hundred and eleven people wondered where he was, and you told him twice, nicely, that the house was closed.
+[hushed] So who was that on the stage?
+
+# ---- chapter three
+
+=== 0gstikm13y5zc6 narrator
+[low] Chapter {3|Three}.
+The Mask.
+After midnight
+
+=== 05dabun0es8iyn narrator
+[low] Ten past twelve. Sergeant Brill is two miles away with a tallow warehouse on fire. He has sent word that nobody is to leave, and nothing is to be moved.
+[quieter] So nobody leaves. And somebody in this building put on a dead man’s cloak tonight, and walked down to the footlights, … and held out their arms.
+
+# ---- the card
+
+=== 01v9wf6130e48a narrator
+[low] A hundred and thirty-one pounds on the lift. And a card out of the foyer machine, with {131|one hundred and thirty-one} on it in violet ink.
+[slow] It is Miss Stagg’s.
+[quiet, unhappy] You think of the lamp, and the kettle, and the loan of a cardigan if you are cold. There must be some other way to read it.
+
+# ---- the cylinder
+
+=== 0as56or1o45x8z harriet horn
+[calm, clear, calling] Stand by,
+
+=== 1ufdvpl1fof4vh narrator
+[low] says the horn.
+
+=== 1gierrv11o7fsx harriet horn
+[calm, clear, calling] One. Lime up, band.
+
+=== 0ajjelz0rl4fcb narrator
+[quiet] Then nothing but a piano, for sixteen bars.
+
+=== 0aj9skg1pzzc4g harriet horn
+[calm, clear, calling] Four. Doors to. Five. Doors open. Six. Lime to the house. Seven. Band out, lights up. Thank you, everybody.
+
+=== 1frhj1l18ymi51 narrator
+[low, slow] It is Miss Stagg. It is word for word what you heard from behind that flat tonight, and so is the gap in the middle.
+But the pistol was cut on Thursday. This was made before that. So tonight there was a machine behind the flat, and you were taking orders from it.
+[hushed] Then where was Miss Stagg?
+
+# ---- Lily
+
+=== 05iet010o3f4f7 narrator
+[low] It was not the catch. The catch did exactly what it had been told to do. He put another four pounds on it, because he wanted the house to be frightened for thirty seconds longer.
+[quiet, slow] She was Lily Stagg, and she was nineteen, and her sister was standing in the prompt corner with a watch.
+
+# ---- chapter four
+
+=== 0mpgy8o1b1ygl4 narrator
+[low] Chapter {4|Four}.
+The Iron Rises.
+Half past one
+
+# ---- the bill of sale
+
+=== 1asoslk1dxtd1a narrator
+[quiet] You take the paper out of your inside pocket. You have had it there so long that it has taken the shape of you.
+“It was never on the train,” you say. “I sold it. I sold it to HIM.”
+“I know,” says Alma.
+[dry] You had several speeches ready, and not one of them started from there.
+[quiet] “I was in the gallery,” says Alma. “October, four years ago. Row F. The left-hand door came open, and the bottom hinge was upside down. Nobody else on this earth hangs a hinge upside down.”
+“Four years,” you say.
+“I was waiting for you to say it.”
+[low] Then Alma turns the paper over, and reads the sum on the back, and stops. Twelve weeks, at three pounds, six shillings and eightpence.
+[quiet] “That was the Benevolent Fund,” says Alma. “They wrote to me.”
+“I wrote that,” you say. “I did it with my left hand.”
+[low] Nobody says anything for a while. Out in the stalls a seat tips up, all by itself.
+[tender] “You absolute fool,” says Alma, quite gently, and folds the paper up small again, … and keeps it.
+
+# ---- chapter five
+
+=== 0ljzhq11c14qmx narrator
+[low] Chapter {5|Five}.
+The Act, Once More.
+Before the sergeant’s tea goes cold
+
+=== 18uejpd1a1k5uh narrator
+[quiet] You take off your jacket, and hang it on the end of row B. You ask Marguerite whether you may borrow the cloak.
+
+=== 0jhif9d1sj3bn5 narrator
+[quiet] You take out your folding rule, which you do not need, and look at it, and put it back.
+
+# ---- the act, once more
+
+=== 1vkavxz1o54l35 narrator
+[quiet] You step up into it, and turn round, and stand on the square where you always stood. It is smaller than you remember, or you are not. There is the gold line. There is the worn place, just at your hip, in the dark, where you left it.
+Elbows in.
+[hushed] Through the soles of your shoes you can feel the lift, and through the lift you can feel the line, and on the other end of the line … there is somebody.
+
+=== 0s6w8wk1pcife2 narrator
+[hushed] Marguerite shuts the doors on you. It is as dark as it ever was.
+
+=== 16odkbm03gavka narrator
+[hushed] says the horn, a long way off.
+
+=== 10dq77r00rtvi5 narrator
+[low] Mr. Bellweather comes in on the pit piano, exactly on the beat.
+
+=== 0hwk34f06o6w9h narrator
+[low, thrilled] And there is the light, white and hot, and nine hundred seats, and a policeman. You put out your arms.
+
+=== 156veav0aaq149 harriet horn
+[calm, clear, calling] Three. Pistol, dark,
+
+=== 18jz2k610rn60c harriet
+[calm, correcting] There is no cue three,
+
+=== 1hi3z3l1wgnuax narrator
+[quiet, clear] says Miss Stagg.
+She says it out loud, from the side of the stage, the way you would put a child right about a sum.
+
+=== 0dthdpn1oq8njf harriet
+[calm, slowing] It was cut on Thursday,
+
+=== 07ql4d00dd6yno narrator
+[hushed] she says. … And then she hears herself.
+The piano goes round again. Sixteen bars is a very long time. Nobody moves.
+
+=== 1dgv76o0lxcloa harriet horn
+[calm, clear, calling] Four. Doors to,
+
+=== 017lfv60k5sqfi narrator
+[low] says the horn. Marguerite shuts them, because that is her job. Elbows in. You swing the glass, and the floor goes out from under you, as gently as a breath.
+Reuben is at the bottom, with both hands on the brake. There is time for one look.
+[tender] “I’m right here,” says Reuben.
+“I know you are,” you say, [quick] and run.
+Forty yards of passage, on this ankle. Four steps, and the little door by the bar. There is nobody there to take your hat off to. You say it anyway. “Evening, Dot.”
+[slower] Then the two doors open in front of you, and you walk into the light with your arms out.
+[hushed] Nobody claps. Nobody is even looking at you. Every face in the theater is turned the other way, … and they are all looking at Harriet Stagg.
+
+=== 10r4jip0btzigj harriet horn
+[calm, clear, calling] Band out, lights up. Thank you, everybody,
+
+=== 15aiiqg09pq0hk narrator
+[hushed] says the horn, in the corner.
+
+# ---- Harriet
+
+=== 04p6ktw0mh7pp6 narrator
+[quiet] You say it out loud, in front of all of them. Miss Stagg, under the stage, in the interval. Then his cloak, and his mask, and his lift. And you say why.
+Nobody says anything. The limelight hums.
+
+=== 111fh131xf61ft harriet
+[low, calm] Yes.
+
+=== 1ar01w01ejnu1e narrator
+[quiet] She takes the pencil from behind her ear, and looks round for somewhere to put it.
+
+=== 04kjaw81xhadog harriet
+[low, calm, slow] It was in the interval. I had found one of Mr. Cole’s weights on the dock stairs, the seven, and I was taking it back. I put things back. That is what I do. And he was down there by himself, looking at that crate.
+
+=== 1sr77w40lwphpe harriet
+[low, calm, slow] I said, she cannot swim. I had told him so on Friday, and I told him again. He did not even turn round. He said, “It will want filling on the Sunday. We shall need the hose.”
+
+=== 09w3u6u168dzne harriet
+[low, calm, clear] And I hit him. … I had it in my hand.
+
+=== 0gzhl400m8revu narrator
+[hushed] She holds the hand out, and looks at it.
+
+=== 0q503iu141ps6c harriet
+[low, steady] After that it was work, and I am good at work. There were four hundred people sitting up there who had paid. I thought, get him out of the way, and do the act, and nobody will look for him until it is over. The trolley. The old seat. I used to work that seat. [slower] I put a hat over his face, so that he would only look asleep.
+
+=== 021bjje0af4q8g harriet
+[low, steady] I set the lift for my own weight, because if it comes down heavy Mr. Cole looks round. I put the cylinder on, because I could not be in two places. I went through it all in my head, twice, and I never once thought of cue three.
+
+=== 1nesk1f1r39f5d harriet
+[low, quiet] I put an assistant behind that flat so that there would be somebody who had heard me. … I am sorry for that.
+
+=== 02nibeg1a6kdac narrator
+[hushed] Nobody moves.
+
+=== 1miy1201wvrv90 harriet
+[low, steady] When the house had gone I was going to wind him down again, and put him in the crate, and send him to Hull, to be called for. Nobody would have called. And then the iron stuck. I had dropped the thing out there, in front of everybody. A cloak is not made to carry weights. [slower] So I went round asking all of you for a wheel with twelve teeth.
+
+=== 1krnoiv1dhm68v harriet
+[low, slow] People will say that I did it for Lily. I thought that Lily was an accident, until tonight. [flat] I did it because he said “hose.” [slow] There was going to be another one, and he had not so much as thought about it.
+
+=== 1aa5emh0ui75jx narrator
+[quiet] She looks at the Cabinet, and then at the two of you.
+
+=== 1jckr111e8ji9b harriet
+[low, gentle, slow] You have both been very kind to me tonight, and I have been using it. I want you to know that I knew that I was doing it.
+
+=== 08bkiph14dk4pd narrator
+[hushed] Sergeant Brill has taken off his helmet. He does not seem to know that he has.
+
+# ---- the epilogue
+
+=== 1q1r8ri0v3nwgu narrator
+[low] Chapter {6|Six}.
+Epilogue
+
+=== 1vgu5fp05mnmtf narrator
+[quiet] Twenty to seven in the morning. Candlewick Street is wet and gray, and there is a man at the corner of Pump Court selling coffee from a barrow.
+
+=== 188wl471ms3y35 narrator
+[quiet, warm] It has stopped raining. You lean on the railings, to take the weight off your ankle, and Reuben comes back from the barrow with two cups of coffee, and gives you the one with the handle.
+“I never did get those mirrors square,” says Reuben.
+“No,” you say. “I used to lean a bit to the left. It was all right.”
+You drink your coffee. A milk cart goes by. Neither of you looks at the other. You never had to.
+“We could do it again,” says Reuben, to the cart. “I’ve still got the drawings.”
+[tender] “We could,” you say.
+
+# ---- the end: all of it
+
+=== 0apjmpg1s6z78i narrator
+[low] You tell Sergeant Brill all of it, in order, with the weight on the table in a handkerchief, and the cylinder beside it, and six little cards in a row. He writes it down in a hand like a bank clerk’s. Miss Stagg reads it through before she signs it, [dry] and corrects the spelling of “counterweight.”
+[low] At the trial they send for a phonograph. The whole court sits and listens to a voice in an empty theater, calling seven cues, and one of the jury has to be taken out. They find her guilty, because she is, and they ask for mercy twice, in writing. She serves nine years. By the end of them she is running the prison laundry, and the library, and most of the governor’s letters.
+The papers print how the Cabinet works, with a diagram, and nobody ever asks to see it again. It was Exhibit Nine. As far as you know it is still in the cellar under the court, with a label on it, folded in half.
+Mr. Crisp tells the sergeant about the fire buckets himself, before anybody asks. It costs him his license. The Marigold comes down in the spring, and there is an electric picture house there now. Dot Sparrow has the cherub off the arch. She took it home on the tram.
+[soft] Marguerite went back to Bradford on the Tuesday. … She has learned to swim.
+
+=== 0aax7vp16tqwb1 narrator
+[quiet] But that is later. It is still Sunday morning, and when you go back in for your coats there is somebody standing at the cloakroom counter, in a gray coat, with a ledger under one arm and ticket number {13|thirteen} in their hand.
+[plain, kindly] “Keeper of Unclaimed Cloakroom Tickets,” they say, [dry] as another person might say that they had come about the gas. [kindly] “Forty pegs, and one coat. May I keep this?”
+[quiet] It goes into a gray pocket, with several thousand others. “They always mean to come back,” says the Keeper, and writes it down.
+
+# ---- the end: for the company
+
+=== 0ygjnop1nkkvt7 narrator
+[low] Miss Stagg goes to prison for a long time. She has a letter every month from a conjurer, a doorkeeper, a girl who used to sell programs, and the two of you. She answers them all by return of post.
+[warm, dry] Mr. Bellweather buys the Cabinet at the sale. He does it badly for a year, and well for twenty. Marguerite opens the doors, on full money, and never washes a dove. They top the bill in Manchester, and in Glasgow, and twice in Paris, and he never tells a soul where he got it. You go to see it once. The mirrors are a hair out. [soft] You do not mention it.
+[dry] Mr. Crisp loses the Marigold, and gets a picture palace in Camberwell, where there is nothing to sell and nothing to burn. There is sand in all the buckets. He shows people.
+
+=== 0cef1vw0bk7yf4 narrator
+[quiet] But that is later. It is still Sunday morning, and there is somebody in the foyer in a gray coat who was not there a moment ago, going along the empty pegs like an auditor.
+[kindly] “You have left a good deal out tonight,” they say. “That is not my department. I am the Keeper of Unclaimed Cloakroom Tickets.” [quiet] They hold number {13|thirteen} up to the light. [kindly] “May I keep this? He was quite sure that he would be back for it.”
+[hushed] The ledger shuts. When you look up from the sound of it, there are only the two of you, and forty pegs.
+
+# ---- the end: Lily first
+
+=== 0iwppb90mvbf9x narrator
+[low] It makes the difference that it can, which is less than it should be, and more than nothing. The inquest on Lily is opened again. It takes two days, this time, and at the end of it a man who cannot be punished is named, out loud, as the cause of her death. Miss Stagg is tried for manslaughter. She serves four years.
+The Cabinet goes for scrap, glass and brass together, and makes forty-one shillings. You put some more to it, and buy a stone for a grave in Nunhead that has only ever had a wooden marker. [slow] LILY STAGG, {1887 TO 1906|eighteen eighty-seven to nineteen oh six}. [low] The line under that was Harriet’s. She wrote it out for the mason, and pressed so hard that it went through the paper. [slow] SHE WAS BETTER THAN ANY OF US.
+[quiet] On the morning they let Harriet out, there is somebody waiting at the gate with an umbrella. It is Marguerite. She has brought sandwiches.
+[tender] “You have to eat,” she says.
+
+=== 0j2a08q11k5p6e narrator
+[quiet] But that is later. It is still Sunday morning, and there is somebody standing at the cloakroom counter in a gray coat, with a ledger open, reading ticket number {13|thirteen} the way other people read a letter from home.
+[kindly] “Keeper of Unclaimed Cloakroom Tickets,” they say. “Six years is a long time for a thing to wait. Somebody was claimed tonight. In my line you do not see it often.”
+[quiet] They hold the ticket up. [kindly] “This one never will be. May I keep it?” [soft] And they put it away carefully, all the same, … as if it might.

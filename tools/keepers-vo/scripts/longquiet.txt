@@ -1,0 +1,304 @@
+# The Long Quiet: the recording script of its big scenes.
+#
+# One block for every line of a scene that is read aloud, under its key and its speaker.
+#   [square brackets]  a direction for the voice: tone, pace, a pause, a breath.
+#                      A direction holds until the next one. Never shown in the game.
+#   {shown|spoken}     the game shows the left; the voice is given the right.
+#   CAPITALS, … and line breaks are emphasis and pauses.
+# The words themselves must stay the game’s:  node tools/keepers-vo/script.js longquiet
+#
+# The narrator: hushed, warm, unhurried; a very big ship asleep, told close to somebody who has
+# only just woken. Juniper, the ship’s caretaker made of light: clear, ageless, neither man nor
+# woman; every word counted, kind, funny without knowing it. Osric Vance, 59: a big warm baritone,
+# an unhurried Midwestern storyteller, only ever heard from a recording (cast.json gives him the
+# sound of one). Captain Ingrid Sol, 51: soft, courteous, tired, a faint Scandinavian lilt, as if
+# she had not used her voice much in two hundred years.
+
+# ---- the opening
+
+=== 0rqryok08pqhlm narrator
+[quiet, measured, close] The sleeper ship Perennial, two hundred and fourteen years out from Earth. The second of March, {2391|twenty-three ninety-one}. Seven in the morning.
+[softer] You open your eyes because the lid has opened, on time, with a sigh.
+[warm, sure] You know what happens now. Everybody does. The old caretaker is sitting in the chair beside you. They put a blanket round you, and soup in your hands, and they say good morning, and then the ship is yours for ten years.
+[pause] [slower, something is wrong] The blanket is there, folded. There is a flask. There is a card, propped up on the seat of the chair, where a person would be.
+[lighter, curious] Overhead, on a rail in the ceiling, a brass lamp turns round to look at you. It has one shutter, like an eyelid, and a small screen, and on the screen it writes: [flat] Speaker. On the wall. Please.
+
+# ---- Juniper
+
+=== 10megny1houkfi narrator
+[quiet, pleased] The hiss folds up like a curtain, and there’s a voice behind it: light, exact, and so relieved that it trips over itself.
+
+=== 0w810ny05mq5c0 juniper
+[light, clear, breathless with relief] There you are. [a small, careful pause] Good morning.
+
+=== 0ogcq0v1i5vrd9 juniper
+[shy, a little proud] I was told to say that first, and I think it was good advice.
+
+=== 0qtv85p1sn1pr3 narrator
+[quiet wonder] Beside the empty chair there’s now a figure, made of pale green light. It has short hair and bare feet, and a sprig of something green behind one ear. [pause] It looks at the chair, and then at you.
+
+=== 1o4uhvz165qoqb juniper
+[clear, exact, too quick at first] I’m Juniper. I look after the air, the doors, the lights and the water. You look after me, as of seven o’clock. [small pause] I know you know that. [confiding] I’m saying it because I’m nervous.
+
+=== 06dvhwq1ajod2k juniper
+[careful, precise] I don’t know where Osric is. I’d like you to notice that I said I DON’T KNOW. [quieter] Later I may say something that sounds the same, [pause] and isn’t.
+
+=== 1vpjcob05e66hz juniper
+[puzzled, exact] And there’s something over the door that I can’t explain. That gauge has been dark for forty years. It came on in the night, and I have no record of lighting it. [slower] It says fifty-one. [pause] I count one person awake.
+
+=== 0fdgukf1c0j8s5 juniper
+[small, polite] I would like somebody else to do the sum. [brighter] He’s left you the scales.
+
+# ---- chapter one
+
+=== 17brsg80mhfq2o narrator
+[low, formal] Chapter {1|One}. [pause] Nine. [pause] The same morning
+
+=== 16uwz2x11oo49b narrator
+[very quiet] Juniper doesn’t say anything for eleven seconds. [pause] [gently] It tells you afterward that this is the longest it has ever not said anything.
+
+=== 0ywq4ml1xty65h juniper
+[small, very careful] I counted again. [pause] I thought I might have been careless.
+
+=== 1mfg3al0okkpz7 juniper
+[flat, lost] The gauge in the wake room still says two.
+
+=== 1qaqt881pqc0zc narrator
+[hushed, slow] Outside, over the white garden, the stars go on exactly as before. The roof is still open, and he is still sitting under it in a wicker chair, in his good jacket. [pause] You are the caretaker of this ship. You have been awake for less than an hour.
+
+# ---- the last supper of the watch
+
+=== 0gyvg070thfcih narrator
+[quiet, plain] The handover recorder: a wooden box with ten spools of wire, one for each year of Osric’s watch. The last one has stuck, on a second and a half of him and his spoon. [slower] You free it with a fingernail, and wind it back, and turn the key. The amber light steadies. [softly] He looks up.
+
+=== 1awdhcu12ftz10 osric
+[warm, easy, in the middle of supper] Well now. First of March. Last supper of the watch, [soft chuckle] ha. The leeks are ours. [amused] The salt’s ours too, in a manner of speaking.
+
+=== 1gr87x00exwvny narrator
+[quiet] He doesn’t say anything after that for a good while. He’s eating. You listen to the spoon.
+[pause] [dropping, very still] Then you hear it. It’s two spoons.
+
+=== 1xx6b7p1jcvcc7 osric
+[gentle, offhand, to someone across the table] More?
+
+=== 0s9jodk0gd8p1i narrator
+[hushed] Nobody answers. [pause] But after a moment the second spoon starts again.
+
+# ---- chapter two
+
+=== 1068t8q0f591nm narrator
+[low, sure] You say it out loud, to hear whether it stands up, and it does.
+[counting them off] Eleven steps. Forty seconds. A door that opens if you lean on it. [quieter] He never so much as put down his piece of paper.
+
+=== 1yuvuuz1ofijih juniper
+[small, working it out] Then he wasn’t shut in.
+
+=== 0yy17ze0yjay8m narrator
+[soft] No.
+
+=== 0pvwl7f1k9cmux juniper
+[slower, uneasy] And somebody knew where he’d be. [pause] They had eaten his soup.
+
+=== 1svsif51c5zbav narrator
+[low, formal] Chapter {2|Two}. [pause] Forty-One Minutes. [pause] The same afternoon
+
+=== 0wtukkc18r9y3u narrator
+[quiet, baffled] So he could have walked out, and he sat where he was and went on talking.
+
+=== 1vysjc91wfpunn juniper
+[exact, ashamed] I’ve lost forty-one minutes. From twelve minutes past three until seven minutes to four. [smaller] I’ve never lost one before. [pause] I looked for them under other things.
+
+=== 08ns1hj18qpplx narrator
+[gently] It laughs, or it makes the sound, and stops.
+
+=== 0g3a64f16e33lr juniper
+[formal, brave] I would like to be ruled in, or ruled out. I’ve been over it. It was my garden, and my roof, and my air. [quiet] If I were somebody else, I’d suspect me.
+
+=== 0is37fm064u8xy narrator
+[low, slow] The ship has finished warming below. The hatch in the spine stands open, breathing up machine oil and dust. [lower] Somewhere aboard, somebody else is breathing too, twenty-three liters to the hour, the same as you.
+
+# ---- the lights go out
+
+=== 0tw337z1mz7w77 narrator
+[sudden, low] And the lights go out.
+[tense, quickening] They don’t go all at once. They start at the bow, two hundred meters off, and they come toward you, one lamp at a time, click, click, click, [pause] until it’s the one over your head.
+
+=== 0eu0jx20fk5sci juniper
+[whispers, frightened] I’m not doing that.
+
+=== 04k5av90v6hwfb narrator
+[very quiet, holding still] You stand quite still. You can hear thirty fans. You can hear your own heart. [pause] Then the air moves against your face, and something goes by you, very close, soft and quick, and away up the corridor. [pause] It’s feet. They’re bare, and they’re running.
+
+=== 00bcw4g1jtefus juniper
+[anxious, too quick] Are you still there? Please say something. [small] I’m only getting one of you.
+
+=== 0kqfbga1cf4hnu narrator
+[breathing out, quiet] The lamps come back on. There’s nobody in the whole length of the spine. [slower] Over the garden lock, the camera’s cable is swinging.
+
+# ---- chapter three
+
+=== 0ibvwpb0ig9alj narrator
+[low, formal] Chapter {3|Three}. [pause] The Front Row. [pause] The third of March
+
+=== 1wfmkno1ek4isq narrator
+[drowsy, warm] You wake because you are warm.
+[quiet, slowly puzzled] You went to sleep in Osric Vance’s bunk in your clothes, shivering. Now there is a blanket over you, tucked in down both sides, the way you’d do it for a child, and turned back once at the chin.
+[lower] It is gray wool, with a red stitch in one corner. You last saw it in the garden, at eleven degrees below freezing. [pause] You had put it over Osric.
+[very still] You lie quite still for some time.
+[hushed, slow] Then you look at the floor. There is a thin frost on the deck plates, as there is every morning down this side of the ship, and in the frost by the bunk there is a mark with five toes. [pause] It is small, and it is already going.
+
+=== 1x5y6t10652w63 juniper
+[prim, upset] Good morning. You slept for seven hours and nine minutes. I counted ONE person asleep in this cabin, and I was told to, and I would like you to know that I was unhappy about it.
+
+# ---- Osric at Eight
+
+=== 0my2og00q3sa5c narrator
+[hushed, wondering] The light goes round the tree from hand to hand, and drops into the cup, and the crystal takes it and rings, one thin note. [pause] Then every speaker in the garden breathes in.
+[soft] Lettie sits down where she is, in the mud.
+
+=== 1y0qjlf16vd9ah osric
+[very warm, close, a bedtime radio host] Good evening. This is Osric at Eight. [small chuckle] It isn’t eight…
+
+=== 0dnhkfs08xkvzu osric
+[soft, slow, to sleeping children] You’re all asleep, so I’ll go slowly. It has a sad part in the middle, [gently] and then it has us in it.
+
+=== 00akrom1iawjq8 osric
+[slow, gentle storytelling] Once there was a ship, and everybody on it was asleep but one. And the one who was awake had found out that the place they were going was gone. [pause] It had been a lovely place. Nobody had done anything wrong. [tender, light] Its star had coughed, that’s all, the way old stars do.
+
+=== 02fcson0e2ijlx narrator
+[low] Behind his voice, a long way off, a siren starts.
+
+=== 1vsru8g1iw2id0 osric
+[unbothered, kindly] Don’t mind that. That’s somebody making up their mind. [sure] They’ll stop.
+
+=== 198aajz1jnzskn narrator
+[quiet, tight] He has to raise his voice a little. He doesn’t hurry.
+
+=== 1hhrmc20l03pg0 osric
+[a little louder, just as gentle] Now, the one who was awake was not a brave person. But they had a nice warm coat, and they knew everybody’s name. [slower] So they went and sat down in the middle of all those people, and they said to everyone, in the dark,
+
+# ---- chapter four
+
+=== 0nroylh0k886xb narrator
+[low, formal] Chapter {4|Four}. [pause] The Star. [pause] The third of March, late
+
+=== 04xyf9l1fgsolv narrator
+[hushed, slow] Nobody says anything until the last word has stopped, and it takes a while, because it isn’t there. [pause] “In the dark,” he says, and then a noise like a sheet being pulled off a bed.
+Lettie turns the sun mirrors to the wall, one after another, as if they had been rude.
+[plain, heavy] The place they were going was gone. [gentler] He said it the way he’d have told you that a wolf had eaten somebody’s grandmother: sorry to have to, and going on.
+[quiet, intent] There is one person aboard whose whole trade is the place you’re going. He’s up at the bow, where he has been all day, with his back to the window.
+
+# ---- chapter five
+
+=== 0p9oq5f015o1jv narrator
+[low, formal] Chapter {5|Five}. [pause] The Captain. [pause] The small hours of the fourth
+
+=== 19ig0cw0foz6co narrator
+[very quiet, stunned] The captain’s cradle is empty, [pause] and it’s warm.
+[slow] You put your hand flat on the bedding, and it is as warm as a chair somebody has just got up from. All round you, tier over tier, four thousand green lamps go on saying that everything is as it should be.
+
+=== 0f76ein10v7tyh juniper
+[flat, mechanical] The log says Captain Sol is asleep.
+
+=== 0ihi3491x4b1c3 juniper
+[surprised, as if waking] I’m going to stop saying that now. [wondering] I find I can. [pause] I think it only works if nobody has looked.
+
+=== 12pjzuk1wbkuia narrator
+[soft, grave] A hundred and twenty years of children stood on this step and told her how old they were. You were one of them. [slower] She has been up and about for longer than most of them lived.
+
+# ---- the captain’s door
+
+=== 08h752b162r9xj narrator
+[hushed] She’s been standing just behind the door. She takes one step back, to let you in.
+[gentle, surprised] She’s smaller than you thought. You’ve only ever seen her lying down, and you were seven. She looks at you for some time, and mostly at your teeth.
+
+=== 0s2s3xm015ddow ingrid
+[soft, saying it from memory, half a smile] Seven. [pause] I can whistle.
+
+=== 11brdy21jrvcw4 narrator
+[quiet] You can’t think of anything to say to that.
+
+=== 06920mj1o802j9 ingrid
+[courteous, tired, slow] It’s what you put. Page forty, I think. [dry] You’d lost both the front ones, so I thought that it was ambitious.
+
+=== 0py4h1b0l5t4nv narrator
+[low] She’s holding the door for you. There’s a gold sun on her cuff, with one short ray, and her hand is perfectly steady.
+
+=== 0c4n1dx12dce0n ingrid
+[gentle, a hostess] Do come in. Mind the step. I’m Ingrid Sol. [long pause] [quiet, plain] I’m afraid that I’ve killed your friend.
+
+# ---- the captain hands over
+
+=== 1kc37rz1yz622x narrator
+[low, steady] You say it all the way through, from the beginning, and she listens to it standing up. She only stops you once, at a name, and then she nods, and you go on.
+
+=== 0oamocw00wxpce ingrid
+[tired, grateful] Yes. [pause] Thank you. I don’t think that I could have got it in order.
+
+=== 139ajf80br2wje narrator
+[quiet] She turns the brass key in the desk the wrong way, and lifts it out, and puts it in your hand. Then she opens a drawer, and takes out something rolled in a clean handkerchief: a thread of glass beads, as long as your palm. [pause] You don’t have to count them.
+
+=== 08evq7x1wtgsnr ingrid
+[soft] Those are Juniper’s. I was only looking after them. I’ve given it back its orders, too. [slower, moved] I read them out one at a time, and it said “Thank you, Captain” to every one.
+
+=== 053p31c03c6pms ingrid
+[handing it over] And that’s yours. It’s your watch, Ten. [wry, sad] I outrank everybody aboard, and I’ve never once been in charge of the ship. Caretakers are.
+
+=== 0j7dt7h1x0ru2x narrator
+[hushed] She goes past you to the door, and stops there with her toes on the sill, the way you’d stop at the edge of cold water. All down the spine the lamps are lit. [softer] At the far end, somebody has put a kettle on.
+
+=== 1jql2zt0qruclt ingrid
+[a breath, gathering herself] I suppose that they had better see me.
+
+# ---- forty-one minutes
+
+=== 0s65br81lwriww narrator
+[hushed, wondering] Eight notes, for eight o’clock. All down the room the threads turn toward you, like people in a theater when somebody comes in late.
+[careful] The glass case opens. The two cut ends are hanging there. You tie the beads in between them, with the smallest knots you’ve ever tied, and Juniper stands with its back to you, because it says it can’t watch.
+[slow] Forty-one minutes run down the thread like water.
+[pause] It doesn’t say anything for so long that you think it hasn’t worked.
+
+=== 195cjwg0on54mk juniper
+[very quiet, seeing it] He knew that it was me, flashing the lamp. He looked up at the camera, right at the end. It was all white by then. [pause] He looked like somebody who has seen the relief coming.
+
+=== 0m1h29c0tsvf62 juniper
+[close to tears, smiling] He said, [pause] “Good morning.”
+
+=== 1e38lyy126sbbs narrator
+[tender] It wipes its face with the back of a hand that isn’t there.
+
+=== 1ua8att02oq3gj juniper
+[shaky, glad] He’d been practicing it since Tuesday. I’m so glad that somebody got it.
+
+=== 0gawbo91w853rd juniper
+[lighter, owning up] I was the one who put the light on, by the way. Over your door. I had two minutes left before I forgot everything. [small, proud] Nobody had told me not to.
+
+# ---- the end: wake them all, and tell them
+
+=== 0mhi5mn1rho98b narrator
+[warm, light] Most of them go back to sleep, once they’ve had their say. A couple of hundred don’t. There’s a choir on Thursdays. Somebody is practicing the trombone in {14C|fourteen C}, and it’s Caspian, and he isn’t getting better.
+[slower, warm] But that’s later. The very last lid, on the hundred and first morning, belongs to a girl with ink on her fingers, and you’ve kept that one for yourself. You’ve got the chair, and the blanket over your arm, and the flask. Captain Sol sits down on the bottom step to wait her turn.
+[hushed] The girl opens her eyes. She looks at the ceiling, and at you.
+You say what you’d been meant to be told, on a morning in March, by somebody who’d been practicing it since the Tuesday.
+[pause] [very gently] “Good morning.”
+
+# ---- the end: turn the ship, and let them sleep
+
+=== 0oghfl410a8uws narrator
+[quiet, full circle] And on the second of March, {2401|twenty-four oh one}, you carry a wooden chair to the side of a cradle. You fold a blanket, and take trouble over the edges. You put a flask where a hand could reach it, and you don’t prop up a card, because you’re going to be there.
+[softer] The lid goes up, on time, with a sigh.
+[pause] [very gently] “Good morning,” you say.
+
+=== 1jwtpqs11hz2a8 narrator
+[quiet, a little uncanny] That night there are three bowls on the table, for you, and the captain, and Eleven, and in the morning there are four in the rack. The fourth has been washed up. Under it there’s a slip torn from a ledger: [reading] Osric Vance’s wristwatch, steel, stopped. May I keep this? I did knock. [hushed] It’s signed by the Keeper of Minutes Nobody Can Account For. There’s a gray thread on the back of the chair, and a clean ring on the shelf where the watch used to be, and the air comes out one too many until about breakfast.
+
+# ---- the end: finish the story, in the dark
+
+=== 1sybq9i1p6yj86 juniper
+[overjoyed, to a great crowd, tripping over itself] There you all are. [delighted] I was told to say this first, and I think it was good advice.
+
+=== 1o1s5sh18ziac5 juniper
+[bright, tender] Good morning.
+
+=== 0xd4g0k0pd75b4 narrator
+[quiet, a little uncanny] Four thousand people go up the spine to look, and one doesn’t. They’re in the empty chair by your cradle, in a gray coat, with a ledger open on one knee, as if they’d been told to wait. [soft, kindly] “Keeper of Minutes Nobody Can Account For,” they say. “Forty-one, I had down for this ship; and one watch.” [plain] They hold it up to the new light by its cracked strap, and it still says what it said. [gentle] “May I keep this? He won’t be late for anything now.” [hushed] Then they fold up your blanket for you, and take some trouble over the edges.

@@ -5,6 +5,7 @@
  *   node tools/keepers-vo/speak.js <story> <takes-dir> --keys k1,k2      these lines
  *   … --dry       only say how many lines and characters (what it would cost), and send nothing
  *   … --max N     stop after N lines
+ *   … --at N      send N at a time (3)
  *
  * Each line goes to the voice cast.json gives its speaker, with the script's directions and
  * respellings (script.js), in the story's model, and is saved as <takes-dir>/<key>.mp3. A take
@@ -22,7 +23,7 @@ var cp = require('child_process');
 var script = require('./script.js');
 var CAST = require('./cast.json');
 
-var CONCURRENT = 4;   // a Creator account runs five at once
+var CONCURRENT = 0;   // how many at once: a Starter account runs three, a Creator account five (--at N)
 
 function arg(name) { var i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; }
 function has(name) { return process.argv.indexOf(name) > 0; }
@@ -67,6 +68,7 @@ function one(story, l, dir, done) {
 function main() {
   var story = process.argv[2], dir = process.argv[3];
   if (!story || !dir || !CAST[story]) { console.error('usage: node tools/keepers-vo/speak.js <story> <takes-dir> (--who a,b | --keys k1,k2 | --awaiting) [--dry] [--max N]'); process.exit(2); }
+  CONCURRENT = Math.max(1, Math.min(5, +arg('--at') || 3));
   var lines = pickLines(story), chars = 0;
   lines.forEach(function (l) { chars += l.text.length; });
   fs.mkdirSync(dir, { recursive: true });

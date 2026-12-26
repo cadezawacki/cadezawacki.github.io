@@ -10,7 +10,7 @@
 'use strict';
 var path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
-var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js');
+var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js'), sentences = require('./sentences.js');
 
 var STORIES = [
   ['practice', 'cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream',
@@ -30,11 +30,25 @@ var STORIES = [
   ['numbers', 'a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights',
     'A low gray island at night at the edge of the sea, a tall radio mast with a red light above a small whitewashed cottage, sleet in the air.'],
   ['likeness', 'a fantastical Grand Exposition of steam-age marvels in a palace of glass and iron, 1889; brass, gaslight and moonlight, teal shadows and amber',
-    'The Glass Palace at night before the Grand Exposition: a vast barrel vault of glass on iron ribs under the moon, marvels standing under dust sheets down both sides of the nave, and in the middle an empty granite plinth with a red velvet drape fallen flat on it, a trail of footprints leading away across fresh sawdust into the dark.']
+    'The Glass Palace at night before the Grand Exposition: a vast barrel vault of glass on iron ribs under the moon, marvels standing under dust sheets down both sides of the nave, and in the middle an empty granite plinth with a red velvet drape fallen flat on it, a trail of footprints leading away across fresh sawdust into the dark.'],
+  ['longquiet', 'an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost',
+    'A glass garden dome on the dark hull of a starship, with stars and a faint band of the Milky Way behind it. One glass petal of the roof stands open at the top right, and frost streams out of it into the black as white specks. Inside, an old apple tree white with frost; left of its trunk a slim figure of pale-green light with its hands behind its back; on the right an empty tall wicker chair, a gray blanket sliding off one arm. Two rows of small amber lights along the hull below.'],
+  ['meridian', 'a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out',
+    'The Hotel Meridian from the front on a snowy night: two long, low wings with rows of lit windows, and between them a square brick tower with an enormous lit clock dial on it, Roman numerals, the hands at two minutes to twelve. A thin iron gallery runs along under the dial, and out at its right-hand end there is one small lit lantern, with nobody to be seen holding it. Warm light from the front doors lies on the snow below. Big slow flakes, a deep blue sky.'],
+  ['nutshell', 'a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows',
+    'A model house on a table in a dark tower room at night, open along its front like a cupboard, with every tiny lamp lit: slate roofs, a square tower in the middle, a blue bedroom, a landing with a stained-glass window, a glass garden room, a red dining room, a black-and-white hall with a staircase and a tall clock, a green study, a yellow kitchen, a cellar with a coal bin and a cot. In front of it a big brass magnifying glass with a red handle is held over the tower, and in the glass is the little workshop, much larger: a window with stars, a lit model of the same house on a table, and a chalk outline on the floor. Beyond it, a window on a cold starry night.'],
+  ['vanishing', 'a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes',
+    'A tall black conjuror’s cabinet with thin gold lines, alone on a bare stage in a cone of white limelight, its doors standing open on an empty warm-brown inside with one hair-thin bright line down the back of it; a cloth painted with huge orange marigolds behind, a silk top hat, a single marigold and a torn ticket on the boards in front, dark red curtains on both sides.']
 ];
 
 // where the story's own description doesn't paint the thing well enough on its own
 var SAY = {
+  'vanishing/tank_cutting': 'A newspaper cutting, folded into so small a square and so often that it has gone soft and furry at the creases, half opened: yellowed paper, two narrow columns of tiny print, too small to read, and one thin pencil line under a row of words.',
+  'vanishing/opera_glasses': 'A small pair of opera glasses: two short barrels of mother-of-pearl with worn brass rims, a chip out of the rim of one eyepiece, and a little brass focus wheel on the bridge between them.',
+  'vanishing/chalk_stick': 'A short stub of thick white chalk, worn flat on one side.',
+  'vanishing/lily_photo': 'A framed sepia photograph, wider than it is high, “1906” inked on its gray mount: about twenty people of a variety company in two rows in a sunny brick courtyard, the front row sitting with their hands on their knees. In the middle of it sits a man of about forty in evening dress, with no mask on, his silk hat in his hands; next to him, on the right in the picture, a girl of nineteen, squinting into the sun and laughing at somebody behind the camera. Just behind the girl stands a spare, upright woman of twenty-eight, brown hair pinned flat, a big book under one arm, who isn’t laughing, and whose free hand is turning in the label at the back of the girl’s collar.',
+  'vanishing/old_receipt': 'A sheet of blue-lined paper folded small, soft and dirty along its creases from years in an inside pocket, with a red penny stamp on the outside and a signature scrawled across the stamp, too hasty to read.',
+  'vanishing/own_card': 'A small, stiff printed card, the size of a railroad ticket, out of a penny weighing machine, with “10 ST 0 LB” stamped across the middle in violet ink.',
   'practice/card': 'A small card of rules, handwritten in green ink.',
   'practice/postcard': 'A holiday postcard of a mountain with a goat on it, addressed in purple ink to the Lamplight Office.',
   'ambry/press_a': 'A green press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.',
@@ -85,7 +99,7 @@ var SAY = {
   'deadair/teddy': 'Twenty-six, all elbows and wavy hair, a long maroon-and-gold scarf flung over one shoulder, a silver hip flask in his hand.',
   'deadair/winnie': 'Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.',
   'deadair/vivian': 'Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.',
-  'numbers/rune': 'A lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.',
+  'numbers/rune': 'A big, heavy man of fifty-two with a full gray beard and thick, untidy gray hair, in a duffel coat with horn toggles over a fisherman’s sweater. A kind, careful face, and tired eyes.',
   'likeness/pim': 'A freckled girl of ten in a man’s waistcoat and a flat cap with brass goggles pushed up on it, a pencil behind her ear and a notebook full of drawings of machines.',
   'likeness/isabeau': 'A tall young woman of thirty in a rumpled velvet coat with her sleeves pushed up, a pencil stuck through her pinned-up hair, brass goggles at her neck, a leather apron, and grease to the elbow.',
   'likeness/cottle': 'A big, glossy man in evening dress with side-whiskers, a white waistcoat stretched over a good dinner, a red carnation in his buttonhole, a gold watch chain, and a smile that has been bought.',
@@ -101,6 +115,68 @@ var SAY = {
   'likeness/assignment': 'A legal document on heavy cream paper headed ASSIGNMENT OF PATENT in copperplate, signed at the foot in two different hands.',
   'likeness/tape': 'A long strip of paper tape from a calculating engine, curling like a wood shaving, printed with a line of violet capitals.',
   'likeness/draft': 'A bank draft on the Brannock and Counties Bank for TWO THOUSAND GUINEAS, signed in green ink.',
+  'longquiet/juniper': 'A slim figure of pale green light, of no particular age, with short hair, plain coveralls, and a sprig of juniper with three berries tucked behind one ear. The background shows through it a little. A clear, attentive, worried face.',
+  'longquiet/osric': 'A big, round-shouldered man of fifty-nine made of warm amber light, like an old recording, with a cropped gray beard, reading glasses on a cord and a dark blue jacket mended at one elbow. He looks a little past the viewer, half smiling.',
+  'longquiet/bexley': 'A small, square East Asian woman of forty-six in worn orange coveralls, black hair she cuts herself, a burn scar shaped like a leaf on one forearm, arms crossed, glaring at a machine nobody else can see.',
+  'longquiet/imogen': 'A tall, thin, straight-backed Japanese woman of fifty-one in a white coat over a gray cardigan, black hair streaked with silver and pinned up with a glass thermometer, her hands tucked into her armpits for warmth.',
+  'longquiet/caspian': 'A lean Latino man of forty-three with a dark ponytail and three days of stubble, in a flight jacket covered with patches, part of a star chart inked on the inside of one forearm, with a very practiced smile.',
+  'longquiet/lettie': 'A broad, dark-skinned woman of fifty-four with gray-flecked curls tied up in a green head wrap, in a gardener’s apron with shears in its pocket, earth on her hands, calm and warm.',
+  'longquiet/ingrid': 'A small, upright, barefoot woman of about fifty with short white hair, in a navy captain’s jacket of an old-fashioned cut with a sun in worn gold thread on each cuff, one ray of it a little short. A courteous, very tired face. She has been standing up straight for so long that she has forgotten how to stop.',
+  // (its face is painted empty: the game puts the hands on, at the story’s own time)
+  'nutshell/yourfigure': 'A small carved and painted wooden figure, standing by itself: a detective in a long gray-brown overcoat of 1941 with its second button missing and a hat, holding a small notebook open in one hand. The face is hardly anything, four or five touches of a brush in the shadow of the brim, so that it could be anybody’s.',
+  'meridian/watch': 'A plain steel wristwatch on a worn tan leather strap, laid flat, seen from straight above, its glass cracked across one side. Its round white face has twelve short black marks round the edge and is otherwise quite empty.',
+  'meridian/abel': 'A tall man of sixty-three, straight as a rail, in an elevator operator’s burgundy coat with two rows of brass buttons and white gloves. A white mustache clipped as if by ruler. A peaked cap that sits a very little to the left. He holds a small brass key in his open palm, and looks at it as if he had forgotten what it was for.',
+  'meridian/leonie': 'A small, very upright woman of sixty-one, in a severe slate-blue dress with a high collar of cream lace. Gray hair in a knot nobody has ever seen come down, a gold locket, a pen in her hand. Chin up, not impressed, and kinder about the eyes than she would like to be.',
+  'meridian/lisle': 'A tiny old lady all in lilac: dress, shawl, lace mittens, a ribbon in her white curls. She is sixty-four and passes for eighty. A bag of knitting on her arm, both hands on a black cane with a silver collar that she does not lean on. The sweetest smile in the building, and very attentive eyes.',
+  'meridian/thorne': 'A stout man of forty-five, built like a safe, in a good dark suit from last September, a brown vest with a gold watch chain across it and a red tie. Slick dark hair, an unlit cigar, one hand over his vest pocket. Tired eyes in a salesman’s face.',
+  'meridian/bastien': 'A narrow, very straight man of fifty-two, a maître d’, in a black tailcoat pressed a thousand times, white vest, white bow tie. Hair too black to be true, a thin mustache, white gloves, one of them darned at the thumb. The look of a man carrying something invisible on a tray.',
+  'meridian/stroud': 'A rumpled, gray-haired man of fifty-six, in a gray-green coat with a green tie and rather too much cuff, a stethoscope hanging out of one pocket. A charming, tired smile. He holds one hand in the other so that nobody will see them shake.',
+  'meridian/ottilie': 'A slim, quick woman of thirty-one, a singer, with light-brown skin, a dark bob, a green evening dress that has been taken in twice, one long earring. A green pocketbook held flat against her chest with both hands. Chin up, exactly as somebody else in the house does it.',
+  'nutshell/pike': 'A broad, slow man of fifty-seven in a blue police overcoat with a brass star, gray hair cropped like a lawn, a red weathered face, turning a stiff-brimmed hat around by the brim in both hands.',
+  'nutshell/grieve': 'A tall, stooping man of fifty-one in a dark overcoat and a soft gray scarf, gray at the temples, with tired kind eyes and long clean hands, a plain gold ring on his little finger, a worn black doctor’s bag beside him.',
+  'nutshell/nora': 'A square, upright woman of sixty-one in a gray dress and a white apron starched till it creaks, iron-gray hair in a bun, a big ring of keys at her waist, a silver spoon in one hand and a cloth in the other.',
+  'nutshell/ezekiel': 'A long, spare man of seventy in a canvas apron over a red plaid shirt, white-haired and white-bearded, sawdust in his eyebrows, a flat carpenter’s pencil behind his ear, an empty pipe in his bib pocket.',
+  'nutshell/everett': 'A tall, thin, stooping man of forty-four with sandy hair going back at the temples, a green bookkeeper’s eyeshade pushed up on his forehead, and a good brown suit cut for a much wider man.',
+  'nutshell/philippa': 'A small, quick woman of thirty-eight in a man’s cardigan over a pale blue nightgown, bare feet, dark curly hair coming down out of its pins, shadowed eyes, a loop of pink ribbon tied around one ankle, a cup of coffee held in both hands.',
+  'nutshell/jude': 'A slim young Nigerian man of twenty-four, very straight in the back, with close-cropped hair and round steel spectacles, a white shirt with the sleeves rolled twice, a dark knitted vest, a rubber apron, and a stopwatch on a cord around his neck.',
+  'vanishing/dot': 'A thin girl of fourteen in a maroon usherette’s tunic with brass buttons, made for somebody a foot taller, red hair scraped back under a pillbox cap, a tray of programs on a strap, one pocket bulging with dried peas. Nothing gets past her.',
+  'vanishing/cosmo': 'A heavy, handsome man of forty-four in a dinner jacket going shiny at the elbows, an orange marigold in the buttonhole, oiled black hair with gray at the temples, a waxed mustache, a smear of whitewash on one sleeve.',
+  'vanishing/barnaby': 'A broad, heavy man of fifty-seven in a loud checked vest with a watch chain across it, side whiskers, a bald crown, and a face that has been smiling at strangers for twenty-two years.',
+  'vanishing/brill': 'A compact, weathered police sergeant of about forty-five in a wet caped greatcoat, helmet under his arm, short gray hair, a damp notebook in his hand.',
+  'vanishing/harriet': 'A spare, upright woman of thirty-four, a stage manager, in a man’s cardigan with the sleeves pushed up, brown hair pinned flat, a pencil behind her ear and a small watch pinned to her front.',
+  'vanishing/marguerite': 'A slight young woman of twenty-two with dark hair coming down out of its pins, a gray shawl pulled close over a spangled lilac stage costume, the stage paint wiped off one half of her face and not the other.',
+  'vanishing/ignatius': 'A lean, stooped craftsman of sixty-one in a long canvas apron over a collarless shirt, cropped white hair, steel spectacles pushed up on his forehead, scarred knuckles, a stub of blue chalk behind his right ear.',
+  'vanishing/plum': 'A small, round doorkeeper of seventy in a buttoned vest and a flat cap, white side whiskers, a pencil on a string round his neck, a large tabby cat asleep in his arms.',
+};
+
+// the two people you play in a story for two, and the partner a story plays for you: no npcs, but
+// the game shows their faces (keepers.js: pairFace, mateFace)
+var PARTNERS = {
+  ambry: {
+    you_a: ['Quill', 'A young reporter in a damp tan raincoat with the collar up, a green press card tucked in the band of a soft felt hat, a notebook under one arm, the face half in the shadow of the brim.'],
+    you_b: ['Marlowe', 'A young reporter in a dark blue overcoat and a long wool scarf, a red press card pinned to the lapel, a pencil behind one ear, looking back over one shoulder into the mist.']
+  },
+  linden: {
+    you_a: ['Heron', 'A tall, thin courier in a long gray overcoat with snow on its shoulders, a gray scarf pulled up to the mouth, a plain gray hat. Watchful, patient eyes.'],
+    you_b: ['Magpie', 'A slight courier in a short black coat with a white scarf, a black beret with snow on it, one gloved hand holding the collar shut. Quick, bright eyes.']
+  },
+  aurelia: {
+    you_a: ['Brandt', 'A night inspector of the railroad in a dark blue double-breasted uniform coat, a peaked cap with a silver badge, a leather notebook in hand. Square, steady and hard to fool.'],
+    you_b: ['Falk', 'A night inspector of the railroad in a dark blue uniform coat worn open over a gray vest, a peaked cap pushed back, a brass ticket punch in one hand, a lantern’s light from below. Dry and curious.']
+  },
+  deadair: {
+    midge: ['Midge', 'A sound-effects engineer of about thirty in a shirt with the sleeves rolled, a short dark bob under a pair of big black radio headphones, a pencil behind each ear, leaning toward the warm light of a console. Quick, dry, kind, and awake since yesterday.']
+  },
+  beacon: {
+    merryn: ['Merryn, the assistant keeper', 'A young woman of about twenty with a wind-blown crop of dark hair, in a heavy ribbed navy guernsey, wireless headphones round her neck, a wooden crutch against her shoulder. Pale, stubborn, and cross with her ankle.']
+  },
+  longquiet: {
+    lamp: ['Juniper’s lamp', 'A ship’s maintenance lamp: a small round head of brass and thick glass, glowing soft green, on a jointed arm that hangs from a rail along the ceiling, bent toward the viewer like a head that is listening, one small mechanical hand folded under it.']
+  },
+  vanishing: {
+    you_a: ['Alma', 'A house manager of thirty-six in a black evening jacket and a white bow tie, dark hair in a smooth wave, a ring of keys and a rolled house plan in one hand. The easy, attentive face of somebody people tell things to.'],
+    you_b: ['Reuben', 'An assistant stage manager of thirty-eight in rolled shirtsleeves, a black vest and soft shoes, a folding knife and a coil of black thread at his belt, grease on his fingers. A quiet face, looking hard at how something works.']
+  }
 };
 
 function plain(v) {
@@ -114,6 +190,8 @@ function plain(v) {
   if (v && typeof v === 'object') return plain(v.say != null ? v.say : v.text != null ? v.text : v.all);
   return '';
 }
+// there is a picture under this name already, but it shows something else than the story says
+var AGAIN = ['nutshell/yourfigure', 'numbers/rune'];
 // what the thing looks like: the lead-in before any writing on it, without the asides,
 // and without the sentences that talk to the player
 function looks(S, e, t) {
@@ -122,8 +200,8 @@ function looks(S, e, t) {
   var d = E.docOf(S, e || {}, t); if (d) t = t.slice(0, d.pre);
   t = t.split('\n').filter(function (l) { return !/^@[a-z0-9_]+:/.test(l); }).join(' ');
   t = t.replace(/\*([^*]+)\*/g, '$1').replace(/\{[a-zA-Z]+\}/g, 'someone').replace(/\s+/g, ' ').trim();
-  var s = t.match(/[^.!?]+[.!?]+["”’]?/g) || [t], out = '';
-  s.forEach(function (x, i) { x = x.trim(); if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 230) out += (out ? ' ' : '') + x; });
+  var out = '';
+  sentences(t).forEach(function (x, i) { if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 230) out += (out ? ' ' : '') + x; });
   return (out || t.slice(0, 220)).replace(/[:,;—-]\s*$/, '.').trim();
 }
 
@@ -158,11 +236,12 @@ STORIES.forEach(function (st) {
   lines.push(id + '/cover.png — ' + st[2]); n.covers++;
   Object.keys(S.npcs || {}).forEach(function (k) {
     var p = S.npcs[k]; n.people++;
-    lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
+    lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
   });
+  Object.keys(PARTNERS[id] || {}).forEach(function (k) { n.people++; lines.push(id + '/people/' + k + '.png — ' + PARTNERS[id][k][0] + ': ' + PARTNERS[id][k][1]); });
   Object.keys(S.items || {}).forEach(function (k) {
     var it = S.items[k]; n.things++;
-    lines.push(id + '/things/' + k + '.png — ' + it.name + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
+    lines.push(id + '/things/' + k + '.png — ' + it.name + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
   });
 });
 

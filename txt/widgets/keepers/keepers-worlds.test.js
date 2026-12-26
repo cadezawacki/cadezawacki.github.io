@@ -9,10 +9,12 @@ var fs = require('fs'), path = require('path');
 var E = require('./keepers-engine.js');
 var WL = require('./keepers-world.js');
 var K = require('./keepers-testkit.js');
+var MP = require('./keepers-mini.js')._pure;
 var t = K.tester();
 var ok = t.ok;
 
-var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness'];
+var PICS = require('./img/index.json');   // the pictures there are
+var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet'];
 var ODD = /undefined|NaN|\[object|\bnull\b|  +|\b(a|an|the) (a|an|the|some)\b|\.\.(?!\.)|\s[.,;]/;
 var VERBS = ['examine', 'feel', 'smell', 'take'];
 var t0 = { ok: function () {} };
@@ -25,6 +27,35 @@ IDS.forEach(function (id) {
   ok(DATA && DATA.implicit === false, id + ': the world is written out, not guessed (implicit: false)');
   var errs = WL.lint(STORY, DATA);
   ok(!errs.length, id + ': lint: ' + errs.slice(0, 4).join(' | '));
+  // A tap on a thing does the obvious with it (chipCmd), but never what moves the chapter on or ends the
+  // story: there the first tap looks (tap: 'look'), and the bar under the picture offers the rest.
+  (function () {
+    var does = function (r, seen) {
+      var out = [];
+      [].concat(r || []).forEach(function (x) {
+        if (!x || typeof x !== 'object') return;
+        [x.do, x.then].forEach(function (fn) { if (typeof fn === 'function') out = out.concat(String(fn).match(/\bch:\d+/g) || []); });
+        if (typeof x.do === 'string') x.do.split(/\s+/).forEach(function (a) {
+          out.push(a);
+          var m = /^(run|hold):(\w+)/.exec(a), to = m && (m[1] === 'run' ? STORY.scripts || {} : STORY.holds || {})[m[2]];
+          if (to && !seen[m[0]]) { seen[m[0]] = 1; out = out.concat(does(to, seen)); }
+        });
+      });
+      return out.filter(function (a) { return /^(ch:\d+|end)$/.test(a); });
+    };
+    var bad = STORY.evening ? [] : Object.keys(STORY.features).filter(function (k) {
+      var f = STORY.features[k], v = String(f.chipCmd || '').split(' ')[0], room = STORY.rooms[f.room] || {};
+      if (!v || v === 'examine' || f.tap === 'look') return false;
+      var look = does(f.desc, {});
+      return does((f.verbs || {})[v] || (room.verbs || {})[v] || f.desc, {}).some(function (a) { return look.indexOf(a) < 0; });
+    });
+    ok(!bad.length, id + ': a first tap moves the story on: ' + bad.join(', '));
+  })();
+  // the pins of a tangle are where they lie once it is undone (it is shown so when it is solved): no string crosses there
+  Object.keys(STORY.puzzles || {}).forEach(function (k) {
+    var z = STORY.puzzles[k].spec;
+    if (z && z.kind === 'tangle') ok(!MP.tangleCrossings(z.pins, z.strings).length, id + ': ' + k + ' lies untangled in its own layout');
+  });
   // a clue is read as clue:id and a puzzle as solved:id. Bare, the word is a flag, and if nothing
   // sets that flag the line can never show (Beacon's nets once gave the ladder over and over).
   (function () {
@@ -58,7 +89,7 @@ IDS.forEach(function (id) {
       if (th.o.forms != null) ok(String(th.o.forms).split(/\s+/).every(function (f) { return SHAPES.test(f); }), id + ': ' + iid + ' takes only shapes the game knows: ' + th.o.forms);
       if (th.o.portions != null) ok('portions' in th && +th.o.portions >= 1, id + ': ' + iid + ' has portions and is eaten or drunk');
       // its own pictures: for a verb it knows (or for looking under it), named as build.py's views are
-      Object.keys(th.o.pics || {}).forEach(function (v) { ok((!!E.verbs[v] || v === 'under') && /^[a-z]+(_[a-z]+)*( [a-z]+(_[a-z]+)*)*$/.test(th.o.pics[v]), id + ': ' + iid + '.pics.' + v + ' is a verb and its views: ' + th.o.pics[v]); });
+      Object.keys(th.o.pics || {}).forEach(function (v) { ok((!!E.verbs[v] || v === 'under') && String(th.o.pics[v]).split(' ').every(function (w) { return w.charAt(0) === '/' ? !!PICS['files'][id + '/things/' + w.slice(1)] : /^[a-z]+(_[a-z]+)*$/.test(w); }), id + ': ' + iid + '.pics.' + v + ' is a verb and its views: ' + th.o.pics[v]); });
     });
   })();
   if (id === 'practice') (function () {

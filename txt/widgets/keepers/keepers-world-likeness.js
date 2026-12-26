@@ -119,7 +119,7 @@
         things: {
           buns: { is: 'bread', name: 'currant buns', also: 'buns, bun, currant buns, currant bun', many: true, desc: 'A plate of currant buns under a glass cover, for the night people.', verbs: { eat: NOT_HUNGRY } },
           teapot: { is: 'teapot', name: 'brown teapot', also: 'teapot, pot, brown teapot', desc: 'A big brown teapot, the kind that has seen everything and stewed through all of it.' },
-          sugar: { cls: 'Container', name: 'sugar bowl', also: 'sugar bowl, sugar, bowl, tongs', of: 'porcelain', size: [10, 10, 8], kg: 0.4, holds: 0.3, desc: 'A sugar bowl with tongs. Two lumps are already missing: yours.' },
+          sugar: { fill: 'sugar lumps', cls: 'Container', name: 'sugar bowl', also: 'sugar bowl, sugar, bowl, tongs', of: 'porcelain', size: [10, 10, 8], kg: 0.4, holds: 0.3, desc: 'A sugar bowl with tongs. Two lumps are already missing: yours.' },
           cups: { is: 'cup', name: 'tower of cups', also: 'cups, tower, tower of cups, white cups', many: true, take: false, fixedText: 'You would bring down the whole tower.', desc: 'A tower of thick white Palace cups, upside down on their saucers.' },
           awning: { cls: 'Fixture', name: 'striped awning', also: 'awning, stripes', of: 'canvas', size: [800, 300, 5], kg: 40, desc: 'A red and white striped awning hung from the ironwork, to make the Tea Pavilion feel like the seaside.' }
         }

@@ -1,0 +1,1709 @@
+{
+ "old_road": {
+  "things": {
+   "w_old_road_old_road": [
+    18,
+    57,
+    60,
+    43
+   ],
+   "w_old_road_bracken": [
+    60,
+    50,
+    40,
+    40
+   ]
+  },
+  "ways": {
+   "n": [
+    50,
+    57
+   ]
+  }
+ },
+ "milestone": {
+  "things": {
+   "milestone_rings": [
+    40,
+    39,
+    20,
+    47
+   ],
+   "w_milestone_ditch": [
+    72,
+    60,
+    28,
+    40
+   ],
+   "w_milestone_tussock": [
+    30,
+    73,
+    22,
+    22
+   ]
+  },
+  "ways": {
+   "n": [
+    28,
+    38
+   ]
+  }
+ },
+ "birch_wood": {
+  "things": {
+   "birches": [
+    5,
+    0,
+    93,
+    80
+   ],
+   "w_birch_wood_toadstools": [
+    2,
+    73,
+    17,
+    22
+   ]
+  },
+  "ways": {
+   "n": [
+    63,
+    47
+   ]
+  }
+ },
+ "ferry_landing": {
+  "things": {
+   "ferry_bell": [
+    56,
+    10,
+    7,
+    23
+   ],
+   "ferry": [
+    21,
+    30,
+    12,
+    7
+   ],
+   "w_ferry_landing_water_butt": [
+    79,
+    46,
+    20,
+    41
+   ],
+   "w_ferry_landing_landing": [
+    13,
+    50,
+    67,
+    50
+   ]
+  },
+  "ways": {
+   "n": [
+    27,
+    33
+   ]
+  }
+ },
+ "reed_path": {
+  "things": {
+   "stones": [
+    23,
+    27,
+    52,
+    52
+   ],
+   "w_reed_path_reeds": [
+    0,
+    5,
+    30,
+    75
+   ],
+   "w_reed_path_bank": [
+    0,
+    78,
+    100,
+    22
+   ]
+  },
+  "ways": {
+   "n": [
+    50,
+    15
+   ]
+  }
+ },
+ "gate": {
+  "things": {
+   "west_stone": [
+    10,
+    7,
+    23,
+    62
+   ],
+   "east_stone": [
+    65,
+    7,
+    23,
+    62
+   ],
+   "iron_gate": [
+    30,
+    21,
+    36,
+    51
+   ],
+   "w_gate_moss": [
+    19,
+    8,
+    10,
+    25
+   ],
+   "w_gate_turf": [
+    0,
+    72,
+    100,
+    28
+   ]
+  },
+  "ways": {
+   "n": [
+    49,
+    48
+   ],
+   "se": [
+    88,
+    90
+   ]
+  }
+ },
+ "gate_lane": {
+  "things": {
+   "w_gate_lane_lane_lamps": [
+    79,
+    2,
+    18,
+    88
+   ],
+   "w_gate_lane_lit_windows": [
+    29,
+    31,
+    8,
+    27
+   ]
+  },
+  "ways": {
+   "n": [
+    63,
+    58
+   ],
+   "sw": [
+    8,
+    70
+   ]
+  }
+ },
+ "square": {
+  "things": {
+   "well": [
+    32,
+    31,
+    22,
+    43
+   ],
+   "crank": [
+    50,
+    53,
+    5,
+    7
+   ],
+   "bucket": [
+    42,
+    54,
+    5,
+    8
+   ],
+   "tower_clock_far": [
+    47,
+    0,
+    17,
+    62
+   ],
+   "w_square_well_roof": [
+    32,
+    31,
+    22,
+    16
+   ],
+   "w_square_well_coping": [
+    35,
+    60,
+    18,
+    6
+   ],
+   "w_square_cellar_door": [
+    40,
+    75,
+    9,
+    16
+   ],
+   "w_square_square_bench": [
+    53,
+    63,
+    11,
+    10
+   ],
+   "w_square_noticeboard": [
+    86,
+    49,
+    12,
+    15
+   ]
+  },
+  "ways": {
+   "n": [
+    56,
+    53
+   ],
+   "e": [
+    85,
+    52
+   ],
+   "w": [
+    17,
+    58
+   ],
+   "ne": [
+    70,
+    50
+   ],
+   "nw": [
+    30,
+    50
+   ],
+   "d": [
+    44,
+    83
+   ]
+  }
+ },
+ "wish_cellar": {
+  "things": {
+   "wish_jars": [
+    18,
+    13,
+    60,
+    60
+   ],
+   "w_wish_cellar_counting_table": [
+    29,
+    60,
+    37,
+    35
+   ]
+  },
+  "ways": {
+   "u": [
+    90,
+    20
+   ]
+  }
+ },
+ "town_hall": {
+  "things": {
+   "plaques": [
+    30,
+    35,
+    42,
+    30
+   ],
+   "w_town_hall_office_door": [
+    76,
+    35,
+    9,
+    43
+   ],
+   "w_town_hall_knot_ceiling": [
+    10,
+    0,
+    80,
+    30
+   ],
+   "w_town_hall_round_windows": [
+    0,
+    22,
+    27,
+    35
+   ],
+   "w_town_hall_staircase": [
+    84,
+    15,
+    16,
+    85
+   ],
+   "w_town_hall_hall_bench": [
+    22,
+    53,
+    13,
+    22
+   ]
+  },
+  "ways": {
+   "w": [
+    16,
+    50
+   ],
+   "n": [
+    50,
+    55
+   ],
+   "e": [
+    80,
+    55
+   ],
+   "u": [
+    90,
+    40
+   ]
+  }
+ },
+ "council_room": {
+  "things": {
+   "vote_slate": [
+    86,
+    24,
+    6,
+    15
+   ],
+   "w_council_room_council_door": [
+    95,
+    14,
+    5,
+    44
+   ],
+   "w_council_room_rolled_map": [
+    15,
+    19,
+    6,
+    20
+   ],
+   "w_council_room_horseshoe_table": [
+    11,
+    49,
+    77,
+    40
+   ],
+   "w_council_room_carved_chairs": [
+    1,
+    38,
+    97,
+    55
+   ],
+   "w_council_room_raindrop_chair": [
+    48,
+    42,
+    7,
+    11
+   ]
+  },
+  "ways": {}
+ },
+ "mayor_office": {
+  "things": {
+   "promise_ledger": [
+    26,
+    3,
+    62,
+    52
+   ],
+   "w_mayor_office_mayor_desk": [
+    25,
+    57,
+    60,
+    38
+   ],
+   "w_mayor_office_office_window": [
+    10,
+    2,
+    12,
+    52
+   ],
+   "w_mayor_office_mayor_chair": [
+    44,
+    42,
+    21,
+    18
+   ]
+  },
+  "ways": {
+   "w": [
+    5,
+    50
+   ]
+  }
+ },
+ "guest_rooms": {
+  "things": {
+   "beds": [
+    10,
+    45,
+    24,
+    45
+   ],
+   "w_guest_rooms_washstand": [
+    80,
+    28,
+    20,
+    67
+   ],
+   "w_guest_rooms_round_window": [
+    27,
+    17,
+    23,
+    30
+   ],
+   "w_guest_rooms_middle_door": [
+    57,
+    14,
+    21,
+    63
+   ],
+   "w_guest_rooms_stairs_door": [
+    0,
+    10,
+    10,
+    85
+   ],
+   "w_guest_rooms_eaves": [
+    0,
+    0,
+    40,
+    40
+   ]
+  },
+  "ways": {
+   "d": [
+    5,
+    50
+   ]
+  }
+ },
+ "two_door": {
+  "things": {
+   "w_two_door_front_doors": [
+    10,
+    48,
+    24,
+    34
+   ],
+   "w_two_door_ida_sign": [
+    10,
+    37,
+    8,
+    8
+   ],
+   "w_two_door_margit_sign": [
+    26,
+    39,
+    9,
+    8
+   ],
+   "w_two_door_doorsteps": [
+    9,
+    80,
+    27,
+    8
+   ]
+  },
+  "ways": {
+   "e": [
+    75,
+    75
+   ],
+   "nw": [
+    13,
+    65
+   ],
+   "sw": [
+    29,
+    65
+   ]
+  }
+ },
+ "glove_shop": {
+  "things": {
+   "glove_wall": [
+    27,
+    19,
+    44,
+    44
+   ],
+   "glove_ledger": [
+    0,
+    59,
+    16,
+    9
+   ],
+   "coat_stand_g": [
+    80,
+    15,
+    11,
+    80
+   ],
+   "cord_glove": [
+    48,
+    6,
+    4,
+    13
+   ],
+   "w_glove_shop_pot_stove": [
+    71,
+    24,
+    9,
+    54
+   ],
+   "w_glove_shop_customer_chair": [
+    58,
+    52,
+    14,
+    25
+   ]
+  },
+  "ways": {
+   "se": [
+    96,
+    50
+   ],
+   "u": [
+    48,
+    4
+   ]
+  }
+ },
+ "earring_shop": {
+  "things": {
+   "earring_boards": [
+    20,
+    20,
+    55,
+    36
+   ],
+   "coat_stand_e": [
+    76,
+    20,
+    11,
+    43
+   ],
+   "cord_earring": [
+    47,
+    9,
+    4,
+    10
+   ],
+   "w_earring_shop_counter": [
+    61,
+    58,
+    39,
+    42
+   ],
+   "w_earring_shop_hanger": [
+    79,
+    28,
+    6,
+    6
+   ]
+  },
+  "ways": {
+   "ne": [
+    96,
+    45
+   ],
+   "u": [
+    49,
+    7
+   ]
+  }
+ },
+ "attic": {
+  "things": {
+   "trunk": [
+    41,
+    49,
+    20,
+    19
+   ],
+   "w_attic_swept_path": [
+    12,
+    64,
+    36,
+    20
+   ],
+   "w_attic_ridge_beam": [
+    47,
+    0,
+    6,
+    33
+   ],
+   "w_attic_floor_hatches": [
+    0,
+    80,
+    23,
+    16
+   ],
+   "w_attic_rocking_horse": [
+    77,
+    36,
+    19,
+    27
+   ],
+   "w_attic_skylight": [
+    64,
+    2,
+    13,
+    17
+   ]
+  },
+  "ways": {
+   "sw": [
+    11,
+    87
+   ]
+  }
+ },
+ "book_row": {
+  "things": {
+   "w_book_row_bay_windows": [
+    4,
+    18,
+    33,
+    52
+   ],
+   "w_book_row_sale_cart": [
+    64,
+    48,
+    11,
+    12
+   ]
+  },
+  "ways": {
+   "n": [
+    59,
+    47
+   ],
+   "w": [
+    15,
+    45
+   ]
+  }
+ },
+ "bookbarn": {
+  "things": {
+   "found_things": [
+    12,
+    52,
+    54,
+    48
+   ],
+   "blackboard": [
+    89,
+    23,
+    9,
+    30
+   ],
+   "w_bookbarn_barn_door": [
+    87,
+    0,
+    13,
+    100
+   ],
+   "w_bookbarn_book_towers": [
+    26,
+    10,
+    14,
+    55
+   ],
+   "w_bookbarn_loft_ladder": [
+    75,
+    2,
+    11,
+    58
+   ],
+   "w_bookbarn_reading_chair": [
+    3,
+    41,
+    23,
+    36
+   ]
+  },
+  "ways": {
+   "u": [
+    80,
+    30
+   ]
+  }
+ },
+ "bookbarn_loft": {
+  "things": {
+   "loft_desk": [
+    27,
+    43,
+    38,
+    35
+   ],
+   "w_bookbarn_loft_cot": [
+    68,
+    44,
+    31,
+    49
+   ],
+   "w_bookbarn_loft_kept_books": [
+    33,
+    15,
+    37,
+    14
+   ]
+  },
+  "ways": {
+   "d": [
+    12,
+    80
+   ]
+  }
+ },
+ "tea_room": {
+  "things": {
+   "teapot": [
+    69,
+    34,
+    10,
+    10
+   ],
+   "w_tea_room_odd_chairs": [
+    10,
+    48,
+    68,
+    52
+   ],
+   "w_tea_room_sign": [
+    26,
+    9,
+    50,
+    13
+   ],
+   "w_tea_room_counter": [
+    14,
+    42,
+    66,
+    28
+   ],
+   "w_tea_room_cake_case": [
+    15,
+    27,
+    21,
+    16
+   ],
+   "w_tea_room_window_seat": [
+    83,
+    44,
+    17,
+    31
+   ]
+  },
+  "ways": {
+   "w": [
+    6,
+    40
+   ]
+  }
+ },
+ "map_room": {
+  "things": {
+   "maps": [
+    14,
+    0,
+    86,
+    55
+   ],
+   "light_table": [
+    25,
+    51,
+    55,
+    49
+   ],
+   "w_map_room_plan_chest": [
+    0,
+    50,
+    25,
+    50
+   ],
+   "w_map_room_loupe_stand": [
+    58,
+    38,
+    24,
+    34
+   ]
+  },
+  "ways": {
+   "e": [
+    94,
+    50
+   ]
+  }
+ },
+ "thimble_lane": {
+  "things": {
+   "w_thimble_lane_button_window": [
+    2,
+    22,
+    30,
+    61
+   ]
+  },
+  "ways": {
+   "ne": [
+    68,
+    50
+   ],
+   "w": [
+    37,
+    58
+   ]
+  }
+ },
+ "button_shop": {
+  "things": {
+   "coat_rail": [
+    0,
+    14,
+    31,
+    70
+   ],
+   "button_jars": [
+    31,
+    22,
+    44,
+    43
+   ],
+   "w_button_shop_rail_jacket": [
+    23,
+    26,
+    8,
+    47
+   ],
+   "w_button_shop_sewing_machine": [
+    66,
+    50,
+    24,
+    46
+   ]
+  },
+  "ways": {}
+ },
+ "key_hall": {
+  "things": {
+   "keys_wall": [
+    0,
+    2,
+    100,
+    68
+   ],
+   "found_case": [
+    9,
+    23,
+    12,
+    11
+   ],
+   "puzzle_box": [
+    43,
+    61,
+    15,
+    11
+   ],
+   "w_key_hall_hall_door": [
+    46,
+    24,
+    14,
+    34
+   ],
+   "w_key_hall_fireplace": [
+    0,
+    32,
+    27,
+    46
+   ],
+   "w_key_hall_pell_table": [
+    21,
+    58,
+    58,
+    42
+   ]
+  },
+  "ways": {
+   "n": [
+    53,
+    42
+   ]
+  }
+ },
+ "bandstand": {
+  "things": {
+   "chimes": [
+    38,
+    34,
+    24,
+    17
+   ],
+   "w_bandstand_peaked_roof": [
+    25,
+    7,
+    50,
+    28
+   ],
+   "w_bandstand_band_rail": [
+    27,
+    57,
+    46,
+    13
+   ]
+  },
+  "ways": {
+   "nw": [
+    13,
+    58
+   ],
+   "e": [
+    88,
+    72
+   ]
+  }
+ },
+ "parlor": {
+  "things": {
+   "village_puzzle": [
+    30,
+    57,
+    47,
+    31
+   ],
+   "w_parlor_sky_puzzle": [
+    0,
+    51,
+    21,
+    13
+   ],
+   "w_parlor_cat_puzzle": [
+    16,
+    27,
+    14,
+    14
+   ],
+   "w_parlor_harbor_puzzle": [
+    0,
+    67,
+    27,
+    31
+   ],
+   "w_parlor_big_table": [
+    29,
+    55,
+    49,
+    45
+   ],
+   "w_parlor_parlor_lamp": [
+    48,
+    22,
+    15,
+    38
+   ],
+   "w_parlor_sofa": [
+    68,
+    34,
+    32,
+    30
+   ],
+   "w_parlor_coal_fire": [
+    2,
+    31,
+    12,
+    20
+   ]
+  },
+  "ways": {
+   "n": [
+    67,
+    30
+   ]
+  }
+ },
+ "weather_steps": {
+  "things": {
+   "chalk_marks": [
+    10,
+    77,
+    56,
+    18
+   ],
+   "w_weather_steps_stone_steps": [
+    4,
+    48,
+    69,
+    52
+   ],
+   "w_weather_steps_poplars": [
+    67,
+    0,
+    33,
+    38
+   ]
+  },
+  "ways": {
+   "w": [
+    12,
+    25
+   ],
+   "n": [
+    43,
+    30
+   ]
+  }
+ },
+ "millrace": {
+  "things": {
+   "sluice_wheel": [
+    15,
+    49,
+    11,
+    19
+   ],
+   "w_millrace_mill_wheel": [
+    25,
+    22,
+    22,
+    41
+   ]
+  },
+  "ways": {
+   "n": [
+    58,
+    48
+   ],
+   "e": [
+    83,
+    52
+   ]
+  }
+ },
+ "footbridge": {
+  "things": {
+   "old_balloon": [
+    60,
+    62,
+    5,
+    14
+   ],
+   "w_footbridge_bridge_rail": [
+    0,
+    56,
+    92,
+    24
+   ],
+   "w_footbridge_planks": [
+    0,
+    83,
+    100,
+    17
+   ]
+  },
+  "ways": {
+   "w": [
+    4,
+    88
+   ]
+  }
+ },
+ "weir": {
+  "things": {
+   "weir_bars": [
+    72,
+    41,
+    28,
+    14
+   ],
+   "bottle_racks": [
+    36,
+    38,
+    64,
+    62
+   ],
+   "cork_stone": [
+    13,
+    59,
+    15,
+    21
+   ],
+   "clamped_bottle": [
+    21,
+    60,
+    6,
+    10
+   ],
+   "demo_bottle": [
+    21,
+    60,
+    6,
+    10
+   ],
+   "w_weir_hut": [
+    13,
+    10,
+    25,
+    53
+   ],
+   "w_weir_bank": [
+    11,
+    55,
+    45,
+    45
+   ]
+  },
+  "ways": {
+   "w": [
+    6,
+    50
+   ]
+  }
+ },
+ "lamp_lane": {
+  "things": {
+   "lampposts": [
+    12,
+    15,
+    72,
+    73
+   ],
+   "w_lamp_lane_ladder_rests": [
+    15,
+    64,
+    5,
+    8
+   ]
+  },
+  "ways": {
+   "n": [
+    51,
+    40
+   ],
+   "e": [
+    96,
+    60
+   ],
+   "w": [
+    10,
+    45
+   ]
+  }
+ },
+ "lamp_shed": {
+  "things": {
+   "rounds_ledger": [
+    35,
+    30,
+    7,
+    20
+   ],
+   "workbench": [
+    20,
+    50,
+    60,
+    40
+   ],
+   "w_lamp_shed_shed_window": [
+    17,
+    20,
+    9,
+    28
+   ],
+   "w_lamp_shed_pole_peg": [
+    30,
+    21,
+    39,
+    6
+   ],
+   "w_lamp_shed_back_door": [
+    80,
+    23,
+    9,
+    64
+   ],
+   "w_lamp_shed_stepladder": [
+    46,
+    32,
+    26,
+    15
+   ]
+  },
+  "ways": {
+   "w": [
+    6,
+    50
+   ],
+   "e": [
+    92,
+    55
+   ]
+  }
+ },
+ "tower_base": {
+  "things": {
+   "tower_lamp": [
+    31,
+    27,
+    6,
+    19
+   ],
+   "tower_door": [
+    41,
+    30,
+    27,
+    55
+   ],
+   "w_tower_base_round_room": [
+    42,
+    32,
+    15,
+    50
+   ]
+  },
+  "ways": {
+   "u": [
+    49,
+    65
+   ],
+   "n": [
+    10,
+    65
+   ],
+   "e": [
+    80,
+    55
+   ]
+  }
+ },
+ "tower_stairs": {
+  "things": {
+   "footprints": [
+    45,
+    30,
+    45,
+    60
+   ],
+   "w_tower_stairs_arrow_slit": [
+    10,
+    7,
+    4,
+    32
+   ]
+  },
+  "ways": {
+   "u": [
+    80,
+    15
+   ],
+   "d": [
+    15,
+    85
+   ]
+  }
+ },
+ "clock_room": {
+  "things": {
+   "clock_face": [
+    32,
+    13,
+    48,
+    60
+   ],
+   "case_door": [
+    90,
+    12,
+    9,
+    52
+   ],
+   "cot": [
+    1,
+    41,
+    16,
+    17
+   ],
+   "w_clock_room_tool_cupboard": [
+    22,
+    31,
+    13,
+    27
+   ],
+   "w_clock_room_little_stove": [
+    16,
+    26,
+    6,
+    32
+   ]
+  },
+  "ways": {
+   "u": [
+    83,
+    30
+   ],
+   "d": [
+    8,
+    85
+   ],
+   "in": [
+    94,
+    40
+   ]
+  }
+ },
+ "pendulum_case": {
+  "things": {
+   "w_pendulum_case_case_wood": [
+    0,
+    5,
+    26,
+    95
+   ]
+  },
+  "ways": {}
+ },
+ "belfry": {
+  "things": {
+   "great_rope": [
+    39,
+    42,
+    4,
+    41
+   ],
+   "small_rope": [
+    68,
+    37,
+    4,
+    46
+   ],
+   "rail": [
+    2,
+    61,
+    30,
+    37
+   ],
+   "bells": [
+    31,
+    11,
+    44,
+    31
+   ],
+   "w_belfry_bell_beam": [
+    12,
+    2,
+    85,
+    12
+   ],
+   "w_belfry_arches": [
+    1,
+    15,
+    98,
+    52
+   ]
+  },
+  "ways": {
+   "d": [
+    12,
+    88
+   ]
+  }
+ },
+ "keeping_steps": {
+  "things": {
+   "left_keyhole": [
+    41,
+    50,
+    4,
+    7
+   ],
+   "right_keyhole": [
+    54,
+    50,
+    4,
+    7
+   ],
+   "catalog": [
+    71,
+    40,
+    10,
+    6
+   ],
+   "w_keeping_steps_knockers": [
+    41,
+    42,
+    18,
+    8
+   ],
+   "w_keeping_steps_blind_walls": [
+    17,
+    21,
+    66,
+    47
+   ],
+   "w_keeping_steps_double_door": [
+    35,
+    27,
+    29,
+    41
+   ],
+   "w_keeping_steps_lintel": [
+    29,
+    20,
+    42,
+    7
+   ],
+   "w_keeping_steps_steps": [
+    20,
+    66,
+    58,
+    19
+   ]
+  },
+  "ways": {
+   "in": [
+    50,
+    50
+   ],
+   "w": [
+    8,
+    65
+   ],
+   "e": [
+    92,
+    45
+   ]
+  }
+ },
+ "keeping_house": {
+  "things": {
+   "lectern": [
+    38,
+    44,
+    22,
+    46
+   ],
+   "arrivals_book": [
+    40,
+    45,
+    20,
+    11
+   ],
+   "glass_bells": [
+    1,
+    39,
+    98,
+    25
+   ],
+   "w_keeping_house_wall_lamp": [
+    89,
+    18,
+    9,
+    22
+   ]
+  },
+  "ways": {}
+ },
+ "orchard": {
+  "things": {
+   "apple_trees": [
+    26,
+    25,
+    74,
+    50
+   ],
+   "w_orchard_first_tree": [
+    0,
+    15,
+    26,
+    80
+   ],
+   "w_orchard_apple_ladder": [
+    74,
+    16,
+    18,
+    73
+   ]
+  },
+  "ways": {
+   "n": [
+    52,
+    45
+   ],
+   "e": [
+    77,
+    28
+   ]
+  }
+ },
+ "oak_south": {
+  "things": {
+   "south_names": [
+    31,
+    22,
+    35,
+    42
+   ],
+   "hollow": [
+    60,
+    4,
+    10,
+    16
+   ],
+   "oak_trunk": [
+    25,
+    10,
+    56,
+    68
+   ]
+  },
+  "ways": {
+   "n": [
+    88,
+    68
+   ]
+  }
+ },
+ "oak_north": {
+  "things": {
+   "north_names": [
+    3,
+    25,
+    20,
+    40
+   ],
+   "w_oak_north_shady_trunk": [
+    0,
+    0,
+    29,
+    80
+   ],
+   "w_oak_north_moss_bank": [
+    30,
+    72,
+    70,
+    28
+   ],
+   "w_oak_north_bracket_fungus": [
+    19,
+    16,
+    10,
+    46
+   ],
+   "w_oak_north_ivy": [
+    0,
+    10,
+    12,
+    70
+   ],
+   "w_oak_north_shade_roots": [
+    0,
+    65,
+    60,
+    35
+   ]
+  },
+  "ways": {}
+ },
+ "windy_hill": {
+  "things": {
+   "east_post": [
+    74,
+    28,
+    6,
+    30
+   ],
+   "west_post": [
+    14,
+    32,
+    8,
+    40
+   ],
+   "hat_line": [
+    15,
+    30,
+    62,
+    20
+   ],
+   "w_windy_hill_loft_stair": [
+    78,
+    35,
+    10,
+    22
+   ],
+   "w_windy_hill_gorse": [
+    69,
+    64,
+    31,
+    29
+   ]
+  },
+  "ways": {
+   "w": [
+    11,
+    64
+   ],
+   "u": [
+    83,
+    46
+   ]
+  }
+ },
+ "balloon_loft": {
+  "things": {
+   "telescope": [
+    19,
+    33,
+    18,
+    11
+   ],
+   "balloons": [
+    0,
+    0,
+    100,
+    30
+   ],
+   "w_balloon_loft_loft_doors": [
+    45,
+    29,
+    37,
+    29
+   ],
+   "w_balloon_loft_tripod": [
+    20,
+    40,
+    20,
+    28
+   ],
+   "w_balloon_loft_fish_balloon": [
+    59,
+    5,
+    19,
+    15
+   ],
+   "w_balloon_loft_stilts": [
+    0,
+    85,
+    100,
+    15
+   ]
+  },
+  "ways": {
+   "d": [
+    8,
+    85
+   ]
+  }
+ }
+}

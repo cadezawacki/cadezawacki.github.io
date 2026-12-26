@@ -163,12 +163,28 @@
   var FREE = { look: 1, examine: 1, read: 1, inventory: 1, hands: 1, help: 1, hint: 1, map: 1, plan: 1, board: 1, journal: 1, exits: 1, listen: 1, smell: 1, watch: 1, ask: 1, talk: 1, bye: 1, wait: 1,
     jump: 1, dance: 1, clap: 1, laugh: 1, cry: 1, swim: 1, pray: 1, think: 1, smile: 1, nod: 1,
     weigh: 1, measure: 1, material: 1, find: 1, weather: 1, time: 1, score: 1, egg: 1, point: 1, whose: 1 };
+  var ONE_THING = { examine: 1, look: 1, read: 1, search: 1, take: 1, open: 1, smell: 1, taste: 1, listen: 1, touch: 1, feel: 1, push: 1, pull: 1 };   // verbs of one thing, whatever its name has in it
   var PREPS = ['to', 'with', 'on', 'onto', 'in', 'into', 'about', 'at', 'from', 'under', 'using', 'through', 'against', 'behind', 'for', 'over'];
   var ARTICLES = { the: 1, a: 1, an: 1, some: 1, my: 1, your: 1, this: 1, that: 1, these: 1, those: 1, his: 1, her: 1, their: 1, its: 1, our: 1 };
 
   var VERB_LIST = [];
   Object.keys(VERB_SRC).forEach(function (v) { VERB_SRC[v].forEach(function (p) { VERB_LIST.push({ p: p, w: p.split(' '), v: v }); }); });
   VERB_LIST.sort(function (a, b) { return b.w.length - a.w.length || b.p.length - a.p.length; });
+  // Are these words, set apart in a story's text (*read the note*, *north*, *"hello*), something you could do
+  // as they stand? A word that is only stressed (*him*) is not, nor a verb that still wants its thing (*read*).
+  var ALONE = { look: 1, wait: 1, inventory: 1, help: 1, hint: 1, bye: 1, listen: 1, smell: 1, jump: 1, call: 1, sleep: 1, accuse: 1, ping: 1, map: 1, board: 1, journal: 1, play: 1, dig: 1, dance: 1, clap: 1, laugh: 1 };
+  var DANGLING = /(?:^| )(?:to|at|on|in|into|about|with|for|under|of|until|here|something|someone|somebody|somewhere)$/;
+  function isOrder(text) {
+    var t = String(text || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/[.!?\u2026]+$/, '').trim();
+    if (/^["\u201c]\s*\S/.test(t)) return !/\u2026\s*$/.test(text);   // said to a partner, if it is all there
+    if (t === 'i') return text === 'i';
+    if (DIRW[t]) return true;
+    var ws = t.split(/\s+/), vl = VERB_LIST.filter(function (x) { return ws.length >= x.w.length && x.w.every(function (w, k) { return ws[k] === w; }); })[0];
+    if (!vl || vl.v === 'say' || ws[0] === 'do') return false;
+    var rest = ws.slice(vl.w.length).join(' ');
+    if (vl.v === 'go' && DIRW[rest]) return true;   // "go in" is one, "put it in" isn't
+    return rest ? vl.v !== 'inventory' && !DANGLING.test(rest) : !!ALONE[vl.v];
+  }
   // A verb of several words typed as one ("goto", "lookat", "pickup", "pick-up"), unless that is a verb itself.
   var JOINED = {};
   (function () {
@@ -350,12 +366,15 @@
         if (self.opts.debug) throw err;
       }
       if (ctx.ok) runTriggers(ctx);
-      if (ctx.ok && isCostly(ev)) { S.tick = (S.tick || 0) + 1; if (ctx.chTicked) S.chTick = S.tick; }   // the action that opens a chapter isn't counted in it
+      if (ctx.ok && isCostly(ev)) {
+        S.tick = (S.tick || 0) + 1; if (ctx.chTicked) S.chTick = S.tick;   // the action that opens a chapter isn't counted in it
+        if (story.evening && !ctx.chTicked && !S.ended) runTriggers(ctx);  // what falls due as the clock moves on
+      }
       // Reading something your partner holds up lasts until you move or act on the world.
       if (P.peek && ctx.ok && isCostly(ev) && !(ev.type === 'act' && ((ev.o && ev.o.id === P.peek) || (ev.o2 && ev.o2.id === P.peek)))) P.peek = null;
     });
     // A new chapter moves people about and its intro says so; don't also announce each move.
-    if (this.state.ch === chBefore) this._npcMoves(npcBefore, ctx);
+    if (this.state.ch === chBefore) this._npcMoves(ctx.npcNow || npcBefore, ctx);
     this.results[me + ':' + ev.n] = ctx.ok;
   };
 
@@ -397,12 +416,13 @@
     for (var id in st.npcs) o[id] = npcRoom(this.state, st, id);
     return o;
   };
-  Game.prototype._npcMoves = function (before, ctx0) {
+  // into: told as part of an event still going on (a wait), in its place; else after the event
+  Game.prototype._npcMoves = function (before, ctx0, into) {
     var st = this.story, S = this.state, self = this;
     var moved = [];
     for (var id in st.npcs) { var now = npcRoom(S, st, id); if (now !== before[id]) moved.push([id, before[id], now]); }
     if (!moved.length) return;
-    this._withCtx(ctx0.me, ctx0.ev, function (ctx) {
+    var tell = function (ctx) {
       moved.forEach(function (m) {
         var npc = st.npcs[m[0]];
         ['A', 'B'].forEach(function (pl) {
@@ -412,13 +432,14 @@
             var dir = dirBetween(st, m[1], m[2]);
             pushMsg(ctx, pl, 'move', npc.name + (dir ? ' heads ' + (dir === 'u' ? 'upstairs' : dir === 'd' ? 'downstairs' : dir === 'in' ? 'inside' : dir === 'out' ? 'outside' : DIRN[dir]) + '.' : (m[2] ? ' leaves.' : ' is gone.')) + (m[2] && st.rooms[m[2]] ? ' (→ ' + st.rooms[m[2]].name + ')' : ''));
           } else if (r === m[2] && m[1] !== r) {
-            pushMsg(ctx, pl, 'move', npc.name + ' arrives.');
+            if (npc.arrives !== '') pushMsg(ctx, pl, 'move', npc.arrives || npc.name + ' arrives.');
           }
           if (S.p[pl].talking === m[0] && r !== m[2]) S.p[pl].talking = null;
           if (S.p[pl].watching === m[0] && r !== m[2]) S.p[pl].watching = null;
         });
       });
-    });
+    };
+    if (into) tell(into); else this._withCtx(ctx0.me, ctx0.ev, tell);
   };
 
   function dirBetween(st, a, b) {
@@ -435,7 +456,8 @@
   // the writing text.slice(at, end), and what follows text.slice(post);
   // `hand` is whoever of the story's people wrote it (or null), and `look`
   // 'hand' (written), 'type' (typed or printed) or 'plate' (painted, carved,
-  // engraved). A thing says otherwise with doc: false, or hand: 'id' / false.
+  // engraved). A thing says otherwise with doc: false, hand: 'id' / false, or docEnd: the words
+  // (or a list of them, where it says different things) at which the telling takes up again.
   var WRIT = /\b(hand|handwriting|writing|written|ink|pencil|chalk|capitals|printed|typed|typescript|typewriter|engraved|painted|carved|label\w*|card|chit|slip|note|letter|page|pages|sheet|paper|form|log|ledger|register|board|plate|stone|book|flyleaf|margin|back|inside|reads?|scrawled|signed|postmarked|addressed|entry|stamp\w*|seal|telegra\w*|script|cue|rota|list|table|tag|plaques?)\b/i;
   var HANDW = /^[’']s\s+(?:[a-z-]+\s+){0,3}?(hand|handwriting|writing|pencil|ink|capitals|scrawl|notes?|notebook|letter|log|logbook|sheet|chits?|pages?|card|diary|journal|list|rota|cue sheet|program log|copy)\b/i;
   function docOf(st, e, text) {
@@ -447,7 +469,9 @@
       // quoted, or before a line of prose that leads into something else ("And at the bottom,
       // underlined twice: …")
       var rest = t.slice(d.at), cq = /^“[^“”]*(?:“[^“”]*”[^“”]*)*”(?=[ \t]*\n+\s*\S)/.exec(rest);
-      if (cq) { d.end = d.at + cq[0].length; d.post = d.end; }
+      var told = [].concat(e.docEnd || []).map(function (w) { return rest.indexOf('\n' + w); }).filter(function (i) { return i > 0; });
+      if (told.length) { d.end = d.at + Math.min.apply(null, told); d.post = d.end + 1; }
+      else if (cq) { d.end = d.at + cq[0].length; d.post = d.end; }
       else {
         var lm, LINE = /\n[ \t]*([A-Z][^\n:“”]*):[ \t]*(?:“|\n|$)/g;
         while ((lm = LINE.exec(rest))) if ((lm[1].match(/\b[a-z]{2,}\b/g) || []).length >= 3) { d.end = d.at + lm.index; d.post = d.end + 1; break; }
@@ -536,7 +560,7 @@
     if (k === 'narr' && ctx.doc) {
       var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
       // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
-      if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = 1; m.of = ctx.doc.id; }
+      if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = m; m.of = ctx.doc.id; }
     }
     // the picture of the moment, when the world has one in mind (the inside of a tin, the back of a
     // photograph, the last of the tea): the keys it could be, best first; the game shows the first it has
@@ -591,7 +615,8 @@
     ctx.vo = vo;
     try { return fn(); } finally { ctx.vo = null; }
   }
-  function sys(ctx, text) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text)); }
+  // extra.duo: only of use to two people (one person who is both of them never sees it)
+  function sys(ctx, text, extra) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text), extra); }
   function seePartner(ctx, text) {
     var S = ctx.S, them = S.p[ctx.them];
     if (!them.joined || them.room !== S.p[ctx.me].room) return;
@@ -634,6 +659,7 @@
   //   solved:p  clue:id  isA  isB  with:item (the item a two-object verb uses)
   //   hold:group:part (actor holds) thold:group:part  ended
   //   time:night|dusk|dawn|day (by the chapter's clock)  lamp:lit (a lit light in hand)
+  //   clock>=21:00 (any of = != < <= > >=, by the chapter's clock)  theory:p (you know enough to work p out)
   //   worn:thing (a world thing the actor has on)
   //   said:word (the command as typed has the word in it: "x crossword" of the Gazette)
   function tok(S, st, ctx, t) {
@@ -645,6 +671,8 @@
     if ((m = t.match(/^count:([\w-]+)(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(S.counts[m[1]] || 0, m[2], +m[3]);
     // att:npc>=1 — what a person thinks of the actor: -2 hostile … 0 neutral … 2 fond
     if ((m = t.match(/^att:([\w-]+)(>=|<=|!=|=|<|>)(-?\d+)$/))) { var wp = st.world && st.world.person(m[1]); return cmpNum(wp && S.w ? wp.level(S, me) : 0, m[2], +m[3]); }
+    // clock>=21:00 (any of = != < <= > >=) — the chapter's clock; an hour before the chapter's start is the next day's
+    if ((m = t.match(/^clock(>=|<=|!=|=|<|>)(\d{1,2}:\d{2})$/))) { var nowM = minsOf(S, st), atM = minsAt(S, st, m[2]); return nowM != null && atM != null && cmpNum(nowM, m[1], atM); }
     // the time of day by the chapter's clock (keepers-world.js daypart), and a lit light in hand
     if ((m = t.match(/^time:(night|dusk|dawn|day)$/))) return !!(st.world && st.world.daypart && st.world.daypart(S) === m[1]);
     if (t === 'lamp:lit') return !!(st.world && st.world.lampLit && st.world.lampLit(S, me));
@@ -691,6 +719,7 @@
       case 'accused': return !!S.accuse[v];
       case 'chose': return !!S.flags['chose:' + v];
       case 'fired': return !!S.fired[v];
+      case 'theory': return !!(S.theory && S.theory[v]);
       case 'flag': return !!S.flags[v];
       // a world thing the actor has on (keepers-world.js: worn)
       case 'worn': return !!(S.w && S.w.worn && S.w.worn[v] === me);
@@ -715,7 +744,10 @@
         case 'pclr': delete S.pf[me][v]; break;
         case 'tset': S.pf[them][v] = 1; break;
         case 'bset': S.pf.A[v] = 1; S.pf.B[v] = 1; break;
-        case 'give': S.items[v] = me; break;
+        case 'give': S.items[v] = me;
+          // (what you were told of a thing was how it was before you had this from it: its picture stands with the words)
+          if (ctx.doc && ctx.doc.of) (ctx.doc.of.got = ctx.doc.of.got || []).push(v);
+          break;
         case 'tgive': S.items[v] = them; break;
         case 'take': S.items[v] = null; break;
         case 'hand': if (S.p[parts[0]] && S.p[parts[0]].joined) S.items[parts[1]] = parts[0]; else S.items[parts[1]] = me; break;
@@ -749,6 +781,17 @@
         case 'hold': setHold(ctx, parts[0], parts[1]); break;
         case 'unhold': S.p[me].hold = null; break;
         case 'solve': solvePuzzle(ctx, v, true); break;
+        // theory:pid — you know enough to work something out: it is offered (and kept in the notes), not sprung on you
+        case 'theory': {
+          S.theory = S.theory || {};
+          if (S.theory[v] || S.solved[v]) break;
+          S.theory[v] = S.t || 1;
+          msgTo(ctx, 'both', 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v, theory: 1 });
+          break;
+        }
+        // the chapter's clock: until:21:00 moves it on (never back), rewind sets it to the chapter's start
+        case 'until': setClock(S, st, v); break;
+        case 'rewind': S.chTick = S.tick || 0; ctx.chTicked = true; break;
         case 'end': S.ended = true; S.endT = S.t; msgTo(ctx, 'both', 'end', ''); break;
         case 'stoptalk': S.p[me].talking = null; break;
         case 'halt': ctx.halt = true; break;
@@ -839,6 +882,7 @@
   function runRule(ctx, r) {
     var S = ctx.S;
     if (r.once) S.fired[r.once] = 1;
+    if (r.shot) ctx.pic = [].concat(r.shot);   // the painted picture of this moment ('things/<id>_<look>'), under its words
     if (r.say != null) say(ctx, r.say);
     if (r.see != null) seePartner(ctx, r.see);
     if (r.them != null && S.p[ctx.them].joined) marked(ctx, SCENE, function () { emit(ctx, ctx.them, r.them); });
@@ -882,12 +926,12 @@
     var r = ctx.story.rooms[ctx.S.p[pl].room];
     return r && r.exits ? r.exits[dir] : null;
   }
-  function moveTo(ctx, pl, room, dir, quiet, pass) {
+  function moveTo(ctx, pl, room, dir, quiet, pass, out) {      // out: the way they left, when that isn’t the way they came in
     var S = ctx.S, st = ctx.story, P = S.p[pl], from = P.room;
     if (!st.rooms[room] || from === room) return;
     var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl];
     var Q = S.p[ctx.them];
-    if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (dir ? dirWord(dir) : 'off') + '.');
+    if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (out || dir ? dirWord(out || dir) : 'off') + '.');
     if (P.hold) P.hold = null;
     P.talking = null; P.watching = null;
     if (ctx.W) (P.saw || (P.saw = {}))[from] = itemsSeen(ctx, from);     // the room as you leave it, for its floorplan
@@ -1123,9 +1167,9 @@
       var its = itIds.map(function (id) { return aName(st.items[id]); });
       if (its.length) lines.push('You see ' + listText(its) + '.');
     }
-    var ex = exitsOf(S, st, P.room, ctx).map(function (x) { return dirWord(x.dir) + (x.known ? ' (' + x.name + ')' : ''); });
+    var ways = exitsOf(S, st, P.room, ctx), ex = ways.map(function (x) { return dirWord(x.dir) + (x.known ? ' (' + x.name + ')' : ''); });
     if (ex.length) lines.push('Exits: ' + ex.join(' · '));
-    if (lines.length) msgTo(ctx, pl, 'meta', lines.join('\n'));
+    if (lines.length) msgTo(ctx, pl, 'meta', lines.join('\n'), ways.length ? { ways: ways.map(function (x) { return [x.dir, x.known ? x.name : '']; }) } : null);
     ctx.me = c0; ctx.them = OTHER[c0];
   }
 
@@ -1141,7 +1185,7 @@
           if (ev.bot) S.pf.B.bot = 1;
           if (st.onJoin) marked(ctx, SCENE, function () { runRules(ctx, st.onJoin); });
           describe(ctx, 'B', 'first');
-          msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.');
+          msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.', { duo: 1 });
         } else ctx.ok = false;
         return;
       }
@@ -1175,7 +1219,7 @@
           if (!path) { sys(ctx, 'You can’t get there from here right now — the way is closed.'); ctx.ok = false; return; }
           // Straight there: the rooms in between aren't entered.
           if (path.length === 1) tryGo(ctx, path[0]);
-          else moveTo(ctx, me, ev.to, path[path.length - 1], false);
+          else moveTo(ctx, me, ev.to, path[path.length - 1], false, false, path[0]);
         }
         return;
       }
@@ -1187,8 +1231,8 @@
           S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
           S.pf[me].accused = 1;
           if (S.solo) { sys(ctx, uiText(st, 'accuseSolo', 'Your accusation is written down.')); if (acc.reveal) runRules(ctx, acc.reveal); return; }
-          msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.');
-          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')));
+          msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.', { duo: 1 });
+          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
           if (S.accuse.A && S.accuse.B && acc.reveal) runRules(ctx, acc.reveal);
         } else { sys(ctx, acc.notYet || 'Not yet.'); ctx.ok = false; }
         return;
@@ -1203,7 +1247,7 @@
         var o = S.choice[OTHER[me]];
         if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; ending(); }
         else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
-        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.'); sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + uiText(st, 'chooseNeeds', 'It needs {them}’s choice too.').replace('{them}', S.p[OTHER[me]].name)); }
+        else { msgTo(ctx, OTHER[me], 'sys', P.name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.', { duo: 1 }); sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + uiText(st, 'chooseNeeds', 'It needs {them}’s choice too.').replace('{them}', S.p[OTHER[me]].name), { duo: 1 }); }
         return;
       }
       case 'pass': { sys(ctx, 'You pass the turn.'); S.turnLeft = 0; return; }
@@ -1582,7 +1626,7 @@
         return;
       }
       case 'help': say(ctx, st.help || 'Try: look, examine (x) something, take, go north (n), talk to someone, ask about a topic, show an item, give, use … on …'); if (ctx.W && ctx.W.helpText) say(ctx, ctx.W.helpText(ctx)); return;
-      case 'wait': say(ctx, (st.waitText && pick(st.waitText, me)) || 'You wait a moment.'); return;
+      case 'wait': if (st.evening) { waitFor(ctx, ev.until); return; } say(ctx, (st.waitText && pick(st.waitText, me)) || 'You wait a moment.'); return;
       case 'listen': case 'smell': {
         var rr = st.rooms[P.room];
         if (o && e1 && verbRules(e1, v)) { runRules(ctx, verbRules(e1, v)); return; }
@@ -1627,6 +1671,7 @@
           if (tk === false) { say(ctx, e1.fixedText || 'That stays where it is.'); ctx.ok = false; return; }
           if (tk && typeof tk !== 'boolean') { if (runRules(ctx, tk)) { if (S.items[o.id] !== me) return; } }
           if (S.items[o.id] !== me) S.items[o.id] = me;
+          if (W && W.takenPic && !ctx.pic) ctx.pic = W.takenPic(o.id);
           if (!tk || typeof tk === 'boolean') say(ctx, 'Taken: ' + e1.name + (W && W.takenWhere ? W.takenWhere(S, me, o.id) : '') + '.');
           seePartner(ctx, '{me} picks up ' + theName(e1) + '.');
           msgTo(ctx, me, 'fx', '', { sfx: 'pickup' });
@@ -1697,6 +1742,8 @@
     if (!o && rmv && rmv[v] && runRules(ctx, rmv[v])) return;
     // Where the world file says what digging here turns up, that is nearer than a story's general word on digging.
     if (!o && v === 'dig' && W && W.digsHere(P.room) && W.act(ctx, ev, o, o2)) return;
+    // And what a person's own page says of being hugged or waved at is nearer than the story's word on hugging.
+    if (o && o.t === 'npc' && W && W.answers(o.id, v) && W.act(ctx, ev, o, o2)) return;
     // The word itself before the verb it is filed under: a story's own "whistle" over its "play".
     var said = String(ev.text || '').trim().toLowerCase().split(/\s+/)[0];
     if (said !== v && st.verbs && Object.prototype.hasOwnProperty.call(st.verbs, said) && (VERB_SRC[v] || []).indexOf(said) >= 0 && runRules(ctx, st.verbs[said])) return;
@@ -1845,9 +1892,15 @@
     var npc = st.npcs[npcId];
     if (P.talking !== npcId) {
       if (npc.talk && npc.talk.if && !cond(ctx, npc.talk.if)) { runRules(ctx, npc.talk.no || (npc.name + ' isn’t able to talk right now.')); ctx.ok = false; return; }
+      var met = S.pf[ctx.me]['met:' + npcId];
       P.talking = npcId; S.flags['met:' + npcId] = 1; S.pf[ctx.me]['met:' + npcId] = 1;
       if (npc.suspect && st.clues['person:' + npcId]) addClue(ctx, 'person:' + npcId);
       msgTo(ctx, ctx.me, 'talk', npc.name, { npc: npcId });
+      // a question for a stranger: first they say who they are (and may walk off, or have the last word)
+      if (!met && npc.greet) {
+        runRules(ctx, npc.greet);
+        if (P.talking !== npcId || npcRoom(S, st, npcId) !== P.room || S.ended) return;
+      }
     }
     var tp = topic && npc.topics && npc.topics[topic];
     if (tp && tp.if && !cond(ctx, tp.if)) tp = null;
@@ -2268,6 +2321,12 @@
       }
     }
     if ((v === 'look' || v === 'wait') && !rest) return { ev: { type: 'act', v: v, text: raw } };
+    if (v === 'wait' && st.evening) {
+      var wu = rest.replace(/^(?:until|till|til|for)\s+/, '');
+      if (/^(?:something|anything|someone|somebody)\b/.test(wu)) return { ev: { type: 'act', v: 'wait', until: 'something', text: raw } };
+      var wh = hourWords(S, st, wu);
+      return wh ? { ev: { type: 'act', v: 'wait', until: wh, text: raw } } : { error: 'Wait until when? Try *wait until nine*, or *wait until something happens*.' };
+    }
     if (v === 'bye') return { ev: { type: 'act', v: 'bye', text: raw } };
     if (v === 'release') return { ev: { type: 'act', v: 'release', text: raw } };
     // it / him / her: the last thing, the last person; a slip in a name put right; and, where the world is
@@ -2409,7 +2468,9 @@
     }
     // Two-object patterns.
     var o1p = rest, o2p = '', prep = '';
-    for (var pi = 0; pi < PREPS.length; pi++) {
+    // "read the letter from the archive": one thing, called by its whole name
+    var whole1 = ONE_THING[v] && PREPS.some(function (p) { return rest.indexOf(' ' + p + ' ') > 0; }) ? resolve(S, st, pl, rest, ctx, null, v === 'examine' || v === 'read') : null;
+    if (!(whole1 && whole1.o && whole1.sc >= 90)) for (var pi = 0; pi < PREPS.length; pi++) {
       var re = new RegExp('^(.+?)\\s+' + PREPS[pi] + '\\s+(.+)$');
       var mp = rest.match(re);
       if (mp && (v !== 'talk' || PREPS[pi] !== 'to') && !(v === 'look' && pi === 0)) { o1p = mp[1]; o2p = mp[2]; prep = PREPS[pi]; break; }
@@ -2530,6 +2591,72 @@
       out.dateText = out.day + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate();
     }
     return out;
+  }
+
+  // The chapter's clock in minutes (past 1440 after midnight), and an hour of the day on it.
+  function minsOf(S, st) {
+    var c = (st.chapters || [])[S.ch] || {}, start = hm(c.clock); if (start == null) return null;
+    var m = Math.max(0, ((S.tick || 0) - (S.chTick || 0)) * stepOf(S, st)), until = hm(c.until);
+    if (until != null) { var span = until - start; if (span <= 0) span += 1440; m = Math.min(m, span); }
+    return start + m;
+  }
+  function minsAt(S, st, at) {
+    var c = (st.chapters || [])[S.ch] || {}, start = hm(c.clock), m = hm(at); if (start == null || m == null) return null;
+    return m < start ? m + 1440 : m;
+  }
+  function stepOf(S, st) { var c = (st.chapters || [])[S.ch] || {}; return +c.step || (st.clock && +st.clock.step) || 1; }
+  function setClock(S, st, at) {
+    var now = minsOf(S, st), to = minsAt(S, st, at); if (now == null || to == null || to <= now) return false;
+    S.chTick = (S.chTick || 0) - Math.ceil((to - now) / stepOf(S, st));
+    return true;
+  }
+  // "9", "9:30", "half past nine", "quarter to ten", "midnight": an hour on the evening's clock, or null
+  var HOURS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+  function hourWords(S, st, text) {
+    var t = String(text || '').toLowerCase().replace(/[^a-z0-9: ]+/g, ' ').replace(/\b(about|around|it is|its|it s|o clock|oclock|pm|p m|am|a m|the clock says|at)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/^midnight$/.test(t)) t = '12';
+    var m, h = null, min = 0, hr = function (w) { return HOURS[w] || (/^\d{1,2}$/.test(w) ? +w : null); };
+    if ((m = /^(half|quarter|\d{1,2}|ten|five|twenty)(?: minutes)? (past|to|before|after) ([a-z0-9]+)$/.exec(t))) {
+      min = m[1] === 'half' ? 30 : m[1] === 'quarter' ? 15 : m[1] === 'twenty' ? 20 : HOURS[m[1]] || +m[1]; h = hr(m[3]);
+      if (h != null && /to|before/.test(m[2])) { h -= 1; min = 60 - min; }
+    } else if ((m = /^([a-z0-9]+):(\d{2})$/.exec(t)) || (m = /^([a-z]+|\d{1,2}) (\d{2})$/.exec(t))) { h = hr(m[1]); min = +m[2]; }
+    else if ((m = /^([a-z]+|\d{1,2}) (thirty|fifteen|forty|twenty|ten)$/.exec(t))) { h = hr(m[1]); min = { thirty: 30, fifteen: 15, forty: 40, twenty: 20, ten: 10 }[m[2]]; }
+    else h = hr(t);
+    if (h == null || h > 24 || min > 59) return null;
+    // an hour said plainly is the next one the clock will show: "nine" at seven in the evening is 21:00
+    var now = minsOf(S, st), best = null; if (now == null) return null;
+    var c = (st.chapters || [])[S.ch] || {}, from = hm(c.clock), end = st.evening ? hm(c.until || st.evening.end) : null, gone = null;
+    if (end != null && end <= from) end += 1440;
+    [h * 60 + min, h * 60 + min + 720, h * 60 + min + 1440, h * 60 + min + 2160].forEach(function (x) {
+      if (end != null && x >= from && x <= now) gone = x;
+      if (x > now && x - now <= 720 && (end == null || x <= end) && (best == null || x < best)) best = x;
+    });
+    // an hour of this evening that has gone by is that hour (waiting for it says so), not tomorrow's
+    if (best == null) best = gone;
+    return best == null ? null : ('0' + Math.floor(best / 60) % 24).slice(-2) + ':' + ('0' + best % 60).slice(-2);
+  }
+  // Waiting, in a story with an evening (story.evening): the clock moves on a step at a time, what
+  // falls due happens, people come and go, and the wait is over when the hour comes, or as soon as
+  // something happens where you are.
+  function waitFor(ctx, until) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, ev = st.evening || {}, to = until && until !== 'something' ? minsAt(S, st, until) : null;
+    var now = minsOf(S, st), step = stepOf(S, st), lead = until ? (ev.waitLong || 'You wait.') : (ev.waitText || pick(st.waitText, me) || 'You wait a moment.');
+    if (to != null && to <= now) { sys(ctx, 'That hour has gone by.'); ctx.ok = false; return; }
+    say(ctx, lead);
+    var goal = to != null ? to : until ? now + 720 : now + step, n = 0;
+    while (minsOf(S, st) < goal && n++ < 400 && !S.ended) {
+      var from = ctx.out.length, before = ctx.g._npcSnapshot(), ch = S.ch, tick0 = S.chTick;
+      S.chTick = (S.chTick || 0) - 1;
+      if (minsOf(S, st) === now && n > 1) { S.chTick = tick0; break; }   // the chapter's clock has stopped (its `until`)
+      runTriggers(ctx);
+      if (S.ch !== ch || ctx.chTicked) return;
+      ctx.g._npcMoves(before, ctx, ctx);
+      ctx.npcNow = ctx.g._npcSnapshot();
+      now = minsOf(S, st);
+      // told an hour, you sit through people coming and going; told "something", anybody will do
+      var news = ctx.out.slice(from).some(function (m) { return m.to === me && (m.k === 'narr' || m.k === 'npc' || m.k === 'sys' || (m.k === 'move' && to == null)); });
+      if (news) return;
+    }
   }
 
   // ---------------------------------------------------------------- suggestions & view
@@ -2755,6 +2882,10 @@
   Game.prototype.suggest = function (pl, text) { return suggest(this, pl, text); };
   Game.prototype.chips = function (pl) { return chips(this, pl); };
   Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id, true); };
+  // how many things there are to ask a person that you have not asked yet
+  Game.prototype.fresh = function (pl, npc) {
+    return topicsOf({ g: this, W: this.world, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, npc).filter(function (t) { return t.fresh; }).length;
+  };
   Game.prototype.view = function (pl) { return view(this, pl); };
   // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
   Game.prototype.things = function (pl) {
@@ -2771,12 +2902,41 @@
   Game.prototype.cond = function (pl, c) { return condS(this.state, this.story, { g: this, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, c); };
   Game.prototype.msgsFor = function (pl) { return this.log.filter(function (m) { return m.to === pl; }); };
   // Pick a per-player puzzle spec: puzzle.spec, or the first of puzzle.specs whose `if` holds.
+  // Words, pieces, cards and notes in a spec may carry an `if`: only what you know (or have) by now is on the table.
   Game.prototype.puzzleSpec = function (pl, pid) {
-    var pz = this.story.puzzles[pid]; if (!pz) return null;
+    var self = this, pz = this.story.puzzles[pid], sp = null; if (!pz) return null;
     if (pz.specs) {
-      for (var i = 0; i < pz.specs.length; i++) if (!pz.specs[i].if || this.cond(pl, pz.specs[i].if)) return pz.specs[i].spec;
+      for (var i = 0; i < pz.specs.length && !sp; i++) if (!pz.specs[i].if || this.cond(pl, pz.specs[i].if)) sp = pz.specs[i].spec;
     }
-    return pz.spec;
+    sp = sp || pz.spec;
+    if (!sp) return sp;
+    ['words', 'pieces', 'notes'].forEach(function (k) {
+      var list = sp[k];
+      if (!Array.isArray(list) || !list.some(function (x) { return x && x.if; })) return;
+      var c = {}; for (var q in sp) c[q] = sp[q];
+      c[k] = list.filter(function (x) { return !x || !x.if || self.cond(pl, x.if); });
+      sp = c;
+    });
+    return sp;
+  };
+  // What you know enough to work out, and have not: [puzzle ids], the newest first.
+  Game.prototype.theories = function () {
+    var S = this.state, T = S.theory || {};
+    return Object.keys(T).filter(function (id) { return !S.solved[id]; }).sort(function (a, b) { return T[b] - T[a]; });
+  };
+  // The evening of a story that has one (story.evening): the hours it runs, the hour now, and what
+  // you know of it so far: { from, to, now, step, events: [{ id, at, to, label, room, past, on }] } (minutes).
+  Game.prototype.evening = function (pl) {
+    var S = this.state, st = this.story, ev = st.evening, self = this, now = ev ? minsOf(S, st) : null;
+    if (now == null) return null;
+    var c = (st.chapters || [])[S.ch] || {}, from = hm(c.clock), to = hm(c.until || ev.end || '24:00'); if (to <= from) to += 1440;
+    return {
+      from: from, to: to, now: now, step: stepOf(S, st),
+      events: arr(ev.events).filter(function (e) { return !e.if || self.cond(pl, e.if); }).map(function (e) {
+        var a = minsAt(S, st, e.at), b = e.to ? minsAt(S, st, e.to) : null;
+        return { id: e.id, at: a, to: b, label: e.label, room: e.room || null, hour: e.at, past: b == null ? a < now : b <= now, on: b != null ? a <= now && now < b : a === now };
+      }).sort(function (x, y) { return x.at - y.at; })
+    };
   };
   Game.prototype.npcRoom = function (id) { return npcRoom(this.state, this.story, id); };
 
@@ -2792,7 +2952,8 @@
           var m = x.match(/^(has|thas|held|gone):(.+)$/); if (m && !I[m[2]]) errs.push(where + ': unknown item ' + m[2]);
           m = x.match(/^(in|tin|seen|meseen):(.+)$/); if (m && !R[m[2]]) errs.push(where + ': unknown room ' + m[2]);
           m = x.match(/^(talking|ttalking|watching|here):(.+)$/); if (m && !N[m[2]]) errs.push(where + ': unknown npc ' + m[2]);
-          m = x.match(/^solved:(.+)$/); if (m && !Pz[m[1]]) errs.push(where + ': unknown puzzle ' + m[1]);
+          m = x.match(/^(?:solved|theory):(.+)$/); if (m && !Pz[m[1]]) errs.push(where + ': unknown puzzle ' + m[1]);
+          if (/^clock\b/.test(x) && !/^clock(>=|<=|!=|=|<|>)\d{1,2}:\d{2}$/.test(x)) errs.push(where + ': bad clock ' + x);
           m = x.match(/^clue:(.+)$/); if (m && !C[m[1]]) errs.push(where + ': unknown clue ' + m[1]);
           m = x.match(/^at:([^:]+):(.+)$/); if (m && (!I[m[1]] || !R[m[2]])) errs.push(where + ': bad at ' + x);
           m = x.match(/^npc:([^:]+):(.+)$/); if (m && (!N[m[1]] || (m[2] !== 'none' && !R[m[2]]))) errs.push(where + ': bad npc ' + x);
@@ -2808,11 +2969,12 @@
         if (['go', 'tgo', 'bothgo'].indexOf(k) >= 0 && !R[v]) errs.push(where + ': unknown room ' + v);
         if (k === 'npc' && (!N[p[0]] || (p[1] !== 'none' && !R[p[1]]))) errs.push(where + ': bad npc move ' + t);
         if (k === 'clue' && !C[v]) errs.push(where + ': unknown clue ' + v);
-        if ((k === 'puzzle' || k === 'tpuzzle' || k === 'solve') && !Pz[v]) errs.push(where + ': unknown puzzle ' + v);
+        if (k === 'until' && hm(v) == null) errs.push(where + ': bad hour ' + t);
+        if ((k === 'puzzle' || k === 'tpuzzle' || k === 'solve' || k === 'theory') && !Pz[v]) errs.push(where + ': unknown puzzle ' + v);
         if ((k === 'note' || k === 'tnote' || k === 'bnote') && !(story.notes && story.notes[v])) errs.push(where + ': unknown note ' + v);
         if (k === 'hold' && !(story.holds && story.holds[p[0]])) errs.push(where + ': unknown hold ' + v);
         if (k === 'run' && !(story.scripts && story.scripts[v])) errs.push(where + ': unknown script ' + v);
-        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'counts', 'wear', 'unwear', 'body', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally', 'att', 'reveal'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
+        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'counts', 'wear', 'unwear', 'body', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'theory', 'until', 'rewind', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally', 'att', 'reveal'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
         if (k === 'hand' && (!/^[AB]$/.test(p[0]) || !I[p[1]])) errs.push(where + ': bad hand ' + t);
         if (k === 'notefor' && (!/^[AB]$/.test(p[0]) || !(story.notes && story.notes[p[1]]))) errs.push(where + ': bad notefor ' + t);
         if (k === 'tally' && p.length < 2) errs.push(where + ': bad tally ' + t);
@@ -2892,11 +3054,23 @@
       if (story.start && story.start.B && !R[story.start.B]) errs.push('start.B: unknown room');
     }
     if (story.bot && !(story.bot.rules && story.bot.rules.length)) errs.push('bot: no rules');
+    [['item', I], ['feature', F]].forEach(function (x) {
+      Object.keys(x[1]).forEach(function (id) {
+        arr(x[1][id].docEnd).forEach(function (w) { if (JSON.stringify(x[1][id]).indexOf(JSON.stringify('\n' + w).slice(1, -1)) < 0) errs.push(x[0] + ' ' + id + ': no line begins with its docEnd, ' + w); });
+      });
+    });
+    if (story.evening) arr(story.evening.events).forEach(function (e, i) {
+      var w = 'evening ' + (e.id || i);
+      if (!e.id || !e.label) errs.push(w + ': needs an id and a label');
+      if (hm(e.at) == null || (e.to != null && hm(e.to) == null)) errs.push(w + ': bad hour');
+      if (e.room && !R[e.room]) errs.push(w + ': unknown room ' + e.room);
+      condTok(w, e.if);
+    });
     return errs;
   }
 
   var api = {
-    Game: Game, order: order, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
+    Game: Game, order: order, isOrder: isOrder, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
     players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST, sayMarks: sayMarks, SAY_MARK: SAY_MARK,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };

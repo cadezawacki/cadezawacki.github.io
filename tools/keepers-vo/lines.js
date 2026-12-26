@@ -3,6 +3,8 @@
  *   node tools/keepers-vo/lines.js <story>            a summary
  *   node tools/keepers-vo/lines.js <story> --json     the lines, as JSON
  *   require('./lines.js').linesOf('<story>')          → [{ key, who, text, said, from }]
+ *                                                       (.scenes, for a story with only its big scenes
+ *                                                       recorded: the keys each message is read from)
  *
  * `who` is null for the narrator, or a character's id. `text` is the line as
  * the game holds it, `said` what is spoken of it (no asides, no emphasis
@@ -29,7 +31,8 @@
  * A line with a player's name in it is recorded with "you" and "your partner"
  * where the names go (keepers-voice.js: unname()), which is how the game looks
  * for it; and where the partner is the story's own (a practice partner), with
- * that name too. A line built around anything else that changes ("{it}") can't
+ * that name too. A story one person plays both people of (SCENES: names) always has the names it
+ * gives them, so its lines are recorded with those. A line built around anything else that changes ("{it}") can't
  * be recorded ahead of time: those are counted and left to the game's own voices. */
 'use strict';
 var path = require('path');
@@ -48,15 +51,17 @@ function linesOf(id, opts) {
   var E = require(DIR + 'keepers-engine.js');
   var STORY = require(storyFile(id));
   var npcs = STORY.npcs || {};
-  var out = new Map(), named = new Map();
+  var out = new Map(), named = new Map(), some = KV.SCENES[id] || null, scenes = {};
 
   var bot = STORY.bot || null, OTHER = { A: 'B', B: 'A' };
   var STAND = { A: 'Aqxa', B: 'Bqxb' };   // stand-in names, to see where a line names a player
+  var PAIR = some && some.names && STORY.pair ? { A: STORY.pair.A.name, B: STORY.pair.B.name } : null;   // names that never change
 
   function put(who, text, from) {
     var said = KV.clean(text);
     if (!said || !/[A-Za-z0-9]/.test(said)) return;
     var key = KV.key(who, text), e = out.get(key);
+    if (put.keys) put.keys.push(key);
     if (e && (e.who !== who || e.said !== said)) throw new Error('two lines share the key ' + key + ': ' + JSON.stringify([e.said, said]));
     if (e) { if (e.from.indexOf(from) < 0) e.from.push(from); }
     else out.set(key, { key: key, who: who, text: text, said: said, from: [from] });
@@ -68,8 +73,8 @@ function linesOf(id, opts) {
     if (!/\{(me|them|A|B|Me|Them)\}/.test(text)) { put(who, text, from); return; }
     (to ? [to] : ['A', 'B']).forEach(function (X) {
       var O = OTHER[X];
-      var t = text.replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) { k = k.toLowerCase(); return STAND[k === 'me' ? X : k === 'them' ? O : k.toUpperCase()]; });
-      put(who, KV.unname(t, STAND[X], STAND[O]), from);
+      var t = text.replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) { k = k.toLowerCase(); return (PAIR || STAND)[k === 'me' ? X : k === 'them' ? O : k.toUpperCase()]; });
+      put(who, PAIR ? t : KV.unname(t, STAND[X], STAND[O]), from);
       if (bot && bot.player === O && t.indexOf(STAND[X]) < 0) put(who, t.split(STAND[O]).join(bot.name), from);
     });
   }
@@ -99,13 +104,21 @@ function linesOf(id, opts) {
     // a quote in the narration is said in its speaker's voice (above), and the whole in the
     // narrator's, for when people's voices are off (keepers.js: voicePieces)
     if (m.voices) KV.piecesOf(Object.assign({}, m, { voices: null }), npcs).forEach(function (l) { said(m, l, from, g, to); });
+    // where only the big scenes are recorded, some people speak for themselves in them and the
+    // narrator quotes the others (keepers.js: bigPieces)
+    if (some) {
+      var was = put.keys; put.keys = [];
+      KV.piecesOf(m, npcs, some.who).forEach(function (l) { said(m, l, from, g, to); });
+      if (put.keys.length) scenes[put.keys.join(' ')] = put.keys;
+      put.keys = was;
+    }
   }
   function said(m, l, from, g, to) {
     if (g && (m.to === 'A' || m.to === 'B')) {
       var X = m.to, O = OTHER[X], P = g.state.p, pf = g.state.pf || {};
       var isBot = function (pl) { return !!(bot && bot.player === pl && pf[pl] && pf[pl].bot); };
       if (isBot(X)) return;   // the practice partner's own side of things: nobody hears it
-      var u = KV.unname(l.text, P[X].name, P[O].name);
+      var u = PAIR ? l.text : KV.unname(l.text, P[X].name, P[O].name);
       if (u !== l.text) {
         put(l.who, u, from);
         if (isBot(O) && KV.unname(l.text, null, P[X].name) === l.text) put(l.who, l.text, from);
@@ -392,6 +405,7 @@ function linesOf(id, opts) {
     out.forEach(function (l, k) { if (l.who && !talks[l.who]) out.delete(k); });
     var list = Array.from(out.values());
     list.named = Array.from(named.values());
+    list.scenes = Object.keys(scenes).map(function (k) { return scenes[k]; });
     return list;
   }
 }

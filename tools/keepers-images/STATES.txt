@@ -1,0 +1,204 @@
+THE KEEPERS OF FORGOTTEN THINGS — HOW A THING LOOKS LATER ON
+
+The picture of a thing in a room (<story>/things/<id>.png, in FIXTURES.txt) shows it one way. Where the story
+changes it, a line here says for how long the picture is right:
+
+  <story>/things/<id> while <condition>
+      after that the game shows the thing as the painting of its room has it, or in one of these:
+  <story>/things/<id>-<variant>.png — when: <condition> — Same thing as <id>.png, changed: <how it looks then>
+
+The conditions are the game’s own, as in SCENES.txt. build.py puts them into img/index.json.
+
+== The Keepers of Forgotten Things — a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows
+ambry/things/tower_lamp while ch<2
+ambry/things/w_tower_base_match_stub while ch>=2
+ambry/things/found_case while !held:pell_key
+ambry/things/light_table while solved:overlay
+ambry/things/old_balloon while !held:balloon_note !gone:balloon_note
+ambry/things/village_puzzle while !solved:jigsaw
+ambry/things/w_earring_shop_folding_ladder_e while !attic_open
+ambry/things/wish_jars while ch<2
+ambry/things/cork_stone while !bottle_clamped
+ambry/things/rail while ch<2
+ambry/things/lectern while !solved:lectern
+ambry/things/blackboard-noon.png — when: ch>=2 — Same thing as blackboard.png, changed: under it, in chalk, in an old man’s hand: “Back at noon.”
+ambry/things/w_bookbarn_offerings-left.png — when: ch>=3 — Same thing as w_bookbarn_offerings.png, changed: a button, a coin, a single glove and a key have been left among them.
+ambry/things/rail-gouged.png — when: ch>=2 — Same thing as rail.png, changed: a long pale gouge on the outer edge of the rail at the right, where the wood is torn open, with a few splinters standing up.
+
+== The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
+linden/things/glass_plate while !solved:photo
+linden/things/cables while !solved:cables
+linden/things/light_table while !light_on
+linden/things/lockers while !solved:locker
+linden/things/word_lock while !solved:fieldgate
+linden/things/candles while ch!=3
+linden/things/w_market_felt_boots while ch!=3
+linden/things/w_market_market_brazier while ch!=3
+linden/things/w_market_onions while ch!=3
+linden/things/w_market_stalls while ch!=3
+linden/things/w_market_tin_pans while ch!=3
+linden/things/w_cafe_orion_regulars while ch<3
+linden/things/key_board while ch<2
+linden/things/cage_lift while ch!=2
+linden/things/w_lobby_long_desk while ch!=2
+linden/things/w_linden_square_blank_ticket-punched.png — when: ticket_punched — Same thing as w_linden_square_blank_ticket.png, changed: the first of its twelve circles is a clean round hole.
+linden/things/key_board-salon.png — when: ch>=2 — Same thing as key_board.png, changed: the last hook, marked SALON, is empty.
+
+== Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
+aurelia/things/strongbox while !box_opened
+aurelia/things/seals while !box_opened
+aurelia/things/cab_locker while !arvid_whistle
+aurelia/things/door_plates while ch>=3
+aurelia/things/place_cards while !solved:seating
+aurelia/things/trunks while solved:stowage
+aurelia/things/w_dining_dining_windows while !finale
+aurelia/things/w_saloon_fogged_windows while !solved:steam
+aurelia/things/journal while ch<3
+aurelia/things/night_lock while !solved:nightlock
+aurelia/things/slip_lever while !slipped
+aurelia/things/stores_locker while solved:locker
+aurelia/things/slip_log while !slipped
+aurelia/things/running_sheet while !knows_marrow
+aurelia/things/w_guard_van_spare_plates while solved:locker
+aurelia/things/slip_log-tonight.png — when: slipped — Same thing as slip_log.png, changed: tonight’s line is written too, and after it a few words are scratched out hard.
+aurelia/things/running_sheet-filled.png — when: knows_marrow — Same thing as running_sheet.png, changed: the first eight lines are filled in, in two hands.
+
+== The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
+vigil/things/hearth while !held:jet_button !gone:jet_button
+vigil/things/drowned while !low_water
+vigil/things/w_hall_pewter_plate while !wake
+vigil/things/w_hall_rope_burns while !wake
+vigil/things/sills-broken.png — when: in:room sill_broken — Same thing as sills.png, changed: the line of salt is parted in one place, a finger’s width.
+vigil/things/aubreycoat-letter.png — when: !letter_found|at:aubrey_letter:tower — Same thing as aubreycoat.png, changed: a letter lies on it, held down by a stone.
+
+== Dead Air — a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside
+deadair/things/couch while ch>=1
+deadair/things/cutter while ch<2
+deadair/things/sidetable while !gone:cup !held:cup
+deadair/things/mic1 while !gone:cup !held:cup
+deadair/things/organ_tt while at:disc_nine:studio
+deadair/things/signs while ch>=1 ch!=1|on_line
+deadair/things/console while ch!=1|on_line
+deadair/things/halldesk while ch<1|finale
+deadair/things/patchbay while ch!=1|solved:patch
+
+== The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
+longquiet/things/gauge while ch=0
+longquiet/things/bowls while ch<=1
+longquiet/things/marks while !markcut
+longquiet/things/w_galley_sink while !gathered
+longquiet/things/bunk while ch<=2
+longquiet/things/w_cabin_deck_plates while ch!=3
+longquiet/things/skeleton while !here:imogen
+longquiet/things/medlog while !clue:cutpage
+longquiet/things/sheet while !solved:rota
+longquiet/things/suits while !up_lettie
+longquiet/things/gearcase while !thawed
+longquiet/things/w_lock_pointer while !solved:roof
+longquiet/things/w_lock_rail while !solved:roof
+longquiet/things/hive while ch<=2
+longquiet/things/w_air_moss_trays while ch<=4
+longquiet/things/forge while !up_bexley
+longquiet/things/cut while !remembers !kept
+longquiet/things/w_core_case_glass while !solved:core
+longquiet/things/bwindow while !solved:chart
+longquiet/things/slot while !posted !solved:door
+longquiet/things/capkey while !held:ventkey
+longquiet/things/gtable while !gathered
+longquiet/things/panel while !panel_on !solved:panel !up_lettie
+longquiet/things/warmth-four.png — when: count:up=1 — Same thing as warmth.png, changed: the top row of nine lights is dark.
+longquiet/things/warmth-three.png — when: count:up=2 — Same thing as warmth.png, changed: the two top rows of lights are dark.
+longquiet/things/warmth-two.png — when: count:up=3 — Same thing as warmth.png, changed: the three top rows of lights are dark.
+longquiet/things/warmth-one.png — when: count:up>=4 — Same thing as warmth.png, changed: only the bottom row of nine lights still burns.
+longquiet/things/bench-six.png — when: solved:coolant — Same thing as bench.png, changed: the big jar is only a little more than half full.
+longquiet/things/hive-open.png — when: ch>=3 — Same thing as hive.png, changed: no frost, the candle and the wax pulled out of its little door, and one bee sitting on the step.
+longquiet/things/panel-sun.png — when: solved:panel — Same thing as panel.png, changed: the frost and the icicles are gone and so is the snow on the glass; the screen is dark, and on it, in gold squares, stands a sun with eight thick rays, the one at the top right shorter than the others, and under it in small green letters “ROOF OPENED 03:13:20”, “BY CAPTAIN’S KEY”, “KEYED 40.0 S”.
+
+== Midnight at the Meridian — a grand American hotel on a hill over a snowed-in town, New Year’s Eve 1929, at night; burgundy, old gilt, cream and dark walnut, pools of lamplight indoors, deep blue snow light at the windows
+meridian/things/drawer-open.png — when: n_drawer — Same thing as drawer.png, changed: the drawer has been pulled out of the desk, and it is lined with old yellow paper.
+meridian/things/bellboard-rung.png — when: clock>=21:10 !n_named !al_lisle — Same thing as bellboard.png, changed: one flag, the second in the second row, has dropped and hangs down beside its pole.
+meridian/things/switchboard-dark.png — when: !has:clockkey|solved:switchboard !has:clockkey|clock>=20:05 — Same thing as switchboard.png, changed: all four lamps are out, dull dark glass in their brass rims.
+meridian/things/desk-message.png — when: clock>=21:30 !n_named !al_lisle !al_thorne — Same thing as desk.png, changed: the top sheet of the pad is covered with a message in hasty pencil capitals.
+meridian/things/desk-again.png — when: count:loops>=1 — Same thing as desk.png, changed: there are tooth marks in the yellow paint of the pencil, near the eraser.
+meridian/things/desk-againmessage.png — when: count:loops>=1 clock>=21:30 !n_named !al_lisle !al_thorne — Same thing as desk.png, changed: the top sheet of the pad is covered with a message in hasty pencil capitals, and there are tooth marks in the yellow paint of the pencil, near the eraser.
+meridian/things/keyhook-ring.png — when: clock>=23:00 clock<23:30 !n_named at:cabinetkey:elevator — Same thing as keyhook.png, changed: a steel ring with a dozen old keys hangs from the hook, and on a small steel one there is a paper tag that says BOOKS.
+meridian/things/keyhook-gap.png — when: clock>=23:00 clock<23:30 !n_named — Same thing as keyhook.png, changed: a steel ring with eleven old keys hangs from the hook.
+meridian/things/lettertray-gray.png — when: at:archiveletter:office — Same thing as lettertray.png, changed: the envelope on top is of stiff gray paper, without a seal.
+meridian/things/piano-torn.png — when: clock>=22:15 !al_ottilie — Same thing as piano.png, changed: the last leaf of the music book on the stand is torn out, and only a ragged strip of it is left along the fold.
+meridian/things/fireplace-burning.png — when: clock>=22:00 clock<22:15 !n_named !al_lisle !n_gotbook !bookincase — Same thing as fireplace.png, changed: large ruled pages, torn out of a book, curl up and turn black in the flames.
+meridian/things/fireplace-ash.png — when: clock>=22:15 !n_named !al_lisle !n_gotbook !bookincase at:scrap:lounge — Same thing as fireplace.png, changed: no flames, the grate is heaped with gray flakes of burned paper, a pair of brass tongs with bird’s claws lies across the arm of the chair, and in the right corner of the grate there is a scrap of red leather with the gilt figures 9 0 9.
+meridian/things/fireplace-ashes.png — when: clock>=22:15 !n_named !al_lisle !n_gotbook !bookincase — Same thing as fireplace.png, changed: no flames, the grate is heaped with gray flakes of burned paper, and a pair of brass tongs with bird’s claws lies across the arm of the chair.
+meridian/things/knitbag-wrench.png — when: solved:alibi — Same thing as knitbag.png, changed: a long black steel wrench lies in it between the two balls of wool, with a half-knitted sock pulled over its jaws.
+meridian/things/medicine-open.png — when: clue:orderly — Same thing as medicine.png, changed: the door stands open, and on the one shelf inside it there is a row of small brown bottles, each with a date written on its white label.
+meridian/things/toolboard-back.png — when: n_railfix — Same thing as toolboard.png, changed: the empty outline has its wrench in it again.
+meridian/things/cabinet-gap.png — when: n_gotbook|bookincase|clock>=21:30 n_gotbook|bookincase|!n_named n_gotbook|bookincase|!al_lisle — Same thing as cabinet.png, changed: one of the red logbooks is missing, and there is a dark gap the width of a thumb where it was.
+meridian/things/clockcase-open.png — when: n_case — Same thing as clockcase.png, changed: the door stands wide open. Inside it a long brass pendulum, small steel wheels with a folded crank, a brass plate that says “AMBRY, 1889. ONE EVENING, TO BE RETURNED. A CHARGE IS MADE.”, a dance card on a nail and a folded note on a pin; and on the inside of the door, in chalk, “IF SHE FALLS WIND IT BACK. TWELVE TURNS. DON’T STOP TO THINK. A.F.” over many rows of strokes in fives.
+meridian/things/clockcase-openanybody.png — when: n_case chalk_anybody — Same thing as clockcase.png, changed: the door stands wide open, as in clockcase-open.png, but in the chalk on the inside of it the word SHE is crossed out, and ANYBODY is written over it.
+meridian/things/dialback-dark.png — when: clock>=21:20 clock<21:35 !n_named !al_lisle !n_light — Same thing as dialback.png, changed: all its bulbs are out, and it is a gray-blue disk with the small lights of a town showing through the lower half of the glass.
+meridian/things/dialback-light.png — when: n_light !n_named !n_lost — Same thing as dialback.png, changed: all its bulbs are out, but the glass is blinding white from edge to edge with a light from somewhere below, and the spokes, the bulbs and the post stand black against it.
+meridian/things/rail-loose.png — when: clock>=21:20 !n_railfix !al_lisle — Same thing as rail.png, changed: both bolts stand half out of their holes, the paint round them is cracked and the metal under it is bright, and the post leans outward and takes the rail with it.
+meridian/things/rail-fixed.png — when: n_railfix — Same thing as rail.png, changed: both bolts are tight again, and their heads are bright where a wrench has been.
+
+== A Murder in Miniature — a thrifty banker’s big gray clapboard house in New England, November 1947, at night; larkspur blue and violet, warm wood, cream and lamplight gold against the dark
+nutshell/things/cans while !held:filmcan !solved:develop
+nutshell/things/filmcan while !solved:develop
+nutshell/things/trays while !solved:develop
+nutshell/things/pie while !ate_pie
+nutshell/things/spoons while ch<5
+nutshell/things/w_kitchen_apron_hook while ch<5
+nutshell/things/w_kitchen_draining_board while ch>=5
+nutshell/things/w_kitchen_garden_curtain while !solved:whereabouts
+nutshell/things/chalk while ch<4
+nutshell/things/longbox while ch<4
+nutshell/things/secondchair while ch!=4
+nutshell/things/stove while ch<5
+nutshell/things/study_done while solved:study1
+nutshell/things/sampler while !solved:sampler
+nutshell/things/pikecar while ch<5
+nutshell/things/window-day.png — when: ch>=4 — Same thing as window.png, changed: a gray morning, and under it the snowy roofs of the mill town, each with a line of white along it.
+nutshell/things/figurebox-full.png — when: ch=4 — Same thing as figurebox.png, changed: not one hollow is empty: a small old woman in purple with a white bun, somebody in a hat and a long coat, and a tall man in a dark overcoat with a scarf (people/grieve.png) lie in the last three, and a tiny doctor’s bag in the square one.
+nutshell/things/figurebox-late.png — when: ch>=5 — Same thing as figurebox.png, changed: a small old woman in purple with a white bun and somebody in a hat and a long coat lie in two of the empty hollows; only the tall man’s, the last one, is still empty, and so is the square one.
+nutshell/things/m_ros-open.png — when: solved:tinylock — Same thing as m_ros.png, changed: the shutters stand open, and in the room there are a brass bed, a trunk, a lamp, and a green dress on a hanger.
+nutshell/things/m_shop-late.png — when: ch>=5 — Same thing as m_shop.png, changed: there is nobody on the floor now, and a small round stool stands in front of the bench.
+nutshell/things/eastwall-open.png — when: room_open — Same thing as eastwall.png, changed: the paper is slit all round a brown door, which stands ajar on a dark room, with a fringe of torn paper round it like the edge of a stamp.
+nutshell/things/eastwall-cut.png — when: solved:paper — Same thing as eastwall.png, changed: the paper is slit in the shape of a door, and behind one of the flowers there is a keyhole.
+nutshell/things/colorwindow-day.png — when: ch>=4 ch<5 — Same thing as colorwindow.png, changed: the sun comes through it: violet, green and gold, and the beehive bright yellow.
+nutshell/things/ribbon-gone.png — when: ch>=4 — Same thing as ribbon.png, changed: there is no ribbon on the rail any more, only a whiter ring in the paint where the bow used to be.
+nutshell/things/powders-open.png — when: held:powder — Same thing as powders.png, changed: there is nothing on the saucer: the empty blue paper is gone.
+nutshell/things/samplerframe-empty.png — when: held:sampler — Same thing as samplerframe.png, changed: the frame is empty, with a border of clean wall where the linen was.
+nutshell/things/rosdesk-bare.png — when: held:rosletter — Same thing as rosdesk.png, changed: no letter under the blotter, and a clean oblong in the dust where it lay.
+nutshell/things/shutters-open.png — when: ch>=5 — Same thing as shutters.png, changed: they stand wide open, and through the window there is a white lawn, a pond with a rail round it, and a hill under a red evening sky.
+nutshell/things/hdesk-bare.png — when: held:collector — Same thing as hdesk.png, changed: the blotter lies flat, with no corner standing up.
+nutshell/things/ledgers-gap.png — when: held:ledgerpage — Same thing as ledgers.png, changed: there is a gap on the second shelf, two books wide.
+nutshell/things/w_garden_panes-day.png — when: ch=4 — Same thing as w_garden_panes.png, changed: morning: through the panes a white lawn, a pond with a rail round it, a snowy hedge, bare trees, and one line of footprints.
+nutshell/things/pie-cut.png — when: ate_pie — Same thing as pie.png, changed: one slice has been cut out of it, and there are apples in the gap.
+nutshell/things/housefront-five.png — when: ch>=5 — Same thing as housefront.png, changed: the shutters of the two windows on the right are open, and there is a lamp in each of them: five windows upstairs, and a light in every one.
+
+== The Vanishing Act — a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes
+vanishing/things/cabinet while !act_done
+vanishing/things/chandelier while ch!=4
+vanishing/things/cloakroom while ch>=1 !at:overcoat:foyer
+vanishing/things/cue_board while ch<5
+vanishing/things/grating while clue:glove
+vanishing/things/iron_back while !iron_up
+vanishing/things/iron_front while !iron_up
+vanishing/things/limelight while !lime_lit|clue:body
+vanishing/things/office_safe while !fired:safe_open !crisp_opens
+vanishing/things/phonograph while !solved:cylinder|ch>=5
+vanishing/things/photographs while !fired:photo06
+vanishing/things/pit while ch>=1 ch<5
+vanishing/things/poster_frame while !solved:poster
+vanishing/things/seat_a13 while ch=4 brill_met|clue:crank
+vanishing/things/till while ch>=1
+vanishing/things/w_foyer_rope_posts while ch>=3
+vanishing/things/w_stalls_bar_chairs while ch>=1
+vanishing/things/w_stalls_gas_brackets while ch=0|ch>=5
+vanishing/things/w_stalls_plush while ch>=1
+vanishing/things/passage while ch>=3 !iron_up !clue:glove
+vanishing/things/weight_bar while !bar_set
+vanishing/things/crate while !solved:tank_lock
+vanishing/things/trunk while !solved:trunk
+vanishing/things/wig_block while !clue:own_hat
+vanishing/things/sampler-done.png — when: solved:sampler — Same thing as sampler.png, changed: the middle is filled in with small crosses, half of them in pencil, and under it, in tiny stitches: L S, 1899, AGED 12.
+vanishing/things/passage-empty.png — when: !iron_up ch<3|clue:glove — Same thing as passage.png, changed: there is nothing white in the gap.
+vanishing/things/weight_bar-set.png — when: bar_set — Same thing as weight_bar.png, changed: the number on the plate is 140, in blue chalk.

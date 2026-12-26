@@ -5,7 +5,7 @@
 var assert = require('assert');
 var V = require('./keepers-voice.js');
 global.window = global;
-['keepers-story.js', 'keepers-story-linden.js', 'keepers-story-aurelia.js', 'keepers-story-vigil.js', 'keepers-story-deadair.js', 'keepers-story-beacon.js', 'keepers-story-numbers.js', 'keepers-story-practice.js', 'keepers-story-likeness.js'].forEach(function (f) { require('./' + f); });
+['keepers-story.js', 'keepers-story-linden.js', 'keepers-story-aurelia.js', 'keepers-story-vigil.js', 'keepers-story-deadair.js', 'keepers-story-beacon.js', 'keepers-story-numbers.js', 'keepers-story-practice.js', 'keepers-story-likeness.js', 'keepers-story-vanishing.js', 'keepers-story-nutshell.js', 'keepers-story-meridian.js', 'keepers-story-longquiet.js'].forEach(function (f) { require('./' + f); });
 
 var passed = 0, failed = 0;
 function test(name, fn) {
@@ -81,15 +81,14 @@ test('asides to the player, whole sentences in brackets, are not said', function
   assert.deepStrictEqual(V.split('(The ways out are listed at the end of a *look*.)'), []);
   // a few words in brackets inside a sentence are part of it
   assert.strictEqual(V.clean('Marge (your partner) waves. It says CAKE! (Mabel)'), 'Marge (your partner) waves. It says CAKE! (Mabel)');
-  // every such aside in every story goes, and nothing else does
+  // every such aside in every story, with a command in it for the hand and not the ear, goes
   var K = global.__KeepersStories, n = 0;
   (function walk(o) {
     if (typeof o === 'string') {
-      var m = o.match(/\((?:Type|type) [^()]*\)/g);
-      (m || []).forEach(function (a) { n++; assert.ok(V.clean(o).indexOf(a.replace(/\*/g, '').slice(1, 12)) < 0, a); });
+      (o.match(/(?:^|[.!?]”? |\n)\([^()]*\*[^()*]+\*[^()]*[.!?]\)/g) || []).forEach(function (a) { a = a.slice(a.indexOf('(')); n++; assert.ok(V.clean(o).indexOf(a.replace(/\*/g, '').slice(1, 14)) < 0, a); });
     } else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { walk(o[k]); });
   })(K);
-  assert.ok(n >= 6);
+  assert.ok(n >= 30, n + ' of them');
 });
 
 test('split gives sentences, never longer than the limit, and nothing empty', function () {
@@ -195,7 +194,7 @@ test('a line that names a player is recorded with “you” and “your partner�
 
 test('a story listed as recorded has its list, and every clip the list names', function () {
   var fs = require('fs'), path = require('path');
-  Object.keys(V.REC).forEach(function (id) {
+  Object.keys(V.REC).concat(Object.keys(V.SCENES)).forEach(function (id) {
     assert.ok(global.__KeepersStories[id], id + ' is not a story');
     var dir = path.join(__dirname, 'vo', id), list = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).clips;
     var names = Object.keys(list).map(function (k) { return list[k]; });
@@ -313,6 +312,61 @@ testLater('a line with a player’s name in it is played from its recording, by 
     assert.deepStrictEqual(win.spoken, ['Robin is here.', 'Now go and find Kit.']);
     v.destroy();
   });
+});
+
+testLater('a big scene is played whole from its recordings, in everyone’s own voice, or not at all', async function () {
+  var files = {}, win = pretend(files), W = voiceIn(win), lit = [], heard = [], known = 0;
+  W.SCENES.show = { v: 1, who: ['cosmo'], mb: 1 };
+  var npcs = { cosmo: { name: 'Cosmo' }, plum: { name: 'Plum' } };
+  var text = 'The lights go down. “Good evening!” he says. “Boo,” says somebody in the gods. It rains.';
+  var at = function (q) { return text.indexOf(q); };
+  var m = { k: 'narr', vo: 'scene', text: text, voices: [{ who: 'cosmo', at: at('“Good'), end: at(' he says') }, { who: 'plum', at: at('“Boo'), end: at(' says somebody') }], cues: [{ sfx: 'rain', at: at('rains') }] };
+  var ps = W.piecesOf(m, npcs, W.SCENES.show.who);
+  // somebody with no voice of their own here is quoted by the narrator
+  assert.deepStrictEqual(ps.map(function (p) { return [p.who, p.text]; }), [[null, 'The lights go down.'], ['cosmo', 'Good evening!'], [null, 'he says. “Boo,” says somebody in the gods. It rains.']]);
+  assert.strictEqual(W.piecesOf(m, npcs).length, 5);
+  var card = [{ who: null, text: 'Chapter 1. Second House.' }], half = [{ who: null, text: 'Recorded.' }, { who: 'cosmo', text: 'Not recorded.', cues: [{ sfx: 'bell', f: 0 }] }];
+  var clips = {}, n = 0;
+  ps.concat(card, half.slice(0, 1)).forEach(function (p) { clips[W.key(p.who, p.text)] = 'aaaaaaaaa' + n; files['vo/show/aaaaaaaaa' + n + '.mp3'] = ''; n++; });
+  files['vo/show/index.json'] = JSON.stringify({ clips: clips });
+  var v = W.create({ recUrl: 'vo/', onLine: function (t) { lit.push(t); }, onCue: function (c) { heard.push(c); }, onRec: function () { known++; } });
+  v.set({ narr: false, chars: false, big: true, engine: 'device' });
+  assert.strictEqual(v.on(), true);
+  v.story('show', ['cosmo', 'plum']);
+  // asked for before the list has come, it waits; one that turns out not to be recorded is left to the page
+  var left = 0;
+  assert.strictEqual(v.scene(card, null, null, 1), true);
+  assert.strictEqual(v.scene(half, null, function () { left++; }, 2), true);
+  assert.strictEqual(v.scene(ps, null, null, 3), true);
+  await later(1900);                               // (its sound comes as the voice gets to it)
+  assert.strictEqual(win.started.length, 4);
+  assert.deepStrictEqual(win.spoken, []);          // never the device's voice
+  assert.deepStrictEqual([left, known], [1, 1]);
+  assert.deepStrictEqual(lit, [1, 3, 3, 3]);       // which message is being heard
+  assert.deepStrictEqual(heard, ['rain']);
+  assert.deepStrictEqual([v.has(ps), v.has(half), v.has([])], [true, false, false]);
+  // known now: said at once whether it is recorded
+  assert.strictEqual(v.scene(half), false);
+  // everything else stays quiet while only the big scenes are on
+  assert.strictEqual(v.say(null, 'Recorded.'), false);
+  assert.strictEqual(v.say('cosmo', 'Good evening!'), false);
+  // a clip that can't be had is passed over, its sounds heard, and nobody else says it
+  delete files['vo/show/' + clips[W.key('cosmo', 'Good evening!')] + '.mp3'];
+  win.started.length = 0;
+  v.scene(ps, null, null, 4);
+  await later(60);
+  assert.strictEqual(win.started.length, 2);
+  assert.deepStrictEqual(win.spoken, []);
+  // switched off, not even those
+  v.set({ big: false });
+  assert.strictEqual(v.scene(ps), false);
+  assert.strictEqual(v.on(), false);
+  // the narrator reading everything reads what isn't recorded, and still plays the scene
+  v.set({ narr: true, big: true });
+  assert.strictEqual(v.scene(card), true);
+  assert.strictEqual(v.say(null, 'Nobody recorded this.'), true);
+  await later(900);
+  assert.deepStrictEqual(win.spoken, ['Nobody recorded this.']);
 });
 
 testLater('with no list to be had, a recorded story is spoken as before', function () {
@@ -461,7 +515,7 @@ test('a sentence made from recorded snippets: the fewest, each in the shape its 
 });
 
 test('the snippet bank: every clip it names and nothing else, for the stories with the narrator recorded', function () {
-  var fs = require('fs'), path = require('path'), dir = path.join(__dirname, 'vo', 'snip');
+  var fs = require('fs'), path = require('path'), dir = path.join(__dirname, 'vo', 'snip');   // (not those with only their big scenes recorded)
   var j = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')), files = {};
   assert.ok(V.SNIP.v >= 1, 'the bank is switched on');
   assert.deepStrictEqual(j.stories.slice().sort(), Object.keys(V.REC).sort());

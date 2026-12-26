@@ -27,7 +27,7 @@
     selfWatch: true,
     watchText: 'You settle where you can see {npc}’s face and hands, and keep very still. You are good at keeping still. Now ask your questions.',
     waitText: 'You wait. Far up in the glass roof the iron ribs creak as the night cools them, and somewhere close, very close, something keeps time.',
-    help: 'Type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *wear*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*, *in*, *out*…), *go to* a place you’ve been, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *use* one thing *on* another, *listen*, *watch* someone (then ask, to catch a lie), *wait*. *Hint* if you’re stuck. Your goals are in the Notes tab.'
+    help: 'Tap a thing, a person or a way out — or type what you want to do, in plain words: *look* (*l*), *examine* (*x*) something, *take*, *open*, *read*, *wear*, *inventory* (*i*), directions (*north* or *n*, *up*, *down*, *in*, *out*…), *go to* a place you’ve been, *talk to* someone, *ask* someone *about* something, *show* or *give* a thing *to* someone, *use* one thing *on* another, *listen*, *watch* someone (then ask, to catch a lie), *wait*. *Hint* if you’re stuck. Your goals are in the Notes tab.'
   };
 
   S.areas = { front: 'Front of House', halls: 'The Halls', below: 'Below Stairs' };
@@ -824,7 +824,7 @@
       spec: {
         kind: 'tangle', title: 'The wires in your wrist', doneText: 'Mended',
         prompt: 'The tendon wires of your left hand and their little pulleys, crossed and snarled. Drag the pins about until no wire crosses another.',
-        pins: [[20, 15], [80, 85], [85, 20], [15, 80], [50, 90], [50, 10]],
+        pins: [[14, 18], [86, 18], [66, 42], [34, 42], [50, 90], [50, 66]],
         strings: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 4], [2, 5], [3, 5], [4, 5]]
       },
       hints: ['Every place where two wires cross is a fault. Move one pin at a time, and watch the crossings go.', 'Four pins make a ring; the other two are pulleys, each tied to two neighbors on the ring, and the two of them tied together.', 'Lay the ring out as a square, put one pulley just inside the top edge and the other just inside the bottom edge, and run the last wire straight down between them.'],

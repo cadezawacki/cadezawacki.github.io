@@ -288,8 +288,10 @@
           leash: { name: 'leash', also: 'dog leash, dog lead', cls: 'Tool', of: 'leather', size: [15, 5, 150], kg: 0.25, gives: 'tie', owner: 'biscuit',
             desc: 'A leather dog leash, coiled on the corner of the desk, still a bit wet from the nine o’clock walk.',
             verbs: { shake: 'You give the leash a little rattle. Somewhere, very close, a dog sits up with enormous hope.' } },
-          sandwich: { name: 'cheese sandwich', also: 'sandwich, sandwich tin', cls: 'Food', of: 'cheese', size: [12, 10, 4], kg: 0.2, owner: 'gus', tags: 'food',
-            desc: 'A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.' },
+          sandwich: { portions: 3, stages: { 2: 'half', 1: 'partial' }, name: 'cheese sandwich', also: 'sandwich, sandwich tin', cls: 'Food', of: 'cheese', size: [12, 10, 4], kg: 0.2, owner: 'gus', tags: 'food',
+            desc: 'A cheese sandwich in a tin, cut into four, with one quarter gone already. Gus’s midnight supper, started early.',
+            stageDescs: { 2: 'A cheese sandwich in a tin: two quarters of it left, side by side, and a good many crumbs. Gus’s midnight supper, going down.', 1: 'A sandwich tin with one last quarter of cheese sandwich in the corner, and crumbs for company.' },
+            emptyDesc: 'A sandwich tin with nothing in it but greaseproof paper and crumbs. It was Gus’s midnight supper.' },
           newspaper: { is: 'newspaper', name: 'evening paper', also: 'newspaper, paper, crossword', owner: 'gus', puzzle: 'crossword',
             desc: 'The evening paper, folded open at the crossword: every clue done in careful capitals but the bottom corner, where one answer has been crossed out angrily.',
             text: 'Seven across: “Faithful companion, roughly (3)” — DOG. Fourteen down, crossed out three times, and the whole bottom corner empty. TRAMS ON TIME, says a headline, with some surprise.',
@@ -299,7 +301,7 @@
           ticket: { name: 'tram ticket', also: 'ticket, old ticket', cls: 'Readable', of: 'paper', size: [6, 3, 0.02], kg: 0.001, hidden: true, owner: 'gus', tags: 'keepsake',
             desc: 'An old tram ticket, pressed flat and kept, for the number 9, punched at the first stop and never at the last.',
             text: 'CITY TRAMWAYS. ROUTE 9. ANY ONE JOURNEY. On the back, in pencil capitals: FIRST NIGHT. G.' },
-          box: { name: 'lost property box', also: 'box, cardboard box', cls: 'Container', of: 'card', size: [40, 30, 25], kg: 1, holds: 20,
+          box: { name: 'lost property box', also: 'box, cardboard box', cls: 'Container', of: 'card', size: [40, 30, 25], kg: 1, holds: 20, pics: { search: 'without_rattle' },
             desc: 'A cardboard box under the desk marked LOST PROPERTY — SMALL, full of the things people leave behind: a rattle, one earring, a book of stamps with none left.',
             found: { text: 'At the bottom of the box, under the rattle: a single gray glove, knitted, with a hole in the thumb.', reveals: 'glove', again: 'Nothing else in the box you could use.' } },
           glove: { name: 'gray glove', also: 'glove, odd glove', cls: 'Wearable', of: 'wool', size: [12, 2, 22], kg: 0.04, hidden: true,
@@ -465,7 +467,7 @@
         by: { mabel: '@mabel: Aunt Peg writes to the office twice a year, in purple ink, always with a goat on it. I’ve never met the woman and I’d know her handwriting anywhere.' } }
     },
     // capitalized, but not names: the buttons Mabel points out
-    notNames: 'Enter, Chat, Call, Copy',
+    notNames: 'Enter, Chat, Call, Copy, Bag',
     eggs: [
       { say: ['good boy', 'whos a good boy', 'who is a good boy', 'good dog'], text: 'Somewhere in the building a tail thumps on a floor, twice, in complete agreement.' },
       { say: ['walkies', 'walk time'], text: 'Every floorboard in the building goes quiet. Then, from somewhere below, the click of claws coming at a run; and then, slower, the click of claws going back, as somebody remembers the rain.' },

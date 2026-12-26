@@ -91,7 +91,7 @@ var PEOPLE = [
     dagny: ['#CDB8E0', 'her cardigan', 'A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.'],
     eskil: ['#DFE6EE', 'his collar', 'A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.'],
     edda: ['#B9C6D3', 'her roll-neck sweater', 'A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.'],
-    rune: ['#E8A87C', 'his duffel coat', 'A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.']
+    rune: ['#E8A87C', 'his duffel coat', 'A big, heavy man of fifty-two with a full gray beard and thick, untidy hair, a duffel coat with horn toggles. A kind, careful face.']
   }],
   ['likeness', {
     dimity: ['#D9C8E8', 'her frilled mob cap', 'A little stooped old woman of seventy, white hair under a big frilled mob cap, a knitted shawl crossed at the breast, a feather duster held up beside her shoulder. Kind, crinkled eyes.'],
@@ -100,9 +100,48 @@ var PEOPLE = [
     isabeau: ['#B9D6AE', 'the goggles hanging at her neck', 'A tall young woman of thirty, dark hair (solid ink) pinned up with a pencil stuck through it, a pair of round goggles hanging at her neck on a strap, a leather apron bib over a velvet coat.'],
     cottle: ['#E8A2A2', 'the carnation in his buttonhole', 'A big, glossy man of fifty with bushy side-whiskers and a bald, shining crown, a high starched collar and a white tie, a carnation in his buttonhole and a watch chain across his waistcoat. A bought smile.'],
     butler: ['#E9CF8A', 'its two round lamp eyes', 'A tall brass automaton: a smooth domed head like a polished kettle, two round glowing lamp eyes, a grille of short bars for a mouth, a bow tie at the neck of a tailcoat. No eyebrows, no nose.']
+  }],
+  ['longquiet', {
+    juniper: ['#A9E6C9', 'the collar of its coveralls', 'A ship’s mind in the shape of a person of no particular age: short hair lifting as if under water, a sprig with three round berries behind one ear, plain coveralls with a wide collar. A clear, attentive, worried face.'],
+    osric: ['#A9BCD8', 'his jacket', 'A big, round-shouldered man of fifty-nine, cropped beard, reading glasses hanging on a cord, a jacket with a patch at the shoulder. He looks a little past the viewer, half smiling.'],
+    bexley: ['#F0B27A', 'her coveralls', 'A small, square woman of forty-six with a square jaw, black hair (solid ink) cut short and crooked by herself, coveralls with a wrench standing in the top pocket. A glare for a machine you can’t see.'],
+    imogen: ['#CDD4DA', 'her cardigan', 'A long-faced, straight-backed woman of fifty-one, black hair (solid ink) with one white streak pinned up with a glass thermometer, a white coat open over a cardigan. Precise, cold, tired.'],
+    caspian: ['#E9CF8A', 'the star patch on his jacket', 'A lean, charming man of forty-three, a dark ponytail (solid ink) over one shoulder, stubble as a few dots, a flight jacket with one round patch with a star in it. A very practiced smile.'],
+    lettie: ['#A9D3A4', 'her head wrap', 'A broad, calm woman of fifty-four with a wide head wrap knotted at the front, a few tight curls escaping under it, round earrings, an apron with the handles of shears showing at the pocket.'],
+    ingrid: ['#F3CF6B', 'the sun on her cuff', 'A small, very upright woman of fifty with short white hair, a high-collared captain’s jacket buttoned to the throat, one hand holding a cup at the bottom of the frame, a round sun embroidered on the cuff.']
+  }],
+  ['meridian', {
+    abel: ['#B4566A', 'his cap', 'A tall man of sixty-three, straight as a rail. An elevator operator’s flat cap set a little to the left, a white mustache, a high collar and two rows of brass buttons. Kind, patient eyes.'],
+    leonie: ['#9FB2CC', 'her dress', 'A small, very upright woman of sixty-one. Hair in a flawless knot on top, a high lace collar up to the chin, a closed locket on a chain. Chin level, eyes that have not slept.'],
+    lisle: ['#CBB3DF', 'her shawl', 'A small old lady with white curls drawn as one scalloped outline and a ribbon tied in them, a knitted shawl to the chin. A sweet, dimpled smile and very bright, watchful eyes.'],
+    thorne: ['#D9B25A', 'his vest', 'A man of forty-five built like a safe: a square jaw, a thick neck, hair oiled flat (solid ink), wide lapels, an unlit cigar in the corner of his mouth.'],
+    bastien: ['#E8DCC0', 'his bow tie', 'A narrow man of fifty-two, black hair combed flat and parted in the middle (solid ink), a wing collar and a bow tie, a tailcoat, one eyebrow higher than the other, his head carried as if there were a tray on it.'],
+    stroud: ['#A9C7B9', 'his tie', 'A pleasant, tired man of fifty-six, thin gray hair combed across, an old-fashioned collar and a wide tie, a stethoscope round his neck. The dots of his eyes are smaller than anybody else’s.'],
+    ottilie: ['#6FAE86', 'her dress', 'A quick young woman of thirty-one, dark hair (solid ink) in one set wave over the forehead, a drop earring, bare shoulders and the straps of an evening dress. Her chin is lifted.']
+  }],
+  ['nutshell', {
+    pike: ['#ECCA6C', 'the star on his chest', 'A broad, slow man of fifty-seven, hair cropped like a lawn (a flat top of short strokes), a wide weathered face, an overcoat with big lapels and one five-pointed star on it.'],
+    grieve: ['#CFD6DC', 'his soft scarf', 'A tall, stooping man of fifty-one, hair receding at the temples, tired, kind eyes with one line under each, a soft scarf wrapped once and tucked into a dark overcoat (solid ink).'],
+    nora: ['#DFE8EE', 'the bib of her apron', 'A square, upright woman of sixty-one, hair pulled back into a tight bun, a plain high collar, a starched apron bib with two straps. Lips just parted, as if she were counting.'],
+    ezekiel: ['#F0C987', 'the flat pencil behind his ear', 'A long, spare old man of seventy with a full white beard and shaggy eyebrows, a flat carpenter’s pencil behind one ear, a checked shirt (a few crossing lines) under an apron strap.'],
+    everett: ['#A9D3A0', 'the eyeshade on his forehead', 'A thin, stooping man of forty-four, sandy hair going back at the temples, a banker’s eyeshade pushed up on his forehead, a collar and tie under a suit cut for somebody wider.'],
+    philippa: ['#C3DAF2', 'the neck of her nightgown', 'A small, quick woman of thirty-eight, dark curls (solid ink) coming down out of their pins on one side, a man’s cardigan over a round-necked nightgown. On the point of laughing or crying.'],
+    jude: ['#ECC879', 'the stopwatch at his chest', 'A slim young man of twenty-four, very straight, close-cropped tight curls (solid ink), round spectacles, a white collar under a knitted vest, a stopwatch hanging on a cord. Polite, unreadable.']
+  }],
+  ['vanishing', {
+    dot: ['#E8B4B8', 'her pillbox cap', 'A thin girl of fourteen, hair scraped straight back, a round pillbox cap on a chin strap, a tunic with two rows of buttons that was made for somebody bigger, the strap of a program tray round her neck. Nothing gets past her.'],
+    cosmo: ['#C9A227', 'the marigold in his buttonhole', 'A heavy, handsome man of forty-four, oiled hair (solid ink) with a pale streak at the temple, a waxed mustache with turned-up points, a dinner jacket and a bow tie, a marigold in his buttonhole. A smile he can’t put down.'],
+    barnaby: ['#9FB0C4', 'his checked vest', 'A broad, heavy man of fifty-seven, a bald crown and bushy side whiskers, a loud checked vest (a few bold crossing lines) with a watch chain across it. A wide smile that has been on for twenty-two years.'],
+    brill: ['#8FA5B8', 'his cape', 'A compact, weathered police sergeant of forty-five, short hair flattened by the helmet under his arm, a buttoned tunic and a short cape with a chain clasp, a notebook held up at the bottom of the frame.'],
+    harriet: ['#8E9B7E', 'her cardigan', 'A spare, upright woman of thirty-four, hair pinned flat with a center parting, a pencil behind one ear, a man’s cardigan open over a plain blouse, a small watch pinned to it. She is listening for something.'],
+    marguerite: ['#D9C3E2', 'her spangled bodice', 'A slight young woman of twenty-two, dark hair (solid ink) in a low knot with one curl loose at the temple, a plain shawl slipping off a spangled bodice (a few dots). Large, careful eyes.'],
+    ignatius: ['#C7A98B', 'his apron', 'A lean, stooping man of sixty-one, cropped hair, round spectacles pushed up on his forehead, a stub of chalk behind his right ear, a collarless shirt under a long bibbed apron.'],
+    plum: ['#B8C9BF', 'his vest', 'A small, round man of seventy in a flat cap (solid ink), bushy side whiskers, a buttoned vest, a pencil on a string round his neck, the two ears and closed eyes of a big sleeping cat at the bottom of the frame.']
   }]
 ];
 
+// drawn already, but not as the story describes them
+var AGAIN = ['numbers/rune'];
 var SUFFIX = '-graphic', out = [], n = 0, names = [];
 function file(dir, k) { names.push(k + SUFFIX + '.png'); return dir + '/avatars/' + k + SUFFIX + '.png'; }
 out.push('THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE');
@@ -139,7 +178,7 @@ PEOPLE.forEach(function (st) {
   out.push('== ' + S.title);
   want.forEach(function (k) {
     var p = S.npcs[k], a = st[1][k]; n++;
-    out.push(file(id, k) + ' — ' + p.name + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
+    out.push(file(id, k) + ' — ' + p.name + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
   });
 });
 out.push('');

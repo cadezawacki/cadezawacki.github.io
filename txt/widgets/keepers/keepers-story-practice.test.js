@@ -71,7 +71,7 @@ STEPS.forEach(function (id) {
   ok(h && h.tiers.length >= 2, 'step hints (two tiers): ' + id);
   if (!tr || typeof tr.then === 'function') return;
   var text = ((tr.all && tr.all.A) || '') + ((tr.then && tr.then.all && tr.then.all.A) || '');
-  if (['talk', 'accuse', 'choose'].indexOf(id) < 0) ok(/\*[^*]+\*/.test(text), 'step ' + id + ' says what to type next');
+  if (['talk', 'accuse', 'choose'].indexOf(id) < 0) ok(/\*[^*]+\*/.test(text), 'step ' + id + ' says what to do next');
 });
 ok(STORY.goals.every(function (g) { return /\S/.test(g.text); }), 'goals have text');
 
@@ -129,8 +129,14 @@ function lastA(n) { return s.g.msgsFor(A).slice(-(n || 6)).map(function (m) { re
 function chips() { return s.g.chips(A); }
 function chip(label) { return chips().some(function (c) { return c.label === label; }); }
 
-saw(/type \*look\*, and press Enter/, 'the opening says to look');
-ok(s.g.parse(A, 'look').ev, 'look parses');
+saw(/You play by tapping/, 'the opening says how to play');
+saw(/\*examine umbrella\*/, 'and what to begin with');
+ok(s.g.parse(A, 'examine umbrella').ev, 'examine umbrella parses');
+// the first lessons are for the finger: every one of them names a thing to tap, in its goal or its hints
+STEPS.slice(0, 5).forEach(function (id) {
+  var g = STORY.goals.filter(function (x) { return x.id === 'g_' + id; })[0], h = STORY.hints.filter(function (x) { return x.id === id; })[0];
+  ok(/\b[Tt]ap\b/.test(g.text + ' ' + h.tiers.join(' ')), 'step ' + id + ' says what to tap');
+});
 
 // The host sends Sam's join at the start.
 ok(Bot.next(s.g, STORY, {}).length === 0, 'no bot moves before Sam joins');
@@ -141,7 +147,7 @@ ok(s.g.state.p.B.name === 'Sam' && s.g.state.p.A.name === 'Robin', 'names');
 pump();
 
 // ------------------------------------------------------------------ 1. eyes and hands
-at('look');
+at('examine');
 (function () {
   var p = s.g.parse(A, 'frobnicate');
   ok(!p.ev && /don’t know/.test(p.error || ''), 'nonsense gets a friendly parse error');
@@ -149,8 +155,6 @@ at('look');
 cmd('up');
 saw(/no way out in that direction/, 'no exit: a friendly reply that says where the exits are');
 cmd('look');
-done('look');
-saw(/\*examine umbrella\*/);
 ok(chip('Take green umbrella') && chip('Open the drawer') && chip('Ring the bell'), 'chips show the likely things to do');
 at('examine');
 cmd('take desk');
@@ -166,10 +170,10 @@ done('take');
 cmd('give umbrella to mabel');
 ok(s.has(A, 'umbrella'), 'Mabel won’t take the umbrella');
 saw(/Just \*drop\* it/, 'giving to the wrong person: a redirect');
-at('inventory');
-cmd('i');
-done('inventory');
 at('drop');
+saw(/Open the Bag/, 'the Bag is where things are');
+cmd('i');
+saw(/green umbrella/, 'and an inventory');
 cmd('open umbrella');
 saw(/Not indoors/, 'opening the umbrella');
 cmd('drop umbrella');
@@ -482,9 +486,12 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
   wcmd(w, 'go to sorting room');
   ok(w.log.indexOf('early') >= 0 && w.saw(A, /Finish your lesson with Mabel first/), 'Sam, met early, sends A back to the lesson');
   ok(w.errs.length === 0, 'no bot errors (fresh office)');
-  // steps wait their turn: looking in another room still completes step one
-  wcmd(w, 'look');
-  ok(wstep(w, 'look') && !wstep(w, 'examine'), 'one step at a time');
+  // steps wait their turn: taken before it was looked at, the umbrella counts for both once it has been
+  wcmd(w, 'go to front office');
+  wcmd(w, 'take umbrella');
+  ok(!wstep(w, 'examine') && !wstep(w, 'take'), 'one step at a time');
+  wcmd(w, 'x umbrella');
+  ok(wstep(w, 'examine') && wstep(w, 'take') && !wstep(w, 'drop'), 'and what is done already need not be done again');
 })();
 
 // the umbrella handed over in person, and the rota read in the archive
@@ -574,7 +581,7 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
   function ddone(pl, id) { ok(dstep(pl, id), 'duet: ' + pl + ' step done: ' + id + ' — ' + d.last(pl)); }
 
   // chapter 0, A alone: the partner hasn't opened the link yet
-  ['look', 'x umbrella', 'take umbrella', 'i', 'drop umbrella', 'open drawer', 'read card', 'jump'].forEach(function (c, i) {
+  ['x umbrella', 'take umbrella', 'drop umbrella', 'open drawer', 'read card', 'jump'].forEach(function (c, i) {
     dat(A, STEPS[i]); dc(A, c); ddone(A, STEPS[i]);
   });
   ok(d.g.state.ch === 0, 'duet: chapter 1 waits for the partner');
@@ -584,16 +591,16 @@ function wstep(w, id) { return !!w.g.state.flags['t_' + id]; }
   // the partner joins (a person: no bot mark)
   ok(d.ev(B, { type: 'join', name: 'Kit' }), 'duet: Kit joins');
   ok(!d.g.state.pf.B.bot && d.g.state.p.B.joined, 'duet: B is a person');
-  ok(d.saw(B, /type \*look\*, and press Enter/) && d.saw(B, /Robin is out in the front office/), 'duet: B gets a welcome and a first lesson');
+  ok(d.saw(B, /You play by tapping/) && d.saw(B, /\*examine parcel\*/) && d.saw(B, /Robin is out in the front office/), 'duet: B gets a welcome and a first lesson');
   ok(d.saw(A, /Kit is still finding their feet/), 'duet: A hears that Kit is on their first lesson');
   ok(dhint(A) === 'wait' && dgoals(A).join() === 'g_wait', 'duet: A waits for Kit');
   ok(d.g.view(B).roomItems.indexOf('parcel') >= 0, 'duet: B’s parcel is on the table');
   // chapter 0, B
-  ['look', 'x parcel', 'take parcel', 'i', 'drop parcel', 'open parcel', 'read note', 'sing'].forEach(function (c, i) {
+  ['x parcel', 'take parcel', 'drop parcel', 'open parcel', 'read note', 'sing'].forEach(function (c, i) {
     dat(B, STORY.stepsB[i]); dc(B, c); ddone(B, STORY.stepsB[i]);
   });
   ok(d.g.state.ch === 1, 'duet: chapter 1 opens when both are done');
-  ok(d.saw(A, /Say hello to Kit/) && d.saw(B, /Say hello to Robin/), 'duet: each is told to greet the other');
+  ok(d.saw(A, /say hello to your partner/) && d.saw(B, /say hello to your partner/), 'duet: each is told to greet the other');
   ok(!d.saw(B, /Robin is still busy/), 'duet: no wait line for the one who finished last');
 
   // chapter 1

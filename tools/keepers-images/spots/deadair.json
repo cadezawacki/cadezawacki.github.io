@@ -1,0 +1,59 @@
+{
+  "script": {
+    "things": { "typewriter": [27, 45, 12, 15], "rednote": [32, 44, 7, 7], "tube_script": [46, 31, 6, 10], "stacks": [79, 5, 21, 57],
+      "w_script_tall_window": [3, 5, 14, 53], "w_script_radiator": [4, 53, 11, 27], "w_script_swivel_chair": [24, 58, 20, 34], "w_script_office_door": [61, 19, 12, 44] },
+    "ways": { "n": [67, 42] }
+  },
+  "hall": {
+    "things": { "signs": [35, 31, 11, 6], "photos": [93, 5, 7, 50], "halldesk": [54, 55, 29, 30], "w_hall_hall_clock": [55, 22, 8, 13],
+      "w_hall_coat_rack": [79, 33, 7, 54], "w_hall_fire_door": [0, 15, 10, 78], "w_hall_iron_stair": [69, 12, 12, 40] },
+    "ways": { "n": [41, 52], "ne": [56, 50], "e": [88, 47], "w": [25, 50], "u": [75, 30], "d": [5, 55] }
+  },
+  "studio": {
+    "things": { "mic1": [36, 38, 5, 42], "mic2": [52, 38, 6, 41], "sidetable": [25, 58, 6, 17], "screen": [0, 19, 6, 51], "chimes": [13, 32, 5, 31],
+      "studiodoor": [91, 23, 9, 54], "studiowin": [63, 27, 26, 23], "w_studio_floor_cable": [35, 70, 55, 12], "w_studio_studio_clock": [78, 1, 9, 20] },
+    "ways": { "e": [95, 50] }
+  },
+  "booth": {
+    "things": { "console": [0, 48, 50, 52], "fxtable": [45, 32, 37, 43], "announcer": [82, 34, 5, 18], "w_booth_studio_window": [0, 8, 38, 40], "w_booth_booth_clock": [18, 0, 11, 17] },
+    "ways": { "e": [95, 50] }
+  },
+  "taperoom": {
+    "things": { "cutter": [70, 40, 30, 35], "transcription": [56, 45, 20, 40], "tapes": [14, 28, 16, 62], "discshelves": [28, 9, 42, 53] },
+    "ways": { "w": [6, 50] }
+  },
+  "green": {
+    "things": { "couch": [0, 46, 36, 46], "hotplate": [66, 37, 10, 7], "knitting": [6, 54, 13, 21], "mirror": [36, 13, 26, 30], "greenwin": [85, 0, 15, 50] },
+    "ways": { "w": [12, 40] }
+  },
+  "library": {
+    "things": { "cubby": [86, 20, 13, 50], "libshelves": [0, 10, 73, 52], "listening": [40, 61, 14, 9], "w_library_library_door": [75, 24, 11, 62],
+      "w_library_long_table": [23, 63, 56, 37], "w_library_rolling_ladder": [10, 18, 12, 66] },
+    "ways": { "e": [80, 52] }
+  },
+  "stair": {
+    "things": { "patchbay": [42, 19, 18, 18], "roofdoor": [77, 3, 16, 44], "w_stair_iron_stair": [10, 23, 86, 77], "w_stair_handrail": [35, 22, 43, 70],
+      "w_stair_fire_bucket": [36, 41, 7, 16], "w_stair_caged_bulb": [52, 0, 7, 15] },
+    "ways": { "u": [85, 25] }
+  },
+  "roof": {
+    "things": { "tower": [48, 2, 14, 65], "drift": [13, 68, 65, 12], "parapet": [13, 63, 65, 7], "view": [65, 5, 30, 35],
+      "w_roof_stair_door": [0, 25, 12, 73], "w_roof_chimney_stack": [24, 31, 6, 33], "w_roof_water_tank": [10, 14, 13, 50], "w_roof_skylight": [12, 73, 20, 12] },
+    "ways": { "d": [6, 65], "e": [89, 60] }
+  },
+  "shed": {
+    "things": { "transmitter": [25, 13, 59, 65], "w_shed_locker": [88, 15, 11, 82] },
+    "ways": { "w": [15, 50] }
+  },
+  "corridor": {
+    "things": { "housephone": [26, 44, 6, 14], "tube_hotel": [26, 33, 5, 9], "elevator": [3, 13, 19, 87], "w_corridor_writing_desk": [36, 50, 12, 28],
+      "w_corridor_sconces": [85, 16, 5, 19], "w_corridor_numbered_doors": [51, 20, 5, 38], "w_corridor_floor_indicator": [6, 1, 15, 17],
+      "w_corridor_half_moon_table": [79, 55, 12, 35], "w_corridor_corridor_fire_door": [72, 35, 5, 18] },
+    "ways": { "e": [95, 50], "u": [75, 44] }
+  },
+  "suite": {
+    "things": { "walnut": [43, 40, 19, 28], "barcart": [62, 43, 15, 27], "pruittdesk": [74, 48, 26, 52], "w_suite_deep_armchair": [26, 44, 24, 33],
+      "w_suite_suite_window": [35, 3, 40, 42], "w_suite_electric_fire": [7, 38, 19, 40] },
+    "ways": { "w": [4, 45] }
+  }
+}

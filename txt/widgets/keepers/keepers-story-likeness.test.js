@@ -171,10 +171,9 @@ var ART_SRC = fs.readFileSync(path.join(__dirname, 'keepers-art-likeness.js'), '
   // the blueprint: a clean picture to cut up
   ok(/viewBox="0 0 300 300"/.test(PZ.blueprint.spec.svg) && !/NaN|undefined/.test(PZ.blueprint.spec.svg), 'blueprint: a clean svg');
   ok(PZ.blueprint.spec.rows === 3 && PZ.blueprint.spec.cols === 3, 'blueprint: nine scraps');
-  // the wrist: tangled at the start, and there is a layout with no crossings
+  // the wrist: tangled at the start, and the wires can lie flat (keepers-worlds.test.js: every tangle's own layout does)
   var W = PZ.wrist.spec;
-  ok(MP.tangleCrossings(W.pins, W.strings).length > 0, 'wrist: tangled at the start');
-  ok(MP.tangleCrossings([[20, 20], [80, 20], [80, 80], [20, 80], [50, 30], [50, 70]], W.strings).length === 0, 'wrist: the wires can lie flat');
+  ok(MP.tangleCrossings(MP.tangleStart(W), W.strings).length > 2, 'wrist: tangled at the start');
   // the heart: the same tune whether or not Dimity hummed it, and it climbs and comes home
   var tunes = PZ.heart.specs.map(function (x) { return x.spec.answer.join(); });
   ok(tunes.length === 2 && tunes[0] === tunes[1] && tunes[0] === 'c,e,g,a,g,e,d,c', 'heart: the Saltcombe Air, either way');

@@ -3941,9 +3941,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 10lpqxf0eg6eqz narrator
 [dry] An oak rain barrel under the eaves of nothing in particular, with a brass tap low down. It is full to the brim with fog-colored water.
 
-=== 04wsavf0k2afgj narrator
-[calm] The water butt is empty.
-
 === 0ifublp134yly3 narrator
 [calm] Gray planks on tarred piles, jutting out into the river. Some boards are new, some are older than the rest put together.
 
@@ -4499,9 +4496,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 12efdaf052us9h narrator
 [quiet] An enamel basin on a crate, with a sliver of soap and a folded towel. Ansel lived plainly.
 
-=== 183r6rp1s7fvz9 narrator
-[calm] The tin basin is empty.
-
 === 1r1kmwk0h7jlym narrator
 [calm] A doorway to the west, and through it the edge of a room papered with maps.
 
@@ -4520,14 +4514,8 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 1pvzcdd08cx2f1 narrator
 [wistful] A row of painted tea caddies, each labeled in Maud’s looping hand: {SUNDAY.|Sunday.} {RAIN ON A WINDOW.|Rain on a window.} {THE NAME OF THAT FILM.|The name of that film.} {YOUR GRANDMOTHER’S HALL.|Your grandmother’s hall.}
 
-=== 0ip4sxq1q849kw narrator
-[calm] The tea caddies are empty.
-
 === 19824xc02y7ppw narrator
 [warm] A glass case on the counter, with cakes in it: a ginger loaf, a tray of rock buns, a lemon cake with one slice gone.
-
-=== 0i5j1rv0llqd21 narrator
-[calm] The cake case is empty.
 
 === 071h4pd1nlit1h narrator
 [amused] A tray of rock buns, warm, studded with currants, living up to their name only on the outside.
@@ -4568,9 +4556,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 0s6a2ww1fv5giy narrator
 [dry] Little pots of ink: black, sepia, a blue for water, a green for woods, and a red that is almost never used.
 
-=== 04ghms10tnrbi1 narrator
-[calm] The ink pots are empty.
-
 === 0tjfrsj0gyvvhv narrator
 [calm] A pair of brass dividers, the points needle-sharp, for walking distances across a map a mile at a time.
 
@@ -4597,9 +4582,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 08ffpqb076p61x narrator
 [wistful] A little box of map pins with colored glass heads: red for towns, blue for wells, black for places that are not there anymore.
-
-=== 1u70y930sobh91 narrator
-[calm] The map pins are empty.
 
 === 1srre7u1x3psz4 narrator
 [calm] An anglepoise lamp bent low over a half-finished drawing, its light very white.
@@ -4699,9 +4681,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 04kg69t13ue815 narrator
 [wistful] A coal scuttle by the cold fireplace with a few lumps of coal in the bottom, for show, or for a winter that has not come.
-
-=== 11y3eq604z0oss narrator
-[calm] The coal scuttle is empty.
 
 === 0oav6450arbvpf narrator
 [warm] A path runs east from the bandstand and down to the river steps, between grass worn thin by people walking it with nowhere to be.
@@ -4994,9 +4973,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 === 1fegwob18dblap narrator
 [dry] A tea caddy with a picture of a clock tower on it that is not this one.
 
-=== 112gzqm0m1ole2 narrator
-[calm] The tea caddy is empty.
-
 === 1v6v9wv025672r narrator
 [calm] It belongs to Bram.
 
@@ -5008,9 +4984,6 @@ They write slowly and carefully, the way keepers do. [quieter, grave] Ida writes
 
 === 0tbs65o0wzjj1k narrator
 [warm] Two white enamel mugs with blue rims, one chipped, one very chipped. Bram always has a second mug ready. For tomorrow’s visitor, he says.
-
-=== 0n48of90tjry7j narrator
-[calm] The enamel mugs are empty.
 
 === 0cnxfik0y3gggw narrator
 [dry] A little round tin of mustache wax, scented with something that wants to be violets.

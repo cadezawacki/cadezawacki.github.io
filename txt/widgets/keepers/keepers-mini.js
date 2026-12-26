@@ -403,6 +403,17 @@
     for (var i = 0; i < answer.length; i++) if (String(order[i]) === String(answer[i])) n++;
     return n;
   }
+  // where a dragged row lands: past the middle of another with its leading edge, it takes that one's place
+  // (its edge, not its middle: a row stops at the end of the list, and must still come to stand first or last)
+  function orderDrop(rects, from, dy) {
+    var r = rects[from], head = r.top + dy, foot = r.bottom + dy, to = from;
+    rects.forEach(function (q, k) {
+      var mid = (q.top + q.bottom) / 2;
+      if (k > from && foot > mid) to = k;
+      if (k < from && head < mid && to > k) to = k;
+    });
+    return to;
+  }
   function orderShuffle(ids, answer, seed) {
     var rand = rng(seed), best = ids.slice(), bestScore = 1e9;
     if (ids.length < 2) return best;
@@ -656,6 +667,8 @@
   /* DOM helpers + shared puzzle chrome                                   */
   /* ------------------------------------------------------------------ */
 
+  // a button's words in the middle of a sentence: names in them keep their capitals
+  function uncap(t) { t = String(t); return t.charAt(0).toLowerCase() + t.slice(1); }
   function h(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -744,6 +757,7 @@
     ctx.status = function (text, tone) {
       ctx.statusEl.textContent = text || '';
       ctx.statusEl.className = 'kpm-status' + (tone ? ' is-' + tone : '');
+      footed();
     };
     ctx.btn = function (label, onClick, cls, parent) {
       var b = h('button', 'kpm-btn' + (cls ? ' ' + cls : ''));
@@ -767,6 +781,7 @@
       ctx.shake(elem);
       if (msg != null) ctx.status(msg, 'neg');
       if (ctx.noCool) return;
+      call('wrong');
       var rec = coolFail(coolBook[ctx.coolKey], Date.now());
       coolBook[ctx.coolKey] = rec;
       if (rec.wait) coolRun(msg);
@@ -834,6 +849,65 @@
       var b = ctx.btn(label, function (e) { if (ctx.gate()) return; onClick(e); }, 'kpm-btn-p', ctx.footR);
       ctx.checks.push(b);
       return b;
+    };
+    // How much of the puzzle can be seen at once: the height of the box it scrolls in (a sheet, or the page).
+    function box() {
+      var e = root.parentElement;
+      while (e && e !== document.body && !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) e = e.parentElement;
+      return e && e !== document.body ? e : null;
+    }
+    ctx.room = function () { var b = box(); return b ? b.clientHeight : window.innerHeight; };
+    // Too tall to be seen whole?
+    ctx.tall = function () { var b = box(); return (!b || b.scrollHeight > b.clientHeight + 1) && root.offsetHeight + 40 > ctx.room(); };
+    // fn once the puzzle is on the page, and whenever the room for it changes
+    ctx.fit = function (fn) { ctx.frame(fn); ctx.on(window, 'resize', fn); };
+    // A board that stays in sight while the clues go by under it (or beside it, in a grid), wherever there is room
+    // for both (its rows a little closer together, if that is what it takes: .kpm-snug).
+    ctx.pin = function (elem) {
+      ctx.fit(function () {
+        var cl = elem.classList, room = ctx.room(), most = getComputedStyle(elem.parentElement).display === 'grid' ? room - ctx.foot.offsetHeight : room * 0.64 - 16;
+        cl.remove('kpm-pin', 'kpm-snug');
+        if (!ctx.tall()) return;
+        if (elem.offsetHeight > most) cl.add('kpm-snug');
+        if (elem.offsetHeight <= most) cl.add('kpm-pin');
+      });
+    };
+    // What the board is filled in with (words, letters): in a puzzle too tall to be seen whole (.kpm-is-tall) it lies
+    // over the foot, under the thumb. fn(tall) is told each time that is found out.
+    ctx.dock = function (elem, fn) {
+      elem.classList.add('kpm-dock');
+      ctx.fit(function () {
+        root.classList.remove('kpm-is-tall');
+        var tall = ctx.tall();
+        root.classList.toggle('kpm-is-tall', tall);
+        footed();
+        if (fn) fn(tall);
+      });
+    };
+    function footed() { if (root.classList.contains('kpm-is-tall')) root.style.setProperty('--foot', ctx.foot.offsetHeight + 'px'); }
+    // Bring something out from under what is pinned or docked (with: what belongs to it, if there is room for that too).
+    ctx.show = function (elem, along) {
+      var b = box(); if (!b || !elem || !ctx.tall()) return;
+      var B = b.getBoundingClientRect(), top = B.top + 14, bottom = B.bottom - 14, r = elem.getBoundingClientRect(), lo = r.top, hi = r.bottom;
+      Array.prototype.forEach.call(root.querySelectorAll('.kpm-pin, .kpm-foot, .kpm-dock'), function (p) {
+        if (p.contains(elem) || getComputedStyle(p).position !== 'sticky') return;
+        if (p.classList.contains('kpm-pin')) top += p.offsetHeight; else bottom -= p.offsetHeight;
+      });
+      (along || []).forEach(function (x) { var q = x.getBoundingClientRect(), l = Math.min(lo, q.top), h2 = Math.max(hi, q.bottom); if (h2 - l <= bottom - top) { lo = l; hi = h2; } });
+      var by = lo < top ? lo - top : hi > bottom ? hi - bottom : 0;
+      if (Math.abs(by) > 1) b.scrollBy({ top: by, behavior: stillness() ? 'auto' : 'smooth' });
+    };
+    function stillness() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    // Clear, which can be taken back until something new is put in (call the function it returns then).
+    // get: what there is now (null when there is nothing); set: puts that back; empty: clears it.
+    ctx.clearBtn = function (get, set, empty) {
+      var old = null, b = ctx.btn('Clear', function () {
+        if (old) { set(old); old = null; } else { old = get(); empty(); }
+        b.textContent = old ? 'Put it back' : 'Clear';
+        ctx.status('');
+        ctx.sfx('click');
+      }, '', ctx.footL);
+      return function () { if (old) { old = null; b.textContent = 'Clear'; } };
     };
     ctx.showSolved = function () {
       root.classList.add('kpm-is-solved');
@@ -911,6 +985,7 @@
     var frame = ctx.body.appendChild(h('div', 'kpm-sframe kpm-exit-' + S.side));
     var board = frame.appendChild(h('div', 'kpm-sb'));
     board.style.aspectRatio = S.W + ' / ' + S.H;
+    frame.style.setProperty('--ar', S.W / S.H);
     board.style.backgroundSize = (100 / S.W) + '% ' + (100 / S.H) + '%';
     board.tabIndex = 0;
     board.setAttribute('role', 'application');
@@ -1359,7 +1434,11 @@
       sw.innerHTML = '<svg viewBox="0 ' + top + ' ' + W + ' ' + (bot - top) + '" style="max-width:' + (W * 1.3) + 'px" role="img" aria-label="The melody on a staff' + (names ? ': ' + esc(noteList) : '') + '">' + inner + '</svg>';
       staffHeads = Array.prototype.slice.call(sw.querySelectorAll('.kpm-st-note'));
     }
-    var padRow = ctx.body.appendChild(h('div', 'kpm-pads'));
+    // more than six pads, or more than four with words on them: even rows of three or four, with room for the words
+    var words = pads.map(function (p) { return p.label != null ? String(p.label) : String(p.id); }), n = pads.length;
+    var wordy = n > 6 || (n > 4 && words.some(function (w) { return w.length > 7; }));
+    var padRow = ctx.body.appendChild(h('div', 'kpm-pads' + (wordy ? ' is-wordy' : '')));
+    if (wordy) padRow.style.setProperty('--cols', n === 6 || n % 4 === 1 || words.some(function (w) { return /\S{12}/.test(w); }) ? 3 : 4);
     var padEls = {};
     pads.forEach(function (p) {
       var b = padRow.appendChild(h('button', 'kpm-pad' + (p.mark != null ? ' has-mark' : '') + (p.sep ? ' is-sep' : '')));
@@ -1464,8 +1543,8 @@
       renderTape();
     }
     showProgress();
-    ctx.status(mode === 'end' ? (spec.status || 'Tap it out, then ' + String(spec.checkLabel || 'check').toLowerCase() + '.')
-      : spec.demo ? (ctx.soundOn() ? 'Listen, then play it back.' : 'Watch, then play it back.') : 'Play it back.');
+    ctx.status(mode === 'end' ? (spec.status || 'Tap it out, then ' + uncap(spec.checkLabel || 'check') + '.')
+      : spec.status || (spec.demo ? (ctx.soundOn() ? 'Listen, then play it back.' : 'Watch, then play it back.') : 'Play it back.'));
     return {
       reset: function () { stopDemo(); progress = 0; entry = []; showProgress(); renderTape(); ctx.status(''); },
       destroy: stopDemo,
@@ -1540,7 +1619,7 @@
         if (sameArr(state, goal)) ctx.win({ presses: presses });
         else ctx.fail('Not that pattern.', main.wrap);
       });
-      ctx.status('Set the lamps, then ' + confirm.toLowerCase() + '.');
+      ctx.status('Set the lamps, then ' + uncap(confirm) + '.');
     }
     render();
     return {
@@ -1632,14 +1711,9 @@
         var top = d.rects[0].top, bottom = d.rects[d.rects.length - 1].bottom;
         dy = clamp(dy, top - r.top, bottom - r.bottom);
         li.style.transform = 'translateY(' + dy + 'px)';
-        var center = r.top + r.height / 2 + dy, to = d.from;
-        for (var k = 0; k < d.rects.length; k++) {
-          var c = d.rects[k].top + d.rects[k].height / 2;
-          if (k > d.from && center > c) to = k;
-          if (k < d.from && center < c && to > k) to = k;
-        }
-        d.to = to;
-        var gap = d.rects.length > 1 ? (d.from < d.rects.length - 1 ? d.rects[d.from + 1].top - r.top : r.top - d.rects[d.from - 1].top) : r.height;
+        var to = d.to = orderDrop(d.rects, d.from, dy);
+        // the others make room for this one: its own height, and the space between two rows
+        var gap = r.height + (d.rects.length > 1 ? d.rects[1].top - d.rects[0].bottom : 0);
         order.forEach(function (x, k) {
           if (x === d.id) return;
           var sh = 0;
@@ -1711,6 +1785,7 @@
     var board = ctx.body.appendChild(h('div', 'kpm-jig'));
     board.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
     board.style.aspectRatio = vb[2] + ' / ' + vb[3];
+    board.style.setProperty('--ar', vb[2] / vb[3]);
     board.style.maxWidth = Math.min(440, Math.round(440 * (vb[2] / vb[3]) / 1.1)) + 'px';
     var tiles = [];
     for (var t = 0; t < N; t++) {
@@ -1984,7 +2059,7 @@
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
         fn();
-        t1 = ctx.later(function () { t1 = null; rep(); }, 380);
+        t1 = ctx.later(function () { t1 = null; rep(); }, 480);   // (a slow tap is still one step)
       });
       ctx.on(b, 'pointerup', stop);
       ctx.on(b, 'pointerleave', stop);
@@ -2282,15 +2357,18 @@
       if (!td || ctx.locked) return;
       var k = td.getAttribute('data-k');
       marks[k] = ((marks[k] || 0) + 1) % 3;
+      changed();
       paint(k);
       ctx.sfx('pin'); ctx.haptic(3);
       if (gridCheck(spec, marks)) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win(); }, 250); }
     });
-    ctx.btn('Clear', function () { marks = {}; Object.keys(cellEls).forEach(paint); ctx.sfx('click'); }, '', ctx.footL);
+    function repaint(m) { marks = m; Object.keys(cellEls).forEach(paint); }
+    var changed = ctx.clearBtn(function () { return Object.keys(marks).some(function (k) { return marks[k]; }) ? marks : null; }, repaint, function () { repaint({}); });
+    if (clues.length) ctx.pin(scroller);
     ctx.status('Tap: ✕, then ✓, then blank.');
     return {
-      reset: function () { marks = {}; Object.keys(cellEls).forEach(paint); },
-      reveal: function () { marks = gridSolution(spec); Object.keys(cellEls).forEach(paint); }
+      reset: function () { changed(); repaint({}); },
+      reveal: function () { repaint(gridSolution(spec)); }
     };
   };
 
@@ -2563,6 +2641,8 @@
   /* ------------------------------------------------------------------ */
   /* 17. scales: a thing in one pan; drag weights into the other until the */
   /*     beam rides level. spec.load in ounces, spec.weights in ounces.    */
+  /*     unit: '' for plain numbers, or another word ('g'); names: what    */
+  /*     each weight stands for, in the order of spec.weights.             */
   /* ------------------------------------------------------------------ */
   var SCALE_WEIGHTS = [32, 16, 8, 4, 2, 1, 0.5, 0.25];
   function cap1(t) { t = String(t); return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -2586,14 +2666,26 @@
   }
   // the weights that make up a load (the biggest first), for the partner's solved view
   function scaleMake(load, weights) {
-    var ws = weights.slice().sort(function (a, b) { return b - a; }), half = ws[ws.length - 1] / 2, out = [], left = load;
-    ws.forEach(function (w) { if (w <= left + half + 1e-9) { out.push(weights.indexOf(w)); left -= w; } });
-    return out;
+    var ids = weights.map(function (w, i) { return i; }).sort(function (a, b) { return weights[b] - weights[a] || a - b; }), half = weights[ids[ids.length - 1]] / 2, best = null;
+    // the biggest that fits, and the next: and where that comes out wrong, the first lot that does ride level
+    var greedy = [], left = load;
+    ids.forEach(function (i) { if (weights[i] <= left + half + 1e-9) { greedy.push(i); left -= weights[i]; } });
+    if (Math.abs(left) <= half + 1e-9 || ids.length > 12) return greedy;
+    (function go(k, on, rest) {
+      if (best) return;
+      if (Math.abs(rest) <= half + 1e-9 && on.length) { best = on; return; }
+      if (k >= ids.length || rest < -half) return;
+      go(k + 1, on.concat(ids[k]), rest - weights[ids[k]]); go(k + 1, on, rest);
+    })(0, [], load);
+    return best || greedy;
   }
   B.scales = function (ctx, spec) {
-    var weights = (spec.weights || SCALE_WEIGHTS).slice().sort(function (a, b) { return b - a; });
+    var box = (spec.weights || SCALE_WEIGHTS).map(function (w, i) { return [w, (spec.names || [])[i] || '']; }).sort(function (a, b) { return b[0] - a[0]; });
+    var weights = box.map(function (x) { return x[0]; }), named = !!spec.names;
     var load = +spec.load || 0, on = []; // indexes of the weights in the pan
-    var wrap = ctx.body.appendChild(h('div', 'kpm-scale'));
+    var plain = spec.unit != null, unit = plain && spec.unit !== '' ? ' ' + spec.unit : '';
+    var label = function (w) { return plain ? w + unit : ozLabel(w); }, words = function (w) { return plain ? w + unit : ozWords(w); };
+    var wrap = ctx.body.appendChild(h('div', 'kpm-scale' + (named ? ' is-named' : '')));
     var STR = '<svg class="kpm-sstr" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M50 1L5 40M50 1L95 40"/></svg>';
     wrap.innerHTML =
       '<div class="kpm-sbeam-wrap"><div class="kpm-smark" aria-hidden="true"></div><div class="kpm-spost" aria-hidden="true"></div>' +
@@ -2608,8 +2700,8 @@
       b.type = 'button'; b.setAttribute('data-i', i); b.setAttribute('role', 'listitem');
       var size = 22 + Math.round(Math.log(w / weights[weights.length - 1] + 1) / Math.LN2 * 3.2);
       b.style.setProperty('--sw', size + 'px');
-      b.innerHTML = '<span class="kpm-sw-knob"></span><span class="kpm-sw-body">' + esc(ozLabel(w)) + '</span>';
-      b.setAttribute('aria-label', ozLabel(w) + ' weight');
+      b.innerHTML = '<span class="kpm-sw-knob"></span><span class="kpm-sw-body">' + esc(label(w)) + '</span>' + (box[i][1] ? '<span class="kpm-sw-name">' + esc(box[i][1]) + '</span>' : '');
+      b.setAttribute('aria-label', label(w) + ' weight' + (box[i][1] ? ', ' + box[i][1] : ''));
       return b;
     });
     var total = function () { return on.reduce(function (s, i) { return s + weights[i]; }, 0); };
@@ -2627,7 +2719,7 @@
       ctx.sfx(on.length ? 'weight' : 'click'); ctx.haptic(5);
       if (ln.level && on.length) {
         ctx.locked = true;
-        ctx.status('Level: ' + ozWords(total()) + '.', 'pos');
+        ctx.status('Level: ' + words(total()) + '.', 'pos');
         ctx.later(function () { ctx.locked = false; ctx.win({ oz: total() }, spec.winSfx || 'balance'); }, 650);
       } else ctx.status(on.length ? (total() < load ? cap1(spec.loadThe || 'the load') + ' is heavier.' : 'The weights are heavier.') : '');
     }
@@ -2675,7 +2767,7 @@
     return {
       reset: function () { on = []; render(); ctx.status(''); },
       reveal: function () { on = scaleMake(load, weights); render(); },
-      _set: function (list) { on = list.map(function (w) { return weights.indexOf(w); }).filter(function (i) { return i >= 0; }); moved(); return scaleLean(load, total(), weights); }
+      _set: function (list) { on = []; list.forEach(function (w) { for (var i = 0; i < weights.length; i++) if (weights[i] === w && on.indexOf(i) < 0) { on.push(i); return; } }); moved(); return scaleLean(load, total(), weights); }
     };
   };
 
@@ -2777,14 +2869,14 @@
         els[r][c] = e;
       }
     }
-    var bar = wrap.appendChild(h('div', 'kpm-xw-bar'));
+    var pad = wrap.appendChild(h('div', 'kpm-xw-pad')), bar = pad.appendChild(h('div', 'kpm-xw-bar'));   // the clue and the letters
     var prev = ctx.btn(ICONS.left, function () { step(-1); }, 'kpm-btn-ic kpm-xw-nav', bar);
     prev.setAttribute('aria-label', 'Previous clue');
     var q = bar.appendChild(h('div', 'kpm-xw-q'));
     q.setAttribute('aria-live', 'polite');
     var next = ctx.btn(ICONS.right, function () { step(1); }, 'kpm-btn-ic kpm-xw-nav', bar);
     next.setAttribute('aria-label', 'Next clue');
-    var keys = wrap.appendChild(h('div', 'kpm-xw-keys'));
+    var keys = pad.appendChild(h('div', 'kpm-xw-keys'));
     XW_KEYS.forEach(function (line) {
       var row = keys.appendChild(h('div', 'kpm-xw-krow'));
       line.split('').forEach(function (k) {
@@ -2829,8 +2921,10 @@
         var o = list[(i + by * k + list.length * 2) % list.length];
         if (!full(o) || k === list.length) { select(o); break; }
       }
-      render();
+      render(); seen();
     }
+    // the square to write in, and its word, are to be seen
+    function seen() { var s = cur$(); ctx.show(els[cur.r][cur.c], s ? s.cells.map(function (x) { return els[x[0]][x[1]]; }) : []); }
     function wipe(r, c) { delete wrong[r + ',' + c]; }
     function put(ch) {
       if (ctx.locked) return;
@@ -2861,16 +2955,16 @@
     }
     function move(dr, dc) {
       var d = dc ? 'a' : 'd';
-      if (cur.d !== d && slotAt(cur.r, cur.c, d)) { cur.d = d; render(); return; }
+      if (cur.d !== d && slotAt(cur.r, cur.c, d)) { cur.d = d; render(); seen(); return; }
       var r = cur.r + dr, c = cur.c + dc;
       while (r >= 0 && r < R && c >= 0 && c < C && rows[r].charAt(c) === '#') { r += dr; c += dc; }
       if (r >= 0 && r < R && c >= 0 && c < C) go(r, c, d);
-      render();
+      render(); seen();
     }
     function changed() {
       xwBook[book] = text();
       var res = xwCheck(rows, xwBook[book]);
-      render();
+      render(); seen();
       if (res.done) { ctx.status(''); ctx.win(); return; }
       ctx.status(res.empty ? '' : 'Every square is filled, but something doesn’t fit. Check shows where.');
     }
@@ -2903,15 +2997,16 @@
       if (r === cur.r && c === cur.c && slotAt(r, c, cur.d === 'a' ? 'd' : 'a')) cur.d = cur.d === 'a' ? 'd' : 'a';
       else go(r, c, cur.d);
       try { grid.focus({ preventScroll: true }); } catch (x) { grid.focus(); }
-      render();
+      render(); seen();
     });
+    ctx.dock(pad);
     ctx.on(lists, 'click', function (ev) {
       if (ctx.locked) return;
       var li = ev.target && ev.target.closest ? ev.target.closest('.kpm-xw-li') : null;
       var s = li && slots.filter(function (x) { return x.key === li.getAttribute('data-k'); })[0];
       if (!s) return;
       select(s);
-      render();
+      render(); seen();
     });
     ctx.on(ctx.root, 'keydown', function (ev) {
       if (ctx.locked || ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -3016,6 +3111,7 @@
     if (inst._turn) { ctl._turn = inst._turn; ctl._enter = inst._enter; }
     if (inst._set) ctl._set = inst._set;
     if (inst._type) { ctl._type = inst._type; ctl._at = inst._at; }
+    if (inst._t) ctl._t = inst._t;
     return ctl;
   }
 
@@ -3036,7 +3132,7 @@
       coolWait: coolWait, coolKey: coolKey, coolFail: coolFail, coolStale: coolStale, COOL_FORGET: COOL_FORGET,
       seqEntryMatch: seqEntryMatch,
       gridLayout: gridLayout, gridKey: gridKey, gridCheck: gridCheck, gridSolution: gridSolution,
-      orderScore: orderScore, orderShuffle: orderShuffle, matchScore: matchScore, anagramFits: anagramFits,
+      orderScore: orderScore, orderShuffle: orderShuffle, orderDrop: orderDrop, matchScore: matchScore, anagramFits: anagramFits,
       glyphSvg: glyphSvg, MORSE: MORSE, NOTE_PITCHES: NOTE_PITCHES, notesForText: notesForText, staffStep: staffStep,
       GLYPH_SETS: GLYPH_SETS,
       segCross: segCross, tangleCrossings: tangleCrossings, tangleStart: tangleStart, tangleSettle: tangleSettle, STRING_COLORS: STRING_COLORS,
@@ -3044,6 +3140,20 @@
       xwSlots: xwSlots, xwGiven: xwGiven, xwCheck: xwCheck, xwClue: xwClue
     }
   };
-  if (typeof window !== 'undefined') window.__KeepersMini = M;
+  // More kinds from other files (keepers-games.js): Mini.add(name, build, pure), where build(ctx, spec)
+  // is as every B.<kind> above, with the kit it needs. A file that loads first waits in __KeepersMiniMore.
+  M.kit = {
+    h: h, esc: esc, mod: mod, clamp: clamp, rng: rng, seedFor: seedFor, shuffled: shuffled, letters: letters, sameArr: sameArr,
+    dragger: dragger, angleAt: angleAt, angDiff: angDiff, microLabel: microLabel, arrowKey: arrowKey, ICONS: ICONS
+  };
+  M.add = function (name, build, pure) {
+    if (M.kinds.indexOf(name) < 0) M.kinds.push(name);
+    B[name] = build;
+    for (var k in pure || {}) M._pure[k] = pure[k];
+  };
+  if (typeof window !== 'undefined') {
+    window.__KeepersMini = M;
+    (window.__KeepersMiniMore || []).splice(0).forEach(function (fn) { fn(M); });
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })();

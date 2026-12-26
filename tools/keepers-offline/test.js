@@ -41,7 +41,7 @@ async function test(browser) {
     Cade.showToast = (msg, type) => messages.push({ msg, type });
     (await _keepersModule()).open();
   });
-  await page.waitForFunction(() => window.__KeepersArt?.sets().includes('likeness'));
+  await page.waitForSelector('.kp-cover[data-key="likeness"]');
   const row = page.locator('.kp-off-row[data-s="likeness"]');
   const get = row.locator('[data-a="off-get"]'), stop = row.locator('[data-a="off-stop"]');
   const takeMessages = () => page.evaluate(() => window.messages.splice(0));
@@ -75,7 +75,7 @@ async function test(browser) {
     assert.deepEqual((await takeMessages()).map(m => m.msg), ['Ready to play offline.']);
   }
 
-  // The lobby loads art, and a previous worker may already have cached the story.
+  // A previous worker may already have cached the story.
   await remove(story, art, world);
   await settings();
   await fail(story, res => res.writeHead(503).end());
@@ -162,7 +162,8 @@ async function test(browser) {
   await cold.click('.kp [data-a="settings"]');
   await cold.waitForSelector('.kp-off-row[data-s="likeness"] .kp-off-ok');
   await cold.click('.kp-sheet [data-a="x"]');
-  await cold.click('[data-a="lib-play"][data-story="likeness"]');
+  await cold.click('.kp-cover[data-key="likeness"]');
+  await cold.click('.kp-story-go [data-a="go"]');
   await cold.waitForFunction(() => !!window.__cadeKeepers._current());
   assert.deepEqual(await cold.evaluate(() => {
     const game = window.__cadeKeepers._current()._game;

@@ -18,16 +18,29 @@
  *   warm(key)      → Promise of data(key) (null when it can't be had)
  *   warmAll(prefix, ms) → Promise, settled within ms: warms every key that starts with prefix
  *   cover(s), person(s, id), avatar(s, id), thing(s, id), picture(s, id) → keys
- *   thingNow(s, id, looks) → the key of a thing's picture as it is now: the first of its looks
+ *   thingNow(s, id, looks, test) → the key of a thing's picture as it is now: the first of its looks
  *                    (the world's states, best first: 'open', 'lit', 'empty' …) with a picture
- *                    (<story>/things/<id>_<look>), else its own; null when it has neither
+ *                    (<story>/things/<id>_<look>), else of its variants (<id>-<variant>) the one whose
+ *                    condition holds (test: the game's conditions, as for a room), else its own, unless
+ *                    that has a condition too and it doesn't hold (it was painted as it is at first);
+ *                    null when none of them will do
  *   moment(s, keys) → the picture of a moment in the story, the first of keys ('things/<id>_inside' …,
  *                    without the story) that has a file, or null
  *   views(s, id)   → a thing's other views that have files, to look at closely: one of them
  *                    (_single), a part of it (_single_<part>), its inside, unwrapped, the back of a
  *                    picture: [{ key, v }]
- *   scene(s, room, test) → the key of a room's picture as things stand now (test: the game's
- *                    conditions; a variant's is in the list's when), or null
+ *   scene(s, room, test, drawn) → the key of a room's picture as things stand now (test: the
+ *                    game's conditions; a variant's is in the list's when), or null. drawn: the
+ *                    game can draw this room itself; then it is null, too, while the room is
+ *                    changed in a way that has not been painted yet (the list's miss)
+ *   closeup(s, id, test) → the key of a thing's picture from close to (<story>/closeups/<id>, or a variant
+ *                    of it, as for a room), or null: it has none, or none now (its own condition)
+ *   hands(d, mins, box) → an <svg> to lay over a picture with a clock in it: the hands of its dial, at mins (minutes
+ *                    past midnight), or '' without either. d says where the dial is in the picture (below);
+ *                    box ([x, y, w, h], in the picture's own units) when only that part of it is shown
+ *   turn(svg, d, mins) → moves the hands of such an <svg> on to mins
+ *   plate(s, what)  → an <img>, three to two, of a chapter as it opens ('chapter-0' is the prologue) or of
+ *                    the ending that was chosen ('end-<choice>'), or '' when that has no picture
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
  *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped }>
  *   offline.stop(story), offline.remove(story) → Promise
@@ -42,18 +55,18 @@
   'use strict';
 
   var KEY = /^[a-z0-9_-]+(\/[a-z0-9_-]+){0,2}$/, FILE = /^[a-z0-9_\/-]+\.(webp|png|jpg)\?[0-9a-f]{6,16}$/;
-  var files = {}, bytes = {}, when = {}, base = '', loadP = null, datas = {}, warming = {};
+  var files = {}, bytes = {}, when = {}, miss = {}, base = '', loadP = null, datas = {}, warming = {};
   var rev = {}, bad = {}, alts = {};   // address → key; pictures that would not load; the drawings in their place
   var CACHE = 'cade-keepers-img-v1';   // must match sw.js
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
-  // { files: { key: 'key.webp?hash' }, bytes: { key: n }, when: { key: 'condition' } } → the entries
+  // { files: { key: 'key.webp?hash' }, bytes: { key: n }, when: { key: 'condition' }, miss: the same } → the entries
   // that look right; anything else is left out
   function use(j) {
-    var f = {}, n = {}, w = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
-    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {}, wh = ok && j.when && typeof j.when === 'object' ? j.when : {};
+    var f = {}, n = {}, w = {}, m = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
+    var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {}, wh = ok && j.when && typeof j.when === 'object' ? j.when : {}, ms = ok && j.miss && typeof j.miss === 'object' ? j.miss : {};
     Object.keys(src).forEach(function (k) {
       if (!KEY.test(k) || typeof src[k] !== 'string' || !FILE.test(src[k])) return;
       f[k] = src[k];
@@ -61,21 +74,29 @@
     });
     // conditions in their own order (see scene): only for pictures there are
     Object.keys(wh).forEach(function (k) { if (own(f, k) && typeof wh[k] === 'string' && wh[k].length < 200) w[k] = wh[k].trim(); });
-    files = f; bytes = n; when = w; rev = {}; bad = {};
+    Object.keys(ms).forEach(function (k) { if (KEY.test(k) && !own(f, k) && typeof ms[k] === 'string' && ms[k].length < 200) m[k] = ms[k].trim(); });
+    files = f; bytes = n; when = w; miss = m; rev = {}; bad = {};
     return f;
   }
   // A room's picture: '<story>/scenes/<room>', or one of its variants ('<room>-night', '<room>-lamp' …),
   // each shown while its condition holds (test(condition) → true or false: the game's own
   // conditions). Of the variants that hold, the one with more to its condition wins, then the
   // first listed; with none, the room's own picture. → a key, or null when the room has none.
-  function scene(s, room, test) {
-    var head = s + '/scenes/' + room, best = has(head) ? head : null, score = -1;
+  function scene(s, room, test, drawn) { return shown(s + '/scenes/' + room, test, drawn); }
+  function closeup(s, id, test) {
+    var head = s + '/closeups/' + id;
+    return own(when, head) && !(test && test(when[head])) ? null : shown(head, test);
+  }
+  function shown(head, test, drawn) {
+    var best = has(head) ? head : null, score = -1, view = function (k) { return k.indexOf(head + '-') === 0 && /^[a-z]+$/.test(k.slice(head.length + 1)); };
     // in SCENES.txt's order (index.json keeps it), so a tie goes to the variant listed first
     Object.keys(when).forEach(function (k) {
-      if (k.indexOf(head + '-') !== 0 || !/^[a-z]+$/.test(k.slice(head.length + 1)) || !has(k)) return;
+      if (!view(k) || !has(k)) return;
       var n = when[k].split(/\s+/).length;
       if (n > score && test && test(when[k])) { best = k; score = n; }
     });
+    // changed since, with no painting of that yet: a drawing of it is truer
+    if (best && drawn && test) Object.keys(miss).forEach(function (k) { if (view(k) && miss[k].split(/\s+/).length > score && test(miss[k])) best = null; });
     return best;
   }
   function load(b, fetchFn) {
@@ -101,10 +122,11 @@
   }
   function has(k) { return own(files, k) && !bad[k]; }
   var LOOK = /^[a-z]+(_[a-z]+)*$/, MOMENT = /^(things|pictures)\/[a-z0-9_]+$/;
-  function thingNow(s, id, looks) {
+  function thingNow(s, id, looks, test) {
     var head = s + '/things/' + id, ls = Array.isArray(looks) ? looks : [];
     for (var i = 0; i < ls.length; i++) if (typeof ls[i] === 'string' && LOOK.test(ls[i]) && has(head + '_' + ls[i])) return head + '_' + ls[i];
-    return has(head) ? head : null;
+    var k = shown(head, test);
+    return k === head && own(when, head) && !(test && test(when[head])) ? null : k;
   }
   function moment(s, keys) {
     var ks = Array.isArray(keys) ? keys : [];
@@ -141,6 +163,85 @@
     if (alt != null) alts[k + '|' + s + '|' + c] = alt;
     return '<img class="' + c + '" src="' + esc(u) + '" width="' + s + '" height="' + s + '" alt="" decoding="async" draggable="false">';
   }
+  function plate(s, what) {
+    var k = s + '/moments/' + what, u = /^(chapter-\d+|end-[a-z0-9_]+)$/.test(what) ? url(k) : null;
+    if (!u) return '';
+    rev[u] = k;
+    return '<img class="kp-img kp-moment" src="' + esc(u) + '" width="960" height="640" alt="" decoding="async" draggable="false">';
+  }
+  // ---------------------------------------------------------------- the hands of painted clocks
+  // A dial is painted without hands, and the game puts them on. d, in the picture's own units:
+  //   w, h: the size of the picture (960 × 640, or 480 × 480 for a thing);  c: [x, y] the middle of the dial
+  //   up, side: [dx, dy] from there to the XII, and to the III (on the left, on a dial seen from behind); or
+  //   n: { 12: [x, y], 1: … } where the painted numbers stand: the hands point at those, and one that would point
+  //      between two that are not there (beyond the edge of the picture) is left out
+  //   look: 'iron', 'cherry' (cut out of red wood), or 'shadow' (seen through the glass);  fat, long: how many times as wide and as long they are;
+  //   marks: what to put on a dial that was painted bare: 'strokes', twelve of them, or 'roman', the numbers
+  var HAND = {
+    h: 'M-.03 .16L-.036-.33Q-.12-.39-.09-.47Q-.06-.53 0-.66Q.06-.53 .09-.47Q.12-.39 .036-.33L.03 .16Z',
+    m: 'M-.02 .2L-.032 0L-.024-.62Q-.054-.72 0-.97Q.054-.72 .024-.62L.032 0L.02 .2Q0 .23-.02 .2Z'
+  };
+  var INK = { iron: ['#261a12', 0.94, 0], cherry: ['#8a2b22', 0.96, 0], shadow: ['#5d4838', 0.62, 1] }, soft = 0;
+  var ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'], WIDE = { I: 0.055, V: 0.125, X: 0.125 };
+  function n3(v) { return String(Math.round(v * 1000) / 1000); }
+  // from the middle of the dial to where a hand points at part t of its round, or null: there is no telling
+  function toward(d, t) {
+    var a = t * 2 * Math.PI;
+    if (!d.n) return [Math.sin(a) * d.side[0] + Math.cos(a) * d.up[0], Math.sin(a) * d.side[1] + Math.cos(a) * d.up[1]];
+    var h = t * 12, i = Math.floor(h + 1e-9), f = Math.max(0, h - i), p = d.n[i % 12 || 12], q = d.n[(i + 1) % 12 || 12];
+    if (!p || (!q && f > 1e-6)) return null;
+    if (f <= 1e-6) return [p[0] - d.c[0], p[1] - d.c[1]];
+    var pa = Math.atan2(p[1] - d.c[1], p[0] - d.c[0]), qa = Math.atan2(q[1] - d.c[1], q[0] - d.c[0]), da = qa - pa;
+    if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
+    var pr = Math.hypot(p[0] - d.c[0], p[1] - d.c[1]), qr = Math.hypot(q[0] - d.c[0], q[1] - d.c[1]), r = pr + (qr - pr) * f, w = pa + da * f;
+    return [Math.cos(w) * r, Math.sin(w) * r];
+  }
+  // the matrix that lays a hand (drawn pointing up, one unit to the XII) on the dial
+  function lay(d, t, fat, long) {
+    var a = toward(d, t), b, k = fat || 1, l = long || 1;
+    if (!a) return null;
+    if (d.n) b = [-a[1], a[0]]; else b = toward(d, t + 0.25);
+    return 'matrix(' + [b[0] * k, b[1] * k, -a[0] * l, -a[1] * l, d.c[0], d.c[1]].map(n3).join(',') + ')';
+  }
+  function turns(d, mins) {
+    var m = ((mins % 720) + 720) % 720;
+    return { h: lay(d, m / 720, d.fat, d.long), m: lay(d, (m % 60) / 60, d.fat, d.long) };
+  }
+  function hands(d, mins, box) {
+    if (!d || !d.c || typeof mins !== 'number' || !isFinite(mins)) return '';
+    var t = turns(d, mins), lk = INK[d.look] || INK.iron, id = 'kpd' + (++soft), b = box || [0, 0, d.w, d.h], marks = '';
+    var one = function (k) { return '<g class="kp-dial-' + k + '" style="' + (t[k] ? 'transform:' + t[k] : 'display:none') + '"><path d="' + HAND[k] + '"/></g>'; };
+    if (d.marks && !d.n) {
+      for (var i = 0; i < 12; i++) marks += d.marks === 'roman' ? number(i) : '<path d="M0-1V-' + (i % 3 ? '.9' : '.82') + '" stroke-width="' + (i % 3 ? '.026' : '.05') + '" transform="rotate(' + i * 30 + ')"/>';
+      marks = '<g fill="none" stroke="' + lk[0] + '" opacity=".78" transform="' + lay(d, 0, 1) + '">' + marks + '</g>';
+    }
+    return '<svg class="kp-dial" viewBox="' + b.map(n3).join(' ') + '" preserveAspectRatio="xMidYMid ' + (d.w === d.h || box ? 'meet' : 'slice') + '" aria-hidden="true" focusable="false">' +
+      (lk[2] ? '<filter id="' + id + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.7"/></filter>' : '') + marks +
+      '<g fill="' + lk[0] + '" opacity="' + lk[1] + '"' + (lk[2] ? ' filter="url(#' + id + ')"' : '') + '>' + one('h') + one('m') +
+      '<circle r=".07" transform="' + (d.n ? 'translate(' + d.c.map(n3).join(',') + ') scale(' + n3(reach(d)) + ')' : lay(d, 0, 1)) + '"/></g></svg>';
+  }
+  // one of the numbers, upright in its place, in strokes
+  function number(i) {
+    var s = ROMAN[i], w = 0, p = '', a = i * Math.PI / 6;
+    s.split('').forEach(function (c) { w += WIDE[c]; });
+    w /= -2;
+    s.split('').forEach(function (c) {
+      var x = w + WIDE[c] / 2, l = n3(x - 0.045) + ' ', r = n3(x + 0.045) + ' ';
+      p += c === 'I' ? 'M' + n3(x) + '-.1V.1' : c === 'V' ? 'M' + l + '-.1L' + n3(x) + ' .1L' + r + '-.1' : 'M' + l + '-.1L' + r + '.1M' + r + '-.1L' + l + '.1';
+      w += WIDE[c];
+    });
+    return '<path d="' + p + '" stroke-width=".034" transform="translate(' + n3(Math.sin(a) * 0.9) + ',' + n3(-Math.cos(a) * 0.9) + ')"/>';
+  }
+  function reach(d) { var ks = Object.keys(d.n), r = 0; ks.forEach(function (k) { r += Math.hypot(d.n[k][0] - d.c[0], d.n[k][1] - d.c[1]); }); return ks.length ? r / ks.length : 1; }
+  function turn(svg, d, mins) {
+    var t = turns(d, mins);
+    ['h', 'm'].forEach(function (k) {
+      var g = svg.querySelector('.kp-dial-' + k); if (!g) return;
+      g.style.display = t[k] ? '' : 'none';
+      if (t[k]) g.style.transform = t[k];
+    });
+  }
+
   // a picture that would not load (no connection, and not on this device): drawn from now on,
   // and → the drawing to put in its place ('' when there is none), or null if it isn't one of ours
   function failed(el) {
@@ -267,7 +368,7 @@
     thing: function (s, id) { return s + '/things/' + id; },
     picture: function (s, id) { return s + '/pictures/' + id; },
     thingNow: thingNow, moment: moment, views: views,
-    scene: scene,
+    scene: scene, closeup: closeup, plate: plate, hands: hands, turn: turn,
     offline: { status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
     // for tests: start over with this index
     _reset: function (j, b) { loadP = null; datas = {}; warming = {}; jobs = {}; soonDone = {}; alts = {}; base = b == null ? '' : b; use(j); }
