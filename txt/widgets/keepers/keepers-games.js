@@ -1596,8 +1596,8 @@
       spec.pieces.forEach(function (p, i) { for (var a = 0; a < (p.w || 1); a++) for (var b = 0; b < (p.h || 1); b++) g[(at_[i][0] + a) + ',' + (at_[i][1] + b)] = i; });
       return g;
     }
-    function blocksFree(spec, at_, i, dx, dy) {   // may piece i take one step that way?
-      var p = spec.pieces[i], g = blocksGrid(spec, at_), way = p.way || 'both';
+    function blocksFree(spec, at_, i, dx, dy, g) {   // may piece i take one step that way?
+      var p = spec.pieces[i], way = p.way || 'both'; g = g || blocksGrid(spec, at_);
       if ((dx && way === 'v') || (dy && way === 'h')) return false;
       for (var a = 0; a < (p.w || 1); a++) for (var b = 0; b < (p.h || 1); b++) { var x = at_[i][0] + a + dx, y = at_[i][1] + b + dy, v = g[x + ',' + y]; if (x < 0 || y < 0 || x >= spec.w || y >= spec.h || (v != null && v !== i)) return false; }
       return true;
@@ -1605,14 +1605,16 @@
     function blocksSolve(spec, most) {   // → the fewest slides, or null: { n, path: [[piece, dx, dy], …] }
       spec = blocksOf(spec);
       var P0 = spec.pieces.map(function (p) { return [p.x, p.y]; }), gi = spec.pieces.map(function (p) { return p.id; }).indexOf(spec.goal.id);
-      var kind = spec.pieces.map(function (p) { return (p.w || 1) + 'x' + (p.h || 1) + (p.way || ''); }), key = function (A) { return A[gi] + '|' + A.map(function (a, i) { return i === gi ? '' : kind[i] + a; }).sort().join(';'); };
+      // where everything is, as a word: pieces of one kind are all the same to it, but for the one that has to get out
+      var kinds = {}, nk = 0, kind = spec.pieces.map(function (p) { var k = (p.w || 1) + 'x' + (p.h || 1) + (p.way || ''); return (kinds[k] = kinds[k] || ++nk) * 1024; });
+      var key = function (A) { var c = []; for (var i = 0; i < A.length; i++) if (i !== gi) c.push(kind[i] + A[i][1] * 32 + A[i][0]); c.sort(function (a, b) { return a - b; }); c.push(A[gi][1] * 32 + A[gi][0]); return String.fromCharCode.apply(null, c); };
       var q = [[P0, null, null]], seen = {}, i = 0; seen[key(P0)] = 1; most = most || 60000;
       while (i < q.length && i < most) {
         var c = q[i++], A = c[0];
         if (A[gi][0] === spec.goal.x && A[gi][1] === spec.goal.y) { var path = []; for (var k = c; k[1]; k = k[2]) path.unshift(k[1]); return { n: path.length, path: path, seen: q.length }; }
+        var g = blocksGrid(spec, A);   // (one for all that can be done from here: only the piece that slides moves)
         for (var p = 0; p < A.length; p++) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-          var B = A, s = 0;
-          while (blocksFree(spec, B, p, d[0], d[1])) { s++; B = B.map(function (a, j) { return j === p ? [a[0] + d[0], a[1] + d[1]] : a; }); var kk = key(B); if (!seen[kk]) { seen[kk] = 1; q.push([B, [p, d[0] * s, d[1] * s], c]); } }
+          for (var s = 1; blocksFree(spec, A, p, d[0] * s, d[1] * s, g); s++) { var B = A.slice(); B[p] = [A[p][0] + d[0] * s, A[p][1] + d[1] * s]; var kk = key(B); if (!seen[kk]) { seen[kk] = 1; q.push([B, [p, d[0] * s, d[1] * s], c]); } }
         });
       }
       return null;

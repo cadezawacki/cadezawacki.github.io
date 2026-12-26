@@ -474,7 +474,8 @@ module.exports = async function hands(page, o) {
     async ferry(s) { for (const trip of P.ferrySolve(s).trips) { for (const id of trip) await tap('.kpm-fy-p[data-p="' + id + '"]'); await go(); await sleep(500); } },
     async blocks(s) {
       const S = P.blocksOf(s), at = S.pieces.map(p => [p.x, p.y]), mid = i => ({ svg: '.kpm-bl', x: 12 + (at[i][0] + (S.pieces[i].w || 1) / 2) * 48, y: 12 + (at[i][1] + (S.pieces[i].h || 1) / 2) * 48 });
-      for (const [i, dx, dy] of P.blocksSolve(s).path) { const from = mid(i); at[i] = [at[i][0] + dx, at[i][1] + dy]; await drag(from, mid(i)); }
+      // (worked out in the page: it takes half a second, and here it would hold up the fingers on the other pages)
+      for (const [i, dx, dy] of await page.evaluate(s => window.__KeepersMini._pure.blocksSolve(s).path, s)) { const from = mid(i); at[i] = [at[i][0] + dx, at[i][1] + dy]; await drag(from, mid(i)); }
     },
     async trace(s) {
       const P0 = P.traceSolve(s), used = {};

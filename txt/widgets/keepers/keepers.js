@@ -1430,7 +1430,8 @@
     // its own picture, as long as what that shows is true; null when it has none that is
     function ownKey(id, got) {
       var test = got && got.length ? function (c) { return holds(String(c).replace(/\b(held|has):([a-z0-9_]+)/g, function (t, k, v) { return got.indexOf(v) >= 0 ? k + ':-' : t; })); } : holds;
-      return I && id ? I.thingNow(SET, id, looksOf(id), test) : null;
+      var F = (story.features || {})[id];   // (a number to ring has no picture of its own: it is like the telephone one rings it on)
+      return I && id ? I.thingNow(SET, id, looksOf(id), test) || (F && F.like ? I.thingNow(SET, F.like, [], test) : null) : null;
     }
     function holds(c) { return game.cond(pl, c); }
     // what can be carried, or what is part of the room

@@ -185,6 +185,19 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
   ok(seen > 8, 'dials that are measured: ' + seen);
 })();
 
+// something with nothing to paint (a number to ring) borrows the picture of something in the same room
+(function () {
+  var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers'), have = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8')).files, seen = 0;
+  IDS.forEach(function (id) {
+    var F = require(path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js')).features || {};
+    Object.keys(F).forEach(function (k) {
+      var l = F[k].like; if (!l) return; seen++;
+      ok(!!F[l] && F[l].room === F[k].room && !!have[id + '/things/' + l] && names.indexOf(id + '/things/' + k) < 0, id + ': ' + k + ' looks like ' + l + ', which is there, has a picture, and is not asked for twice');
+    });
+  });
+  ok(seen >= 2, 'things that borrow a picture: ' + seen);
+})();
+
 // another view of a thing, or the thing in another state, is named for it: <name>_<variant> (build.py's VARIANT)
 var py = fs.readFileSync(path.join(HERE, 'build.py'), 'utf8'), vm = /^VARIANT = re\.compile\(r'(.+)'\)$/m.exec(py);
 var VARIANT = vm ? new RegExp(vm[1].replace(/\(\?:/g, '(')) : null;

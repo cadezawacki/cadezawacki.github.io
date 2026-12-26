@@ -873,10 +873,10 @@
     telephone: { room: 'lobby', name: 'telephone', nouns: 'telephone, phone, lobby telephone, exchange, corliss exchange, pearl, operator', chipLabel: 'Ring the Corliss Exchange', chipCmd: 'use telephone',
       desc: 'The lobby telephone lives in a little nook of its own, so that people can be overheard in comfort. It goes through the Corliss Exchange, at the bottom of the hill.',
       verbs: { use: EXCHANGE, call: EXCHANGE, ring: EXCHANGE, turn: EXCHANGE, take: EXCHANGE } },
-    harborline: { room: 'lobby', if: 'clue:number', name: 'Harbor 4117', proper: true, nouns: 'harbor 4117, harbor, 4117, long distance, harbour 4117, tillinghast', chipLabel: 'Ring Harbor 4117', chipCmd: 'ring harbor 4117',
+    harborline: { room: 'lobby', if: 'clue:number', like: 'telephone', name: 'Harbor 4117', proper: true, nouns: 'harbor 4117, harbor, 4117, long distance, harbour 4117, tillinghast', chipLabel: 'Ring Harbor 4117', chipCmd: 'ring harbor 4117',
       desc: [{ if: 'clue:clause', say: 'Mr. Thorne’s lawyer. You have had what he has to give.' }, { say: 'The number Mr. Thorne asks for at five past nine. You could ask for it yourself, some evening before he does. He has not told anybody what is in Rider B. His lawyer might.' }],
       verbs: { use: HARBOR, call: HARBOR, ring: HARBOR, turn: HARBOR } },
-    sheriff: { room: 'lobby', if: 'clue:rail_loose', name: 'sheriff’s number', nouns: 'sheriff, sheriffs number, police, corliss 9, law', chipLabel: 'Ring the sheriff', chipCmd: 'ring sheriffs number',
+    sheriff: { room: 'lobby', if: 'clue:rail_loose', like: 'telephone', name: 'sheriff’s number', nouns: 'sheriff, sheriffs number, police, corliss 9, law', chipLabel: 'Ring the sheriff', chipCmd: 'ring sheriffs number',
       desc: 'It is written inside the cover of the message pad: SHERIFF, CORLISS 9. FIRE, CORLISS 9 ALSO.',
       verbs: { use: SHERIFF, call: SHERIFF, ring: SHERIFF } },
     bellboard: {
