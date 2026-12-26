@@ -20,14 +20,14 @@ var HERE = __dirname, IMG = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepe
 var HEAD = [
   'Paint the pictures below for a storybook mystery game, one at a time, in order. Save each one as a PNG under the file name at the start of its line, in the folder the name gives.',
   '',
-  'STYLE, the same for every picture: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless the line asks for them in quotation marks, no borders, no signatures. Each story keeps its own era and palette, given in its heading.',
+  'STYLE, the same for every picture: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering but what the line gives in quotation marks or in capitals, no borders, no signatures. Each story keeps its own era and palette, given in its heading.',
   ''
 ];
 // the graphic portraits have a style of their own, written out at the top of their list
-var FLAT = ['Draw the portraits below for a storybook mystery game, one at a time, in order. Save each one as a PNG under the file name at the start of its line, in the folder the name gives.', ''];
+var FLAT = ['Draw the portraits below for a storybook mystery game, one at a time, in order. Save each one as a PNG under the file name at the start of its line, in the folder the name gives. Where a name says (again), there is a portrait under that name already that doesn’t look the way the line does: draw it anew.', ''];
 var KINDS = {
   cover: 'cover   1024×1024. One clear subject in the middle, so that it still reads as a small round badge.',
-  people: 'people  1024×1024. Head and shoulders, three-quarter view, a plain soft background in the story’s palette.',
+  people: 'people  1024×1024. Head and shoulders, three-quarter view, a plain soft background in the story’s palette. Where a name says (again), there is a portrait under that name already that doesn’t look the way the line does: paint it anew.',
   things: 'things  1024×1024. The object alone, seen a little from above, on a transparent background. Where the line says (place), paint it as it is seen in its room, fading out softly to transparent at the edges; where it says (animal), the whole animal alone; where it says (again), there is a picture under that name already that shows something else: paint it anew.\n' +
     '        Things that stand in a room come in groups, one for each room. Before each group, open the painting of the room named over it (in the same storybook-files repository) and paint the very thing that is seen there: the same shape, the same parts, material and colors, only closer and by itself. What that painting doesn’t show has to look as if it belonged in that room. If a line says something else than the painting, the line counts. A portrait named in a line shows what that person looks like. Where a line says “Same thing as”, open that picture and change only what the line names.',
   scenes: 'scenes  1536×1024. The place seen wide, at eye level, looking north: the far wall is north, east is on the right, west on the left. No people or animals in it, and nothing lying about that somebody could pick up, except what the line names.',
@@ -52,15 +52,15 @@ var ORDER = Object.keys(GROUPS);
 function listed(files) {
   var by = {}, order = [], title = {};
   ['SCENES.txt'].concat(files).forEach(function (f, i) {
-    var head = '', sub = '';
+    var head = '', sub = '', done = false;
     fs.readFileSync(path.join(HERE, f), 'utf8').split('\n').forEach(function (l) {
-      var h = /^== (.+)$/.exec(l); if (h) { head = h[1]; sub = ''; return; }
-      if (/^-- /.test(l)) { sub = /painted already/.test(l) ? '' : l; return; }   // the room’s painting they are in
+      var h = /^== (.+)$/.exec(l); if (h) { head = h[1]; sub = ''; done = false; return; }
+      if (/^-- /.test(l)) { done = /painted already/.test(l); sub = done ? '' : l; return; }   // the room’s painting they are in
       var m = /^(([a-z]+)\/(?:(cover)|(people|things|pictures|scenes|moments|closeups|avatars)\/[a-z0-9_-]+))\.png — .+$/.exec(l); if (!m || m[2] === 'shared') return;
       if (!i) { title[m[2]] = title[m[2]] || head; return; }   // (every story's era and palette stand in SCENES.txt)
       if (!by[m[2]]) { by[m[2]] = { id: m[2], title: title[m[2]] || head, lines: [] }; order.push(m[2]); }
       var w = /^(\S+ — )when: .+? — (.+)$/.exec(l);   // the game's own condition is no use to a painter
-      by[m[2]].lines.push({ key: m[1], kind: w && m[4] === 'scenes' ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l, sub: sub });
+      by[m[2]].lines.push({ key: m[1], kind: w && m[4] === 'scenes' ? 'changed' : m[3] || m[4], text: w ? w[1] + w[2] : l, sub: sub, done: done });
     });
   });
   return order.map(function (id) { return by[id]; });
@@ -72,13 +72,13 @@ function drawn() {
 }
 // → the block for these stories (none: all) and groups, or '' when nothing of it is missing
 function block(stories, groups) {
-  var ix = JSON.parse(fs.readFileSync(IMG, 'utf8')), have = Object.assign({}, ix.files), kinds = {};
-  drawn().forEach(function (d) { if (ix.bytes && ix.bytes[d[0]] === d[1]) delete have[d[0]]; });
+  var ix = JSON.parse(fs.readFileSync(IMG, 'utf8')), have = Object.assign({}, ix.files), kinds = {}, standin = {};
+  drawn().forEach(function (d) { if (ix.bytes && ix.bytes[d[0]] === d[1]) { delete have[d[0]]; standin[d[0]] = 1; } });
   var parts = [];
   ORDER.filter(function (g) { return groups.indexOf(g) >= 0; }).forEach(function (g) {
     listed(GROUPS[g].files).forEach(function (s) {
       if (stories.length && stories.indexOf(s.id) < 0) return;
-      var ls = s.lines.filter(function (x) { return !have[x.key] && GROUPS[g].kinds.indexOf(x.kind) >= 0; }), last = '';
+      var ls = s.lines.filter(function (x) { return !have[x.key] && !(x.done && !standin[x.key]) && GROUPS[g].kinds.indexOf(x.kind) >= 0; }), last = '';
       if (!ls.length) return;
       var out = ['== ' + s.title, ''], sub = '';
       ls.forEach(function (x) {

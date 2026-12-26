@@ -239,7 +239,16 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   var B = require('./block.js'), all = Object.keys(B.GROUPS), ask = function (t) { return t.match(/^[a-z]+\/(?:[a-z]+\/)?[a-z0-9_-]+(?=\.png — )/gm) || []; };
   // (a picture that stands in for a painting is still asked for, as long as it is the stand-in that is there)
   var drawn = {}; B.drawn().forEach(function (d) { ok(names.indexOf(d[0]) >= 0 && idx.files[d[0]], 'DRAWN.txt: ' + d[0] + ' is on the lists and in the game'); if (idx.bytes[d[0]] === d[1]) drawn[d[0]] = 1; });
-  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && !/^shared\//.test(k); });
+  // (nor for what FIXTURES.txt says is painted already: a map on the wall is there as the picture you look at, a drawer as the open one)
+  var there = {}, under = false;
+  fs.readFileSync(path.join(HERE, 'FIXTURES.txt'), 'utf8').split('\n').forEach(function (l) {
+    if (/^(--|==) /.test(l)) { under = /painted already/.test(l); return; }
+    var m = under && /^([a-z]+\/things\/[a-z0-9_-]+)\.png — /.exec(l); if (!m) return;
+    var k = m[1], as = [k, k.replace('/things/', '/pictures/')].concat(Object.keys(idx.files).filter(function (x) { return x.indexOf(k + '_') === 0; })).filter(function (x) { return idx.files[x]; });
+    ok(as.length, 'FIXTURES.txt: ' + k + ' is painted already, one way or another');
+    if (!drawn[k]) there[k] = 1;
+  });
+  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && !there[k] && !/^shared\//.test(k); });
   var got = {}, t = '', once = [];
   all.forEach(function (g) { got[g] = B.block([], [g]); once = once.concat(ask(got[g])); });
   ok(once.length === new Set(once).size && once.slice().sort().join() === due.slice().sort().join(), 'block.js: the groups together ask for everything that is missing, once: ' + once.length + ' of ' + due.length);

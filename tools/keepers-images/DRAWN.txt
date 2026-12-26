@@ -1,4 +1,4 @@
-# pictures the game drew itself, or that were made out of the paintings, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)
+# pictures the game drew itself, or that were made out of the paintings, or that don’t fit their story, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)
 meridian/scenes/ballroom-show 28318
 meridian/scenes/corridor-sherry 128478
 meridian/scenes/corridor-tray 130970
@@ -16,6 +16,8 @@ meridian/scenes/works-light 105166
 meridian/scenes/works-open 141406
 meridian/scenes/works-ready 28708
 meridian/scenes/works-set 141728
+numbers/avatars/rune-graphic 7330
+numbers/people/rune 37182
 nutshell/scenes/blueroom-day 171246
 nutshell/scenes/darkroom-film 85886
 nutshell/scenes/dining-day 132584

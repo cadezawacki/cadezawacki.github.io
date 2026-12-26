@@ -60,7 +60,7 @@ ambry/things/ferry.png — ferry: A flat ferry, on the far side, tied to a rope 
 -- ambry/scenes/bookbarn.png is the room of these, but doesn’t show them:
 ambry/things/ansel_bench.png — Ansel (again): A thin old man laid out on his back on a long wooden bench among stacks of books, a patchwork quilt drawn up to his chest, his eyes closed: white hair, a white beard, half-moon spectacles, a green cardigan. He looks as peaceful as a reader who has fallen asleep at a good part. His old hat lies at his feet.
 -- ambry/scenes/tower_base.png is the room of these, but doesn’t show them:
-ambry/things/ansel_body.png — Ansel (again): A thin old man lying curled a little on his side on stone at the foot of a wooden stair, as if he had sat down to rest, his eyes closed and his face peaceful: white hair, a white beard, half-moon spectacles. His own brown coat is buttoned crookedly over a green cardigan, somebody has laid another coat over him, and his right hand is closed loosely round nothing. He has no hat.
+ambry/things/ansel_body.png — Ansel (again): A thin old man lying curled a little on his side on stone at the foot of a wooden stair, as if he had sat down to rest, his eyes closed and his face peaceful: white hair, a white beard, half-moon spectacles. His own brown coat is buttoned crookedly over a green cardigan, somebody has laid another coat over him, and his right hand is closed loosely around nothing. He has no hat.
 -- ambry/scenes/keeping_house.png is the room of these, but doesn’t show them:
 ambry/things/w_keeping_house_first_coin.png — first coin: Under its glass bell, a coin worn so smooth that whatever king was on it has gone back to being silver.
 ambry/things/w_keeping_house_first_balloon.png — first balloon: Under its glass bell, a tiny wrinkled red skin that was a balloon once, before anyone alive was born.
@@ -71,13 +71,13 @@ ambry/things/apple_trees.png — apple trees (place): Names everywhere: lovers�
 -- the same room (orchard.png), but not to be seen in that painting:
 ambry/things/w_orchard_wasps.png — wasps (animal): Wasps drunk on fallen apples, crawling over the windfalls and taking no notice of anyone.
 -- ambry/scenes/oak_south.png shows these:
-ambry/things/south_names.png — carved names: You read the names on the sunny side, one by one, and count them: BEATRIX · JONAS · OTTO · NELL · TAMSIN · FITZ · HESTER · PELL · CLEMENTINE · SILAS · and, low down, newer, cut together in a careful hand: IDA + WREN, and beside it a small 9. Twelve names.
+ambry/things/south_names.png — carved names (place): Part of the sunny side of a huge oak’s trunk from close to, warm, ridged bark with twelve names cut into it, some old and stretched wide, some new: BEATRIX, JONAS, OTTO, NELL, TAMSIN, FITZ, HESTER, PELL, CLEMENTINE, SILAS, and low down, cut together, “IDA + WREN” with a small 9 beside it.
 ambry/things/hollow.png — hollow: A dark hollow high up the trunk, well above your reach. The bark below it is scuffed, as if someone climbed recently, with help.
 ambry/things/oak_trunk.png — trunk: The Old Oak’s trunk, wider than a cart, the bark ridged and warm.
 -- the same room (oak_south.png), but not to be seen in that painting:
 ambry/things/w_oak_south_bees.png — bees (animal): A few late bees working the ivy flowers on the trunk, slow with the cold.
 -- ambry/scenes/oak_north.png shows these:
-ambry/things/north_names.png — carved names: Fewer names on the shady side, and moss creeping over them. Seven names. Wren is carved on both sides of the tree.
+ambry/things/north_names.png — carved names (place): Part of the shady side of a huge oak’s trunk from close to, dark bark half covered with moss, with seven names cut into it: ODILE, LARK, BRAM, MARGIT, ANSEL, one so grown over that nobody could read it, and “WREN”, by itself, in a child’s wobbly letters.
 ambry/things/w_oak_north_shady_trunk.png — shady side of the trunk: The north side of the great oak, green with moss and cool even at noon.
 ambry/things/w_oak_north_moss_bank.png — moss bank (place): Thick green moss on the shady side, soft as a cushion and cold as a pond.
 ambry/things/w_oak_north_bracket_fungus.png — bracket fungus (place): Shelves of bracket fungus stepping up the trunk on the shady side, like a staircase for something very small.
@@ -438,7 +438,7 @@ linden/things/mill_wheel.png — mill wheel: A great wooden wheel frozen into th
 linden/things/w_mill_island_ruined_mill.png — ruined mill: The stump of the old mill: three walls of rough stone with no roof, a doorway full of snow, and the axle hole of the wheel looking out at the river like an empty eye socket.
 linden/things/w_mill_island_willow.png — pollard willow (place): A pollard willow at the island’s point, its head a fist of whips, the only tree in the middle of the river. Children used to swim out to it in summer, from both banks.
 -- linden/scenes/boathouse.png shows these:
-linden/things/spyglass.png — brass telescope: You swing the old telescope west: the Aurora’s whole river face, close enough to read the gilt sign — the five tall salon windows dark on the ground floor, room nine’s corner window above them. Then east: the customs house, every window dark but one.
+linden/things/spyglass.png — brass telescope: An old brass telescope on a wooden tripod with brass fittings.
 linden/things/w_boathouse_boats.png — upturned boats: Rowing boats upturned on trestles, their bottoms tarred black and their names painted on the bows in letters you have to crouch to read.
 linden/things/w_boathouse_nets.png — nets: Fishing nets hung from the rafters, stiff with frost, so that they hold their shapes like gray lace.
 linden/things/w_boathouse_gap_in_planks.png — gap in the planks (place): A gap where two planks have rotted out of a boathouse wall, with the frozen river and its far bank showing through.
@@ -613,7 +613,7 @@ linden/things/laundry_coat.png — gray laundry coat: A gray cotton laundry coat
 
 == Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
 -- aurelia/scenes/guard_van.png is the room of these, but doesn’t show them:
-aurelia/things/w_guard_van_spare_plates.png — spare plates (again): A long shallow wooden tray of spare railway plates, each standing upright in its own slot like a card in a file: small enamel plates of deep blue with cream-white letters, the narrow ones carriage letter boards with one big letter on each (A, B, D, E, F), the little oval ones door plates with a letter and a number (B2, D4, D7, E5). Most of them are clean and bright, two or three gray with old smoke and scratched round their screw holes. No crockery.
+aurelia/things/w_guard_van_spare_plates.png — spare plates (again): A long shallow wooden tray of spare railway plates, each standing upright in its own slot like a card in a file: small enamel plates of deep blue with cream-white letters, the narrow ones carriage letter boards with one big letter on each (A, B, D, E, F), the little oval ones door plates with a letter and a number (B2, D4, D7, E5). Most of them are clean and bright, two or three gray with old smoke and scratched around their screw holes. No crockery.
 -- aurelia/scenes/tallow_platform.png shows these:
 aurelia/things/chestnuts.png — chestnut brazier: A brazier glowing on a handcart, chestnuts splitting in a pan. The seller wraps them in twists of newspaper — tonight’s, with THE AURELIA’S LAST NIGHT across the front.
 aurelia/things/tallow_clock.png — platform clock: A round clock under the canopy, railway time to the second. The Aurelia is due away at 11.40.
@@ -639,14 +639,14 @@ aurelia/things/w_tallow_yard_ground_frame.png — ground frame: A little ground 
 -- the same room (tallow_yard.png), but not to be seen in that painting:
 aurelia/things/shunter.png — shunter: A big man in an oilskin who doesn’t look up. He works along the train coupling by coupling, swinging his lamp, and on each carriage’s buffer beam he chalks the letter he reads off its board, big and yellow.
 -- aurelia/scenes/tallow_hut.png shows these:
-aurelia/things/blackboard.png — blackboard: TONIGHT. 9.50 goods, Ashby. 11.05 AURELIA (last) — add saloon behind tender, 12 on for the mountain. 11.40 right away. 12.20 light engine, Corvane.
+aurelia/things/blackboard.png — blackboard: A small blackboard in a wooden frame, chalked in a railwayman’s hand: “TONIGHT. 9.50 goods, Ashby. 11.05 AURELIA (last) — add saloon behind tender, 12 on for the mountain. 11.40 right away. 12.20 light engine, Corvane.”
 aurelia/things/w_tallow_hut_hut_stove.png — hut stove: A pot-bellied stove glowing dull red at the waist, with a sock drying on its rail.
 aurelia/things/w_tallow_hut_windowsill.png — windowsill: A windowsill thick with old paint, its window looking out on the yard lamp and the sleet.
 -- the same room (tallow_hut.png), but not to be seen in that painting:
 aurelia/things/w_tallow_hut_kettle.png — kettle: A black kettle on the stove, always just about to.
 aurelia/things/w_tallow_hut_chalk_box.png — box of yellow chalk: A cardboard box of fat yellow railway chalk on the windowsill, a few sticks worn to stubs.
 -- aurelia/scenes/fellgate_front.png shows these:
-aurelia/things/signal_front.png — the curve: From here you can see the outside of the whole curve — the train bending away in a lit arc.
+aurelia/things/signal_front.png — the curve (place): A night train standing on a long curve in the sleet, seen from the front end of a small mountain platform, along the outside of the bend: a lit arc of carriages, the far ones lost in the dark.
 -- aurelia/scenes/fellgate_platform.png shows these:
 aurelia/things/w_fellgate_platform_platform_lamp.png — platform lamp: The one platform lamp, an oil lamp on a post, burning low and yellow, sleet ticking against its glass.
 aurelia/things/w_fellgate_platform_bench.png — snowy bench: A wooden bench with a cushion of snow on it that nobody has sat on all winter.
@@ -657,7 +657,7 @@ aurelia/things/w_fellgate_platform_fire_buckets.png — fire buckets: Three red 
 aurelia/things/c_board.png — car C’s letter board: Beside car C’s door, the enamel letter board: C, white on blue. Its four screws are bright steel; one corner of the enamel is freshly scraped, as if a screwdriver slipped. The screws are loose.
 aurelia/things/buffer_chalk.png — buffer beams (place): Down between the mail van and car C, the two buffer beams, each with a big yellow letter chalked on it by the Tallow shunter at half past eleven, from the board he read on each carriage. On the mail van’s beam: MAIL. On car C’s beam, plain as day: D.
 -- aurelia/scenes/fellgate_locking.png shows these:
-aurelia/things/code_book.png — code book: You turn the pages, the chain clinking, until you find it — page nine, a code word made for exactly this. And at the back of the book, the Morse table. The book won’t leave the desk; the key is upstairs.
+aurelia/things/code_book.png — code book: A thick old book in a dark red binding, fastened to a desk by a light chain and lying open: two pages of close columns, a short word in capitals at the head of every line, all too small to read.
 aurelia/things/w_fellgate_locking_locking_rods.png — locking rods: A forest of iron rods and cranks rising through the ceiling to the levers above, so that no signalman can ever set two trains at each other. Each has its brass number, greased and shining.
 aurelia/things/w_fellgate_locking_locking_stove.png — stove: A little iron stove keeping the locking room above freezing, so the grease stays soft.
 aurelia/things/w_fellgate_locking_locking_desk.png — desk: A plain wooden desk with a register, an inkpot and a chained book on it. Its top is scarred with forty years of cup rings.
@@ -665,7 +665,7 @@ aurelia/things/w_fellgate_locking_ladder_stair.png — ladder-stair: A steep lad
 aurelia/things/w_fellgate_locking_register.png — train register: A big train register open on the desk beside the chained book, a page a day, every train in and out in the signalman’s square hand.
 -- the same room (fellgate_locking.png), but not to be seen in that painting:
 aurelia/things/w_fellgate_locking_coal_bucket.png — coal bucket: A coal bucket by the stove, half full, with a little shovel in it.
-aurelia/things/morse_card.png — Morse table: You hold the Morse table open while a name calls the clatter of the sounder down the stair.
+aurelia/things/morse_card.png — Morse table: The last page of a thick old book in a dark red binding, on a light chain: a printed table of letters with dots and dashes beside them, too small to read.
 -- aurelia/scenes/fellgate_box.png shows these:
 aurelia/things/telegraph_key.png — telegraph key: A brass telegraph key on a wooden base, with a sounder beside it. A card above it: FELLGATE — MARROW HALT — TALLOW. One long press for a dash, a short one for a dot.
 aurelia/things/w_fellgate_box_signal_levers.png — signal levers: A row of tall levers, red for signals, black for points, blue for the locks, their handles polished bright where the signalman’s cloth goes round them.
@@ -674,9 +674,9 @@ aurelia/things/w_fellgate_box_box_windows.png — box windows (place): Glass on 
 aurelia/things/w_fellgate_box_window_shelf.png — window shelf: A shelf under the window, with the telegraph on one end and a row of spare lamp glasses on the other.
 aurelia/things/w_fellgate_box_tall_press.png — tall press: A tall press in the corner, the old word for a cupboard, where the signalman keeps flags and his best coat.
 aurelia/things/w_fellgate_box_box_stairs.png — stairs (place): The steep stair going down through the floor into the locking room.
-aurelia/things/sounder.png — sounder: The sounder clatters, and the paper tape creeps out from under it with the reply.
+aurelia/things/sounder.png — sounder: A brass telegraph sounder on a wooden base, with a narrow paper tape creeping out from under it, a few dots and dashes on it.
 -- the same room (fellgate_box.png), but not to be seen in that painting:
-aurelia/things/signal_note.png — note: “Gone down the line with the gang to clear the fallen rock in the cutting. Line blocked till five. Kettle’s on. — T.”
+aurelia/things/signal_note.png — note: A sheet of squared railway paper with a note in pencil, in a square hand: “Gone down the line with the gang to clear the fallen rock in the cutting. Line blocked till five. Kettle’s on. — T.”
 aurelia/things/w_fellgate_box_block_instrument.png — block instrument: A mahogany block instrument with a little needle in a window: LINE BLOCKED, LINE CLEAR, TRAIN ON LINE. The needle trembles at LINE BLOCKED.
 aurelia/things/w_fellgate_box_kettle.png — kettle: The kettle on the stove, on, as promised.
 aurelia/things/w_fellgate_box_box_chair.png — signalman’s chair: A Windsor chair with a cushion tied to it, pushed back from the frame.
@@ -690,7 +690,7 @@ aurelia/things/w_fellgate_lamp_tin_walls.png — tin walls: Corrugated tin walls
 aurelia/things/w_fellgate_lamp_mouse.png — mouse (animal): A small brown field mouse curled up in a nest of cotton waste behind the drum, the warmest place in the hut.
 aurelia/things/w_fellgate_lamp_lamp_glasses.png — colored glasses: Spare lamp glasses, red and green, stacked in a rack. Held to the light, they turn the hut into a church.
 -- aurelia/scenes/fellgate_end.png shows these:
-aurelia/things/signal_end.png — the curve: From here you can see along the inside of the curve to the engine’s glow.
+aurelia/things/signal_end.png — the curve (place): A night train standing on a long curve in the sleet, seen from the back end of a small mountain platform, along the inside of the bend: lit carriages curving away toward the glow of the engine, too dim to count.
 aurelia/things/w_fellgate_end_end_ramp.png — end ramp: The end of the platform sloping down into ballast, a white-painted edge you can just see.
 aurelia/things/w_fellgate_end_tail_lamp.png — tail lamp: The red tail lamp on the back of the guard’s van, glowing like a coal.
 -- aurelia/scenes/gull_water.png shows these:
@@ -1013,7 +1013,7 @@ deadair/things/w_shed_locker.png — steel locker: A tall gray steel locker, the
 -- the same room (shed.png), but not to be seen in that painting:
 deadair/things/w_shed_tin_sheeting.png — tin sheeting: The shed is corrugated tin on an iron frame, bolted down against the wind. Snow melts off the outside of it in the heat and freezes again at the eaves.
 deadair/things/w_shed_check_receiver.png — check receiver: A battered little receiver on a shelf, for listening to what the transmitter is actually sending. Engineers trust their ears more than their meters.
-deadair/things/w_shed_red_notice.png — red notice: A notice in red on the transmitter cabinet, and a second hand under it.
+deadair/things/w_shed_red_notice.png — red notice: A small tin sign in red on white, screwed to a piece of gray steel: “HIGH VOLTAGE. DO NOT.”, and under it, by hand, in square capitals, “I MEAN IT”.
 -- deadair/scenes/corridor.png shows these:
 deadair/things/housephone.png — house phone: A cream telephone on a little shelf by the elevator, no dial: pick it up and the switchboard answers. The switchboard keeps a ticket for every call that goes through it.
 deadair/things/tube_hotel.png — hotel tube: The brass mouth of the hotel’s pneumatic tube, with a wire basket under it. Carriers from the switchboard and the front desk drop in here with a thunk.
@@ -1186,7 +1186,7 @@ beacon/things/w_kitchen_footstool_crate.png — crate: An orange box with a fold
 -- beacon/scenes/wireless.png shows these:
 beacon/things/wset.png — wireless set: The station’s wireless, transmitter and receiver in one varnished case, its valves glowing orange, a microphone on a stand. Without its aerial it hears nothing but its own hiss.
 beacon/things/morsekey.png — Morse key: A brass Morse key, its knob worn pale. Merryn says her fingers are faster on it than her tongue.
-beacon/things/notices.png — notices: The Board’s notices in their frames. STANDING ORDERS FOR KEEPERS. … 7. The Light shall be exhibited from sunset to sunrise without interruption, and shall not be stopped for any cause whatever but by order of the Superintendent.
+beacon/things/notices.png — notices: Three printed notices in narrow dark frames on a whitewashed wall, each with a small crown at its head, “STANDING ORDERS FOR KEEPERS” in larger letters on the first, the rest too small to read.
 beacon/things/w_wireless_passage.png — passage: A narrow whitewashed passage running east to the foot of the tower, just wide enough for a keeper with a can of paraffin in each hand.
 beacon/things/w_wireless_deal_table.png — deal table: A plain deal table under the set, scorched in one corner where a soldering iron was put down, and ringed by a great many cups.
 beacon/things/w_wireless_aerial_lead_in.png — aerial lead-in: Where the aerial comes in: a copper wire through a porcelain bush high in the wall, and down to the back of the set. From here it looks perfectly well. The trouble is a hundred feet up.
@@ -1206,7 +1206,7 @@ beacon/things/stairs.png — stair (place): The iron stair corkscrews up the ins
 -- the same room (stair.png), but not to be seen in that painting:
 beacon/things/w_stair_stone_wall.png — tower wall: The inside of the tower wall, granite blocks dovetailed into each other in a long curve, sweating cold. At the foot it is nearly twelve feet thick.
 -- beacon/scenes/bunkroom.png shows these:
-beacon/things/bunks.png — bunks: Amos’s bunk is the lowest, made up tight as a drum. Nobody has slept in it.
+beacon/things/bunks.png — bunks: A curved wall of six built-in bunks in two rows, painted cream, with drawers under them and a gray or a sand-colored curtain across each; the curtain of one of the lowest is drawn back from a bed made up as tight as a drum.
 beacon/things/rookbag.png — Miss Rook’s things: A camp bed made up with an army blanket, and a canvas bag with leather straps and a smell of camphor and something else. Miss Rook’s things.
 beacon/things/w_bunkroom_bracket_lamp.png — bracket lamp: A little brass lamp in gimbals on a bracket by the bunks, so it hangs level whatever the tower does. Tonight it is lit low.
 beacon/things/w_bunkroom_round_window.png — round window (place): A small round window sunk deep in the thickness of the wall, its glass salted at the edges.
@@ -1221,8 +1221,8 @@ beacon/things/w_bunkroom_tower_wall.png — tower wall: The curve of the tower w
 beacon/things/clockwork.png — clockwork: The brass clockwork that turns the lens: a drum, a train of wheels, a whirring fan governor, and a brake lever with a pin that drops into the teeth of the great wheel to stop it. The weight-wire runs off the drum and down through the floor into its tube.
 beacon/things/tube.png — weight tube: An iron tube as wide as a stovepipe, down through the middle of the floor, where the weight-wire runs into the dark. Anything dropped down it would end up at the bottom of the tower, in the weight pit — behind the little hatch in the engine room.
 beacon/things/desk.png — watch desk: The watch desk: a lamp, a pen, the night order book, and the stub of a cigar in a saucer. The log used to lie open here; it goes down to the kitchen at nine every morning — Amos’s rule.
-beacon/things/barometer.png — barometer: Falling like a stone. 29.41, and the needle still trembling down.
-beacon/things/visitors.png — visitors’ book: The station visitors’ book, signed by every official who has ever come out to Fennick. The Board’s superintendent visits four times a year. This month: “Oct. 2nd–3rd, R. Hallam, Supt. — Oct. 8th–9th, R. Hallam, Supt. — Oct.
+beacon/things/barometer.png — barometer: A round wall barometer in a dark wooden case with a brass ring at the top, “RAIN”, “CHANGE” and “FAIR” on its white dial, its needle low, well over toward the rain.
+beacon/things/visitors.png — visitors’ book: A big visitors’ book lying open: a page of dates and signatures in ink, the last three of them in one and the same hand, all too small to read.
 beacon/things/w_watchroom_reading_lamp.png — reading lamp: A brass oil lamp with a green glass shade, screwed down to the watch desk, throwing a ring of light on the log and none anywhere else.
 beacon/things/w_watchroom_folding_cot.png — folding cot: A narrow day bed folded up flat against the wall and strapped there, with a padlock on the strap. Board rule: no keeper lies down on watch.
 beacon/things/w_watchroom_store_cupboard.png — store cupboard: A tall cupboard in the curve of the wall for the watch room’s stores, painted Board green, that nobody has locked since 1902.
@@ -1249,7 +1249,7 @@ beacon/things/aerial.png — aerial lead: The wireless aerial: a copper wire run
 beacon/things/birds.png — birds (animal): Redwings, thrushes, now and then a woodcock: migrants crossing the sea in the dark, drawn to the light like moths. Every time the beam comes round it is full of them, white and whirling.
 beacon/things/w_gallery_gallery_line.png — message line: The top end of the message line: a pulley on a bracket on the rail, and the rope running away down into the dark to the kitchen window, with its canvas bag clipped on. To send something down, send it.
 beacon/things/w_gallery_lantern_vents.png — vents: Copper vents in the base of the lantern, breathing out hot air that smells of paraffin. It is the only warm thing on the gallery.
-beacon/things/w_gallery_field_notebook.png — field notebook: Miss Rook has taken her notebook with her. She goes nowhere without it.
+beacon/things/w_gallery_field_notebook.png — field notebook: A small, thick field notebook with a worn canvas cover, and a pencil on a string.
 beacon/things/w_gallery_gallery_floor.png — gallery plates: Iron plates, ribbed against slipping, bolted round the foot of the lantern.
 -- painted already:
 beacon/things/engine.png — fog engine: Two squat green oil engines with flywheels as tall as your chest. The starting handle is on the near one, and on its head a little brass decompression lever.
@@ -1323,7 +1323,7 @@ numbers/things/w_lantern_winding_handle.png — winding handle: A brass crank in
 -- numbers/scenes/cottage.png shows these:
 numbers/things/desk.png — desk: Rune’s desk under the window: blotter, pipe rack, a photograph of nobody you know, and a drawer.
 numbers/things/drawer.png — desk drawer: A shallow desk drawer. It sticks.
-numbers/things/chess.png — chessboard: A game half played: white has the worse of it. A scrap of paper under the board in Rune’s hand: “E.L. to move.
+numbers/things/chess.png — chessboard: A wooden chessboard with a game half played on it, white the worse of it, and a scrap of paper tucked under the edge of the board.
 numbers/things/bunk.png — bunk: A narrow bunk with the blankets tucked in tight, military fashion. Under the pillow, nothing.
 numbers/things/cstove.png — iron stove: A black iron stove, cold for days.
 numbers/things/w_cottage_table.png — table: A plain pine table scrubbed pale, with one chair pushed in square to it. One chair is all a man on his own needs, and all Rune kept.
@@ -1408,7 +1408,7 @@ numbers/things/w_weather_ropes.png — guy ropes: Outside, the hut stands on sti
 numbers/things/w_weather_hearth.png — hearthstone: A slab of stone under the stove, swept clean, with a brush and shovel hung beside it.
 -- numbers/scenes/harbor.png shows these:
 numbers/things/hut.png — harbor master’s hut: Four walls of a hut with a slate roof half fallen in. On a stone beside it, cut deep: SKARTH — 3 JAN 1881 — 81 SOULS. The names have weathered away.
-numbers/things/w_harbor_harbor_wall.png — harbor wall: What is left of the old harbor wall: a line of tumbled stones going out from the shingle into the bay, and then under it, and then gone. Nobody does.
+numbers/things/w_harbor_harbor_wall.png — harbor wall (place): What is left of an old harbor wall: a line of tumbled stones going out from the shingle into a gray bay, and then under it, and then gone.
 numbers/things/w_harbor_wreck.png — old boat: An old open boat hauled up above the tide line a long time ago and left: her planks sprung, her ribs showing gray through them like a starved animal’s. Grass grows in her.
 -- the same room (harbor.png), but not to be seen in that painting:
 numbers/things/w_harbor_ring.png — mooring ring: An iron mooring ring set into a rock at the edge of the shingle, rusted almost through. Nothing has been made fast to it since 1881, by the look of it.
@@ -1422,7 +1422,7 @@ numbers/things/w_chapel_candle_stub.png — candle stub: A stub of white candle 
 numbers/things/w_chapel_jam_jar.png — jam jar: An empty jam jar on the sill of the east window. Somebody brought wildflowers in it, once, in summer.
 numbers/things/w_chapel_gravestones.png — gravestones: Outside the walls, a dozen gravestones leaning every way like teeth, the names gone to lichen. The newest is from 1880. After that, the island buried its people somewhere else, or did not get the chance.
 numbers/things/w_chapel_boat_hook.png — boat hook: A long boat hook leaning against the inside of the wall, its iron rusty. Father Eskil uses it to pull the brambles off the gravestones.
-numbers/things/body.png — Rune Aske: Eskil draws back the sail. Rune Aske was a big, gray-bearded man of fifty-two, and the peat has kept him. The cold brown water has stained his skin and his beard the color of tea, but he is whole. He went into that cutting alive. Not his. His are all there.
+numbers/things/body.png — Rune Aske: A big, heavy, gray-bearded man of fifty-two lying on his back on wet flagstones, seen from the side, as peaceful as a man asleep: eyes closed, his skin and his beard stained the color of tea by peat water, in a wet duffel coat with all four of its horn toggles done up, one hand closed. An old brown sail covers him to the waist. No wounds, no blood.
 -- painted already:
 numbers/things/photos.png — photographs: A broad man in a fisherman’s sweater, laughing at whoever held the camera. In one he holds up a fish as long as his arm. In the last, he stands on the jetty with a young Dagny, both squinting into wind. Written under it: L. & D., 1955.
 numbers/things/w_cottage_photograph.png — photograph: A small photograph in a frame of black card, propped at the back of the desk: a woman in a headscarf and a boy of nine or ten in a cap too big for him, on a quay with a steamer behind them, both squinting into wind.
@@ -1444,7 +1444,7 @@ likeness/things/w_wonders_moss.png — moss (place): A bed of green moss under t
 likeness/things/w_wonders_bellows.png — bellows: The Weather Organ’s great leather bellows, worked by a pedal. Pim pumps them, Isabeau says, better than any grown man.
 likeness/things/telescope.png — Telectroscope: A brass telescope as long as a railway carriage, aimed at the floor, which is to say at the Antipodes. The great lens mount at its end is empty: a brass ring the size of a saucer, with a card in it: LENS REMOVED TO THE STRONGROOM OVERNIGHT. BY ORDER, A.C.
 -- likeness/scenes/gallery.png shows these:
-likeness/things/railing.png — railing: You lean on the cold rail and look down. From up here, the sawdust floor of the nave is a page, and somebody has written on it. All round the plinth it’s churned up by Tolley and his dog. They go north from the plinth into Vane’s booth. They come out again.
+likeness/things/railing.png — railing: A piece of ornate iron railing with a brass handrail and round finials, wet with the cold of the night.
 likeness/things/w_gallery_gutter.png — iron gutter (place): An iron gutter running the length of the gallery, half full of old leaves and pigeon feathers.
 likeness/things/w_gallery_panes.png — panes: Panes of glass an arm’s length from your face, beaded with the night’s cold.
 -- the same room (gallery.png), but not to be seen in that painting:
@@ -1453,10 +1453,10 @@ likeness/things/w_gallery_pigeon.png — pigeon (animal): A gray pigeon asleep i
 likeness/things/valves.png — valves: A run of fat steam pipes with a row of brass valve wheels on it.
 likeness/things/w_boiler_gauges.png — gauges: A row of brass pressure gauges, every needle trembling a little past where it ought to be.
 -- the same room (boiler.png), but not to be seen in that painting:
-likeness/things/sprocket2.png — Sprocket (animal): Sprocket, Tolley’s dog, sent down to keep warm.
+likeness/things/sprocket2.png — Sprocket (animal): A wiry gray terrier with one ear up and one down, curled up on an old sack.
 -- likeness/scenes/strongroom.png shows these:
 likeness/things/crates.png — crates: Crates stenciled with the names of exhibits: DIVING BELL — SPARE GAUGES. WEATHER ORGAN — SILVER PIPES. The iron door is locked from outside, the way strongroom doors are.
-likeness/things/pedestal.png — pedestal: You lift the glass bell off. The lens lies on a brass pressure plate wired to a bell in Tolley’s lodge: lift it off, and the plate will rise and ring the alarm. Unless, the moment the lens leaves it, it feels exactly the same weight.
+likeness/things/pedestal.png — pedestal: A square stone pedestal with a round brass plate on top of it, and on the plate, under a tall glass bell, a thick round lens the size of a saucer.
 likeness/things/w_strongroom_rack.png — rack of weights: A rack of brass weights, for the Telectroscope’s counterpoise, from sixteen pounds down to four ounces.
 -- the same room (strongroom.png), but not to be seen in that painting:
 likeness/things/w_strongroom_whitewash.png — whitewashed brick: Whitewashed brick, vaulted, dry as paper.

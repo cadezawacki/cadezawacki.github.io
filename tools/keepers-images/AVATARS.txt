@@ -105,7 +105,7 @@ numbers/avatars/tova-graphic.png — Tova · accent #F3D77A on her sweater — A
 numbers/avatars/dagny-graphic.png — Dagny · accent #CDB8E0 on her cardigan — A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.
 numbers/avatars/eskil-graphic.png — Father Eskil · accent #DFE6EE on his collar — A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.
 numbers/avatars/edda-graphic.png — Edda · accent #B9C6D3 on her roll-neck sweater — A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.
-numbers/avatars/rune-graphic.png — Rune Aske · accent #E8A87C on his duffel coat — A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.
+numbers/avatars/rune-graphic.png — Rune Aske (again) · accent #E8A87C on his duffel coat — A big, heavy man of fifty-two with a full gray beard and thick, untidy hair, a duffel coat with horn toggles. A kind, careful face.
 
 == The Likeness
 likeness/avatars/dimity-graphic.png — Mrs. Dimity · accent #D9C8E8 on her frilled mob cap — A little stooped old woman of seventy, white hair under a big frilled mob cap, a knitted shawl crossed at the breast, a feather duster held up beside her shoulder. Kind, crinkled eyes.

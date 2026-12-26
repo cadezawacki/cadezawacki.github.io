@@ -43,6 +43,12 @@ var STORIES = [
 
 // where the story's own description doesn't paint the thing well enough on its own
 var SAY = {
+  'vanishing/tank_cutting': 'A newspaper cutting, folded into so small a square and so often that it has gone soft and furry at the creases, half opened: yellowed paper, two narrow columns of tiny print, too small to read, and one thin pencil line under a row of words.',
+  'vanishing/opera_glasses': 'A small pair of opera glasses: two short barrels of mother-of-pearl with worn brass rims, a chip out of the rim of one eyepiece, and a little brass focus wheel on the bridge between them.',
+  'vanishing/chalk_stick': 'A short stub of thick white chalk, worn flat on one side.',
+  'vanishing/lily_photo': 'A framed sepia photograph, wider than it is high, “1906” inked on its gray mount: about twenty people of a variety company in two rows in a sunny brick courtyard, the front row sitting with their hands on their knees. In the middle of it sits a man of about forty in evening dress, with no mask on, his silk hat in his hands; next to him, on the right in the picture, a girl of nineteen, squinting into the sun and laughing at somebody behind the camera. Just behind the girl stands a spare, upright woman of twenty-eight, brown hair pinned flat, a big book under one arm, who isn’t laughing, and whose free hand is turning in the label at the back of the girl’s collar.',
+  'vanishing/old_receipt': 'A sheet of blue-lined paper folded small, soft and dirty along its creases from years in an inside pocket, with a red penny stamp on the outside and a signature scrawled across the stamp, too hasty to read.',
+  'vanishing/own_card': 'A small, stiff printed card, the size of a railroad ticket, out of a penny weighing machine, with “10 ST 0 LB” stamped across the middle in violet ink.',
   'practice/card': 'A small card of rules, handwritten in green ink.',
   'practice/postcard': 'A holiday postcard of a mountain with a goat on it, addressed in purple ink to the Lamplight Office.',
   'ambry/press_a': 'A green press card stamped with a knot and PRESS — AMBRY, a name handwritten under it.',
@@ -93,7 +99,7 @@ var SAY = {
   'deadair/teddy': 'Twenty-six, all elbows and wavy hair, a long maroon-and-gold scarf flung over one shoulder, a silver hip flask in his hand.',
   'deadair/winnie': 'Sixty-one, small and straight-backed, in a gray cardigan with a cameo at the collar, white hair set in waves, half-moon spectacles on a chain.',
   'deadair/vivian': 'Fifty, handsome and tired, in a fur hat and a good black coat with snow melting on its shoulders, a charm bracelet at her wrist.',
-  'numbers/rune': 'A lean man of sixty in a duffel coat with horn toggles, close-cropped gray hair, square spectacles, a careful face.',
+  'numbers/rune': 'A big, heavy man of fifty-two with a full gray beard and thick, untidy gray hair, in a duffel coat with horn toggles over a fisherman’s sweater. A kind, careful face, and tired eyes.',
   'likeness/pim': 'A freckled girl of ten in a man’s waistcoat and a flat cap with brass goggles pushed up on it, a pencil behind her ear and a notebook full of drawings of machines.',
   'likeness/isabeau': 'A tall young woman of thirty in a rumpled velvet coat with her sleeves pushed up, a pencil stuck through her pinned-up hair, brass goggles at her neck, a leather apron, and grease to the elbow.',
   'likeness/cottle': 'A big, glossy man in evening dress with side-whiskers, a white waistcoat stretched over a good dinner, a red carnation in his buttonhole, a gold watch chain, and a smile that has been bought.',
@@ -184,8 +190,8 @@ function plain(v) {
   if (v && typeof v === 'object') return plain(v.say != null ? v.say : v.text != null ? v.text : v.all);
   return '';
 }
-// there is a picture under this name in the painter's folder already, but it shows something else
-var AGAIN = ['nutshell/yourfigure'];
+// there is a picture under this name already, but it shows something else than the story says
+var AGAIN = ['nutshell/yourfigure', 'numbers/rune'];
 // what the thing looks like: the lead-in before any writing on it, without the asides,
 // and without the sentences that talk to the player
 function looks(S, e, t) {
@@ -230,7 +236,7 @@ STORIES.forEach(function (st) {
   lines.push(id + '/cover.png — ' + st[2]); n.covers++;
   Object.keys(S.npcs || {}).forEach(function (k) {
     var p = S.npcs[k]; n.people++;
-    lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
+    lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
   });
   Object.keys(PARTNERS[id] || {}).forEach(function (k) { n.people++; lines.push(id + '/people/' + k + '.png — ' + PARTNERS[id][k][0] + ': ' + PARTNERS[id][k][1]); });
   Object.keys(S.items || {}).forEach(function (k) {

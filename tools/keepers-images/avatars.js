@@ -91,7 +91,7 @@ var PEOPLE = [
     dagny: ['#CDB8E0', 'her cardigan', 'A small, straight-backed woman of sixty-eight, white hair in a knot, spectacles on a chain, a cardigan buttoned to the throat.'],
     eskil: ['#DFE6EE', 'his collar', 'A tall, stooped priest of fifty-five in a cassock (solid ink) and a white collar, gray stubble, gentle, tired eyes.'],
     edda: ['#B9C6D3', 'her roll-neck sweater', 'A meteorologist of thirty-five, dark hair (solid ink) cut short and straight as a ruler, a roll-neck sweater.'],
-    rune: ['#E8A87C', 'his duffel coat', 'A lean man of sixty, close-cropped gray hair, square spectacles, a duffel coat with horn toggles. A careful face.']
+    rune: ['#E8A87C', 'his duffel coat', 'A big, heavy man of fifty-two with a full gray beard and thick, untidy hair, a duffel coat with horn toggles. A kind, careful face.']
   }],
   ['likeness', {
     dimity: ['#D9C8E8', 'her frilled mob cap', 'A little stooped old woman of seventy, white hair under a big frilled mob cap, a knitted shawl crossed at the breast, a feather duster held up beside her shoulder. Kind, crinkled eyes.'],
@@ -140,6 +140,8 @@ var PEOPLE = [
   }]
 ];
 
+// drawn already, but not as the story describes them
+var AGAIN = ['numbers/rune'];
 var SUFFIX = '-graphic', out = [], n = 0, names = [];
 function file(dir, k) { names.push(k + SUFFIX + '.png'); return dir + '/avatars/' + k + SUFFIX + '.png'; }
 out.push('THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE');
@@ -176,7 +178,7 @@ PEOPLE.forEach(function (st) {
   out.push('== ' + S.title);
   want.forEach(function (k) {
     var p = S.npcs[k], a = st[1][k]; n++;
-    out.push(file(id, k) + ' — ' + p.name + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
+    out.push(file(id, k) + ' — ' + p.name + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ' · accent ' + a[0] + ' on ' + a[1] + ' — ' + a[2]);
   });
 });
 out.push('');
