@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-636 images still to paint (practice 0, ambry 56, linden 116, aurelia 101, vigil 1, deadair 46, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 44); 1297 more listed below them are painted already
+497 images still to paint (practice 0, ambry 30, linden 93, aurelia 80, vigil 1, deadair 21, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 0); 1436 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -61,38 +61,7 @@ ambry/things/ferry.png — ferry: A flat ferry, on the far side, tied to a rope 
 ambry/things/ansel_bench.png — Ansel (again): A thin old man laid out on his back on a long wooden bench among stacks of books, a patchwork quilt drawn up to his chest, his eyes closed: white hair, a white beard, half-moon spectacles, a green cardigan. He looks as peaceful as a reader who has fallen asleep at a good part. His old hat lies at his feet.
 -- ambry/scenes/tower_base.png is the room of these, but doesn’t show them:
 ambry/things/ansel_body.png — Ansel (again): A thin old man lying curled a little on his side on stone at the foot of a wooden stair, as if he had sat down to rest, his eyes closed and his face peaceful: white hair, a white beard, half-moon spectacles. His own brown coat is buttoned crookedly over a green cardigan, somebody has laid another coat over him, and his right hand is closed loosely round nothing. He has no hat.
--- ambry/scenes/belfry.png shows these:
-ambry/things/great_rope.png — great bell rope: The rope of the great dark bell, thick as your wrist.
-ambry/things/small_rope.png — small bell rope: The rope of the small bright bell.
-ambry/things/rail.png — rail: A wooden rail around the open stairwell. It’s a long way down.
-ambry/things/bells.png — bells: Two bells: a great dark one, a small bright one. Rung together, Bram says, they call every keeper in Ambry to the square — it happens about once a lifetime.
-ambry/things/w_belfry_bell_beam.png — bell beam: A thick oak beam overhead, black with age, holding both bells. Names and dates are cut into it, the oldest so old the numbers are shaped strangely.
-ambry/things/w_belfry_arches.png — arches: Four open arches, one to each side, with nothing in them but wind.
--- the same room (belfry.png), but not to be seen in that painting:
-ambry/things/w_belfry_rope_holes.png — rope holes: Two round holes in the floor, rubbed smooth, where the bell ropes drop through.
-ambry/things/w_belfry_jackdaw.png — jackdaw (animal): A jackdaw on the sill of an arch with a pale eye and a low opinion of you.
-ambry/things/scrap_snag.png — scrap of wool: A scrap of gray wool caught on a splinter on the outside of the rail, out over the drop.
--- ambry/scenes/keeping_steps.png shows these:
-ambry/things/left_keyhole.png — left keyhole: The left-hand keyhole, ornate, shaped to match the Mayor’s key.
-ambry/things/right_keyhole.png — right keyhole: The right-hand keyhole, plain and round, an arm’s span from the other.
-ambry/things/catalog.png — catalog plate: And under it, much smaller: “The one inside sees the dials. The one outside reads the plate. Two to witness.”
-ambry/things/w_keeping_steps_blind_walls.png — blind walls: Squat stone walls with no windows at all. Not a window, not a slit. Somebody built this house so that it could not be looked into, only opened.
-ambry/things/w_keeping_steps_lintel.png — lintel: A stone lintel over the door, with words cut deep in it.
-ambry/things/w_keeping_steps_steps.png — stone steps: Three broad stone steps up to the door, worn in the middle of each, as if a great many people had stood here waiting for a second person.
--- the same room (keeping_steps.png), but not to be seen in that painting:
-ambry/things/w_keeping_steps_bell_pull.png — bell pull: An iron bell pull beside the double door, worn bright at the handle.
--- ambry/scenes/keeping_house.png shows these:
-ambry/things/lectern.png — lectern: A tall lectern with a locked lid. Four brass dials across the lid, each engraved with the same words: GLOVE · KEY · COIN · BALLOON · HAT · BUTTON · BOTTLE · BELL.
-ambry/things/glass_bells.png — glass bells: Eight glass bells on the shelves, each over a first thing, each with a little card and a year in faded ink: The first hat — a three-cornered one — 1689. The first bell, no bigger than a thimble — 1695. The first key — 1698. The first button — 1710.
-ambry/things/w_keeping_house_wall_lamp.png — wall lamp: A single oil lamp on an iron bracket, burning low and steady, as if it has been burning since the house was built.
-ambry/things/arrivals_book.png — Book of Arrivals: The Book of Arrivals: every person who ever came through the Gate of Two Stones, in a dozen hands over three hundred years. “Jonas — came with a lamp still lit. Odile — came with a map that did not show where she had been. Would not say where from.
--- the same room (keeping_house.png), but not to be seen in that painting:
-ambry/things/w_keeping_house_first_hat.png — first hat: Under its glass bell, a three-cornered hat of black felt, its brim bent by a wind that blew a very long time ago.
-ambry/things/w_keeping_house_first_bell.png — first bell: Under its glass bell, a bell, no bigger than a thimble. A glass bell over a bell. Somebody here has a sense of humor.
-ambry/things/w_keeping_house_first_key.png — first key: Under its glass bell, a hand-forged iron key, very plain. It has never opened anything in Ambry.
-ambry/things/w_keeping_house_first_glove.png — first glove: Under its glass bell, a white kid glove, very small: a child’s, or a lady’s from when ladies’ hands were small.
-ambry/things/w_keeping_house_first_button.png — first button: Under its glass bell, a button of carved horn with four holes and a thread still through one of them.
-ambry/things/w_keeping_house_first_bottle.png — first bottle: Under its glass bell, a squat dark-green bottle with a fat belly, still corked. Nobody has ever opened it.
+-- ambry/scenes/keeping_house.png is the room of these, but doesn’t show them:
 ambry/things/w_keeping_house_first_coin.png — first coin: Under its glass bell, a coin worn so smooth that whatever king was on it has gone back to being silver.
 ambry/things/w_keeping_house_first_balloon.png — first balloon: Under its glass bell, a tiny wrinkled red skin that was a balloon once, before anyone alive was born.
 -- ambry/scenes/orchard.png shows these:
@@ -317,7 +286,31 @@ ambry/things/w_clock_room_little_stove.png — little stove: A little iron stove
 ambry/things/w_pendulum_case_pendulum.png — brass pendulum: The great brass pendulum, swinging an inch from your nose, slow and certain as a tide.
 ambry/things/w_pendulum_case_glass_slot.png — glass slot: A slot of old glass at eye level, the only light in here. Through it, the clock room, but not quite.
 ambry/things/w_pendulum_case_case_wood.png — inside of the case: Dark oak close on every side, smelling of a hundred years of oil. Someone has scratched a little tally of marks inside, at shoulder height: visitors, perhaps.
+ambry/things/great_rope.png — great bell rope: The rope of the great dark bell, thick as your wrist.
+ambry/things/small_rope.png — small bell rope: The rope of the small bright bell.
+ambry/things/rail.png — rail: A wooden rail around the open stairwell. It’s a long way down.
+ambry/things/bells.png — bells: Two bells: a great dark one, a small bright one. Rung together, Bram says, they call every keeper in Ambry to the square — it happens about once a lifetime.
+ambry/things/w_belfry_bell_beam.png — bell beam: A thick oak beam overhead, black with age, holding both bells. Names and dates are cut into it, the oldest so old the numbers are shaped strangely.
+ambry/things/w_belfry_arches.png — arches: Four open arches, one to each side, with nothing in them but wind.
+ambry/things/w_belfry_rope_holes.png — rope holes: Two round holes in the floor, rubbed smooth, where the bell ropes drop through.
+ambry/things/w_belfry_jackdaw.png — jackdaw (animal): A jackdaw on the sill of an arch with a pale eye and a low opinion of you.
+ambry/things/left_keyhole.png — left keyhole: The left-hand keyhole, ornate, shaped to match the Mayor’s key.
+ambry/things/right_keyhole.png — right keyhole: The right-hand keyhole, plain and round, an arm’s span from the other.
+ambry/things/catalog.png — catalog plate: And under it, much smaller: “The one inside sees the dials. The one outside reads the plate. Two to witness.”
+ambry/things/w_keeping_steps_bell_pull.png — bell pull: An iron bell pull beside the double door, worn bright at the handle.
+ambry/things/w_keeping_steps_blind_walls.png — blind walls: Squat stone walls with no windows at all. Not a window, not a slit. Somebody built this house so that it could not be looked into, only opened.
+ambry/things/w_keeping_steps_lintel.png — lintel: A stone lintel over the door, with words cut deep in it.
+ambry/things/w_keeping_steps_steps.png — stone steps: Three broad stone steps up to the door, worn in the middle of each, as if a great many people had stood here waiting for a second person.
 ambry/things/w_keeping_house_frieze.png — painted frieze: A painted frieze runs round the top of the wall in old faded inks: a gate of two stones, steps going down to a river, a bird, a map unrolling, a book with its pages lifting. A town telling itself where it came from.
+ambry/things/lectern.png — lectern: A tall lectern with a locked lid. Four brass dials across the lid, each engraved with the same words: GLOVE · KEY · COIN · BALLOON · HAT · BUTTON · BOTTLE · BELL.
+ambry/things/glass_bells.png — glass bells: Eight glass bells on the shelves, each over a first thing, each with a little card and a year in faded ink: The first hat — a three-cornered one — 1689. The first bell, no bigger than a thimble — 1695. The first key — 1698. The first button — 1710.
+ambry/things/w_keeping_house_wall_lamp.png — wall lamp: A single oil lamp on an iron bracket, burning low and steady, as if it has been burning since the house was built.
+ambry/things/w_keeping_house_first_hat.png — first hat: Under its glass bell, a three-cornered hat of black felt, its brim bent by a wind that blew a very long time ago.
+ambry/things/w_keeping_house_first_bell.png — first bell: Under its glass bell, a bell, no bigger than a thimble. A glass bell over a bell. Somebody here has a sense of humor.
+ambry/things/w_keeping_house_first_key.png — first key: Under its glass bell, a hand-forged iron key, very plain. It has never opened anything in Ambry.
+ambry/things/w_keeping_house_first_glove.png — first glove: Under its glass bell, a white kid glove, very small: a child’s, or a lady’s from when ladies’ hands were small.
+ambry/things/w_keeping_house_first_button.png — first button: Under its glass bell, a button of carved horn with four holes and a thread still through one of them.
+ambry/things/w_keeping_house_first_bottle.png — first bottle: Under its glass bell, a squat dark-green bottle with a fat belly, still corked. Nobody has ever opened it.
 ambry/things/birches.png — birches: Five birches stand out from the rest: a knot like an eye; a trunk split by lightning; a faded blue ribbon; a young tree no thicker than your wrist; and one that leans close and whispers.
 ambry/things/crank.png — crank: The well’s iron crank, polished by hands.
 ambry/things/bucket.png — bucket: The well bucket, dangling on the far side of the winch.
@@ -326,40 +319,14 @@ ambry/things/beds.png — beds: Narrow beds with patchwork quilts. Each patch lo
 ambry/things/weir_bars.png — weir bars: Down among the iron bars, a green bottle is jammed sideways. The river hammers over it.
 ambry/things/clamped_bottle.png — bottle in the clamp: The green bottle in the clamp, its cork sealed with wax. Two hands, says Silas’s rule.
 ambry/things/demo_bottle.png — Silas’s practice bottle: Silas has a fresh bottle in the clamp, one that came down this morning.
+ambry/things/scrap_snag.png — scrap of wool: A scrap of gray wool caught on a splinter on the outside of the rail, out over the drop.
+ambry/things/arrivals_book.png — Book of Arrivals: The Book of Arrivals: every person who ever came through the Gate of Two Stones, in a dozen hands over three hundred years. “Jonas — came with a lamp still lit. Odile — came with a map that did not show where she had been. Would not say where from.
 
 == The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
 -- linden/scenes/studio.png shows these:
 linden/things/photo_wall.png — exchange-day photographs: A hundred exchange mornings: the gate, the white river, the sentries — and the far side, always the far side, where the families wait. No captions. No newspaper stamps.
 -- linden/scenes/lobby.png shows these:
-linden/things/key_board.png — key board: Fifty-one hooks behind the desk, fifty-one numbered keys, and a few extra hooks at the end: LAUNDRY, ROOF, CELLAR, SALON.
-linden/things/cage_lift.png — cage elevator: A brass cage elevator with a folding gate. Feliks drives it like a tram.
-linden/things/w_lobby_palms.png — potted palms (place): Palms in brass pots, dusted leaf by leaf, the only green in Velde in January. They lean toward the revolving door as if they would like to leave.
-linden/things/w_lobby_red_carpet.png — red carpet: A worn red carpet from the door to the desk and the desk to the stairs, worn pink in a path by the feet of every guest the Aurora has had since before the bridge closed.
-linden/things/w_lobby_long_desk.png — long desk: A long oak desk with a brass rail and a marble top, an inkwell, a bell, the register, and behind it the board of keys. Feliks stands at it as if he had been planted there as a boy and allowed to grow.
-linden/things/w_lobby_desk_bell.png — desk bell: A brass service bell on the desk, the kind you strike with your palm. The top is dented from fifty years of impatience.
-linden/things/w_lobby_register.png — guest register: A leather-bound register open on the desk, ruled in red, written in a dozen hands and one very neat one: Feliks’s.
-linden/things/w_lobby_staircase.png — staircase (place): A broad staircase with a brass-capped banister, carpeted in the same worn red, turning up into the dark of the second floor.
--- the same room (lobby.png), but not to be seen in that painting:
-linden/things/w_lobby_umbrella_stand.png — umbrella stand: A tall china umbrella stand painted with herons, full of umbrellas left by guests who went somewhere it did not rain.
--- linden/scenes/bar.png shows these:
-linden/things/piano.png — piano: An upright piano with cigarette burns along its lid and one sticking key. Some sheet music in a woman’s hand is propped on the stand.
-linden/things/w_bar_zinc_bar.png — zinc bar: A curved zinc bar the color of a winter sky, dented by a century of elbows and polished every morning back to the color of a winter sky.
-linden/things/w_bar_gray_mirrors.png — mirrors: Mirrors behind the bar gone gray and spotted at the edges, so that everybody in the Blue Bar looks a little older and a little farther away than they are.
-linden/things/w_bar_bar_tables.png — little tables: Little round tables with marble tops, each with one candle stuck in a bottle and two people being quiet at it.
-linden/things/w_bar_bottles.png — bottles: Rows of bottles on glass shelves behind the bar, plum brandy and caraway and something green from before the bridge that nobody orders and nobody throws away.
-linden/things/w_bar_piano_burns.png — cigarette burns: A row of brown cigarette burns along the piano lid, each one where some player set a cigarette down to reach a chord and forgot it.
--- the same room (bar.png), but not to be seen in that painting:
-linden/things/w_bar_drinkers.png — drinkers: Half a dozen people drinking quietly at the little tables: a man with a briefcase he never lets go of, two clerks, a woman in a hat with a whole bird on it. All of them listening to the piano.
-linden/things/w_bar_barman.png — barman: A barman in a white jacket with the patient, rubbed face of a man who has heard everything said in this room for twenty years and repeated none of it.
--- linden/scenes/parlor.png shows these:
-linden/things/writing_desk.png — writing desk: A lady’s writing desk with a locked drawer. Caught in the drawer’s edge, so that a few inches hang out, is the end of a white silk ribbon — the narrow, scalloped kind that edges a bride’s veil.
-linden/things/w_parlor_fire.png — fire: A small coal fire in a tiled grate, banked high and very well behaved. The tiles round it are painted with blue windmills from some other country.
-linden/things/w_parlor_deep_chairs.png — deep chairs: Two deep armchairs covered in faded rose chintz, facing the fire and each other like an old married couple who have run out of things to say and do not mind.
-linden/things/w_parlor_parlor_window.png — parlor window (place): A tall window with lace curtains, looking out across the road and the embankment to the river.
-linden/things/w_parlor_mantel.png — mantel: A white marble mantel over the fire, with a carriage clock, a dish of hairpins, and the framed photograph set on it exactly so, the way things are set out by somebody who has always lived alone with them.
-linden/things/w_parlor_lace_curtains.png — lace curtains: Lace curtains as fine as frost, patterned with lilies, drawn across the lower half of the window so that the embankment can see in only as far as the hem.
--- the same room (parlor.png), but not to be seen in that painting:
-linden/things/w_parlor_photo_frame.png — silver frame: The silver frame of the photograph on the mantel, polished so often that the beading on it has gone soft. Not a fingerprint on the glass.
+linden/things/w_lobby_long_desk.png — long desk (again): A long, heavy oak hotel desk with a marble top and a brass rail along its front, and on it a round brass bell, an inkwell with a pen, a small lamp with a green shade, lit, and a big open register. Behind it stands a dark wooden board with many small keys on hooks. Nobody is standing at the desk, and nothing is written on the keys.
 -- linden/scenes/salon.png shows these:
 linden/things/lamp_panel.png — switch panel: Five brass switches for five lamps.
 linden/things/salon_lamps.png — five windows (place): Five tall windows, five little tables, five fringed lamps. The lamp wicks have been trimmed — these are electric lamps, but each has an oil lamp beside it too, for the nights the power fails. The oil lamps have been filled recently.
@@ -612,7 +579,30 @@ linden/things/w_hotel_steps_gilt_sign.png — gilt sign: A long board over the d
 linden/things/w_hotel_steps_terrace_tables.png — terrace tables: Iron terrace tables and chairs stacked against the wall under a hood of snow, waiting for a summer when people sit outside the Aurora and look at the river with nothing on their minds.
 linden/things/w_hotel_steps_boot_scraper.png — boot scraper: An iron boot scraper by the step, shaped like a crouching dog with a blade for a back. Its nose has been worn bright by a century of boots.
 linden/things/w_hotel_steps_front_steps.png — front steps: Three wide stone steps to the door, swept and salted, with a strip of red carpet up the middle held down by brass rods.
+linden/things/key_board.png — key board: Fifty-one hooks behind the desk, fifty-one numbered keys, and a few extra hooks at the end: LAUNDRY, ROOF, CELLAR, SALON.
+linden/things/cage_lift.png — cage elevator: A brass cage elevator with a folding gate. Feliks drives it like a tram.
+linden/things/w_lobby_palms.png — potted palms (place): Palms in brass pots, dusted leaf by leaf, the only green in Velde in January. They lean toward the revolving door as if they would like to leave.
+linden/things/w_lobby_red_carpet.png — red carpet: A worn red carpet from the door to the desk and the desk to the stairs, worn pink in a path by the feet of every guest the Aurora has had since before the bridge closed.
+linden/things/w_lobby_desk_bell.png — desk bell: A brass service bell on the desk, the kind you strike with your palm. The top is dented from fifty years of impatience.
+linden/things/w_lobby_register.png — guest register: A leather-bound register open on the desk, ruled in red, written in a dozen hands and one very neat one: Feliks’s.
+linden/things/w_lobby_staircase.png — staircase (place): A broad staircase with a brass-capped banister, carpeted in the same worn red, turning up into the dark of the second floor.
+linden/things/w_lobby_umbrella_stand.png — umbrella stand: A tall china umbrella stand painted with herons, full of umbrellas left by guests who went somewhere it did not rain.
+linden/things/piano.png — piano: An upright piano with cigarette burns along its lid and one sticking key. Some sheet music in a woman’s hand is propped on the stand.
+linden/things/w_bar_zinc_bar.png — zinc bar: A curved zinc bar the color of a winter sky, dented by a century of elbows and polished every morning back to the color of a winter sky.
+linden/things/w_bar_gray_mirrors.png — mirrors: Mirrors behind the bar gone gray and spotted at the edges, so that everybody in the Blue Bar looks a little older and a little farther away than they are.
+linden/things/w_bar_bar_tables.png — little tables: Little round tables with marble tops, each with one candle stuck in a bottle and two people being quiet at it.
+linden/things/w_bar_drinkers.png — drinkers: Half a dozen people drinking quietly at the little tables: a man with a briefcase he never lets go of, two clerks, a woman in a hat with a whole bird on it. All of them listening to the piano.
+linden/things/w_bar_bottles.png — bottles: Rows of bottles on glass shelves behind the bar, plum brandy and caraway and something green from before the bridge that nobody orders and nobody throws away.
+linden/things/w_bar_barman.png — barman: A barman in a white jacket with the patient, rubbed face of a man who has heard everything said in this room for twenty years and repeated none of it.
+linden/things/w_bar_piano_burns.png — cigarette burns: A row of brown cigarette burns along the piano lid, each one where some player set a cigarette down to reach a chord and forgot it.
 linden/things/husband_photo.png — framed photograph: A kind-faced older man in a wing collar, smiling as if someone just off the edge of the picture had said something gentle. Dorota’s husband. The frame is polished; the glass has no dust on it at all.
+linden/things/writing_desk.png — writing desk: A lady’s writing desk with a locked drawer. Caught in the drawer’s edge, so that a few inches hang out, is the end of a white silk ribbon — the narrow, scalloped kind that edges a bride’s veil.
+linden/things/w_parlor_fire.png — fire: A small coal fire in a tiled grate, banked high and very well behaved. The tiles round it are painted with blue windmills from some other country.
+linden/things/w_parlor_photo_frame.png — silver frame: The silver frame of the photograph on the mantel, polished so often that the beading on it has gone soft. Not a fingerprint on the glass.
+linden/things/w_parlor_deep_chairs.png — deep chairs: Two deep armchairs covered in faded rose chintz, facing the fire and each other like an old married couple who have run out of things to say and do not mind.
+linden/things/w_parlor_parlor_window.png — parlor window (place): A tall window with lace curtains, looking out across the road and the embankment to the river.
+linden/things/w_parlor_mantel.png — mantel: A white marble mantel over the fire, with a carriage clock, a dish of hairpins, and the framed photograph set on it exactly so, the way things are set out by somebody who has always lived alone with them.
+linden/things/w_parlor_lace_curtains.png — lace curtains: Lace curtains as fine as frost, patterned with lilies, drawn across the lower half of the window so that the embankment can see in only as far as the hem.
 linden/things/w_top_floor_sea_poster.png — poster of a blue sea (place): A poster of a sea so blue it makes your eyes ache, a white boat, a woman in a hat looking at it. In Velde in January it reads like a rumor.
 linden/things/w_boathouse_boat_names.png — boat names: The names on the bows, flaking.
 linden/things/mail_plane.png — mail plane: A small silver mail plane with a tarpaulin over its nose, ticking as it cools. It flies out again on exchange morning, at eight.
@@ -623,34 +613,7 @@ linden/things/laundry_coat.png — gray laundry coat: A gray cotton laundry coat
 
 == Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
 -- aurelia/scenes/guard_van.png is the room of these, but doesn’t show them:
-aurelia/things/slip_log.png — slip log: The slip log, forty years of it, one line a night in a dozen hands: the date, the time at the Marrow board, “clean slip.” Tonight’s line is still empty.
-aurelia/things/w_guard_van_fog_signals.png — box of detonators: A tin of fog signals, the little detonators a guard straps on the rail to warn a following train. The lid says HANDLE WITH CARE three times.
-aurelia/things/w_guard_van_coat_hook.png — coat hook: An iron hook by the door with Moritz’s oilskin cape on it, still shedding sleet onto the floor.
-aurelia/things/w_guard_van_drying_line.png — drying line: A line strung above the stove with a pair of woolen gloves pegged on it, steaming gently.
-aurelia/things/w_guard_van_communication_bell.png — communication bell: A brass bell on the van wall, wired to the communication cord that runs the length of the train. If a passenger pulls the cord, this is what rings.
-aurelia/things/w_guard_van_spare_plates.png — spare plates: Whatever spare plates the van carries are shut in the stores locker.
-aurelia/things/running_sheet.png — running sheet: A blank running sheet: the form a guard fills in when anything goes wrong on a run, a line for every event and a time beside it.
--- aurelia/scenes/slip_coach.png shows these:
-aurelia/things/w_slip_coach_drawn_blinds.png — drawn blinds: Every blind in the coach is drawn down, so the corridor is a long green box with the lamps turned low.
-aurelia/things/w_slip_coach_made_beds.png — made-up beds: Through the one door that stands ajar, a berth made up as crisp as any in car C, the sheet turned back, the pillow plumped. Greta makes every bed, even here.
-aurelia/things/w_slip_coach_dim_lamps.png — turned-down lamps: The corridor lamps turned down to blue beads of light.
-aurelia/things/d_plates.png — door plates: D1 to D8, white on blue, exactly like car C’s, with the same forty years of smoke in their letters. D7 is just a door like the others.
--- the same room (slip_coach.png), but not to be seen in that painting:
-aurelia/things/slip_hook.png — slip hook: A heavy hook on a hinge, with a wire running forward to the lever in the guard’s van. Throw the lever and the hook opens; the coach runs free.
-aurelia/things/w_slip_coach_smoke_vent.png — smoke vent: A brass ventilator in the ceiling, meant to let forty years of cigar smoke out. It let most of it into the paintwork instead.
-aurelia/things/w_slip_coach_slip_wire.png — slip wire: A taut wire running forward from the slip hook, through a fairlead, to the lever in the guard’s van.
--- aurelia/scenes/tallow_water.png shows these:
-aurelia/things/w_tallow_water_water_column.png — water column: A tall iron water column, its arm swung out over the tender, frost furred on the north side of it and the south side running wet.
-aurelia/things/w_tallow_water_fire_devil.png — fire devil: A little iron fire basket at the foot of the column, burning coal to keep the water from freezing in the pipe. Railwaymen call it a fire devil. It is the warmest thing for a hundred yards.
--- the same room (tallow_water.png), but not to be seen in that painting:
-aurelia/things/w_tallow_water_leather_hose.png — leather hose: The fat leather hose hanging from the column’s arm into the tender’s tank, stiff with cold, dripping at every seam.
--- aurelia/scenes/tallow_siding.png shows these:
-aurelia/things/drawbar.png — coupling: Between the saloon and the back of the tender, a gap of a few feet, two pairs of buffers, and the heavy coupling hook hanging from the tender’s drawbar.
-aurelia/things/w_tallow_siding_point_lever.png — point lever: An iron point lever at the siding’s mouth with a counterweight like a cannonball, padlocked in the box’s favor.
-aurelia/things/w_tallow_siding_ties.png — ties: Creosoted ties under the siding rails, slick with sleet, each one a little trap for an ankle in the dark.
--- the same room (tallow_siding.png), but not to be seen in that painting:
-aurelia/things/w_tallow_siding_buffer_stop.png — buffer stop: A heavy timber buffer stop at the dead end of the siding, painted red once, now mostly gray.
-aurelia/things/steam_hoses.png — steam hoses: The saloon is coupled, but cold: its steam-heating pipes have to be joined through a run of valves and elbows under the floor before any warmth will reach it from the engine.
+aurelia/things/w_guard_van_spare_plates.png — spare plates (again): A long shallow wooden tray of spare railway plates, each standing upright in its own slot like a card in a file: small enamel plates of deep blue with cream-white letters, the narrow ones carriage letter boards with one big letter on each (A, B, D, E, F), the little oval ones door plates with a letter and a number (B2, D4, D7, E5). Most of them are clean and bright, two or three gray with old smoke and scratched round their screw holes. No crockery.
 -- aurelia/scenes/tallow_platform.png shows these:
 aurelia/things/chestnuts.png — chestnut brazier: A brazier glowing on a handcart, chestnuts splitting in a pan. The seller wraps them in twists of newspaper — tonight’s, with THE AURELIA’S LAST NIGHT across the front.
 aurelia/things/tallow_clock.png — platform clock: A round clock under the canopy, railway time to the second. The Aurelia is due away at 11.40.
@@ -895,6 +858,7 @@ aurelia/things/w_lounge_lounge_windows.png — big windows (place): Big windows 
 aurelia/things/night_lock.png — night lock: A brass padlock with four number wheels, closing the gangway door into the lounge car.
 aurelia/things/train_ahead.png — the train ahead: From the side lookout, the train runs ahead of you into the dusk, lit window after lit window, and behind you rides the slip coach.
 aurelia/things/slip_lever.png — slip lever: A long red lever on a brass quadrant: COUPLED — SLIPPED. It has worked that way for forty years.
+aurelia/things/slip_log.png — slip log: The slip log, forty years of it, one line a night in a dozen hands: the date, the time at the Marrow board, “clean slip.” Tonight’s line is still empty.
 aurelia/things/journal.png — guard’s journal: Moritz’s journal for the night, in a careful schoolboy hand: tickets checked, lamps trimmed, the van’s temperature, a joke he heard at Ashby Road.
 aurelia/things/stores_locker.png — stores locker: A steel stores locker with a brass dial, Company pattern. Inside, by the rules, the train’s spares: lamp glasses, fuses, and spare enamel plates, because on a last run souvenir hunters take anything that unscrews.
 aurelia/things/w_guard_van_high_stool.png — high stool: A tall wooden stool by the side lookout, its top polished by one guard after another. Moritz sits on it like a boy on a wall.
@@ -902,7 +866,24 @@ aurelia/things/w_guard_van_brake_wheel.png — brake wheel: An iron brake wheel 
 aurelia/things/w_guard_van_guard_desk.png — guard’s desk: A sloping desk under a hooded lamp, with the guard’s journal and the slip log on it, side by side, as if they were not on speaking terms.
 aurelia/things/w_guard_van_van_stove.png — van stove: A small pot-bellied stove with a guard rail round it and a can of tea warming on top.
 aurelia/things/w_guard_van_lookout.png — side lookout: The guard’s lookout: a little bay of glass that juts out from the van side, so the guard on his stool can see along the whole length of the train.
+aurelia/things/w_guard_van_fog_signals.png — box of detonators: A tin of fog signals, the little detonators a guard straps on the rail to warn a following train. The lid says HANDLE WITH CARE three times.
+aurelia/things/w_guard_van_coat_hook.png — coat hook: An iron hook by the door with Moritz’s oilskin cape on it, still shedding sleet onto the floor.
+aurelia/things/w_guard_van_drying_line.png — drying line: A line strung above the stove with a pair of woolen gloves pegged on it, steaming gently.
 aurelia/things/w_guard_van_pinned_postcard.png — pinned postcard: A postcard of Ashby Road station in summer, all hanging baskets, pinned over the guard’s desk.
+aurelia/things/w_guard_van_communication_bell.png — communication bell: A brass bell on the van wall, wired to the communication cord that runs the length of the train. If a passenger pulls the cord, this is what rings.
+aurelia/things/slip_hook.png — slip hook: A heavy hook on a hinge, with a wire running forward to the lever in the guard’s van. Throw the lever and the hook opens; the coach runs free.
+aurelia/things/w_slip_coach_drawn_blinds.png — drawn blinds: Every blind in the coach is drawn down, so the corridor is a long green box with the lamps turned low.
+aurelia/things/w_slip_coach_smoke_vent.png — smoke vent: A brass ventilator in the ceiling, meant to let forty years of cigar smoke out. It let most of it into the paintwork instead.
+aurelia/things/w_slip_coach_made_beds.png — made-up beds: Through the one door that stands ajar, a berth made up as crisp as any in car C, the sheet turned back, the pillow plumped. Greta makes every bed, even here.
+aurelia/things/w_slip_coach_slip_wire.png — slip wire: A taut wire running forward from the slip hook, through a fairlead, to the lever in the guard’s van.
+aurelia/things/w_slip_coach_dim_lamps.png — turned-down lamps: The corridor lamps turned down to blue beads of light.
+aurelia/things/w_tallow_water_water_column.png — water column: A tall iron water column, its arm swung out over the tender, frost furred on the north side of it and the south side running wet.
+aurelia/things/w_tallow_water_leather_hose.png — leather hose: The fat leather hose hanging from the column’s arm into the tender’s tank, stiff with cold, dripping at every seam.
+aurelia/things/w_tallow_water_fire_devil.png — fire devil: A little iron fire basket at the foot of the column, burning coal to keep the water from freezing in the pipe. Railwaymen call it a fire devil. It is the warmest thing for a hundred yards.
+aurelia/things/drawbar.png — coupling: Between the saloon and the back of the tender, a gap of a few feet, two pairs of buffers, and the heavy coupling hook hanging from the tender’s drawbar.
+aurelia/things/w_tallow_siding_buffer_stop.png — buffer stop: A heavy timber buffer stop at the dead end of the siding, painted red once, now mostly gray.
+aurelia/things/w_tallow_siding_point_lever.png — point lever: An iron point lever at the siding’s mouth with a counterweight like a cannonball, padlocked in the box’s favor.
+aurelia/things/w_tallow_siding_ties.png — ties: Creosoted ties under the siding rails, slick with sleet, each one a little trap for an ankle in the dark.
 aurelia/things/w_tallow_hut_calendar.png — calendar of engines: A Company calendar with a picture of an engine for every month. December is a big green express engine crossing a viaduct in a cloud of its own steam. Nobody has turned it to the new year, because there will not be one.
 aurelia/things/w_fellgate_locking_old_diagram.png — old line diagram: A faded track diagram on the wall, from before the box was enlarged: the line drawn as two black threads, the points as little ticks, FELLGATE in copperplate.
 aurelia/things/w_fellgate_box_line_diagram.png — line diagram: A track diagram above the frame: the line, the loop and the siding drawn in black, each signal numbered to its lever.
@@ -914,6 +895,9 @@ aurelia/things/place_cards.png — place cards: Casimir’s place cards for the 
 aurelia/things/gong.png — gong: The steward’s little brass gong on its stand, for calling the train to dinner.
 aurelia/things/box_dust.png — dust in the box: Coal dust gets into everything on a train, and it has got into the strongbox: a soft gray film over the whole iron floor, even and unbroken, thick as felt. If bundles of notes had been lifted out tonight, they would have left clean oblongs behind.
 aurelia/things/door_plates.png — door plates: Enamel plates on every door, C1 to C8, white letters on blue, each wearing a fine gray film of forty years of smoke.
+aurelia/things/d_plates.png — door plates: D1 to D8, white on blue, exactly like car C’s, with the same forty years of smoke in their letters. D7 is just a door like the others.
+aurelia/things/running_sheet.png — running sheet: A blank running sheet: the form a guard fills in when anything goes wrong on a run, a line for every event and a time beside it.
+aurelia/things/steam_hoses.png — steam hoses: The saloon is coupled, but cold: its steam-heating pipes have to be joined through a run of valves and elbows under the floor before any warmth will reach it from the engine.
 
 == The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
 -- vigil/scenes/hall.png shows these:
@@ -958,7 +942,7 @@ vigil/things/w_hall_curtains.png — drawn curtains: Heavy curtains of dark gree
 vigil/things/w_hall_mantelpiece.png — mantelpiece: A white marble chimneypiece with a cold, swept grate under it: no fire in a room where the dead are laid. On the shelf, the stopped gilt clock between two black-draped candlesticks with no candles in them.
 vigil/things/w_hall_side_table.png — side table: A little mahogany side table against the wall, with the stopped traveling clock on it, a silver salver of mourning cards, and a ring on the polish where somebody once put down a wet glass and was told about it.
 vigil/things/w_hall_lilies.png — hothouse lilies (place): Arum lilies in a tall bronze vase at the foot of the trestle, white and waxy and a little too perfect, brought out from Wendmouth in December at what Dorcas would call wicked cost.
-vigil/things/w_hall_family_portrait.png — family portrait: An oil painting in a heavy gilt frame, of three people: a younger squire, already heavy, standing with his hand on a chair; his wife in gray silk, sitting in it; and between them, standing, their son, a fair, thin boy of about ten in a sailor suit, who holds a hoop and looks out of the picture to one side at something he doesn’t like.
+vigil/things/w_hall_family_portrait.png — family portrait: An oil painting in a heavy gilt frame: a younger squire, already heavy, with his hand on the back of a chair, and Mrs. Ashdown sitting in it, in dark silk and lace.
 vigil/things/w_hall_chairs.png — black chairs: A line of dining chairs brought in and set along the wall for the watchers, every one with a black bow tied to its back. Two stand apart: one at the head of the trestle, one at the foot.
 vigil/things/w_hall_rope_burns.png — rope burns: Across both of Aubrey Ashdown’s palms, where the folded hands show them: raw red stripes, deep, not healed. A rope did that, running hard through hands that would not let go of it. Skates don’t.
 vigil/things/w_hall_pewter_plate.png — pewter plate: A pewter plate, polished and empty, set ready on the side table under a black napkin. On Christmas Eve it will go on the boy’s breast with the bread and the salt. For now it waits.
@@ -1021,39 +1005,8 @@ vigil/things/fen.png — fen (place): Black water, perfectly still, a yard below
 vigil/things/paddles.png — paddles: Five paddle-gates on chains and winches: the MERE SLUICE, the RIVER GATE, the EEL TRAP, the VILLAGE DYKE and the HALL DRAIN, their names cut into the beams. The chains go over and under one another in a way that can’t be right.
 
 == Dead Air — a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside
--- deadair/scenes/green.png is the room of these, but doesn’t show them:
-deadair/things/w_green_half_made_sock.png — half-made sock: A gray wool sock half made, the heel just turned, on four needles in Winnie’s knitting bag. A man’s sock, large.
-deadair/things/w_green_four_needles.png — four needles: Four double-pointed steel needles, holding the sock up in a little square like a tent.
-deadair/things/w_green_violet_water.png — violet water: A little bottle of violet water in the knitting bag, the label faded to lilac.
-deadair/things/w_green_hymn_book.png — hymn book: A small black hymn book in the knitting bag, its corners rounded with use, with W.T. inside the cover.
-deadair/things/w_green_standing_ashtray.png — standing ashtray: A brass standing ashtray with a dent in its bowl, full of the ends of Desmond’s cigarettes, each one smoked exactly halfway.
--- deadair/scenes/library.png shows these:
-deadair/things/cubby.png — Winnie’s cubby: A row of staff cubbies with names on brass slips. TULLOW is stuffed with organ music.
-deadair/things/libshelves.png — shelves: Ten thousand records, cataloged on typed cards in a long oak drawer. Under ORGAN — STUDIO: “Disc 9 — Comfort sting (W. Tullow, 1946). Two minutes, soft. NB: scratch — ticks.”
-deadair/things/listening.png — listening turntable: A little listening turntable on the long table, its arm folded like a heron’s leg.
-deadair/things/w_library_long_table.png — long table: A long oak table scarred with forty years of record sleeves slid across it, under a green-shaded lamp.
-deadair/things/w_library_rolling_ladder.png — rolling ladder: A library ladder on a brass rail, for the high shelves, with wheels that squeal like the studio door.
--- the same room (library.png), but not to be seen in that painting:
-deadair/things/w_library_oak_drawer.png — oak drawer: The long oak drawer of the catalog, pulled half out, packed with typed cards on a brass rod. There are ten thousand of them; somebody typed every one.
--- deadair/scenes/stair.png shows these:
-deadair/things/patchbay.png — patch bay: The patch bay: a black panel of jacks and looping cords, all seated, all humming.
-deadair/things/w_stair_iron_stair.png — iron stair (place): An iron stair, black and narrow, bolted to the inside of the wall, every tread punched with holes so the snow falls through. It rattles under the lightest foot.
-deadair/things/w_stair_handrail.png — handrail: An iron handrail worn bright by thirty years of engineers’ hands, and so cold tonight it bites.
-deadair/things/w_stair_fire_bucket.png — fire bucket: A red fire bucket of sand on a bracket by the patch bay, stuck with a few cigarette ends from engineers who should have known better.
-deadair/things/w_stair_caged_bulb.png — caged bulb: A bare bulb in a wire cage over the landing, throwing the shadow of the cage across everything like a net.
--- the same room (stair.png), but not to be seen in that painting:
-deadair/things/w_stair_landing_talkback.png — landing talkback: A talkback grille on the landing, so the booth can talk to whoever is working at the patch bay without anyone climbing the stair.
 -- deadair/scenes/roof.png shows these:
-deadair/things/parapet.png — parapet: A waist-high brick parapet all round the roof, capped with snow. Look over and there is only a gray, falling depth. Somebody has stood here tonight: the snow on the cap is brushed away in one place, the width of two hands.
-deadair/things/view.png — city: No city tonight. No river, no bridges, no lights. Just snow, as far down as the eye goes.
-deadair/things/w_roof_stair_door.png — stair door: The steel door at the head of the transmitter stair, swinging in the wind on its closer. Snow has built a little ramp against its foot.
-deadair/things/w_roof_chimney_stack.png — chimney stack: A brick chimney stack, the hotel’s boilers breathing out of it in a thin brown smoke that the wind takes away at once.
-deadair/things/w_roof_water_tank.png — water tank: The hotel’s water tank on its iron legs, with a conical roof capped in snow. Somewhere inside, eighteen floors of bathwater are thinking about freezing.
-deadair/things/w_roof_skylight.png — skylight (place): A skylight over the hotel’s top stairwell, buried in snow, glowing faintly from beneath like a lamp under a sheet.
-deadair/things/drift.png — drift: Snow banked knee-deep against the parapet, sculpted by the wind into smooth blue ridges. Anything small thrown into it would vanish without a mark.
--- the same room (roof.png), but not to be seen in that painting:
-deadair/things/w_roof_turnbuckle.png — turnbuckle: A frosted turnbuckle bolted to the roof, where one of the tower’s guy wires comes down out of the dark and is screwed tight.
-deadair/things/w_roof_pigeons.png — pigeons (animal): A dozen pigeons packed into the lee of the water tank, fluffed up into gray balls, every one of them furious about the weather.
+deadair/things/view.png — city (place, again): Looking out and straight down over a low brick parapet, thick with snow, on the roof of a tall building at night: no city, no river, no bridges, no lights, nothing but snow falling into the dark as far down as the eye goes.
 -- deadair/scenes/shed.png shows these:
 deadair/things/transmitter.png — transmitter: The transmitter, glowing and humming, sending Radio Wexley out over the snow.
 deadair/things/w_shed_locker.png — steel locker: A tall gray steel locker, the engineers’ wardrobe, with KAMINSKI on a strip of tape on the door and three older names crossed out above it.
@@ -1136,7 +1089,32 @@ deadair/things/knitting.png — knitting bag: A tapestry knitting bag with woode
 deadair/things/mirror.png — mirror: A mirror ringed with bulbs, most of them working. Tucked in the frame: a telegram, CONGRATULATIONS ON 600 DESMOND STOP MERIDIAN WILL CALL STOP GARVEY.
 deadair/things/greenwin.png — window (place): Snow, and in it the city, gone.
 deadair/things/w_green_kettle_card.png — hand-lettered card: A hand-lettered card pinned over the hot plate, in a neat, old-fashioned hand.
+deadair/things/w_green_half_made_sock.png — half-made sock: A gray wool sock half made, the heel just turned, on four needles in Winnie’s knitting bag. A man’s sock, large.
+deadair/things/w_green_four_needles.png — four needles: Four double-pointed steel needles, holding the sock up in a little square like a tent.
+deadair/things/w_green_violet_water.png — violet water: A little bottle of violet water in the knitting bag, the label faded to lilac.
+deadair/things/w_green_hymn_book.png — hymn book: A small black hymn book in the knitting bag, its corners rounded with use, with W.T. inside the cover.
+deadair/things/w_green_standing_ashtray.png — standing ashtray: A brass standing ashtray with a dent in its bowl, full of the ends of Desmond’s cigarettes, each one smoked exactly halfway.
+deadair/things/cubby.png — Winnie’s cubby: A row of staff cubbies with names on brass slips. TULLOW is stuffed with organ music.
+deadair/things/libshelves.png — shelves: Ten thousand records, cataloged on typed cards in a long oak drawer. Under ORGAN — STUDIO: “Disc 9 — Comfort sting (W. Tullow, 1946). Two minutes, soft. NB: scratch — ticks.”
+deadair/things/listening.png — listening turntable: A little listening turntable on the long table, its arm folded like a heron’s leg.
+deadair/things/w_library_long_table.png — long table: A long oak table scarred with forty years of record sleeves slid across it, under a green-shaded lamp.
+deadair/things/w_library_oak_drawer.png — oak drawer: The long oak drawer of the catalog, pulled half out, packed with typed cards on a brass rod. There are ten thousand of them; somebody typed every one.
+deadair/things/w_library_rolling_ladder.png — rolling ladder: A library ladder on a brass rail, for the high shelves, with wheels that squeal like the studio door.
+deadair/things/patchbay.png — patch bay: The patch bay: a black panel of jacks and looping cords, all seated, all humming.
+deadair/things/w_stair_iron_stair.png — iron stair (place): An iron stair, black and narrow, bolted to the inside of the wall, every tread punched with holes so the snow falls through. It rattles under the lightest foot.
+deadair/things/w_stair_handrail.png — handrail: An iron handrail worn bright by thirty years of engineers’ hands, and so cold tonight it bites.
+deadair/things/w_stair_fire_bucket.png — fire bucket: A red fire bucket of sand on a bracket by the patch bay, stuck with a few cigarette ends from engineers who should have known better.
+deadair/things/w_stair_landing_talkback.png — landing talkback: A talkback grille on the landing, so the booth can talk to whoever is working at the patch bay without anyone climbing the stair.
+deadair/things/w_stair_caged_bulb.png — caged bulb: A bare bulb in a wire cage over the landing, throwing the shadow of the cage across everything like a net.
+deadair/things/parapet.png — parapet: A waist-high brick parapet all round the roof, capped with snow. Look over and there is only a gray, falling depth. Somebody has stood here tonight: the snow on the cap is brushed away in one place, the width of two hands.
+deadair/things/w_roof_stair_door.png — stair door: The steel door at the head of the transmitter stair, swinging in the wind on its closer. Snow has built a little ramp against its foot.
+deadair/things/w_roof_chimney_stack.png — chimney stack: A brick chimney stack, the hotel’s boilers breathing out of it in a thin brown smoke that the wind takes away at once.
+deadair/things/w_roof_water_tank.png — water tank: The hotel’s water tank on its iron legs, with a conical roof capped in snow. Somewhere inside, eighteen floors of bathwater are thinking about freezing.
+deadair/things/w_roof_skylight.png — skylight (place): A skylight over the hotel’s top stairwell, buried in snow, glowing faintly from beneath like a lamp under a sheet.
+deadair/things/w_roof_turnbuckle.png — turnbuckle: A frosted turnbuckle bolted to the roof, where one of the tower’s guy wires comes down out of the dark and is screwed tight.
+deadair/things/w_roof_pigeons.png — pigeons (animal): A dozen pigeons packed into the lee of the water tank, fluffed up into gray balls, every one of them furious about the weather.
 deadair/things/boothhatch.png — tube hatch: The booth end of the script tube: a brass hatch over a wire basket, where carriers drop with a clunk.
+deadair/things/drift.png — drift: Snow banked knee-deep against the parapet, sculpted by the wind into smooth blue ridges. Anything small thrown into it would vanish without a mark.
 
 == The Lamp Still Turning — a lighthouse rock in an October gale, 1936; slate sea, oilskins, brass and paraffin light
 -- beacon/scenes/landing.png shows these:
@@ -2020,60 +1998,6 @@ nutshell/things/card_dark.png — card clipped to the line: A plain white card w
 nutshell/things/pikecar.png — Chief Pike’s car: A black Ford police car of the 1940s with a star on its door, its windshield fogged up except for a wiped hole about the size of a face.
 
 == The Vanishing Act — a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes
--- vanishing/scenes/fly_floor.png shows these:
-vanishing/things/winch.png — the winch: A big iron winch with a drum of rope, a hand wheel, and brass gears half under a green iron cover.
-vanishing/things/pin_rail.png — pin rail: A long rail with ropes made off round its pins in neat figure eights, and small words in blue chalk under each of them.
-vanishing/things/sandbag.png — sandbag: A canvas sandbag on a short rope, mended twice along its seam.
--- the same room (fly_floor.png), but not to be seen in that painting:
-vanishing/things/w_fly_floor_roof_vent.png — roof vent: A square iron vent in a slate roof, seen from below, with a rope hanging from it and a little rain coming in.
--- vanishing/scenes/dressing_room.png shows these:
-vanishing/things/trunk.png — leather trunk: A big brown leather trunk with brass corners, “ZEPHYRIN” on it in gold, and a heavy brass padlock.
-vanishing/things/wig_block.png — hat on the block: A black silk hat on a wooden head, with a hat brush laid beside it exactly square.
-vanishing/things/greasepaint.png — greasepaint: Sticks of greasepaint in paper wrappers on a small tray, one of them dark and worn down to a stub, one pale and nearly new.
-vanishing/things/w_dressing_room_bulb_mirror.png — ringed mirror: A big square mirror in a gilt frame with light bulbs all round it. Four of them are dead: two at the top and one at each side.
-vanishing/things/w_dressing_room_room_stairs.png — dressing-room stairs (place): A narrow stair between brick walls behind an open pink door, with a dark banister and one gas lamp.
-vanishing/things/w_dressing_room_court_window.png — court window (place): A tall sash window between red curtains by night, rain on the glass, and a wedge of folded paper stuck in it.
-vanishing/things/w_dressing_room_star_chair.png — padded stool: A round stool with a red padded seat and turned legs with gold paint on them.
--- the same room (dressing_room.png), but not to be seen in that painting:
-vanishing/things/w_dressing_room_basin.png — china basin: A china basin with roses painted in the bottom of it, and a dripping tap with a sponge hung under it on a string.
-vanishing/things/w_dressing_room_bouquet.png — hothouse flowers: A big bunch of white chrysanthemums in paper, with a small card.
--- vanishing/scenes/stage_door.png shows these:
-vanishing/things/door_book.png — signing-in book: A thick brown signing-in book on a chain.
-vanishing/things/key_board.png — key board: A wooden board with seven nails in a row: old iron keys on four of them, and three empty.
-vanishing/things/parcel_shelf.png — parcel shelf: A narrow wooden shelf on a brick wall under the mouth of a big brass tube, with a brown paper parcel on it and a small brass lever beside it.
-vanishing/things/stove.png — kerosene stove: A small round iron stove with a sooty kettle on it and a red glow in its window.
-vanishing/things/w_stage_door_basket_chair.png — plush armchair: A green plush armchair, sunk into the shape of one person.
--- the same room (stage_door.png), but not to be seen in that painting:
-vanishing/things/w_stage_door_plum_cards.png — picture postcard: A picture postcard of a long seaside pier, colored by hand and not quite inside the lines.
-vanishing/things/w_stage_door_cubbyhole.png — cubbyhole (place): A doorkeeper’s tiny room, seen through its hatch: a green armchair, a stove, and a board with keys on it.
-vanishing/things/w_stage_door_flat_cap.png — flat cap: An old checked flat cap.
-vanishing/things/w_stage_door_string_pencil.png — pencil on a string: A very short stub of pencil on a long string.
--- vanishing/scenes/trap_room.png shows these:
-vanishing/things/lift.png — the lift: A square wooden platform hanging on a rope between two tall guide rails, under a shut trapdoor.
-vanishing/things/weight_bar.png — counterweight: An iron cage stacked with flat round brass weights, hanging on a rope, with “182” chalked on it.
-vanishing/things/brake.png — brake lever: A long iron lever on an iron foot, its grip worn pale.
-vanishing/things/weight_box.png — Cole’s weight box: An open oak box lined with green baize, with eight slots of different sizes in it and a brass weight in every one but one.
-vanishing/things/trolley.png — property trolley: A flat wooden trolley with a handle, on four iron wheels.
-vanishing/things/w_trap_room_pulley.png — iron pulley: A grooved iron wheel under a wooden beam, with a hemp rope going over it.
-vanishing/things/passage.png — the passage (place): The foot of an iron shutter across a low brick passage, with a dark gap under it and something small and white on the stones beyond.
-vanishing/things/seat_lift.png — the iron screw: An iron screw as thick as a leg, going up into a square hole in a ceiling, with a long-handled crank on it.
--- the same room (trap_room.png), but not to be seen in that painting:
-vanishing/things/w_trap_room_oak_posts.png — oak posts: Two very thick square oak posts holding up a floor.
-vanishing/things/w_trap_room_bramble_bar.png — spare trapeze: A trapeze hung on a post by its ropes, “THE BRAMBLES” burned into the bar, and “NOT A CLOTHES RAIL” chalked on the post.
-vanishing/things/w_trap_room_straw_mattress.png — straw mattress: An old straw mattress stood on end, with a dent in the middle of it.
-vanishing/things/w_trap_room_fire_tap.png — fire tap: A brass fire tap on a brick wall, its wheel painted red.
--- vanishing/scenes/workshop.png shows these:
-vanishing/things/crate.png — the crate: A long pale wooden crate with “SEALED AQUARIUM” stenciled on it, and a brass letter lock with four wheels through its hasp.
-vanishing/things/tool_wall.png — tool wall: A board with tools on it, saws, chisels, a mallet, a square and pliers, each in front of its own shape in white paint. Two shapes are empty: a short crowbar, and a long bent handle with “A13” beside it in blue chalk.
-vanishing/things/drawings.png — pinned drawings: A thick bundle of beautiful old drawings of stage machines, pinned up one over the other, the oldest as brown as tea.
-vanishing/things/mirror_panel.png — mirror panel: A tall narrow sheet of half-silvered glass, standing on edge in a padded rack.
-vanishing/things/w_workshop_oak_bench.png — long bench: A long heavy oak bench with a vise at each end.
-vanishing/things/w_workshop_cellar_stairs.png — cellar stairs (place): A cellar stair with a handrail going up under a brick arch, with light at the top.
--- the same room (workshop.png), but not to be seen in that painting:
-vanishing/things/w_workshop_cole_chair.png — Mr. Cole’s chair: A plain wooden chair, very well made.
-vanishing/things/w_workshop_wall_clock.png — clock among the tools: A small plain clock hanging on a board between a saw and a spokeshave, its own shape in white paint behind it, light shining on its glass so that the hands can’t be made out.
-vanishing/things/w_workshop_dust_cloth.png — gray cloth: A gray canvas cloth, half pulled off a pale wooden crate.
-vanishing/things/label.png — crate label: A paper carrier’s label with “HULL PARAGON. TO BE CALLED FOR. SUNDAY GOODS.” on it in heavy pencil, on a loop of green silk with a neat knot.
 -- painted already:
 vanishing/things/seat_a13.png — seat A13: One red plush theater seat with a gilt edge, folded down, and a small card on its arm that says “RESERVED”.
 vanishing/things/pit.png — orchestra pit (place): The orchestra pit of an old theater: bentwood chairs, music stands, an upright piano and a drum behind a curved rail.
@@ -2153,6 +2077,47 @@ vanishing/things/w_dock_moon_garden.png — painted garden: A tall piece of pain
 vanishing/things/w_dock_throne.png — gilt throne: A gilt stage throne with a carved lion on one arm and what looks like a poodle on the other, its seat mended with a rough plank.
 vanishing/things/w_dock_paint_shelf.png — paint shelf: A plank on brackets with jam jars of dry color on it: blue, pink, and a great many browns.
 vanishing/things/w_dock_cold_draft.png — cold brick (place): An old brick wall, whitewashed so many times that the corners have gone round.
+vanishing/things/winch.png — the winch: A big iron winch with a drum of rope, a hand wheel, and brass gears half under a green iron cover.
+vanishing/things/pin_rail.png — pin rail: A long rail with ropes made off round its pins in neat figure eights, and small words in blue chalk under each of them.
+vanishing/things/sandbag.png — sandbag: A canvas sandbag on a short rope, mended twice along its seam.
+vanishing/things/w_fly_floor_roof_vent.png — roof vent: A square iron vent in a slate roof, seen from below, with a rope hanging from it and a little rain coming in.
+vanishing/things/trunk.png — leather trunk: A big brown leather trunk with brass corners, “ZEPHYRIN” on it in gold, and a heavy brass padlock.
+vanishing/things/wig_block.png — hat on the block: A black silk hat on a wooden head, with a hat brush laid beside it exactly square.
+vanishing/things/greasepaint.png — greasepaint: Sticks of greasepaint in paper wrappers on a small tray, one of them dark and worn down to a stub, one pale and nearly new.
+vanishing/things/w_dressing_room_bulb_mirror.png — ringed mirror: A big square mirror in a gilt frame with light bulbs all round it. Four of them are dead: two at the top and one at each side.
+vanishing/things/w_dressing_room_room_stairs.png — dressing-room stairs (place): A narrow stair between brick walls behind an open pink door, with a dark banister and one gas lamp.
+vanishing/things/w_dressing_room_court_window.png — court window (place): A tall sash window between red curtains by night, rain on the glass, and a wedge of folded paper stuck in it.
+vanishing/things/w_dressing_room_basin.png — china basin: A china basin with roses painted in the bottom of it, and a dripping tap with a sponge hung under it on a string.
+vanishing/things/w_dressing_room_star_chair.png — padded stool: A round stool with a red padded seat and turned legs with gold paint on them.
+vanishing/things/w_dressing_room_bouquet.png — hothouse flowers: A big bunch of white chrysanthemums in paper, with a small card.
+vanishing/things/w_stage_door_plum_cards.png — picture postcard: A picture postcard of a long seaside pier, colored by hand and not quite inside the lines.
+vanishing/things/door_book.png — signing-in book: A thick brown signing-in book on a chain.
+vanishing/things/key_board.png — key board: A wooden board with seven nails in a row: old iron keys on four of them, and three empty.
+vanishing/things/parcel_shelf.png — parcel shelf: A narrow wooden shelf on a brick wall under the mouth of a big brass tube, with a brown paper parcel on it and a small brass lever beside it.
+vanishing/things/stove.png — kerosene stove: A small round iron stove with a sooty kettle on it and a red glow in its window.
+vanishing/things/w_stage_door_cubbyhole.png — cubbyhole (place): A doorkeeper’s tiny room, seen through its hatch: a green armchair, a stove, and a board with keys on it.
+vanishing/things/w_stage_door_basket_chair.png — plush armchair: A green plush armchair, sunk into the shape of one person.
+vanishing/things/w_stage_door_flat_cap.png — flat cap: An old checked flat cap.
+vanishing/things/w_stage_door_string_pencil.png — pencil on a string: A very short stub of pencil on a long string.
+vanishing/things/lift.png — the lift: A square wooden platform hanging on a rope between two tall guide rails, under a shut trapdoor.
+vanishing/things/weight_bar.png — counterweight: An iron cage stacked with flat round brass weights, hanging on a rope, with “182” chalked on it.
+vanishing/things/brake.png — brake lever: A long iron lever on an iron foot, its grip worn pale.
+vanishing/things/weight_box.png — Cole’s weight box: An open oak box lined with green baize, with eight slots of different sizes in it and a brass weight in every one but one.
+vanishing/things/trolley.png — property trolley: A flat wooden trolley with a handle, on four iron wheels.
+vanishing/things/w_trap_room_oak_posts.png — oak posts: Two very thick square oak posts holding up a floor.
+vanishing/things/w_trap_room_pulley.png — iron pulley: A grooved iron wheel under a wooden beam, with a hemp rope going over it.
+vanishing/things/w_trap_room_bramble_bar.png — spare trapeze: A trapeze hung on a post by its ropes, “THE BRAMBLES” burned into the bar, and “NOT A CLOTHES RAIL” chalked on the post.
+vanishing/things/w_trap_room_straw_mattress.png — straw mattress: An old straw mattress stood on end, with a dent in the middle of it.
+vanishing/things/w_trap_room_fire_tap.png — fire tap: A brass fire tap on a brick wall, its wheel painted red.
+vanishing/things/crate.png — the crate: A long pale wooden crate with “SEALED AQUARIUM” stenciled on it, and a brass letter lock with four wheels through its hasp.
+vanishing/things/tool_wall.png — tool wall: A board with tools on it, saws, chisels, a mallet, a square and pliers, each in front of its own shape in white paint. Two shapes are empty: a short crowbar, and a long bent handle with “A13” beside it in blue chalk.
+vanishing/things/drawings.png — pinned drawings: A thick bundle of beautiful old drawings of stage machines, pinned up one over the other, the oldest as brown as tea.
+vanishing/things/mirror_panel.png — mirror panel: A tall narrow sheet of half-silvered glass, standing on edge in a padded rack.
+vanishing/things/w_workshop_oak_bench.png — long bench: A long heavy oak bench with a vise at each end.
+vanishing/things/w_workshop_cole_chair.png — Mr. Cole’s chair: A plain wooden chair, very well made.
+vanishing/things/w_workshop_wall_clock.png — clock among the tools: A small plain clock hanging on a board between a saw and a spokeshave, its own shape in white paint behind it, light shining on its glass so that the hands can’t be made out.
+vanishing/things/w_workshop_cellar_stairs.png — cellar stairs (place): A cellar stair with a handrail going up under a brick arch, with light at the top.
+vanishing/things/w_workshop_dust_cloth.png — gray cloth: A gray canvas cloth, half pulled off a pale wooden crate.
 vanishing/things/grating.png — pit grating: A square iron grating, lifted off a black hole in a wooden floor and leaning against a rail.
 vanishing/things/iron_front.png — the iron: The safety curtain of a theater, gray riveted steel with “SAFETY CURTAIN” on it, standing two inches off the stage with light coming through the gap.
 vanishing/things/marguerite_bag.png — Marguerite’s bag: A plain straw bag with a clasp, and a scarf over it.
@@ -2164,3 +2129,6 @@ vanishing/things/basket.png — property basket: A wicker basket with a card wit
 vanishing/things/workbox.png — workbox: A flat tin box with a bird on its lid, open: needles, a thimble, three cards of green silk, and a small folded piece of linen.
 vanishing/things/gas_table.png — gas table: A brass gas table: four taps in a row on their pipes, and a round pressure dial at one end.
 vanishing/things/tube_prompt.png — speaking tube: A brass speaking tube coming up out of the floor and bent over at the top, with a plug in its mouth on a short chain.
+vanishing/things/passage.png — the passage (place): The foot of an iron shutter across a low brick passage, with a dark gap under it and something small and white on the stones beyond.
+vanishing/things/seat_lift.png — the iron screw: An iron screw as thick as a leg, going up into a square hole in a ceiling, with a long-handled crank on it.
+vanishing/things/label.png — crate label: A paper carrier’s label with “HULL PARAGON. TO BE CALLED FOR. SUNDAY GOODS.” on it in heavy pencil, on a loop of green silk with a neat knot.

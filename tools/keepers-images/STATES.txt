@@ -19,8 +19,11 @@ ambry/things/village_puzzle while !solved:jigsaw
 ambry/things/w_earring_shop_folding_ladder_e while !attic_open
 ambry/things/wish_jars while ch<2
 ambry/things/cork_stone while !bottle_clamped
+ambry/things/rail while ch<2
+ambry/things/lectern while !solved:lectern
 ambry/things/blackboard-noon.png — when: ch>=2 — Same thing as blackboard.png, changed: under it, in chalk, in an old man’s hand: “Back at noon.”
 ambry/things/w_bookbarn_offerings-left.png — when: ch>=3 — Same thing as w_bookbarn_offerings.png, changed: a button, a coin, a single glove and a key have been left among them.
+ambry/things/rail-gouged.png — when: ch>=2 — Same thing as rail.png, changed: a long pale gouge on the outer edge of the rail at the right, where the wood is torn open, with a few splinters standing up.
 
 == The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
 linden/things/glass_plate while !solved:photo
@@ -35,7 +38,11 @@ linden/things/w_market_onions while ch!=3
 linden/things/w_market_stalls while ch!=3
 linden/things/w_market_tin_pans while ch!=3
 linden/things/w_cafe_orion_regulars while ch<3
+linden/things/key_board while ch<2
+linden/things/cage_lift while ch!=2
+linden/things/w_lobby_long_desk while ch!=2
 linden/things/w_linden_square_blank_ticket-punched.png — when: ticket_punched — Same thing as w_linden_square_blank_ticket.png, changed: the first of its twelve circles is a clean round hole.
+linden/things/key_board-salon.png — when: ch>=2 — Same thing as key_board.png, changed: the last hook, marked SALON, is empty.
 
 == Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
 aurelia/things/strongbox while !box_opened
@@ -50,6 +57,11 @@ aurelia/things/journal while ch<3
 aurelia/things/night_lock while !solved:nightlock
 aurelia/things/slip_lever while !slipped
 aurelia/things/stores_locker while solved:locker
+aurelia/things/slip_log while !slipped
+aurelia/things/running_sheet while !knows_marrow
+aurelia/things/w_guard_van_spare_plates while solved:locker
+aurelia/things/slip_log-tonight.png — when: slipped — Same thing as slip_log.png, changed: tonight’s line is written too, and after it a few words are scratched out hard.
+aurelia/things/running_sheet-filled.png — when: knows_marrow — Same thing as running_sheet.png, changed: the first eight lines are filled in, in two hands.
 
 == The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
 vigil/things/hearth while !held:jet_button !gone:jet_button
@@ -68,6 +80,7 @@ deadair/things/organ_tt while at:disc_nine:studio
 deadair/things/signs while ch>=1 ch!=1|on_line
 deadair/things/console while ch!=1|on_line
 deadair/things/halldesk while ch<1|finale
+deadair/things/patchbay while ch!=1|solved:patch
 
 == The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
 longquiet/things/gauge while ch=0
@@ -181,4 +194,11 @@ vanishing/things/w_foyer_rope_posts while ch>=3
 vanishing/things/w_stalls_bar_chairs while ch>=1
 vanishing/things/w_stalls_gas_brackets while ch=0|ch>=5
 vanishing/things/w_stalls_plush while ch>=1
+vanishing/things/passage while ch>=3 !iron_up !clue:glove
+vanishing/things/weight_bar while !bar_set
+vanishing/things/crate while !solved:tank_lock
+vanishing/things/trunk while !solved:trunk
+vanishing/things/wig_block while !clue:own_hat
 vanishing/things/sampler-done.png — when: solved:sampler — Same thing as sampler.png, changed: the middle is filled in with small crosses, half of them in pencil, and under it, in tiny stitches: L S, 1899, AGED 12.
+vanishing/things/passage-empty.png — when: !iron_up ch<3|clue:glove — Same thing as passage.png, changed: there is nothing white in the gap.
+vanishing/things/weight_bar-set.png — when: bar_set — Same thing as weight_bar.png, changed: the number on the plate is 140, in blue chalk.

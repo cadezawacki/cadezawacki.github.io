@@ -48,3 +48,4 @@ vanishing/scenes/stalls-lime 20922
 vanishing/scenes/stalls-up 118734
 vanishing/scenes/stalls_bar-late 50948
 vanishing/scenes/trap_room-open 104094
+vanishing/scenes/trap_room-set 106366
