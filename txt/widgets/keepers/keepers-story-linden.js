@@ -1020,7 +1020,7 @@
     },
     chalk2: {
       title: 'The chalk ring',
-      spec: { kind: 'anagram', title: 'The chalk ring', prompt: 'Nine chalk letters in a ring around the handle of the bathhouse back door, in Mila’s hand — no beginning and no end, and drawn out of order on purpose. Two words.', letters: 'CKLAKGNIB', answer: 'BLACK KING' },
+      spec: { kind: 'anagram', title: 'The chalk ring', prompt: 'Nine chalk letters in a ring beside the handle of the bathhouse back door, in Mila’s hand — no beginning and no end, and drawn out of order on purpose. Two words.', letters: 'CKLAKGNIB', answer: 'BLACK KING' },
       hints: ['Two words. Mila meant only someone who knew what to look for to read it.', 'There’s a bookshop right across the alley with a chessboard in its window.', 'BLACK KING.'],
       solve: { do: 'clue:chalk2', all: 'BLACK KING. And across Coal Alley, through the back window of Emil’s bookshop, you can see the chessboard in his front window: a game that has been going on for fifteen years.' }
     },

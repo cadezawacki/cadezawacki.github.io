@@ -9,8 +9,65 @@ changes it, a line here says for how long the picture is right:
 
 The conditions are the game’s own, as in SCENES.txt. build.py puts them into img/index.json.
 
+== The Keepers of Forgotten Things — a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows
+ambry/things/tower_lamp while ch<2
+ambry/things/w_tower_base_match_stub while ch>=2
+ambry/things/found_case while !held:pell_key
+ambry/things/light_table while solved:overlay
+ambry/things/old_balloon while !held:balloon_note !gone:balloon_note
+ambry/things/village_puzzle while !solved:jigsaw
+ambry/things/w_earring_shop_folding_ladder_e while !attic_open
+ambry/things/wish_jars while ch<2
+ambry/things/cork_stone while !bottle_clamped
+ambry/things/blackboard-noon.png — when: ch>=2 — Same thing as blackboard.png, changed: under it, in chalk, in an old man’s hand: “Back at noon.”
+ambry/things/w_bookbarn_offerings-left.png — when: ch>=3 — Same thing as w_bookbarn_offerings.png, changed: a button, a coin, a single glove and a key have been left among them.
+
 == The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
+linden/things/glass_plate while !solved:photo
+linden/things/cables while !solved:cables
+linden/things/light_table while !light_on
+linden/things/lockers while !solved:locker
+linden/things/word_lock while !solved:fieldgate
+linden/things/candles while ch!=3
+linden/things/w_market_felt_boots while ch!=3
+linden/things/w_market_market_brazier while ch!=3
+linden/things/w_market_onions while ch!=3
+linden/things/w_market_stalls while ch!=3
+linden/things/w_market_tin_pans while ch!=3
+linden/things/w_cafe_orion_regulars while ch<3
 linden/things/w_linden_square_blank_ticket-punched.png — when: ticket_punched — Same thing as w_linden_square_blank_ticket.png, changed: the first of its twelve circles is a clean round hole.
+
+== Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
+aurelia/things/strongbox while !box_opened
+aurelia/things/seals while !box_opened
+aurelia/things/cab_locker while !arvid_whistle
+aurelia/things/door_plates while ch>=3
+aurelia/things/place_cards while !solved:seating
+aurelia/things/trunks while solved:stowage
+aurelia/things/w_dining_dining_windows while !finale
+aurelia/things/w_saloon_fogged_windows while !solved:steam
+aurelia/things/journal while ch<3
+aurelia/things/night_lock while !solved:nightlock
+aurelia/things/slip_lever while !slipped
+aurelia/things/stores_locker while solved:locker
+
+== The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
+vigil/things/hearth while !held:jet_button !gone:jet_button
+vigil/things/drowned while !low_water
+vigil/things/w_hall_pewter_plate while !wake
+vigil/things/w_hall_rope_burns while !wake
+vigil/things/sills-broken.png — when: in:room sill_broken — Same thing as sills.png, changed: the line of salt is parted in one place, a finger’s width.
+vigil/things/aubreycoat-letter.png — when: !letter_found|at:aubrey_letter:tower — Same thing as aubreycoat.png, changed: a letter lies on it, held down by a stone.
+
+== Dead Air — a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside
+deadair/things/couch while ch>=1
+deadair/things/cutter while ch<2
+deadair/things/sidetable while !gone:cup !held:cup
+deadair/things/mic1 while !gone:cup !held:cup
+deadair/things/organ_tt while at:disc_nine:studio
+deadair/things/signs while ch>=1 ch!=1|on_line
+deadair/things/console while ch!=1|on_line
+deadair/things/halldesk while ch<1|finale
 
 == The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
 longquiet/things/gauge while ch=0
@@ -70,6 +127,21 @@ meridian/things/rail-loose.png — when: clock>=21:20 !n_railfix !al_lisle — S
 meridian/things/rail-fixed.png — when: n_railfix — Same thing as rail.png, changed: both bolts are tight again, and their heads are bright where a wrench has been.
 
 == A Murder in Miniature — a thrifty banker’s big gray clapboard house in New England, November 1947, at night; larkspur blue and violet, warm wood, cream and lamplight gold against the dark
+nutshell/things/cans while !held:filmcan !solved:develop
+nutshell/things/filmcan while !solved:develop
+nutshell/things/trays while !solved:develop
+nutshell/things/pie while !ate_pie
+nutshell/things/spoons while ch<5
+nutshell/things/w_kitchen_apron_hook while ch<5
+nutshell/things/w_kitchen_draining_board while ch>=5
+nutshell/things/w_kitchen_garden_curtain while !solved:whereabouts
+nutshell/things/chalk while ch<4
+nutshell/things/longbox while ch<4
+nutshell/things/secondchair while ch!=4
+nutshell/things/stove while ch<5
+nutshell/things/study_done while solved:study1
+nutshell/things/sampler while !solved:sampler
+nutshell/things/pikecar while ch<5
 nutshell/things/window-day.png — when: ch>=4 — Same thing as window.png, changed: a gray morning, and under it the snowy roofs of the mill town, each with a line of white along it.
 nutshell/things/figurebox-full.png — when: ch=4 — Same thing as figurebox.png, changed: not one hollow is empty: a small old woman in purple with a white bun, somebody in a hat and a long coat, and a tall man in a dark overcoat with a scarf (people/grieve.png) lie in the last three, and a tiny doctor’s bag in the square one.
 nutshell/things/figurebox-late.png — when: ch>=5 — Same thing as figurebox.png, changed: a small old woman in purple with a white bun and somebody in a hat and a long coat lie in two of the empty hollows; only the tall man’s, the last one, is still empty, and so is the square one.
@@ -86,3 +158,27 @@ nutshell/things/shutters-open.png — when: ch>=5 — Same thing as shutters.png
 nutshell/things/hdesk-bare.png — when: held:collector — Same thing as hdesk.png, changed: the blotter lies flat, with no corner standing up.
 nutshell/things/ledgers-gap.png — when: held:ledgerpage — Same thing as ledgers.png, changed: there is a gap on the second shelf, two books wide.
 nutshell/things/w_garden_panes-day.png — when: ch=4 — Same thing as w_garden_panes.png, changed: morning: through the panes a white lawn, a pond with a rail round it, a snowy hedge, bare trees, and one line of footprints.
+nutshell/things/pie-cut.png — when: ate_pie — Same thing as pie.png, changed: one slice has been cut out of it, and there are apples in the gap.
+nutshell/things/housefront-five.png — when: ch>=5 — Same thing as housefront.png, changed: the shutters of the two windows on the right are open, and there is a lamp in each of them: five windows upstairs, and a light in every one.
+
+== The Vanishing Act — a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes
+vanishing/things/cabinet while !act_done
+vanishing/things/chandelier while ch!=4
+vanishing/things/cloakroom while ch>=1 !at:overcoat:foyer
+vanishing/things/cue_board while ch<5
+vanishing/things/grating while clue:glove
+vanishing/things/iron_back while !iron_up
+vanishing/things/iron_front while !iron_up
+vanishing/things/limelight while !lime_lit|clue:body
+vanishing/things/office_safe while !fired:safe_open !crisp_opens
+vanishing/things/phonograph while !solved:cylinder|ch>=5
+vanishing/things/photographs while !fired:photo06
+vanishing/things/pit while ch>=1 ch<5
+vanishing/things/poster_frame while !solved:poster
+vanishing/things/seat_a13 while ch=4 brill_met|clue:crank
+vanishing/things/till while ch>=1
+vanishing/things/w_foyer_rope_posts while ch>=3
+vanishing/things/w_stalls_bar_chairs while ch>=1
+vanishing/things/w_stalls_gas_brackets while ch=0|ch>=5
+vanishing/things/w_stalls_plush while ch>=1
+vanishing/things/sampler-done.png — when: solved:sampler — Same thing as sampler.png, changed: the middle is filled in with small crosses, half of them in pencil, and under it, in tiny stitches: L S, 1899, AGED 12.

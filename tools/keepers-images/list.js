@@ -10,7 +10,7 @@
 'use strict';
 var path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
-var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js');
+var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js'), sentences = require('./sentences.js');
 
 var STORIES = [
   ['practice', 'cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream',
@@ -117,6 +117,7 @@ var SAY = {
   'longquiet/lettie': 'A broad, dark-skinned woman of fifty-four with gray-flecked curls tied up in a green head wrap, in a gardener’s apron with shears in its pocket, earth on her hands, calm and warm.',
   'longquiet/ingrid': 'A small, upright, barefoot woman of about fifty with short white hair, in a navy captain’s jacket of an old-fashioned cut with a sun in worn gold thread on each cuff, one ray of it a little short. A courteous, very tired face. She has been standing up straight for so long that she has forgotten how to stop.',
   // (its face is painted empty: the game puts the hands on, at the story’s own time)
+  'nutshell/yourfigure': 'A small carved and painted wooden figure, standing by itself: a detective in a long gray-brown overcoat of 1941 with its second button missing and a hat, holding a small notebook open in one hand. The face is hardly anything, four or five touches of a brush in the shadow of the brim, so that it could be anybody’s.',
   'meridian/watch': 'A plain steel wristwatch on a worn tan leather strap, laid flat, seen from straight above, its glass cracked across one side. Its round white face has twelve short black marks round the edge and is otherwise quite empty.',
   'meridian/abel': 'A tall man of sixty-three, straight as a rail, in an elevator operator’s burgundy coat with two rows of brass buttons and white gloves. A white mustache clipped as if by ruler. A peaked cap that sits a very little to the left. He holds a small brass key in his open palm, and looks at it as if he had forgotten what it was for.',
   'meridian/leonie': 'A small, very upright woman of sixty-one, in a severe slate-blue dress with a high collar of cream lace. Gray hair in a knot nobody has ever seen come down, a gold locket, a pen in her hand. Chin up, not impressed, and kinder about the eyes than she would like to be.',
@@ -183,6 +184,8 @@ function plain(v) {
   if (v && typeof v === 'object') return plain(v.say != null ? v.say : v.text != null ? v.text : v.all);
   return '';
 }
+// there is a picture under this name in the painter's folder already, but it shows something else
+var AGAIN = ['nutshell/yourfigure'];
 // what the thing looks like: the lead-in before any writing on it, without the asides,
 // and without the sentences that talk to the player
 function looks(S, e, t) {
@@ -191,8 +194,8 @@ function looks(S, e, t) {
   var d = E.docOf(S, e || {}, t); if (d) t = t.slice(0, d.pre);
   t = t.split('\n').filter(function (l) { return !/^@[a-z0-9_]+:/.test(l); }).join(' ');
   t = t.replace(/\*([^*]+)\*/g, '$1').replace(/\{[a-zA-Z]+\}/g, 'someone').replace(/\s+/g, ' ').trim();
-  var s = t.match(/[^.!?]+[.!?]+["”’]?/g) || [t], out = '';
-  s.forEach(function (x, i) { x = x.trim(); if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 230) out += (out ? ' ' : '') + x; });
+  var out = '';
+  sentences(t).forEach(function (x, i) { if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 230) out += (out ? ' ' : '') + x; });
   return (out || t.slice(0, 220)).replace(/[:,;—-]\s*$/, '.').trim();
 }
 
@@ -232,7 +235,7 @@ STORIES.forEach(function (st) {
   Object.keys(PARTNERS[id] || {}).forEach(function (k) { n.people++; lines.push(id + '/people/' + k + '.png — ' + PARTNERS[id][k][0] + ': ' + PARTNERS[id][k][1]); });
   Object.keys(S.items || {}).forEach(function (k) {
     var it = S.items[k]; n.things++;
-    lines.push(id + '/things/' + k + '.png — ' + it.name + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
+    lines.push(id + '/things/' + k + '.png — ' + it.name + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
   });
 });
 

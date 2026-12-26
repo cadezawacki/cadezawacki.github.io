@@ -230,7 +230,7 @@
       name: 'The Kitchen', short: 'Kitchen', area: 'down', pos: [3, 3], amb: 'room', surface: 'tile',
       nouns: 'kitchen, scullery',
       desc: [
-        { if: 'ch>=5', say: 'The kitchen, with eleven troopers’ worth of cups on the draining board and Nora’s apron on its hook. The spoons are in the drawer. All of them: she has stopped counting. The hall is south; the garden room is west. Steps go down to the cellar, and the back door leads out to Ezekiel’s shop.' },
+        { if: 'ch>=5', say: 'The kitchen, with the troopers’ cups in rows on the draining board and Nora’s apron on its hook. The spoons are in the drawer. All of them: she has stopped counting. The hall is south; the garden room is west. Steps go down to the cellar, and the back door leads out to Ezekiel’s shop.' },
         { if: 'clue:c_hands', say: 'The kitchen. The range, the table, the spoons in their rows. And the chair by the range, where she sat for two and a half hours one night listening for a car. You had taken it for just a chair. The hall is south; the garden room is west. Steps go down to the cellar, and the back door leads out to Ezekiel’s shop.' },
         { say: 'The kitchen is the only warm room in the house, and knows it. A black range, a scrubbed table with the silver spoons laid out on it in rows of six, a wall telephone with a book hanging from it on a string. There is a pie. The hall is south; a glazed door west gives on the garden room. Steps go down to the cellar, and the back door leads out across the yard to Ezekiel’s shop.' }
       ],

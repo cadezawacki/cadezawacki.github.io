@@ -178,7 +178,7 @@ def convert(src, key):
         im = im.convert('RGB')
     im = fit(im, w, h)
     buf = io.BytesIO()
-    im.save(buf, 'WEBP', quality=QUALITY, method=6)
+    im.save(buf, 'WEBP', quality=QUALITY, method=5)   # (6 takes some fifty times as long over a cut-out, to save one or two percent)
     dst = os.path.join(OUT, key + '.webp')
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     with open(dst, 'wb') as f:

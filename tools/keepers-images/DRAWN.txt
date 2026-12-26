@@ -2,7 +2,6 @@
 meridian/scenes/ballroom-show 28318
 meridian/scenes/corridor-sherry 128478
 meridian/scenes/corridor-tray 130970
-meridian/scenes/elevator-ring 105012
 meridian/scenes/gallery-dark 42048
 meridian/scenes/gallery-loose 106048
 meridian/scenes/office-contract 130132
@@ -26,7 +25,6 @@ nutshell/scenes/drive-evening 147532
 nutshell/scenes/drive-morning 156956
 nutshell/scenes/garden-day 182920
 nutshell/scenes/hall-going 91874
-nutshell/scenes/kitchen-after 113932
 nutshell/scenes/kitchen-day 127704
 nutshell/scenes/landing-day 168014
 nutshell/scenes/passage-cut 141360

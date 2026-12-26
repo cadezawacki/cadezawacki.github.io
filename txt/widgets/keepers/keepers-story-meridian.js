@@ -3503,7 +3503,9 @@
       'things/dialback-light': 'things/dialback',
       'things/lobbyclock': { w: 480, h: 480, c: [246.6, 125.6], up: [0, -37], side: [33, -4.6], look: 'iron', fat: 1.5 },
       // (made for the mirror: its numbers go round to the left, and so do its hands)
-      'things/w_bar_barclock': { w: 480, h: 480, c: [216.5, 213.5], up: [0, -87.5], side: [-81.2, -3.4], look: 'iron' }
+      'things/w_bar_barclock': { w: 480, h: 480, c: [216.5, 213.5], up: [0, -87.5], side: [-81.2, -3.4], look: 'iron' },
+      // (it lies askew, with its twelve toward the buckle)
+      'things/watch': { w: 480, h: 480, c: [238.3, 241], up: [39.5, -50.4], side: [50.4, 39.5], look: 'iron', fat: 1.15 }
     }
   };
 

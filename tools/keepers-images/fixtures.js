@@ -14,7 +14,7 @@
 'use strict';
 var fs = require('fs'), path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
-var E = require(D + 'keepers-engine.js');
+var E = require(D + 'keepers-engine.js'), sentences = require('./sentences.js');
 
 // the same stories, in the same order and palettes, as IMAGES.txt and WORLD.txt
 var STORIES = [
@@ -56,8 +56,8 @@ function looks(t) {
   t = E.unmark(String(t || ''));
   t = t.split('\n').filter(function (l) { return !/^@[a-z0-9_]+:/.test(l); }).join(' ');
   t = t.replace(/\*([^*]+)\*/g, '$1').replace(/\{[a-zA-Z]+\} and \{[a-zA-Z]+\}/g, 'two names').replace(/\{[a-zA-Z]+\}/g, 'a name').replace(/\s+/g, ' ').trim();
-  var s = t.match(/[^.!?]+[.!?]+["”’]?/g) || [t], out = '';
-  s.forEach(function (x, i) { x = x.trim(); if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 260) out += (out ? ' ' : '') + x; });
+  var out = '';
+  sentences(t).forEach(function (x, i) { if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 260) out += (out ? ' ' : '') + x; });
   return (out || t.slice(0, 250)).replace(/[:,;—-]\s*$/, '.').trim();
 }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -76,6 +76,10 @@ var CRADLE = 'One of the tall white steel cradles at the front of the hall: a ro
 var CARD = 'A plain white card with a few lines of small upright handwriting on it, ';
 var PRINT = 'A black-and-white photograph the size of a playing card, with a white edge: ';
 var SAY = {
+  'ambry/ansel_bench': 'A thin old man laid out on his back on a long wooden bench among stacks of books, a patchwork quilt drawn up to his chest, his eyes closed: white hair, a white beard, half-moon spectacles, a green cardigan. He looks as peaceful as a reader who has fallen asleep at a good part. His old hat lies at his feet.',
+  'ambry/ansel_body': 'A thin old man lying curled a little on his side on stone at the foot of a wooden stair, as if he had sat down to rest, his eyes closed and his face peaceful: white hair, a white beard, half-moon spectacles. His own brown coat is buttoned crookedly over a green cardigan, somebody has laid another coat over him, and his right hand is closed loosely round nothing. He has no hat.',
+  'vigil/aubrey': 'A dead young man of twenty lying on his back on a plain trestle table, seen from the side, his eyes closed: thin, fair and careful-looking, his fair hair combed wet, in a good dark coat a little too old for him. His hands are folded on his breast, left over right, and across both palms, where they show, there are red stripes left by a rope.',
+  'vigil/w_hall_family_portrait': 'An oil painting in a heavy gilt frame, of three people: a younger squire, already heavy, standing with his hand on a chair; his wife in gray silk, sitting in it; and between them, standing, their son, a fair, thin boy of about ten in a sailor suit, who holds a hoop and looks out of the picture to one side at something he doesn’t like.',
   'ambry/blackboard': 'A small blackboard with “FOUND IN BOOKS — ASK” chalked on it.',
   'ambry/w_tower_base_match_stub': 'The burnt stub of a wooden match, lying on stone.',
   'ambry/w_balloon_loft_stilts': '(place) A wooden loft standing on tall stilts of tarred timber.',
@@ -636,14 +640,18 @@ var SAY = {
 var AGAIN = ['longquiet/speaker', 'longquiet/glass', 'longquiet/lwindow', 'longquiet/w_lock_labels', 'longquiet/mirrors',
   'longquiet/w_garden_names_cut', 'longquiet/meters', 'longquiet/sums', 'longquiet/w_school_teacher_table',
   'longquiet/w_school_boat_threads', 'longquiet/stool', 'longquiet/w_core_hanging_threads',
-  'longquiet/tree', 'longquiet/watchplace'];
+  'longquiet/tree', 'longquiet/watchplace', 'ambry/ansel_bench', 'ambry/ansel_body', 'vigil/aubrey', 'vigil/w_hall_family_portrait'];
 // seen where it is rather than on its own: the lie of the land, and what is part of the building
 var PLACE = /^(windows?|skylights?|portholes?|stairway|skylight|ceiling|floor|floorboards|stairs?|staircase|stairhead|alcove|landing|view|sky|road|path|lane|track|street|ditch|verge|hedge|field|meadow|bank|shore|beach|sea|river|stream|pond|pool|marsh|fen|reeds|moor|hill|rocks?|cliff|cave|yard|garden|orchard|wood|woods|trees?|snow|ice|puddles?|mud|grass|moss|lichen|bracken|heather|ivy|platform|rails|bridge|arch|archway|tunnel|vault|rafters|beams|eaves|gutter|roof|roofs|chimney)$/i;
 var files = JSON.parse(fs.readFileSync(D + 'img/index.json', 'utf8')).files || {};
 var keys = Object.keys(files);
 // a picture of it, or of it in one of its states (open, lit, _single …)
 // (a framed picture or a photograph on the wall is shown by its painting, under pictures/)
-function pictured(s, id) { var k = s + '/things/' + id; return !!files[k] || !!files[s + '/pictures/' + id] || keys.some(function (x) { return x.indexOf(k + '_') === 0; }); }
+// (what is called aubrey_letter is no state of aubrey, but a thing by itself)
+function pictured(s, id, S) {
+  var k = s + '/things/' + id, own = function (x) { var y = x.slice(s.length + 8); return ASKED[x] || S.items[y] || (S.features || {})[y]; };
+  return !!files[k] || !!files[s + '/pictures/' + id] || keys.some(function (x) { return x.indexOf(k + '_') === 0 && !own(x); });
+}
 // or already asked for in the other lists (what can be carried is in WORLD.txt)
 var ASKED = {};
 ['IMAGES.txt', 'WORLD.txt'].forEach(function (f) {
@@ -668,7 +676,7 @@ function missing(s) {
       : cls === 'Plant' || PLACE.test(nm.split(/\s+/).pop()) ? 'place' : 'thing';
     var say = SAY[s + '/' + id];
     if (say) { var fr = /^\((place|animal)\) /.exec(say); frame = fr ? fr[1] : 'thing'; what = say.replace(/^\((?:place|animal)\) /, ''); SAID[s + '/' + id] = 1; }
-    rec[id] = { id: id, name: nm, what: what, frame: frame, room: room, done: pictured(s, id) };
+    rec[id] = { id: id, name: nm, what: what, frame: frame, room: room, done: pictured(s, id, S) };
     order.push(id);
   };
   Object.keys(S.rooms).forEach(function (room) {

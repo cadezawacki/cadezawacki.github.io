@@ -235,8 +235,8 @@
           reading_glass: { name: 'reading glass', also: 'magnifying glass, lens, magnifier, glass', is: 'magnifying glass', owner: 'mallory',
             desc: 'A round reading glass with a horn handle, lying on the window ledge[[inkwell| by the inkwell]]: the minister’s eyes are going, from twenty years of fen winters and small print, and he will not admit it.' },
           chapel_notice: { name: 'chapel notice', also: 'notice, card of services, services, times', cls: 'Readable', of: 'card', size: [30, 0.3, 40], kg: 0.05, take: false,
-            fixedText: 'It is tacked up firmly, four tacks to a corner, by someone who expected opposition.',
-            desc: 'A printed card tacked inside the door, the corners curling from the damp.',
+            fixedText: 'It hangs from one nail, and that was driven in to the head, by someone who expected opposition.',
+            desc: 'A printed card nailed up inside the door, the corners curling from the damp.',
             text: 'THE NEW CHAPEL, HASK. Divine Service on the Lord’s Day at half past ten and six. Prayer Meeting, Thursdays at seven. Sunday School for the Children of the Parish, two o’clock. ALL ARE WELCOME. E. MALLORY, MINISTER. And under it, in ink, in the same fast hand: Temperance Pledge may be taken at any time on application.' }
         }
       },
@@ -598,7 +598,7 @@
           hymn_board: { name: 'hymn board', also: 'hymn numbers, numbers, board of numbers', cls: 'Readable', of: 'wood', size: [40, 4, 80], kg: 6, take: false,
             fixedText: 'It is pinned to the pillar with iron, and it has held on through worse than you.',
             desc: 'A black board on a pillar with slots for hymn numbers. The wooden numbers are still in them, swollen in their slots, where somebody put them up for the last Sunday the church was dry.',
-            text: 'Three numbers, one under another: 21, 165, 290. Chalked on the frame, very faint: 2nd Sun. in Lent. The water came the Saturday after.' },
+            text: 'Four numbers, one under another: 128, 349, 67, 412. Chalked on the frame, very faint: 2nd Sun. in Lent. The water came the Saturday after.' },
           tower_stair: { name: 'tower stair', also: 'stair, stairs, steps', cls: 'Fixture', of: 'stone', size: [150, 150, 1000], kg: 50000,
             desc: 'The foot of the tower stair, slick with weed, winding up toward the belfry and the gray light at the top.' },
           lantern_light: { name: 'pool of light', also: 'lantern light, room of light, your light', cls: 'Substance', of: 'light', size: [400, 400, 250], kg: 0,

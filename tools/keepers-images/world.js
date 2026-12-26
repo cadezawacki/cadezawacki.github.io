@@ -12,7 +12,7 @@
 'use strict';
 var path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
-var E = require(D + 'keepers-engine.js');
+var E = require(D + 'keepers-engine.js'), sentences = require('./sentences.js');
 
 // the same stories, in the same order and palettes, as IMAGES.txt
 var STORIES = [
@@ -48,8 +48,8 @@ function looks(t) {
   t = E.unmark(String(t || ''));
   t = String(t || '').split('\n').filter(function (l) { return !/^@[a-z0-9_]+:/.test(l); }).join(' ');
   t = t.replace(/\*([^*]+)\*/g, '$1').replace(/\{[a-zA-Z]+\}/g, 'someone').replace(/\s+/g, ' ').trim();
-  var s = t.match(/[^.!?]+[.!?]+["”’]?/g) || [t], out = '';
-  s.forEach(function (x, i) { x = x.trim(); if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 260) out += (out ? ' ' : '') + x; });
+  var out = '';
+  sentences(t).forEach(function (x, i) { if ((i === 0 || !/\byou(r|’re|'re|’ve)?\b/i.test(x)) && (out + ' ' + x).length < 260) out += (out ? ' ' : '') + x; });
   return (out || t.slice(0, 250)).replace(/[:,;—-]\s*$/, '.').trim();
 }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }

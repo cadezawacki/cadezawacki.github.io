@@ -58,7 +58,7 @@
             text: 'You open it at random: “nocturne, n. — a dreamy musical composition suited to the night.” Somebody has penciled a small star beside it.' },
           calendar: { is: 'calendar', name: 'sponsor’s calendar', also: 'calendar',
             desc: 'A calendar for 1953 with a cartoon bee in a bow tie on it, compliments of Merriweather’s. The sixteenth of January is ringed in red: No. 612, LIVE.',
-            text: 'JANUARY 1953. Under the bee: “A Merriweather’s for every cough.” Every Friday is ringed in red pencil, and every one of them says LIVE.' },
+            text: 'COMPLIMENTS OF MERRIWEATHER’S. JANUARY 1953. One day has a red ring around it, Friday the sixteenth, and in the ring, in capitals: No. 612, LIVE.' },
           satchel: { is: 'satchel', name: 'your satchel', also: 'satchel, shoulder bag, bag', article: 'some', proper: true,
             desc: 'Your own satchel, scuffed brown leather with a broken buckle you keep meaning to have fixed. It has carried scripts all over town and can carry a good deal more.' },
           galoshes: { name: 'galoshes', also: 'overshoes, rubbers, boots', cls: 'Wearable', of: 'rubber', size: [12, 30, 20], kg: 1.2, many: true, tags: 'clothes warm',

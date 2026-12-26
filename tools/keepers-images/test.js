@@ -49,6 +49,8 @@ function realCond(st, src, when, at) {
       if ((m = /^clue:(\w+)$/.exec(a))) return ok(!!st.clues[m[1]], at + ': ' + a + ' is a clue of the story');
       if ((m = /^(?:has|held|gone):(\w+)$/.exec(a))) return ok(!!st.items[m[1]], at + ': ' + a + ' is a thing of the story');
       if ((m = /^at:(\w+):(\w+)$/.exec(a))) return ok(!!st.items[m[1]] && !!st.rooms[m[2]], at + ': ' + a + ' is a thing and a room of the story');
+      if ((m = /^in:(\w+)$/.exec(a))) return ok(!!st.rooms[m[1]], at + ': ' + a + ' is a room of the story');
+      if ((m = /^fired:(\w+)$/.exec(a))) return ok(src.indexOf("once: '" + m[1] + "'") >= 0 || src.indexOf('fire:' + m[1]) >= 0, at + ': ' + a + ' is something that happens once in the story');
       if ((m = /^here:(\w+)$/.exec(a))) return ok(!!st.npcs[m[1]], at + ': ' + a + ' is somebody of the story');
       if ((m = /^count:(\w+)(?:>=|<=|!=|=|<|>)\d+$/.exec(a))) return ok(new RegExp('(^|[\\s\'"])(?:tally|counts?):' + m[1] + '(?=[\\s\'":]|$)|\\bcounts\\.' + m[1] + '\\s*=(?!=)', 'm').test(src), at + ': ' + a + ' is something the story counts');
       if (/^clock(>=|<=|<|>)\d\d:\d\d$/.test(a)) return ok(!!st.evening, at + ': ' + a + ' needs a story with an evening');
@@ -155,8 +157,8 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
 (function () {
   var KP = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers'), have = JSON.parse(fs.readFileSync(path.join(IMG, 'index.json'), 'utf8')).files, seen = 0;
   var pt = function (p) { return Array.isArray(p) && p.length === 2 && p.every(function (v) { return typeof v === 'number' && isFinite(v); }); };
-  var called = {};   // what the lists call a thing
-  ['IMAGES.txt', 'WORLD.txt', 'FIXTURES.txt'].forEach(function (f) { var re = /^([a-z]+\/things\/[a-z0-9_]+)\.png — ([^:(]+)/gm, t = fs.readFileSync(path.join(HERE, f), 'utf8'), m; while ((m = re.exec(t))) called[m[1]] = m[2].trim(); });
+  var called = {}, HAS = /seen from behind|with a single hand\b/;   // what the lists call a thing (one that is painted from behind, or with a hand of its own, wants no other)
+  ['IMAGES.txt', 'WORLD.txt', 'FIXTURES.txt'].forEach(function (f) { var re = /^([a-z]+\/things\/[a-z0-9_]+)\.png — ([^:(]+)(.*)$/gm, t = fs.readFileSync(path.join(HERE, f), 'utf8'), m; while ((m = re.exec(t))) if (!HAS.test(m[3])) called[m[1]] = m[2].trim(); });
   var clocks = function (id) { return Object.keys(called).filter(function (k) { return k.indexOf(id + '/') === 0 && /\b(clock|watch|wristwatch|dial)$/i.test(called[k]); }); };
   IDS.forEach(function (id) {
     var S = require(path.join(KP, 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js')), D = S.dials;
@@ -179,7 +181,7 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
       }
     });
     // a clock of that story that has a picture by now must be measured in it
-    ok(clocks(id).length > 2, id + ': has clocks: ' + clocks(id).join(', '));
+    ok(clocks(id).length > 1, id + ': has clocks: ' + clocks(id).join(', '));
     clocks(id).filter(function (k) { return have[k]; }).forEach(function (k) { ok(!!D.at[k.slice(id.length + 1)], k + ' (' + called[k] + ') has a picture now: its dial wants measuring (dials.at)'); });
   });
   ok(seen > 8, 'dials that are measured: ' + seen);
