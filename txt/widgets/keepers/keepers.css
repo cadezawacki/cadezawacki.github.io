@@ -1090,6 +1090,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .is-done > .kp-mys-q, .is-done > summary > .kp-mys-q { background: var(--kp-pos-tint, #e3f3e1); color: var(--kp-pos-ink, #2b7a34); }
 .kp-mys-t, .kp-coin-t { display: flex; align-items: center; gap: 11px; padding: 10px 14px 10px 11px; border-radius: 10px; border: 1px solid var(--kp-line); background: var(--kp-surface); cursor: pointer; }
 .kp-toast.is-small { width: auto; }
+.kp-toast.is-through { pointer-events: none; }
 .kp-mys-t .kp-micro { display: block; }
 .kp-mys-t b { display: block; color: var(--kp-ink); }
 .kp .kp-act-btn.is-theory { background: var(--kp-caut-tint, #fff7d2); border-color: var(--kp-caut-line, #eedf9e); color: var(--kp-caut-ink, #6d5508); }

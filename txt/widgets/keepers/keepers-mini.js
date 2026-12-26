@@ -2059,7 +2059,7 @@
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
         fn();
-        t1 = ctx.later(function () { t1 = null; rep(); }, 380);
+        t1 = ctx.later(function () { t1 = null; rep(); }, 480);   // (a slow tap is still one step)
       });
       ctx.on(b, 'pointerup', stop);
       ctx.on(b, 'pointerleave', stop);

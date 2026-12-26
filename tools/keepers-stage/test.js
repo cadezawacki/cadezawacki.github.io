@@ -68,7 +68,7 @@ async function lean(browser, o) {
   s = await until(page, x => x.near && x.pic === 'nutshell/closeups/model', 'opened, the letter is gone from the picture');
   await press('.kp-sv [data-th="m_kitchen"]');
   s = await until(page, x => /kitchen/i.test(x.bar), 'a little room: in the bar');
-  ok(/closeups/.test(await page.locator('.kp-dock').innerHTML()), 'with its picture from close to');
+  ok(/nutshell\/things\/m_kitchen\./.test(await page.locator('.kp-dock').innerHTML()), 'with the picture it has of its own');
   // back, by the pill: and what was in it is let go of
   await press('.kp-sv [data-sv="back"]');
   s = await until(page, x => !x.near && x.pic === 'nutshell/scenes/workshop-dark', 'the pill steps back');

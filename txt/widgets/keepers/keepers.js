@@ -2305,6 +2305,7 @@
       while (ui.toasts.children.length > 1) ui.toasts.firstChild.remove();
       var t = h('div', 'kp-toast');
       if (node.classList.contains('kp-coin-t') || node.classList.contains('kp-turned-t')) t.classList.add('is-small');
+      if (node.classList.contains('kp-turned-t')) t.classList.add('is-through');   // only a label: what lies under it can be tapped
       t.appendChild(node);
       placeToasts();
       ui.toasts.appendChild(t);
