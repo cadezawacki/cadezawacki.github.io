@@ -175,13 +175,13 @@
   //   up, side: [dx, dy] from there to the XII, and to the III (on the left, on a dial seen from behind); or
   //   n: { 12: [x, y], 1: … } where the painted numbers stand: the hands point at those, and one that would point
   //      between two that are not there (beyond the edge of the picture) is left out
-  //   look: 'iron', or 'shadow' (seen through the glass);  fat, long: how many times as wide and as long they are;
+  //   look: 'iron', 'cherry' (cut out of red wood), or 'shadow' (seen through the glass);  fat, long: how many times as wide and as long they are;
   //   marks: what to put on a dial that was painted bare: 'strokes', twelve of them, or 'roman', the numbers
   var HAND = {
     h: 'M-.03 .16L-.036-.33Q-.12-.39-.09-.47Q-.06-.53 0-.66Q.06-.53 .09-.47Q.12-.39 .036-.33L.03 .16Z',
     m: 'M-.02 .2L-.032 0L-.024-.62Q-.054-.72 0-.97Q.054-.72 .024-.62L.032 0L.02 .2Q0 .23-.02 .2Z'
   };
-  var INK = { iron: ['#261a12', 0.94, 0], shadow: ['#5d4838', 0.62, 1] }, soft = 0;
+  var INK = { iron: ['#261a12', 0.94, 0], cherry: ['#8a2b22', 0.96, 0], shadow: ['#5d4838', 0.62, 1] }, soft = 0;
   var ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'], WIDE = { I: 0.055, V: 0.125, X: 0.125 };
   function n3(v) { return String(Math.round(v * 1000) / 1000); }
   // from the middle of the dial to where a hand points at part t of its round, or null: there is no telling

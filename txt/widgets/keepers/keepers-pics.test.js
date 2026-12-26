@@ -73,6 +73,17 @@ ok(Pics.get('practice', 'nope') === null && Pics.get('nope', 'postcard') === nul
   before = s.g.msgsFor('A').length;
   s.cmd('A', 'look');
   ok(!s.g.msgsFor('A').slice(before).some(function (m) { return m.of; }), 'looking around marks nothing');
+
+  // what you are told of a thing you take something from is how it was before that: the words say what you had
+  // from it (the picture under them shows it with that still there), and the next look says nothing of it
+  ['harlan’s desk', 'harlan’s desk'].forEach(function (what, i) {
+    var n = new K.Session(require('./keepers-story-nutshell.js'), t, { names: { A: 'Robin' } });
+    n.g.state.p.A.room = 'study'; n.g.state.ch = 2;
+    var from = 0, m = null;
+    for (var k = 0; k <= i; k++) { from = n.g.msgsFor('A').length; n.cmd('A', 'examine ' + what); }
+    m = n.g.msgsFor('A').slice(from).filter(function (x) { return x.of === 'hdesk'; })[0];
+    ok(m && JSON.stringify(m.got || null) === (i ? 'null' : '["collector"]'), 'look ' + (i + 1) + ' at the desk: ' + JSON.stringify(m && [m.of, m.got]));
+  });
 })();
 
 t.done('keepers-pics');

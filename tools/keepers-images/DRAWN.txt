@@ -24,10 +24,10 @@ nutshell/scenes/dining-glass 109064
 nutshell/scenes/drive-car 146136
 nutshell/scenes/drive-evening 147532
 nutshell/scenes/drive-morning 156956
-nutshell/scenes/garden-day 160296
+nutshell/scenes/garden-day 182920
 nutshell/scenes/hall-going 91874
-nutshell/scenes/kitchen-after 114128
-nutshell/scenes/kitchen-day 127938
+nutshell/scenes/kitchen-after 113932
+nutshell/scenes/kitchen-day 127704
 nutshell/scenes/landing-day 168014
 nutshell/scenes/passage-cut 141360
 nutshell/scenes/passage-open 134302

@@ -560,7 +560,7 @@
     if (k === 'narr' && ctx.doc) {
       var dc = docOf(ctx.story, ctx.doc.e, m.text); if (dc) { dc.id = ctx.doc.id; m.doc = dc; }
       // the first words about a thing looked at say which thing (the game shows its picture, if it has one)
-      if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = 1; m.of = ctx.doc.id; }
+      if (to === ctx.me && !ctx.doc.of) { ctx.doc.of = m; m.of = ctx.doc.id; }
     }
     // the picture of the moment, when the world has one in mind (the inside of a tin, the back of a
     // photograph, the last of the tea): the keys it could be, best first; the game shows the first it has
@@ -744,7 +744,10 @@
         case 'pclr': delete S.pf[me][v]; break;
         case 'tset': S.pf[them][v] = 1; break;
         case 'bset': S.pf.A[v] = 1; S.pf.B[v] = 1; break;
-        case 'give': S.items[v] = me; break;
+        case 'give': S.items[v] = me;
+          // (what you were told of a thing was how it was before you had this from it: its picture stands with the words)
+          if (ctx.doc && ctx.doc.of) (ctx.doc.of.got = ctx.doc.of.got || []).push(v);
+          break;
         case 'tgive': S.items[v] = them; break;
         case 'take': S.items[v] = null; break;
         case 'hand': if (S.p[parts[0]] && S.p[parts[0]].joined) S.items[parts[1]] = parts[0]; else S.items[parts[1]] = me; break;

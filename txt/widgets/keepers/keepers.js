@@ -1428,7 +1428,10 @@
       return h9 ? '<span class="kp-dialed' + (cls ? ' ' + cls : '') + '">' + html + h9 + '</span>' : html;
     }
     // its own picture, as long as what that shows is true; null when it has none that is
-    function ownKey(id) { return I && id ? I.thingNow(SET, id, looksOf(id), holds) : null; }
+    function ownKey(id, got) {
+      var test = got && got.length ? function (c) { return holds(String(c).replace(/\b(held|has):([a-z0-9_]+)/g, function (t, k, v) { return got.indexOf(v) >= 0 ? k + ':-' : t; })); } : holds;
+      return I && id ? I.thingNow(SET, id, looksOf(id), test) : null;
+    }
     function holds(c) { return game.cond(pl, c); }
     // what can be carried, or what is part of the room
     function thingOf(id) { return id ? story.items[id] || (story.features || {})[id] || null : null; }
@@ -2112,14 +2115,14 @@
           if (dp && dp.body) {
             // what is written on a thing, on its own slip of paper (or board, or brass)
             d.classList.add('is-doc');
-            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + (picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of));
+            d.innerHTML = (dp.lead ? '<span class="kp-doc-lead"></span>' : '') + '<div class="kp-doc is-' + esc(m.doc.look || 'hand') + '"><div class="kp-doc-t"></div>' + sayBtn('doc') + '</div>' + (dp.after ? '<span class="kp-doc-after"></span>' : '') + (picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of, m.got));
             var parts = [];
             if (dp.lead) parts.push({ node: d.querySelector('.kp-doc-lead'), text: dp.lead });
             parts.push({ node: d.querySelector('.kp-doc-t'), text: dp.body });
             if (dp.after) parts.push({ node: d.querySelector('.kp-doc-after'), text: dp.after });
             return { el: d, node: parts[0].node, text: parts[0].text, more: parts.slice(1) };
           }
-          var pb = picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of), sb = m.vo && aloud(m.text) ? sayBtn() : '';
+          var pb = picBtn(m.of) || momentBtn(m.pic) || thingBtn(m.of, m.got), sb = m.vo && aloud(m.text) ? sayBtn() : '';
           if (pb || sb) { d.innerHTML = '<span></span>' + sb + pb; return { el: d, node: d.firstChild, text: m.text }; }
           return { el: d, text: m.text };
         case 'meta':
@@ -3025,8 +3028,9 @@
       return '<button type="button" class="kp-pic' + (p[1] === 'things' ? ' is-thing' : '') + '" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '"' + (base ? ' data-id="' + esc(base) + '"' : '') + ' aria-label="Look at ' + esc(t) + '" title="Look at it"><img alt="" draggable="false" src="' + esc(I.url(k)) + '"></button>';
     }
     // a thing looked at: its painted picture as it is now (lit, open, spent …), under what is said of it
-    function thingBtn(id) {
-      var k = thingOf(id) ? ownKey(id) : null;
+    // (got: what you had from it only then: the words, and so the picture, are of before that)
+    function thingBtn(id, got) {
+      var k = thingOf(id) ? ownKey(id, got) : null;
       if (!k) return '';
       var t = viewTitle(id, '', 'things');
       return '<button type="button" class="kp-pic is-thing is-look" data-do="tview" data-v="' + esc(k) + '" data-t="' + esc(t) + '" data-id="' + esc(id) + '" aria-label="Look at ' + esc(t) + '" title="Look at it">' + dialed(I.tag(k, 240, 'kp-look-img'), k, id) + '</button>';

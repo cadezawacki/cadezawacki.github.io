@@ -167,7 +167,7 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
       ok(names.indexOf(id + '/' + k) >= 0 && !!have[id + '/' + k], at + ' is in a picture there is');
       if (typeof d === 'string') { ok(d !== k && !!D.at[d] && typeof D.at[d] === 'object' && k.indexOf(d + '-') === 0, at + ' is as in ' + d + ', which is measured, and is the same place'); return; }
       ok(d.w === (big ? 960 : 480) && d.h === (big ? 640 : 480), at + ': the picture’s own size');
-      ok(pt(d.c) && Object.keys(d).every(function (x) { return ['w', 'h', 'c', 'up', 'side', 'n', 'look', 'fat', 'long', 'marks'].indexOf(x) >= 0; }) && /^(iron|shadow)$/.test(d.look) && [undefined, 'strokes', 'roman'].indexOf(d.marks) >= 0, at + ' says what it may');
+      ok(pt(d.c) && Object.keys(d).every(function (x) { return ['w', 'h', 'c', 'up', 'side', 'n', 'look', 'fat', 'long', 'marks'].indexOf(x) >= 0; }) && /^(iron|cherry|shadow)$/.test(d.look) && [undefined, 'strokes', 'roman'].indexOf(d.marks) >= 0, at + ' says what it may');
       if (d.n) {
         ok(!d.up && !d.side && !d.marks && Object.keys(d.n).length > 1 && Object.keys(d.n).every(function (x) { return +x >= 1 && +x <= 12 && pt(d.n[x]) && d.n[x][0] > 0 && d.n[x][0] < d.w && d.n[x][1] > 0 && d.n[x][1] < d.h; }), at + ': its numbers are in the picture');
         // round they go, one way

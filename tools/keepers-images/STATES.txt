@@ -65,3 +65,21 @@ meridian/things/dialback-dark.png — when: clock>=21:20 clock<21:35 !n_named !a
 meridian/things/dialback-light.png — when: n_light !n_named !n_lost — Same thing as dialback.png, changed: all its bulbs are out, but the glass is blinding white from edge to edge with a light from somewhere below, and the spokes, the bulbs and the post stand black against it.
 meridian/things/rail-loose.png — when: clock>=21:20 !n_railfix !al_lisle — Same thing as rail.png, changed: both bolts stand half out of their holes, the paint round them is cracked and the metal under it is bright, and the post leans outward and takes the rail with it.
 meridian/things/rail-fixed.png — when: n_railfix — Same thing as rail.png, changed: both bolts are tight again, and their heads are bright where a wrench has been.
+
+== A Murder in Miniature — a thrifty banker’s big gray clapboard house in New England, November 1947, at night; larkspur blue and violet, warm wood, cream and lamplight gold against the dark
+nutshell/things/window-day.png — when: ch>=4 — Same thing as window.png, changed: a gray morning, and under it the snowy roofs of the mill town, each with a line of white along it.
+nutshell/things/figurebox-full.png — when: ch=4 — Same thing as figurebox.png, changed: not one hollow is empty: a small old woman in purple with a white bun, somebody in a hat and a long coat, and a tall man in a dark overcoat with a scarf (people/grieve.png) lie in the last three, and a tiny doctor’s bag in the square one.
+nutshell/things/figurebox-late.png — when: ch>=5 — Same thing as figurebox.png, changed: a small old woman in purple with a white bun and somebody in a hat and a long coat lie in two of the empty hollows; only the tall man’s, the last one, is still empty, and so is the square one.
+nutshell/things/m_ros-open.png — when: solved:tinylock — Same thing as m_ros.png, changed: the shutters stand open, and in the room there are a brass bed, a trunk, a lamp, and a green dress on a hanger.
+nutshell/things/m_shop-late.png — when: ch>=5 — Same thing as m_shop.png, changed: there is nobody on the floor now, and a small round stool stands in front of the bench.
+nutshell/things/eastwall-open.png — when: room_open — Same thing as eastwall.png, changed: the paper is slit all round a brown door, which stands ajar on a dark room, with a fringe of torn paper round it like the edge of a stamp.
+nutshell/things/eastwall-cut.png — when: solved:paper — Same thing as eastwall.png, changed: the paper is slit in the shape of a door, and behind one of the flowers there is a keyhole.
+nutshell/things/colorwindow-day.png — when: ch>=4 ch<5 — Same thing as colorwindow.png, changed: the sun comes through it: violet, green and gold, and the beehive bright yellow.
+nutshell/things/ribbon-gone.png — when: ch>=4 — Same thing as ribbon.png, changed: there is no ribbon on the rail any more, only a whiter ring in the paint where the bow used to be.
+nutshell/things/powders-open.png — when: held:powder — Same thing as powders.png, changed: there is nothing on the saucer: the empty blue paper is gone.
+nutshell/things/samplerframe-empty.png — when: held:sampler — Same thing as samplerframe.png, changed: the frame is empty, with a border of clean wall where the linen was.
+nutshell/things/rosdesk-bare.png — when: held:rosletter — Same thing as rosdesk.png, changed: no letter under the blotter, and a clean oblong in the dust where it lay.
+nutshell/things/shutters-open.png — when: ch>=5 — Same thing as shutters.png, changed: they stand wide open, and through the window there is a white lawn, a pond with a rail round it, and a hill under a red evening sky.
+nutshell/things/hdesk-bare.png — when: held:collector — Same thing as hdesk.png, changed: the blotter lies flat, with no corner standing up.
+nutshell/things/ledgers-gap.png — when: held:ledgerpage — Same thing as ledgers.png, changed: there is a gap on the second shelf, two books wide.
+nutshell/things/w_garden_panes-day.png — when: ch=4 — Same thing as w_garden_panes.png, changed: morning: through the panes a white lawn, a pond with a rail round it, a snowy hedge, bare trees, and one line of footprints.

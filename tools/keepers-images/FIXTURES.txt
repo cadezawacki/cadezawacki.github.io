@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-1498 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 189, vanishing 133); 425 more listed below them are painted already
+1401 images still to paint (practice 0, ambry 205, linden 254, aurelia 252, vigil 97, deadair 96, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 92, vanishing 133); 532 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -1970,13 +1970,6 @@ meridian/things/clothwait.png — covered lamp: A lamp on a workbench, wholly co
 
 == A Murder in Miniature — a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows
 -- nutshell/scenes/workshop.png shows these:
-nutshell/things/model.png — model: A model of a tall gray clapboard house, as big as a sideboard, on a heavy worktable: its front stands open like two doors on rows of small lit rooms, one of them shut behind tiny gray shutters, with a tower room on top.
-nutshell/things/figurebox.png — box of figures: A flat wooden box lined with gray felt, open: a whole household of tiny dolls lying on their backs, each in a hollow of its own, and one hollow empty.
-nutshell/things/study.png — Study No. 1: A model of a pantry the size of a hatbox, open at the front: shelves of tiny jars, a tall cupboard, and one broken jam jar on the floor.
-nutshell/things/jars.png — shelves of jars: Wooden shelves of glass jars with paper labels, full of small things: doorknobs, oak leaves, teaspoons, eggs, shirt buttons.
-nutshell/things/window.png — workshop window (place): One big arched window of small panes, shut, the old paint cracked round its catch, and the lights of a mill town outside at night.
-nutshell/things/w_workshop_bench.png — workbench: A very long workbench, scarred like a school desk, with row on row of little drawers under it.
-nutshell/things/w_workshop_ladder_stair.png — ladder-stair (place): A square hatch in a wooden floor, with the top of a steep ladder-stair coming up through it.
 nutshell/things/study_done.png — pantry model: A model of a pantry the size of a hatbox, open at the front, with a broken jam jar on its floor and a very small doll of a boy sitting on top of the tall cupboard, his knees drawn up.
 nutshell/things/woodlabel.png — label on the base: A small brass plate screwed to the edge of a table, with “LARKSPUR HOUSE, NOV. 1947” engraved on it and two lines of small print under that.
 nutshell/things/stove.png — iron stove: A tall round black iron stove with a long stovepipe, cold, and beside it a brass coal bucket with nothing in it but dust.
@@ -1993,126 +1986,27 @@ nutshell/things/rug.png — rug: A small rag rug lying on bare boards.
 nutshell/things/card_warm.png — card tucked under the thermometer: A plain white card with a few lines of small upright handwriting on it, tucked under a thermometer.
 nutshell/things/card_glue.png — card propped on the glue shelf: A plain white card with a few lines of small upright handwriting on it, propped against a glue pot.
 -- the same room (workshop.png), but not to be seen in that painting:
-nutshell/things/envelope.png — envelope: A big cream envelope with a dark red seal.
-nutshell/things/w_workshop_cord.png — brown cord: A brown cloth-covered electric cord, neatly stapled along a baseboard.
-nutshell/things/w_workshop_hummer.png — black box: A small black iron box screwed up under a table, with a thick cord going in at one end and a thin one coming out at the other.
-nutshell/things/w_workshop_bits.png — furniture in the little rooms: Furniture out of a model house on the palm of a hand: a chest with one drawer pulled out, a chair, and a pair of curtains on a rod.
-nutshell/things/w_workshop_little_cupboard.png — little cupboard: A cupboard out of a model pantry, two inches high, with its doors shut.
 nutshell/things/watch.png — pocket watch: A silver pocket watch propped open on a tiny wooden easel, seen from behind.
 nutshell/things/lightswitch.png — switch: An old round china light switch with a brass lever.
 nutshell/things/classroom.png — Monday class (place): Eleven young troopers in green uniforms on hard chairs in a ring round a lit model house, one with his mouth open, one writing.
 nutshell/things/matchbox.png — smallest model: A model of a tall gray clapboard house, an inch long, standing on a thumbnail.
 -- nutshell/scenes/passage.png shows these:
-nutshell/things/eastwall.png — east wall (place): A long passage wall papered in larkspurs, with nothing on it: no picture, no hook, no door.
-nutshell/things/chest.png — linen chest: A low wooden linen chest, its lid up on white sheets ironed into squares, with a sprig of something gray in every fold.
-nutshell/things/w_passage_lamp.png — lamp on the bracket: An oil lamp with a glass chimney and a tin reflector behind it, on an iron wall bracket.
-nutshell/things/w_passage_runner.png — red runner: A long red runner with a border, worn down the middle.
-nutshell/things/w_passage_ladder_stair.png — ladder-stair (place): A steep ladder-stair at the end of a passage, going up through a hatch in the ceiling, with a knotted rope for a handrail.
 nutshell/things/marks.png — pencil marks: A sum and a row of ticks in small pencil handwriting, low down on a white baseboard.
 nutshell/things/card_walls.png — card tucked behind the lamp bracket: A plain white card with a few lines of small upright handwriting on it, tucked behind the bracket of a lamp.
--- the same room (passage.png), but not to be seen in that painting:
-nutshell/things/w_passage_sprig.png — dead sprig: A sprig of lavender, long dead and gray.
-nutshell/things/w_passage_jar_moth.png — moth in a tumbler (animal): A brown moth sitting under an upturned glass tumbler, a scrap of paper slid beneath it.
 -- nutshell/scenes/landing.png shows these:
-nutshell/things/rail.png — landing rail: A piece of a dark mahogany landing rail with turned balusters, three of them of paler, newer wood.
-nutshell/things/drop.png — drop to the hall (place): Looking straight down over a landing rail, fourteen feet, to a hall floor of black and white tile.
-nutshell/things/colorwindow.png — colored window (place): A stained-glass window, dark with the night behind it: a woman in violet with a straw beehive in her hands.
-nutshell/things/w_landing_carpet.png — turkey carpet: A red and blue carpet with a border of animals that might be camels, and a bald patch at one end.
-nutshell/things/w_landing_stairs.png — big stairs (place): The top of a big staircase going down, dark polished wood, with a brass rod to each stair.
-nutshell/things/w_landing_sconce.png — sconce: A brass wall lamp, an oil lamp with a glass chimney in it, turned down very low.
 nutshell/things/card_rail.png — card tucked under the handrail: A plain white card with a few lines of small upright handwriting on it, tucked under a mahogany handrail.
--- the same room (landing.png), but not to be seen in that painting:
-nutshell/things/w_landing_newel.png — newel post: A thick mahogany newel post with a round knob the size of a grapefruit, worn bright.
-nutshell/things/w_landing_pew.png — window seat: A narrow old oak church pew.
 -- nutshell/scenes/blueroom.png shows these:
-nutshell/things/bluelamp.png — bedside lamp: A heavy brass oil lamp with a tall glass chimney, lit, on a small round table.
-nutshell/things/ribbon.png — pink ribbon: A long pink ribbon, tied in a good tight bow to the white iron rail at the foot of a bed, its other end trailing on the floor.
-nutshell/things/coalbox.png — coal box: A small brass coal box with a handle, empty, with a little coal dust on the floor in front of it.
-nutshell/things/powders.png — box of powders: A pharmacist’s small box of sleeping powders, each folded in white paper, and beside it a saucer with one empty blue paper in it.
-nutshell/things/w_blueroom_bed.png — white iron bed: A white iron bed with a blue quilt, its covers thrown back.
-nutshell/things/w_blueroom_mirror.png — washstand mirror: A mirror in a carved gilt frame, its glass spotted with age.
-nutshell/things/w_blueroom_window.png — bedroom window (place): A tall sash window between white curtains at night, with a brass catch in the middle and a second catch high above it.
-nutshell/things/w_blueroom_drapes.png — white curtains: A pair of white cotton curtains, neatly darned in white.
 nutshell/things/card_blue.png — card tucked in the frame of the looking-glass: A plain white card with a few lines of small upright handwriting on it, tucked into the gilt frame of a mirror.
--- the same room (blueroom.png), but not to be seen in that painting:
-nutshell/things/w_blueroom_wedding.png — wedding picture: A framed wedding photograph: a young man in a suit a size too large (people/everett.png), looking at his bride as though she had come out of a hat, and the bride (people/philippa.png) laughing at something off to the left.
--- nutshell/scenes/rosalind.png shows these:
-nutshell/things/samplerframe.png — sampler frame: A round embroidery hoop on a wall: white linen with a border of blue larkspurs, the middle still empty, and the needle parked in the cloth.
-nutshell/things/trunk.png — trunk: An old dark trunk with wooden slats, its lid open, half packed with folded clothes, and two railroad tickets stuck in the lid.
-nutshell/things/dress.png — green dress: A plain green dress with long sleeves on a hanger, on the door of a wardrobe.
-nutshell/things/calendar.png — calendar: A tear-off wall calendar, yellow with age, at “Friday, October 14”.
-nutshell/things/rosdesk.png — writing table: A little wooden writing table with a green blotter and a pen on it, the corner of a sheet of paper showing under the blotter.
-nutshell/things/shutters.png — shutters: A pair of gray wooden shutters, nailed shut and painted over.
-nutshell/things/w_rosalind_bed.png — brass bed: A brass bed with a green cover drawn up over the pillow, gray with dust, with a dent at its edge where somebody once sat.
--- the same room (rosalind.png), but not to be seen in that painting:
-nutshell/things/w_rosalind_stocking.png — mother’s teaspoons: Six thin silver teaspoons in the toe of a stocking.
-nutshell/things/w_rosalind_orange.png — thing that was an orange: A dried-up old orange, brown and hard and no bigger than a walnut.
-nutshell/things/w_rosalind_shoes.png — good shoes: A pair of dancing shoes with new soles, half wrapped in an old newspaper.
-nutshell/things/w_rosalind_larkspurs.png — jar of brown stalks: A glass jar of dry brown larkspur stalks.
-nutshell/things/w_rosalind_brush.png — hairbrush: A silver-backed hairbrush lying face up, with three bright red hairs in it.
 -- nutshell/scenes/hall.png shows these:
-nutshell/things/clock.png — tall clock: A tall clock in a dark mahogany case with a crack down it, mended with a brass strap. Its hands say a quarter to eleven.
-nutshell/things/coats.png — row of coats: A row of damp winter coats on pegs, all turned the other way.
-nutshell/things/tray.png — card tray: A shallow brass tray of visiting cards, a few of them with a word or two in pencil.
-nutshell/things/umbrella.png — umbrella stand: A tall china umbrella stand, white with blue flowers, with one black umbrella in it and a luggage tag on the handle.
-nutshell/things/w_hall_stairs.png — staircase (place): A steep dark staircase going up beside a hall, with turned balusters and a brass rod to each stair.
-nutshell/things/w_hall_hall_table.png — hall table: A small narrow hall table on thin legs, very shiny.
-nutshell/things/w_hall_chandelier.png — chandelier: A plain brass hanging lamp with two arms, two bulbs and two white glass shades.
-nutshell/things/w_hall_mat.png — doormat: A coconut doormat lying upside down, its rough back showing.
-nutshell/things/w_hall_kitchen_light.png — pane in the kitchen door: A square pane of yellow glass in a white door, lit from behind.
 nutshell/things/strike.png — striking train: The striking train of a tall clock: small brass wheels, one of them with deep notches in its rim, a little lever and a hammer.
 nutshell/things/card_hall.png — card inside the clock case: A plain white card with a few lines of small upright handwriting on it, inside the open case of a tall clock.
--- the same room (hall.png), but not to be seen in that painting:
-nutshell/things/w_hall_tiles.png — black and white tiles: Some black and white floor tiles, laid like a chessboard, with two black ones side by side.
-nutshell/things/w_hall_tray_pencil.png — pencil on a string: A short stub of pencil on a string.
-nutshell/things/w_hall_galoshes.png — small galoshes: A pair of very small black galoshes, side by side.
-nutshell/things/w_hall_barometer.png — barometer: An old barometer in the shape of a banjo, its needle at “CHANGE”.
-nutshell/things/w_hall_case_strap.png — brass strap: A brass strap screwed across a split in dark polished wood, the slots of its four screws all pointing the same way.
-nutshell/things/w_hall_tag.png — umbrella tag: A brown luggage tag wired to the handle of an umbrella, with “THE umbrella” written on it.
-nutshell/things/w_hall_mail_basket.png — mail basket: A wire basket with a folded newspaper in it and a stack of letters with black edges.
 -- nutshell/scenes/dining.png shows these:
-nutshell/things/lookglass.png — looking-glass: A big looking-glass in a carved gilt frame.
-nutshell/things/place.png — place laid for one: One place laid at the end of a long white table: a plate, a glass turned upside down, a knife and fork and a folded napkin, all square to the edge.
-nutshell/things/curtains.png — half curtains: A window with yellow damask curtains that cover only the lower half of it.
-nutshell/things/sideboard.png — sideboard: A dark sideboard with a silver dish cover on it, a decanter of water and a small empty dish.
-nutshell/things/w_dining_candles.png — tall white candles: Two tall white candles in silver candlesticks, never lit, gone a little yellow.
-nutshell/things/w_dining_long_table.png — long table: A very long dining table under a white cloth with many small neat darns in it.
-nutshell/things/w_dining_chairs.png — dining chairs: A row of dark dining chairs with carved backs, standing in to a table.
-nutshell/things/w_dining_sideboard_lamp.png — electric lamp: A brass table lamp with a fringed yellow silk shade, lit.
-nutshell/things/w_dining_mantelpiece.png — dining room fireplace: A handsome white fireplace with a brass fender and three clean sticks laid in it. There is no fire.
 nutshell/things/card_dining.png — card tucked under the cruet: A plain white card with a few lines of small upright handwriting on it, tucked under a silver cruet stand.
--- the same room (dining.png), but not to be seen in that painting:
-nutshell/things/w_dining_nail.png — picture nail: One big square old nail in a dark red wall.
-nutshell/things/w_dining_wainscot.png — wainscot: A piece of a dining room wall: dark oak panels to the height of a chair back, and dark red damask paper above them.
-nutshell/things/w_dining_bell_pull.png — bell pull: A red silk bell pull with a tassel.
 -- nutshell/scenes/study.png shows these:
-nutshell/things/portrait.png — portrait of Harlan Thrale: An oil portrait in a dark frame: Harlan Thrale, a heavy bald man with a gray mustache in a black suit, as far as the waist.
-nutshell/things/needlepoint.png — cross-stitch: “THRIFT” in cross-stitch in a black frame, with a border of small brown bees.
-nutshell/things/hdesk.png — Harlan’s desk: A huge dark wooden desk with a brass lamp with a green shade on it, and a green blotter with one corner standing up a little.
-nutshell/things/ledgers.png — ledgers: Tall dark shelves full of red ledgers, one for every year, the years in gold on their backs.
-nutshell/things/sofa.png — hard sofa: A hard dark brown sofa, buttoned all over.
-nutshell/things/w_study_fireplace.png — cold fireplace: A gray stone fireplace, cold, with three sticks laid crosswise in it on a sheet of newspaper.
-nutshell/things/w_study_rug.png — study carpet: A plain brown carpet with a border and a worn place in it, two shoes wide.
-nutshell/things/w_study_sofa_gap.png — sofa cushions: Three flat buttoned sofa cushions from close to, with a dark gap behind them.
 nutshell/things/card_study.png — card tucked in the frame of THRIFT: A plain white card with a few lines of small upright handwriting on it, tucked into the corner of a black picture frame.
--- the same room (study.png), but not to be seen in that painting:
-nutshell/things/w_study_mantel_clock.png — mantel clock: A black marble mantel clock with brass pillars, like a very small bank.
-nutshell/things/w_study_coin_dish.png — saucer of change: A saucer of sorted coins, and a slip of paper with “$1.14” on it.
-nutshell/things/w_study_adding_machine.png — adding machine: An old black adding machine with nine rows of round keys and a crank.
-nutshell/things/w_study_inkstand.png — inkstand: An inkstand with a bottle of black ink, a nearly empty bottle of red, and two pens, all exactly level.
 -- nutshell/scenes/garden.png shows these:
-nutshell/things/wicker.png — wicker chair: A wicker armchair with a green cushion.
-nutshell/things/ferns.png — dead ferns: Two clay pots of dead brown ferns.
-nutshell/things/w_garden_panes.png — panes (place): The glass wall of a garden room at night, frost at the edges of the panes and black outside.
-nutshell/things/w_garden_lamp.png — garden room lamp: A small china table lamp with roses on it and a white shade, not lit.
-nutshell/things/w_garden_settee.png — wicker settee: A long wicker settee, seen from behind.
 nutshell/things/card_garden.png — card stuck in the fern pot: A plain white card with a few lines of small upright handwriting on it, stuck in the earth of a pot of dead ferns.
--- the same room (garden.png), but not to be seen in that painting:
-nutshell/things/w_garden_bulbs.png — tray of bulbs: A wooden tray of tulip bulbs in sawdust, each in a compartment of its own, with a small handwritten label.
-nutshell/things/w_garden_bolt.png — bolt: A black iron door bolt, shining with oil.
 -- nutshell/scenes/kitchen.png shows these:
-nutshell/things/telephone.png — telephone: A black wall telephone with a dial, its receiver on the hook, and a little book hanging from it on a string.
-nutshell/things/keyring.png — ring of keys: An iron ring of old keys on a hook, a paper tag on every key, and one tag with only a question mark on it and no key.
 nutshell/things/spoons.png — silver spoons: Two rows of six silver spoons, laid out very exactly on a wooden table.
 nutshell/things/pie.png — apple pie: An apple pie in a dish, with small slits cut in its crust. Nobody has touched it.
 nutshell/things/range.png — black range: A big black iron kitchen range with a gray kettle on it and a red fire behind its bars.
@@ -2189,6 +2083,113 @@ nutshell/things/w_drive_stone_wall.png — stone wall: A low dry stone wall endi
 nutshell/things/w_drive_scraper.png — boot scraper: An iron boot scraper in the shape of a dachshund, with mud on its back.
 nutshell/things/w_drive_mailbox.png — mailbox: A tin mailbox on a post with “THRALE” on it, and a small card tacked under it: “AND OTHERS”.
 -- painted already:
+nutshell/things/envelope.png — envelope: A big cream envelope with a dark red seal.
+nutshell/things/figurebox.png — box of figures: A flat wooden box lined with gray felt, seen from straight above, its lid off: two rows of hollows in the shape of tiny people, and beside the last of them a very small square one. Eight dolls lie in them on their backs: a heavy man with a gray mustache, a woman with red hair, a thin man in a suit that is too wide (people/everett.png), a barefoot woman in a white nightgown (people/philippa.png), a police chief with his hat in his hands (people/pike.png), a housekeeper with a ring of keys (people/nora.png), an old carpenter with a white beard (people/ezekiel.png) and a young man in spectacles with a stopwatch round his neck (people/jude.png). Three hollows are empty: one of a small woman with a bun, one of somebody in a coat, and one of a tall man.
+nutshell/things/study.png — Study No. 1: A model of a pantry the size of a hatbox, open at the front: shelves of tiny jars, a stool, and one broken jam jar on the floor.
+nutshell/things/jars.png — shelves of jars: Wooden shelves of glass jars with paper labels, full of small things: doorknobs, oak leaves, teaspoons, eggs, shirt buttons.
+nutshell/things/window.png — workshop window (place): One big arched window of small panes, shut, the old paint cracked round its catch, and the lights of a mill town outside at night.
+nutshell/things/m_hall.png — little hall: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a hall with a black and white tile floor, three tiny coats on pegs and a tall clock of cherry wood whose dial has no hands.
+nutshell/things/m_landing.png — little landing: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a landing with a dark cherry rail, a whole piece broken out of the middle of it and the broken ends pointing out over the drop, and a staircase going down.
+nutshell/things/m_passage.png — little passage: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a passage painted with larkspurs, a white door in the back wall, and in the wall on the right a second door, of red cherry wood, with a tiny brass lock.
+nutshell/things/m_blue.png — little Blue Room: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a blue bedroom, the bed made, a lamp to the left of the bed, and a very small gilt looking-glass on the wall.
+nutshell/things/m_ros.png — little shut room: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a room whose front is shut by two gray louvered shutters, with a line of lamplight round the edges of them.
+nutshell/things/m_dining.png — little dining room: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a dark red dining room, hemmed curtains, a long table with one place laid at the far end, two thin wax candles that have bowed right over the same way, and on the far wall a photograph of a woman and a man by a lake in a cherry frame.
+nutshell/things/m_garden.png — little garden room: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a garden room of glass, two pots of dead ferns, and one wicker chair seen from behind, looking out through the glass.
+nutshell/things/m_study.png — little study: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a dark green study, a desk with a lamp, walls of tiny ledgers, a hard sofa, and a portrait the size of a stamp.
+nutshell/things/m_kitchen.png — little kitchen: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a yellow kitchen, an iron range, and a table with a pie on it and forty-eight tiny spoons.
+nutshell/things/m_cellar.png — little cellar: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a cellar with a bin of real coal, four jars of peaches on a shelf, a lit lantern, and a cot with its blanket turned down and a book on it.
+nutshell/things/m_shop.png — little workshop: One room out of a gray clapboard model house, open at the front, every small thing in it made by hand: a workshop in a tower: a bench with a model of the house on it the size of a lump of sugar, a stove, a full coal scuttle, some steps; and on the floor, on her side, a white-haired doll in a purple dress and an apron.
+nutshell/things/w_workshop_bench.png — workbench: A very long workbench, scarred like a school desk, with row on row of little drawers under it.
+nutshell/things/w_workshop_cord.png — brown cord: A brown cloth-covered electric cord, neatly stapled along a baseboard.
+nutshell/things/w_workshop_hummer.png — black box: A small black iron box screwed up under a table, with a thick cord going in at one end and a thin one coming out at the other.
+nutshell/things/w_workshop_bits.png — furniture in the little rooms: Furniture out of a model house on the palm of a hand: a chest with one drawer pulled out, a chair, and a pair of curtains on a rod.
+nutshell/things/w_workshop_little_cupboard.png — little cupboard: A cupboard out of a model pantry, two inches high, with its doors shut.
+nutshell/things/w_workshop_ladder_stair.png — ladder-stair (place): A square hatch in a wooden floor, with the top of a steep ladder-stair coming up through it.
+nutshell/things/eastwall.png — east wall (place): A long passage wall papered in larkspurs, with nothing on it: no picture, no hook, no door.
+nutshell/things/chest.png — linen chest: A low wooden linen chest, its lid up on white sheets ironed into squares, with a sprig of something gray in every fold.
+nutshell/things/w_passage_lamp.png — lamp on the bracket: An oil lamp with a glass chimney and a tin reflector behind it, on an iron wall bracket.
+nutshell/things/w_passage_runner.png — red runner: A long red runner with a border, worn down the middle.
+nutshell/things/w_passage_ladder_stair.png — ladder-stair (place): A steep ladder-stair at the end of a passage, going up through a hatch in the ceiling, with a knotted rope for a handrail.
+nutshell/things/w_passage_sprig.png — dead sprig: A sprig of lavender, long dead and gray.
+nutshell/things/w_passage_jar_moth.png — moth in a tumbler (animal): A brown moth sitting under an upturned glass tumbler, a scrap of paper slid beneath it.
+nutshell/things/rail.png — landing rail: A piece of a dark mahogany landing rail with turned balusters, three of them of paler, newer wood.
+nutshell/things/drop.png — drop to the hall (place): Looking straight down over a landing rail, fourteen feet, to a hall floor of black and white tile, with the top of a tall clock right below.
+nutshell/things/colorwindow.png — colored window (place): A stained-glass window, dark with the night behind it: a woman in violet with a straw beehive in her hands.
+nutshell/things/w_landing_carpet.png — turkey carpet: A red and blue carpet with a border of animals that might be camels, and a bald patch at one end.
+nutshell/things/w_landing_stairs.png — big stairs (place): The top of a big staircase going down, thirteen stairs of dark polished wood, with a brass rod to each stair.
+nutshell/things/w_landing_newel.png — newel post: A thick mahogany newel post with a round knob the size of a grapefruit, worn bright.
+nutshell/things/w_landing_sconce.png — sconce: A brass wall lamp, an oil lamp with a glass chimney in it, turned down very low.
+nutshell/things/w_landing_pew.png — window seat: A narrow old oak church pew with a seat cushion on it and two small cushions in the corner.
+nutshell/things/w_blueroom_wedding.png — wedding picture: A framed wedding photograph: a young man in a suit a size too large (people/everett.png), looking at his bride as though she had come out of a hat, and the bride (people/philippa.png) laughing at something off to the left.
+nutshell/things/bluelamp.png — bedside lamp: A heavy brass oil lamp with a tall glass chimney, lit, on a small round table.
+nutshell/things/ribbon.png — pink ribbon: A long pink ribbon, tied in a good tight bow to the white iron rail at the foot of a bed, its other end trailing on the floor.
+nutshell/things/coalbox.png — coal box: A small brass coal box with a handle, empty, with a little coal dust on the floor in front of it.
+nutshell/things/powders.png — box of powders: A pharmacist’s small box of sleeping powders, each folded in white paper, and beside it a saucer with one empty blue paper in it.
+nutshell/things/w_blueroom_bed.png — white iron bed: A white iron bed with a blue quilt, its covers thrown back.
+nutshell/things/w_blueroom_mirror.png — washstand mirror: A mirror in a carved gilt frame, its glass spotted with age.
+nutshell/things/w_blueroom_window.png — bedroom window (place): A tall sash window between white curtains at night, with a brass catch in the middle and a second catch high above it.
+nutshell/things/w_blueroom_drapes.png — white curtains: A pair of white cotton curtains, neatly darned in white.
+nutshell/things/samplerframe.png — sampler frame: A plain wooden frame on a wall: white linen with a border of blue larkspurs and “R. T.” in a corner, the middle still empty, and the needle parked in the cloth.
+nutshell/things/trunk.png — trunk: An old dark trunk with wooden slats, its lid open, half packed with folded clothes, and two railroad tickets stuck in the lid.
+nutshell/things/dress.png — green dress: A plain green dress with long sleeves on a hanger, on the door of a wardrobe.
+nutshell/things/calendar.png — calendar: A tear-off wall calendar, yellow with age, at “Friday, October 14”.
+nutshell/things/rosdesk.png — writing table: A little wooden writing table with a green blotter and a pen on it, the corner of a sheet of paper showing under the blotter.
+nutshell/things/shutters.png — shutters: A pair of gray wooden shutters, nailed shut and painted over.
+nutshell/things/w_rosalind_bed.png — brass bed: A brass bed with a green cover drawn up over the pillow, gray with dust, with a dent at its edge where somebody once sat.
+nutshell/things/w_rosalind_stocking.png — mother’s teaspoons: Six thin silver teaspoons in the toe of a stocking.
+nutshell/things/w_rosalind_orange.png — thing that was an orange: A dried-up old orange, brown and hard and no bigger than a walnut.
+nutshell/things/w_rosalind_shoes.png — good shoes: A pair of dancing shoes with new soles, half wrapped in an old newspaper.
+nutshell/things/w_rosalind_larkspurs.png — jar of brown stalks: A glass jar of dry brown larkspur stalks.
+nutshell/things/w_rosalind_brush.png — hairbrush: A silver-backed hairbrush lying face up, with three bright red hairs in it.
+nutshell/things/clock.png — tall clock: A tall clock in a dark mahogany case with a crack down it, mended with a brass strap. Its dial has no hands.
+nutshell/things/coats.png — row of coats: A row of damp winter coats on pegs, all turned the other way.
+nutshell/things/tray.png — card tray: A shallow brass tray of visiting cards, a few of them with a word or two in pencil.
+nutshell/things/umbrella.png — umbrella stand: A tall china umbrella stand, white with blue flowers, with one black umbrella in it and a luggage tag on the handle.
+nutshell/things/w_hall_tiles.png — black and white tiles: Some black and white floor tiles, laid like a chessboard, with two black ones side by side.
+nutshell/things/w_hall_stairs.png — staircase (place): A steep dark staircase of thirteen stairs going up beside a hall, with turned balusters and a brass rod to each stair.
+nutshell/things/w_hall_hall_table.png — hall table: A small narrow hall table on thin legs, very shiny.
+nutshell/things/w_hall_tray_pencil.png — pencil on a string: A short stub of pencil on a string.
+nutshell/things/w_hall_chandelier.png — chandelier: A plain brass hanging lamp with two arms, two bulbs and two white glass shades.
+nutshell/things/w_hall_mat.png — doormat: A coconut doormat lying upside down, its rough back showing.
+nutshell/things/w_hall_galoshes.png — small galoshes: A pair of very small black galoshes, side by side.
+nutshell/things/w_hall_barometer.png — barometer: An old barometer in the shape of a banjo, its needle at “CHANGE”.
+nutshell/things/w_hall_case_strap.png — brass strap: A brass strap screwed across a split in dark polished wood, the slots of its four screws all pointing the same way.
+nutshell/things/w_hall_tag.png — umbrella tag: A brown luggage tag wired to the handle of an umbrella, with “THE umbrella” written on it.
+nutshell/things/w_hall_kitchen_light.png — pane in the kitchen door: A square pane of yellow glass in a white door, lit from behind.
+nutshell/things/w_hall_mail_basket.png — mail basket: A wire basket with a folded newspaper in it, its headline “MISS THRALE, 68, IN FALL AT HOME”, and nine letters with black edges.
+nutshell/things/lookglass.png — looking-glass: A big looking-glass in a carved gilt frame.
+nutshell/things/place.png — place laid for one: One place laid at the end of a long white table: a plate, a glass turned upside down, a knife and fork and a folded napkin, all square to the edge.
+nutshell/things/curtains.png — half curtains: A window with yellow damask curtains that cover only the lower half of it.
+nutshell/things/sideboard.png — sideboard: A dark sideboard with a silver dish cover on it, a decanter of water and a small empty dish.
+nutshell/things/w_dining_candles.png — tall white candles: Two tall white candles in silver candlesticks, never lit, gone a little yellow.
+nutshell/things/w_dining_long_table.png — long table: A very long dining table with thirteen dark chairs round it, under a white cloth with many small neat darns in it, and one place laid at the far end.
+nutshell/things/w_dining_chairs.png — dining chairs: A row of dark dining chairs with carved backs, standing in to a table under a white cloth.
+nutshell/things/w_dining_sideboard_lamp.png — electric lamp: A brass table lamp with a fringed yellow silk shade, lit.
+nutshell/things/w_dining_mantelpiece.png — dining room fireplace: A handsome white fireplace with a brass fender and three clean sticks laid in it. There is no fire.
+nutshell/things/w_dining_nail.png — picture nail: One big square old nail in a dark red wall.
+nutshell/things/w_dining_wainscot.png — wainscot: A piece of a dining room wall: dark oak panels to the height of a chair back, and dark red damask paper above them.
+nutshell/things/w_dining_bell_pull.png — bell pull: A red silk bell pull with a tassel.
+nutshell/things/portrait.png — portrait of Harlan Thrale: An oil portrait in an old gilt frame: Harlan Thrale, a stern old banker with a gray mustache in a dark suit, a gold watch chain across his vest, as far as the waist.
+nutshell/things/needlepoint.png — cross-stitch: “THRIFT” in cross-stitch in a black frame, with a border of small brown bees.
+nutshell/things/hdesk.png — Harlan’s desk: A huge dark wooden desk with a brass lamp with a green shade on it, and a green blotter with one corner standing up a little.
+nutshell/things/ledgers.png — ledgers: Tall dark shelves full of red ledgers, with gold on their backs, not one missing.
+nutshell/things/sofa.png — hard sofa: A hard dark brown sofa, buttoned all over.
+nutshell/things/w_study_mantel_clock.png — mantel clock: A black marble mantel clock with brass pillars, like a very small bank. Its white dial has no hands.
+nutshell/things/w_study_fireplace.png — cold fireplace: A gray stone fireplace, cold, with three sticks laid crosswise in it on a sheet of newspaper.
+nutshell/things/w_study_coin_dish.png — saucer of change: A saucer of sorted coins, and a slip of paper with “$1.14” on it.
+nutshell/things/w_study_adding_machine.png — adding machine: An old black adding machine with eight rows of round keys and a crank, the key in the middle of each row worn.
+nutshell/things/w_study_inkstand.png — inkstand: A dark wooden inkstand with a bottle of black ink, a nearly empty bottle of red, and two pens, all exactly level.
+nutshell/things/w_study_rug.png — study carpet: A plain brown carpet with a border and a worn place in it, two shoes wide.
+nutshell/things/w_study_sofa_gap.png — sofa cushions: Three flat buttoned sofa cushions from close to, with a dark gap behind them.
+nutshell/things/wicker.png — wicker chair: A wicker armchair with a green cushion, and a plaid blanket over one arm.
+nutshell/things/ferns.png — dead ferns: A clay pot with a dead brown fern in it.
+nutshell/things/w_garden_panes.png — panes (place): From inside, the glass wall of a garden room at night: frost at the edges of the panes, black outside, and the room dimly mirrored in them.
+nutshell/things/w_garden_lamp.png — garden room lamp: A small china table lamp with roses on it and a white shade, not lit.
+nutshell/things/w_garden_bulbs.png — tray of bulbs: A wooden tray of tulip bulbs in sawdust, each in a compartment of its own, with a small handwritten label.
+nutshell/things/w_garden_settee.png — wicker settee: A long wicker settee, seen from behind.
+nutshell/things/w_garden_bolt.png — bolt: A black iron door bolt, shining with oil.
+nutshell/things/telephone.png — telephone: An old wooden wall telephone with two brass bells and a mouthpiece, no dial, its receiver on the hook, and a little book hanging from it on a string.
+nutshell/things/keyring.png — ring of keys: An iron ring of old keys on a hook, a paper tag on every key, and one tag with only a question mark on it and no key.
 nutshell/things/ph_workshop.png — photograph of the workshop: A black-and-white photograph the size of a playing card, with a white edge: the workshop of a model house.
 nutshell/things/ph_passage.png — photograph of the passage: A black-and-white photograph the size of a playing card, with a white edge: a passage of a model house, papered in larkspurs.
 nutshell/things/ph_landing.png — photograph of the landing: A black-and-white photograph the size of a playing card, with a white edge: the landing of a model house.
