@@ -1,13 +1,19 @@
 // ============================================
 // Cade.txt Service Worker
-// Strategy:
-//   - HTML + manifest: stale-while-revalidate (instant offline, updates in bg)
-//   - Fontshare CSS + font files: stale-while-revalidate
-//   - CDN scripts (firebase, jszip, typo.js, mp4box): stale-while-revalidate (opaque OK)
+// Strategy: whatever is cached is answered from the cache, at once. The network
+// never gets in the way of a page that is starting:
+//   - Pages (HTML): the cached copy, compared with the server's a few seconds
+//     later (the next open shows the new one). txt.html, ppc.html and mine.html
+//     have one copy each, whatever is behind the "?" (?ws=…&room=… names a room)
+//   - The app's own files (./txt/** and the lists below): a new version brings
+//     what changed (see bring); in between a copy is checked once a day
+//   - Everything else (other pages' files, fonts, libraries): cached copy first,
+//     checked a few seconds after each use. An address with a version number in
+//     it (typo-js@1.2.5, firebasejs/9.23.0) never changes and isn't checked
 //   - mp4box.js is the MP4/MOV demuxer gif.html uses for video → GIF import;
 //     precaching it keeps video import working offline
-//   - Spell-check dictionary (.aff/.dic): precached CORS-readable so the
-//     page can read them with fetch().text() while offline
+//   - Spell-check library + dictionary: precached CORS-readable so the page can
+//     read them with fetch().text() while offline
 //   - mine.html + mine/assets/*: precached so Minesweeper (board art
 //     included) plays fully offline
 //   - Firebase realtime DB: bypass (live data, needs network)
@@ -21,9 +27,11 @@
 //   - Feature modules (txt/manifest.json): only what is kept offline is
 //     downloaded ahead of time (see keepClass); any other widget is cached the
 //     first time it's opened
+// On a server on this computer or the local network (developing) everything is
+// checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 325;
+const CACHE_VERSION = 326;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -92,8 +100,6 @@ const PRECACHE_CROSS_ORIGIN = [
   // QR decoder for Safari (no BarcodeDetector): the QR Code widget's scanner and
   // Beam's QR stream, which is meant to work with no network at all.
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
-  // Spell-checker library — loaded via <script>, so an opaque cache entry is fine.
-  'https://cdn.jsdelivr.net/npm/typo-js@1.2.5/typo.js',
   // MP4/MOV demuxer used by gif.html's video-to-GIF import (WebCodecs path).
   // Loaded via <script>, so an opaque cache entry is fine.
   'https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js',
@@ -103,26 +109,57 @@ const PRECACHE_CROSS_ORIGIN = [
 // cached CORS-readable (NOT opaque) or the text comes back empty offline.
 // jsDelivr serves Access-Control-Allow-Origin:* so a 'cors' fetch succeeds.
 const PRECACHE_CORS = [
+  'https://cdn.jsdelivr.net/npm/typo-js@1.2.5/typo.js',
   'https://cdn.jsdelivr.net/npm/typo-js@1.2.5/dictionaries/en_US/en_US.aff',
   'https://cdn.jsdelivr.net/npm/typo-js@1.2.5/dictionaries/en_US/en_US.dic',
 ];
 
-// ---- Install: precache critical resources (best-effort, per-URL) ----
+// ---- Install: bring this version's files ----
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
+    // An update is noticed because a page was just opened: let that page start
+    // first. (Unless the browser stopped an earlier try, as phones do: then go on
+    // at once with what is here already.)
+    const again = await caches.has(CACHE_NAME);
     const cache = await caches.open(CACHE_NAME);
-    await fillCore(cache, false);
+    if (!again) await quiet();
+    const rel = await readRelease(cache);
+    await fillCore(cache, rel);
 
-    // Feature modules: read ./txt/manifest.json and download what is kept
-    // offline, plus the widgets the previous version had cached and that were
-    // opened recently (see precacheModules). The manifest is the single source
-    // of truth: no duplicate list here.
-    await precacheModules(cache, 'install');
+    // Feature modules: read ./txt/manifest.json and bring what is kept offline,
+    // plus the widgets the previous version had cached and that were opened
+    // recently (see precacheModules). The manifest is the single source of
+    // truth: no duplicate list here.
+    await precacheModules(cache, 'install', rel);
+    await carryFonts(cache, rel);
+
+    // The connection went away in the middle? The version at hand is complete: it
+    // stays, and the next open tries again. (Files the server doesn't have don't
+    // count, nor do other sites' files.)
+    if (rel.lost && rel.old.length) {
+      await caches.delete(CACHE_NAME);
+      throw new Error('update cut short: ' + rel.lost + ' files missing');
+    }
+
     await notifyCacheUpdated();
-
     await self.skipWaiting();
   })());
 });
+
+// Nothing in the background while a page is starting: that is for the first
+// seconds after it was asked for (this worker itself starts when one is opened).
+const LOCAL = isLocalHost(self.location.hostname);   // a developer's own server: see the top
+const START_MS = 5000;
+let _lastStart = Date.now();
+function quiet() { return pause(LOCAL ? 0 : Math.max(0, _lastStart + START_MS - Date.now())); }
+function pause(ms) { return new Promise((done) => setTimeout(done, ms)); }
+// fn for every one of the list, a few at a time; one failure doesn't sink the rest.
+async function each(list, atOnce, fn) {
+  const left = [...list];
+  await Promise.all(Array.from({ length: atOnce }, async () => {
+    while (left.length) { const x = left.shift(); try { await fn(x); } catch {} }
+  }));
+}
 
 // Tell open pages the cache was (re)filled, so txt.html can refresh which
 // widgets are saved for offline use (the dots in the picker and the Arcade).
@@ -133,38 +170,117 @@ async function notifyCacheUpdated() {
   } catch {}
 }
 
-// The app's own files: the precache lists above (best-effort, per URL so one
-// failure doesn't sink the rest). `reload` also bypasses the HTTP cache for
-// the cross-origin ones.
-async function fillCore(cache, reload) {
-  // Same-origin: always straight from the server.
-  await Promise.allSettled(
-    PRECACHE.map(async (url) => {
-      try {
-        const r = await fetch(url, { cache: 'reload' });
-        if (r.ok) await cache.put(url, r);
-      } catch {}
-    })
-  );
+// ---- Bringing a file into the cache ----
+// Most files are the same from one version to the next, and the last version's
+// cache has them. ./txt/files.json (written by tools/release.js, together with
+// the two version numbers) says what each of this version's files must be: the
+// start of its SHA-256. A copy at hand that fits is taken over; the others are
+// downloaded. Without a list for exactly this version, everything is downloaded.
+//
+// A copy known to be the server's current one says when that was, in this header.
+const CHECKED = 'x-cade-checked';
+async function readRelease(cache) {
+  const rel = { manifest: null, files: null, old: await olderCaches(), lost: 0 };
+  try {
+    const r = await fromSite('./txt/manifest.json', 'reload', rel);
+    if (!r.ok) return rel;
+    const buf = await r.arrayBuffer();
+    rel.manifest = JSON.parse(new TextDecoder().decode(buf));
+    await cache.put('./txt/manifest.json', answerOf(r, buf, Date.now()));
+    const l = await fetch('./txt/files.json', { cache: 'reload' });
+    const list = l.ok ? await l.json() : null;
+    if (list && list.sw === CACHE_VERSION && list.version === rel.manifest.version) rel.files = list.files || null;
+  } catch {}
+  return rel;
+}
+// The caches of this worker's other versions, newest first.
+async function olderCaches() {
+  try {
+    const names = (await caches.keys()).filter(k => /^cade-v\d+$/.test(k) && k !== CACHE_NAME);
+    names.sort((a, b) => b.slice(6) - a.slice(6));
+    return await Promise.all(names.map(n => caches.open(n)));
+  } catch { return []; }
+}
+// (rel.lost counts the files the connection failed on.)
+async function fromSite(url, mode, rel) {
+  try { return await fetch(url, { cache: mode, priority: 'low' }); }
+  catch (e) { if (rel) rel.lost++; throw e; }
+}
+async function hashOf(buf) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+  return [...h.slice(0, 6)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+// The same answer again, from its bytes; `at`: checked with the server then.
+function answerOf(r, buf, at) {
+  const headers = new Headers(r.headers);
+  headers.delete('content-encoding');   // the bytes are unpacked already
+  headers.delete('content-length');
+  if (at) headers.set(CHECKED, String(at)); else headers.delete(CHECKED);
+  return new Response(buf, { status: r.status, statusText: r.statusText, headers });
+}
+// One of the site's own files. rel: see readRelease (rel.fresh: from the server, whatever is at hand).
+async function bring(cache, url, rel) {
+  const want = rel && rel.files && !rel.fresh ? rel.files[url] : null;
+  if (!want) {
+    const r = await fromSite(url, 'reload', rel);
+    if (r.ok) await cache.put(url, answerOf(r, await r.arrayBuffer(), Date.now()));
+    return;
+  }
+  for (const from of [cache, ...rel.old]) {
+    const r = await from.match(url);
+    if (!r) continue;
+    const buf = await r.arrayBuffer();
+    if (await hashOf(buf) !== want) continue;
+    if (from !== cache || !r.headers.get(CHECKED)) await cache.put(url, answerOf(r, buf, Date.now()));
+    return;
+  }
+  // The page may have just loaded it: the browser's copy will do when it is the right one.
+  for (const mode of ['default', 'reload']) {
+    const r = await fromSite(url, mode, rel);
+    if (!r.ok) return;
+    const buf = await r.arrayBuffer(), right = await hashOf(buf) === want;
+    // (still not what the list says: the server is handing out an older copy for
+    // now. Better than none, and not marked as checked, so its next use checks it.)
+    if (right || mode === 'reload') { await cache.put(url, answerOf(r, buf, right ? Date.now() : 0)); return; }
+  }
+}
+// An address with a version number in it always has the same file behind it.
+const PINNED = /@\d+(\.\d+)+\/|\/\d+\.\d+\.\d+\//;
+
+// The app's own files: the precache lists above. rel.fresh: everything from the
+// server, past the HTTP cache too.
+async function fillCore(cache, rel) {
+  await each(PRECACHE, 6, (url) => bring(cache, url, rel));
+  const older = async (url, ok) => {
+    for (const c of rel.old) { const r = await c.match(url); if (r && ok(r)) { await cache.put(url, r); return true; } }
+    return false;
+  };
   // Cross-origin: opaque responses still serve offline via <script>/<link>.
-  await Promise.allSettled(
-    PRECACHE_CROSS_ORIGIN.map(async (url) => {
-      try {
-        const r = await fetch(url, reload ? { mode: 'no-cors', cache: 'reload' } : { mode: 'no-cors' });
-        await cache.put(url, r);
-      } catch {}
-    })
-  );
-  // Cross-origin but CORS-readable (dictionary): must stay non-opaque so the
-  // page can read them with fetch().text() while offline.
-  await Promise.allSettled(
-    PRECACHE_CORS.map(async (url) => {
-      try {
-        const r = await fetch(url, reload ? { mode: 'cors', cache: 'reload' } : { mode: 'cors' });
-        if (r.ok) await cache.put(url, r);
-      } catch {}
-    })
-  );
+  await each(PRECACHE_CROSS_ORIGIN, 4, async (url) => {
+    if (!rel.fresh && PINNED.test(url) && await older(url, () => true)) return;
+    try { await cache.put(url, await fetch(url, rel.fresh ? { mode: 'no-cors', cache: 'reload' } : { mode: 'no-cors' })); }
+    catch { await older(url, () => true); }
+  });
+  // Cross-origin but CORS-readable (spelling): must stay non-opaque so the page
+  // can read them with fetch().text() while offline.
+  await each(PRECACHE_CORS, 3, async (url) => {
+    if (!rel.fresh && await older(url, r => r.type !== 'opaque')) return;
+    const r = await fetch(url, rel.fresh ? { mode: 'cors', cache: 'reload' } : { mode: 'cors' });
+    if (r.ok) await cache.put(url, r);
+  });
+}
+// The font files the pages used (their stylesheets are in the lists above, the
+// files they name are cached on use): an update takes them along.
+async function carryFonts(cache, rel) {
+  for (const c of rel.old) {
+    await each(await c.keys(), 4, async (req) => {
+      const host = new URL(req.url).hostname;
+      if (host !== 'cdn.fontshare.com' && host !== 'fonts.gstatic.com') return;
+      if (await cache.match(req)) return;
+      const r = await c.match(req);
+      if (r) await cache.put(req, r);
+    });
+  }
 }
 
 // ---- Which feature modules are kept offline ----
@@ -175,16 +291,16 @@ async function fillCore(cache, reload) {
 //             widget that must work offline even if never opened), unless the
 //             user switched that off;
 //   'pinned'  a widget the user chose to keep offline (Storage Insights).
-// Any other widget is cached the first time it's opened (stale-while-
-// revalidate below). A widget marked "eager" (Reminders, Meds, Plants, Time
-// Tracker…) runs a small boot file at every start, so that one file is always
-// downloaded; the rest of it (core, panel, styles) is like any other widget's. The page keeps the user's choices and when each widget
-// was last opened at META_URL, in a cache that isn't versioned, so it is still
-// there when a new version of this worker installs.
+// Any other widget is cached the first time it's opened (cachedFirst below). A
+// widget marked "eager" (Reminders, Meds, Plants, Time Tracker…) runs a small
+// boot file at every start, so that one file is always downloaded; the rest of
+// it (core, panel, styles) is like any other widget's. The page keeps the user's
+// choices and when each widget was last opened at META_URL, in a cache that isn't
+// versioned, so it is still there when a new version of this worker installs.
 const META_CACHE = 'cade-meta';
 const META_URL = new URL('./__cade/offline.json', self.location).href;
-// An update keeps (downloads again, fresh) the widgets the previous version had
-// cached that were opened in this many days.
+// An update keeps the widgets the previous version had cached that were opened in
+// this many days.
 const CARRY_DAYS = 90;
 
 async function readMeta() {
@@ -214,49 +330,40 @@ function recentlyUsed(id, meta, now) {
   const t = (meta.used && +meta.used[id]) || +meta.since || 0;
   return !t || now - t < CARRY_DAYS * 864e5;
 }
-// Is `url` in one of this worker's caches: the old versions' ('prev') or this one's ('own')?
-async function hasCached(url, which, cache) {
-  try {
-    if (which === 'own') return !!(await cache.match(url));
-    for (const k of await caches.keys()) {
-      if (!/^cade-v\d+$/.test(k) || k === CACHE_NAME) continue;
-      if (await (await caches.open(k)).match(url)) return true;
-    }
-  } catch {}
-  return false;
+// The addresses in these caches.
+async function urlsIn(list) {
+  const out = new Set();
+  for (const c of list) { try { for (const req of await c.keys()) out.add(req.url); } catch {} }
+  return out;
 }
 
-// Download feature-module files listed in ./txt/manifest.json (best-effort).
+// Bring the feature-module files listed in ./txt/manifest.json (best-effort).
 //   'install'  on an update: what is kept offline, plus widgets the previous
 //              version had cached and that were opened recently;
-//   'refresh'  back online: what is kept offline, plus widgets already cached
-//              here (brought up to date where they are);
+//   'refresh'  back online: what of the files kept offline isn't here yet;
 //   'force'    the user's force refresh: only what is kept offline.
-async function precacheModules(cache, mode) {
+async function precacheModules(cache, mode, rel) {
   try {
-    const mr = await fetch('./txt/manifest.json', { cache: 'reload' });
-    if (!mr.ok) return;
-    await cache.put('./txt/manifest.json', mr.clone());
-    const manifest = await mr.json();
+    rel = rel || await readRelease(cache);
+    if (!rel.manifest) return;
     const meta = await readMeta();
     const now = Date.now();
+    const here = mode === 'force' ? null : await urlsIn(mode === 'install' ? rel.old : [cache]);
+    const has = (f) => here.has(new URL(f, self.location.href).href);
     const files = new Set();
-    await Promise.all((manifest.modules || []).map(async (m) => {
-      if (!m || !m.id) return;
+    for (const m of rel.manifest.modules || []) {
+      if (!m || !m.id) continue;
       const list = moduleFiles(m);
-      if (!list.length) return;
+      if (!list.length) continue;
       // Was it cached? An eager widget's boot file always is: look past it.
       const boot = m.eager && typeof m.entry === 'string' ? './txt/' + m.entry : '';
       const probe = list.find(f => f !== boot) || list[0];
       let take = !!keepClass(m, meta);
-      if (!take && mode === 'install') take = recentlyUsed(m.id, meta, now) && await hasCached(probe, 'prev', cache);
-      if (!take && mode === 'refresh') take = await hasCached(probe, 'own', cache);
+      if (!take && mode === 'install') take = recentlyUsed(m.id, meta, now) && has(probe);
       if (take) list.forEach(f => files.add(f));
-      else if (m.eager && typeof m.entry === 'string') files.add('./txt/' + m.entry);   // its boot file runs at every start
-    }));
-    await Promise.allSettled([...files].map(async (u) => {
-      try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) await cache.put(u, r); } catch {}
-    }));
+      else if (boot) files.add(boot);   // its boot file runs at every start
+    }
+    await each(mode === 'refresh' ? [...files].filter(f => !has(f)) : files, 6, (f) => bring(cache, f, rel));
   } catch {}
 }
 
@@ -335,14 +442,14 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Navigation (the HTML page itself): stale-while-revalidate with offline fallback.
+  // Navigation (the HTML page itself): the cached copy, with offline fallback.
   if (request.mode === 'navigate') {
-    e.respondWith(navigationHandler(request));
+    e.respondWith(navigationHandler(e));
     return;
   }
 
-  // Everything else (CSS/JS/fonts): stale-while-revalidate.
-  e.respondWith(staleWhileRevalidate(request));
+  // Everything else (CSS/JS/fonts).
+  e.respondWith(cachedFirst(e));
 });
 
 // ---- Message channel ----
@@ -369,14 +476,8 @@ self.addEventListener('message', (e) => {
       }));
     });
   }
-  if (e.data === 'REFRESH_CACHE') {
-    // Back online: bring what is cached up to date (no version bump needed).
-    e.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
-      await fillCore(cache, true);
-      await precacheModules(cache, 'refresh');
-      await notifyCacheUpdated();
-    }));
-  }
+  // Back online (on a phone: many times a day, for a second at a time).
+  if (e.data === 'REFRESH_CACHE') e.waitUntil(backOnline());
   // The user's "Force reload": empty this worker's app cache and download again,
   // from the server, the app and what is kept offline. Every other widget
   // drops out and is cached again the next time it's opened. Replies on the
@@ -391,14 +492,38 @@ self.addEventListener('message', (e) => {
         const keys = await caches.keys();
         await Promise.all(keys.filter(k => /^cade-v\d+$/.test(k)).map(k => caches.delete(k)));
         const cache = await caches.open(CACHE_NAME);
-        await fillCore(cache, true);
-        await precacheModules(cache, 'force');
+        const rel = await readRelease(cache);
+        rel.fresh = true;
+        await fillCore(cache, rel);
+        await precacheModules(cache, 'force', rel);
       } catch {}
       say('cade-refresh-done');
       await notifyCacheUpdated();
     })());
   }
 });
+
+// Is there a new version? (A small request: only sw.js itself; a new one then
+// installs on its own.) And is everything here that is kept offline? Usually
+// yes, and then nothing is downloaded.
+let _lastOnline = 0;
+async function backOnline() {
+  if (Date.now() - _lastOnline < 60000) return;
+  _lastOnline = Date.now();
+  try { await self.registration.update(); } catch {}
+  if (self.registration.installing || self.registration.waiting) return;
+  const cache = await caches.open(CACHE_NAME), here = await urlsIn([cache]);
+  const missing = (list) => list.filter(u => !here.has(new URL(u, self.location.href).href));
+  let got = 0;
+  const get = (list, fn) => each(missing(list), 4, async (u) => { got++; await fn(u); });
+  await get(PRECACHE, (u) => bring(cache, u, null));
+  await get(PRECACHE_CROSS_ORIGIN, async (u) => cache.put(u, await fetch(u, { mode: 'no-cors' })));
+  await get(PRECACHE_CORS, async (u) => { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await cache.put(u, r); });
+  const m = await cache.match('./txt/manifest.json');
+  const manifest = m ? await m.json().catch(() => null) : null;
+  await precacheModules(cache, 'refresh', manifest ? { manifest, files: null, old: [] } : undefined);
+  if (got || (await urlsIn([cache])).size !== here.size) await notifyCacheUpdated();
+}
 
 // ---- Web Push (ppc fitness arcade — sent by The Wire, tools/fit-push.mjs) ----
 self.addEventListener('push', (e) => {
@@ -456,47 +581,33 @@ self.addEventListener('notificationclick', (e) => {
 });
 
 // ---- Strategy: navigation (HTML) ----
-// Serve cached HTML instantly, revalidate in background. Cache under the
-// requested URL (never under a hard-coded key) so sibling pages at the
-// SW's root scope can't overwrite an app's offline shell.
-// Only the app-shell pages (txt.html, ppc.html, mine.html) get a shell
-// fallback, each strictly under its own canonical key.
-async function navigationHandler(request) {
+// The app pages are one file each, whatever their address says after the "?":
+// one copy, under its own key, answers them all. Any other page is cached under
+// the address it was asked for, never under a hard-coded key, so sibling pages
+// at the SW's root scope can't overwrite an app's offline copy.
+const SHELLS = {};
+for (const p of ['./txt.html', './ppc.html', './mine.html']) SHELLS[new URL(p, self.location.href).pathname] = p;
+
+async function navigationHandler(e) {
+  const { request } = e;
+  _lastStart = Date.now();
   const cache = await caches.open(CACHE_NAME);
   const url = new URL(request.url);
-  const shellMatch =
-    url.origin === self.location.origin &&
-    url.pathname.match(/(^|\/)(txt|ppc|mine)\.html$/);
-  const shellKey = shellMatch ? './' + shellMatch[2] + '.html' : null;
+  const shellKey = (url.origin === self.location.origin && SHELLS[url.pathname]) || null;
+  const key = shellKey || request;
 
-  const cached = await cache.match(request);
-
-  const networkPromise = fetch(request).then((response) => {
-    if (response && response.ok) {
-      // Cache under the exact request, not a shared key.
-      cache.put(request, response.clone());
-      // Also keep the page's canonical shell copy in sync, but ONLY when
-      // the request actually IS that shell page.
-      if (shellKey) cache.put(shellKey, response.clone());
-    }
-    return response;
-  }).catch(() => null);
-
+  const cached = await cache.match(key);
   if (cached) {
-    networkPromise; // fire-and-forget refresh
+    e.waitUntil(checkPage(cache, key, cached, asksAnew(request)));
     return cached;
   }
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) e.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+    if (response) return response;
+  } catch {}
 
-  const network = await networkPromise;
-  if (network) return network;
-
-  // Offline and no cache for this exact URL.
-  // Only fall back to the page's own shell if that's what was requested.
-  if (shellKey) {
-    const shell = await cache.match(shellKey);
-    if (shell) return shell;
-  }
-
+  // Offline, and never opened before.
   return new Response(
     '<!doctype html><meta charset=utf-8><title>Offline</title>' +
     '<body style="font-family:system-ui;padding:2rem;background:#111;color:#eee">' +
@@ -504,6 +615,26 @@ async function navigationHandler(request) {
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
   );
 }
+
+// Has a page that was answered from the cache changed on the server? Asked once
+// it has started; right away when the user reloads it. Not while a new version
+// is being installed: that brings its own.
+async function checkPage(cache, key, cached, now) {
+  if (!now) await quiet();
+  if (!LOCAL && (self.registration.installing || self.registration.waiting)) return;
+  try {
+    const r = await ifChanged(key.url || key, cached);
+    if (r && r.status === 200) await cache.put(key, r);
+  } catch {}
+}
+// Ask the server for a file, unless it is still the one at hand (then: a 304).
+function ifChanged(url, cached) {
+  const tag = cached && cached.headers.get('etag'), day = cached && cached.headers.get('last-modified');
+  const headers = tag ? { 'If-None-Match': tag } : day ? { 'If-Modified-Since': day } : {};
+  return fetch(url, { cache: 'no-store', priority: 'low', headers });
+}
+// A reload, or a page that asks past the browser's cache.
+function asksAnew(request) { return request.cache === 'no-cache' || request.cache === 'reload'; }
 
 // ---- Strategy: saved music tracks ----
 // <audio> asks for byte ranges ("bytes=0-", "bytes=123-456"); a saved track is
@@ -558,24 +689,74 @@ async function keepersImage(request) {
   }
 }
 
-// ---- Strategy: stale-while-revalidate ----
-async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
+// ---- Strategy: cached copy first (everything else) ----
+const APP_PATH = new URL('./txt/', self.location.href).pathname;
+const APP_FILES = new Set(PRECACHE.map(u => new URL(u, self.location.href).pathname));
+const LISTED = new Set(PRECACHE_CROSS_ORIGIN.concat(PRECACHE_CORS).map(u => new URL(u).href));
+const CHECK_EVERY = 864e5;   // the app's own files: a day
 
-  // Revalidate same-origin files with the server, not the browser's HTTP cache:
-  // a copy that is stale there would otherwise be stored back here after an
-  // update or a force refresh. (A conditional request: cheap when unchanged.)
-  let req = request;
-  if (request.cache === 'default' && new URL(request.url).origin === self.location.origin) {
+function ownSite(request) { return new URL(request.url).origin === self.location.origin; }
+function storable(r) { return r.status === 200 || r.type === 'opaque'; }
+
+async function cachedFirst(e) {
+  const { request } = e;
+  const cache = await caches.open(CACHE_NAME);
+  let cached = await cache.match(request);
+  // A copy stored for a <script> can't be read by a fetch() for its text.
+  if (cached && cached.type === 'opaque' && request.mode === 'cors') cached = null;
+  if (cached) {
+    if (checkDue(request, cached)) e.waitUntil(checkLater(cache, request));
+    return cached;
+  }
+  // Same-origin files are asked from the server, not the browser's HTTP cache: a
+  // copy that is stale there would otherwise be stored here after an update or a
+  // force refresh. (A conditional request: cheap when unchanged.)
+  let req = request, response = null;
+  if (request.cache === 'default' && ownSite(request)) {
     try { req = new Request(request, { cache: 'no-cache' }); } catch { req = request; }
   }
-  const networkPromise = fetch(req).then((response) => {
-    if (response && (response.ok || response.type === 'opaque')) {
-      cache.put(request, response.clone());
-    }
-    return response;
-  }).catch(() => null);
-
-  return cached || await networkPromise || new Response('', { status: 504 });
+  try { response = await fetch(req); } catch {}
+  if (!response) return new Response('', { status: 504 });
+  if (storable(response)) e.waitUntil(keep(cache, request, response.clone()));
+  return response;
+}
+function checkDue(request, cached) {
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return !PINNED.test(url.pathname) && !LISTED.has(url.href);
+  if (LOCAL || asksAnew(request) || !(url.pathname.startsWith(APP_PATH) || APP_FILES.has(url.pathname))) return true;
+  const age = Date.now() - (+cached.headers.get(CHECKED) || 0);
+  return !(age >= 0 && age < CHECK_EVERY);
+}
+// Store an answer; one of the site's own is the server's current one as of now.
+async function keep(cache, request, response) {
+  try { await cache.put(request, ownSite(request) ? answerOf(response, await response.arrayBuffer(), Date.now()) : response); } catch {}
+}
+// The files a page asks for come in bursts, while it starts: they are checked
+// together once it has settled, a few at a time.
+const _toCheck = new Map();   // address → request
+let _checking = null;
+function checkLater(cache, request) {
+  _toCheck.set(request.url, request);
+  if (!_checking) {
+    _checking = (async () => {
+      while (_toCheck.size) {
+        await quiet();
+        const list = [..._toCheck.values()];
+        _toCheck.clear();
+        await each(list, 3, (req) => check(cache, req));
+      }
+    })().catch(() => {}).then(() => { _checking = null; });
+  }
+  return _checking;
+}
+async function check(cache, request) {
+  if (!ownSite(request)) {
+    const r = await fetch(request);
+    if (storable(r)) await keep(cache, request, r);
+    return;
+  }
+  const cached = await cache.match(request);
+  const r = await ifChanged(request.url, cached);
+  if (r.status === 200) await keep(cache, request, r);
+  else if (r.status === 304 && cached) await keep(cache, request, cached);   // the same: note the time
 }
