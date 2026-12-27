@@ -60,7 +60,7 @@
  *
  * Built on Beam's transport (widgets/beam/: beam-core, beam-link,
  * beam-drop-core, beam-drop, beam-drive), loaded from there on first open;
- * zips with JSZip, which the app loads. */
+ * zips with JSZip, which the app loads when it's asked to (Cade.zipLib). */
 (function () {
   'use strict';
   if (typeof window === 'undefined' || !window.Cade) return;
@@ -814,8 +814,9 @@
     });
     return (segs || []).join('/');
   }
-  function makeZip(d, es) {
+  function makeZip(d, es, again) {
     var Z = window.JSZip;
+    if (!Z && Cade.zipLib && !again) { Cade.zipLib().then(function () { makeZip(d, es, true); }); return; }
     if (!Z) { Cade.showToast('Zip library not loaded (offline?)', 'error', 3500); return; }
     var base = commonDir(es), name = K.safeName((base ? base.split('/').pop() : d.folder) || 'files') + '.zip';
     zip = { state: 'zipping', pct: 0, n: es.length, name: name };

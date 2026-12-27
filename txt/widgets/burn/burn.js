@@ -107,6 +107,7 @@
   // ---- Firebase -------------------------------------------------------------------------------------
   function waitFirebase(ms) {
     var t0 = Date.now();
+    if (window.__fbReady) window.__fbReady();   // the app loads the library only where sync is set up, or when asked
     return new Promise(function (res, rej) {
       (function poll() {
         var fb = window.firebase;

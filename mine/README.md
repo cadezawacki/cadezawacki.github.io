@@ -35,6 +35,6 @@ vector drawing, so the game never breaks from a bad swap.
 
 ## Cache note
 
-sw.js precaches these files for offline play. After swapping an asset, bump
-`CACHE_VERSION` in sw.js (or use the in-game Settings → "Refresh offline
+sw.js precaches these files for offline play. After swapping an asset, run
+`node tools/release.js` (or use the in-game Settings → "Refresh offline
 cache") so installed clients pick up the new art.

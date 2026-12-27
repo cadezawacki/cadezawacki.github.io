@@ -45,6 +45,9 @@ switches.
 - `ext` — any CM6 extension: a `ViewPlugin`, `Cade.CM.keymap.of([...])`, a state
   field, or an array of these.
 
+The plugins that load with the page take effect together, in one step once all of
+them have registered; one that is switched on later takes effect right away.
+
 ### `Cade.registerSetting(def)`
 Adds a Settings entry. (Plugins usually get one auto-created from `settingKey`.)
 ```ts
@@ -196,6 +199,8 @@ Common usage:
 | `Cade.loadCSS(rel)` | inject `<link>` to `rel` resolved against the module folder. **Call at module-load time** (the folder context is only valid then). Deduped. |
 | `Cade.baseURL()` | the current module's folder URL, e.g. `./txt/widgets/snake/` |
 | `Cade.asset(rel)` | `baseURL() + rel` — URL for an image/font/etc. in your folder |
+| `Cade.zipLib()` | Promise of JSZip, loaded when first asked for; `null` when it can't be had (offline and never used) |
+| `window.__fbReady(ms?)` | Promise: `true` once the sync library (`window.firebase`, with its database) can be used, `false` when it couldn't be loaded (or not within `ms`). It isn't there when the page starts: a module that opens a database of its own awaits this first. |
 
 ## Commands & editor context
 

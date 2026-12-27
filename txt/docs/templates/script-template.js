@@ -1,6 +1,6 @@
 /* SCRIPT TEMPLATE — copy to txt/scripts/<id>/<id>.js and rename.
  * A Ctrl+K text transform. Add a "type":"script" manifest entry (id, name,
- * description, icon, tags, entry). Bump manifest.version + sw.js CACHE_VERSION.
+ * description, icon, tags, entry). Then: node tools/release.js.
  * See txt/docs/README.md §6.
  *
  * Inside main(ctx):

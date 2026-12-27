@@ -28,6 +28,10 @@ workflow:
 .site:
   image: alpine:3.22
   before_script:
+    # The commit's message comes with every job, twice. A long one (a squashed
+    # pull request can have 60 KB) takes up all the room Alpine has for starting a
+    # program: "find: The environment is too large for exec()".
+    - unset CI_COMMIT_MESSAGE CI_COMMIT_DESCRIPTION
     - apk add --no-cache brotli findutils gzip
   script:
     # Copy everything except top-level dotfiles (.git, .gitlab-ci.yml, .github ...).

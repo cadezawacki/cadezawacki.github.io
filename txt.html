@@ -23,10 +23,10 @@
 <meta name="apple-mobile-web-app-title" content="Cade.txt">
 <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%23111110'/><text x='90' y='122' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='110' font-weight='600' text-anchor='middle' fill='%230f9598'>C</text></svg>">
 
-<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=jetbrains-mono@400,500&display=swap" rel="stylesheet">
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<!-- Nothing from another server may hold up the page: the fonts' stylesheet
+     applies when it arrives, the sync library runs once the editor is on screen
+     (see _fbReady), the zip library when a zip is made or opened (loadZipLib). -->
+<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=jetbrains-mono@400,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* ============================================
    CADE.TXT — Design Tokens & Base
@@ -4270,6 +4270,26 @@ window.__CM6__.gutterLineClass = Ho;
 <script>
 
 // ============================================
+// STARTING UP
+// --------------------------------------------------------------------------
+// The open room's text comes first: this script runs, the editor is drawn, and
+// only then does the rest start, in this order: the sync library (_fbReady),
+// feature modules (bootModules), and what nobody waits for (spelling, the
+// offline copy) once the page has nothing better to do (_whenIdle).
+// ============================================
+// Resolves once the editor has been drawn (soon after this script has run, in
+// a tab that isn't on screen: those never draw).
+const _firstPaint = new Promise(done => {
+  requestAnimationFrame(() => setTimeout(done, 0));
+  setTimeout(() => setTimeout(done, document.visibilityState === 'hidden' ? 0 : 1500), 0);
+});
+// Run `fn` when the page is idle, at the latest `ms` from now.
+function _whenIdle(fn, ms) {
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => fn(), { timeout: ms || 3000 });
+  else setTimeout(fn, Math.min(ms || 3000, 300));   // Safari
+}
+
+// ============================================
 // MODULE API — window.Cade
 // --------------------------------------------------------------------------
 // Public surface that external feature modules under ./txt/{widgets,scripts,
@@ -4339,6 +4359,8 @@ window.Cade = (function () {
     },
     asset(rel) { return this.baseURL() + rel; },
     loadCSS(rel) { return window.__loadCSSOnce(this.baseURL() + rel); },
+    // ---- JSZip, loaded when something needs it → Promise<JSZip | null> ----
+    zipLib() { return loadZipLib(); },
     // ---- editor lifecycle hook (CM6 ViewUpdate) for module refreshes ----
     onEditorUpdate(cb) { if (typeof cb === 'function') (window.__cadeUpdateHooks || (window.__cadeUpdateHooks = [])).push(cb); },
     offEditorUpdate(cb) { const h = window.__cadeUpdateHooks; const i = h ? h.indexOf(cb) : -1; if (i >= 0) h.splice(i, 1); },
@@ -5153,6 +5175,12 @@ function _readOnlyExts() {
 // (default, visual wrap), 'hard' (insert real newlines so each visual row is its
 // own line). Migrates the old boolean editor.softWrap pref.
 const wrapCompartment = new Compartment();
+const _noWrap = [];
+// Both 'soft' and 'hard' use visual line wrapping so text NEVER needs
+// horizontal scrolling while typing (B4). In 'hard' the debounced pass then
+// converts each visual wrap into a real newline shortly after; the visual wrap
+// means there's no horizontal-scroll flash in between.
+function _wrapExt() { return _wrapMode === 'none' ? _noWrap : EditorView.lineWrapping; }
 let _wrapMode = (() => {
   try {
     const v = store.get('cade-pref:editor.wrapMode');
@@ -5203,11 +5231,9 @@ function applyWrapMode(mode) {
     _wrapMode = mode;
     try { store.set('cade-pref:editor.wrapMode', mode); } catch {}
   }
-  // Both 'soft' and 'hard' use visual line wrapping so text NEVER needs
-  // horizontal scrolling while typing (B4). In 'hard' the debounced pass then
-  // converts each visual wrap into a real newline shortly after; the visual wrap
-  // means there's no horizontal-scroll flash in between.
-  try { editor.dispatch({ effects: wrapCompartment.reconfigure(_wrapMode === 'none' ? [] : EditorView.lineWrapping) }); } catch {}
+  try {
+    if (wrapCompartment.get(editor.state) !== _wrapExt()) editor.dispatch({ effects: wrapCompartment.reconfigure(_wrapExt()) });
+  } catch {}
   if (_wrapMode === 'hard') scheduleHardWrap();
 }
 window.applyWrapMode = applyWrapMode;
@@ -6346,17 +6372,25 @@ function buildAutoColorDecorations(view) {
   return Decoration.set(ranges, true);
 }
 const autoColorPlugin = ViewPlugin.fromClass(class {
-  constructor(view) { this.v = mdVersion; this.decorations = buildAutoColorDecorations(view); }
+  constructor(view) { this.build(view); }
   update(update) {
-    if (update.docChanged || update.viewportChanged || this.v !== mdVersion) {
-      this.v = mdVersion;
-      this.decorations = buildAutoColorDecorations(update.view);
-    }
+    if (update.docChanged || update.viewportChanged || this.v !== mdVersion) this.build(update.view);
+  }
+  build(view) {
+    this.v = mdVersion;
+    this.rules = JSON.stringify(_autoColorRules);   // what these decorations show
+    this.decorations = buildAutoColorDecorations(view);
   }
 }, { decorations: v => v.decorations });
 // No StateEffect export here, so force a rebuild by reconfiguring the compartment
 // with a fresh array (new identity) — recreates the plugin against current rules.
-function refreshAutoColor() { try { editor.dispatch({ effects: autoColorCompartment.reconfigure([autoColorPlugin]) }); } catch {} }
+function refreshAutoColor() {
+  try {
+    const p = editor.plugin(autoColorPlugin);
+    if (p && p.v === mdVersion && p.rules === JSON.stringify(_autoColorRules)) return;   // shows these rules already
+    editor.dispatch({ effects: autoColorCompartment.reconfigure([autoColorPlugin]) });
+  } catch {}
+}
 window.refreshAutoColor = refreshAutoColor;
 
 // The word to target: the selection (if a single token) or the word at the caret.
@@ -6422,9 +6456,10 @@ window.openAutoColorPicker = function(ev) {
 // (cached by the service worker on first online visit, then served offline).
 // A ViewPlugin underlines misspelled words in the visible viewport only, so it
 // stays fast on large documents. Tapping an underlined word opens a suggestion
-// popup. The dictionary parse is deferred so it never blocks editor startup.
+// popup. The dictionary is built and kept in a worker: building it takes a good
+// half second on a phone, which would otherwise freeze the page.
 let spellEnabled = store.get('cade-spellcheck') !== 'false'; // default on
-let spellChecker = null;        // Typo instance once loaded
+let spellChecker = null;        // once loaded: { check(words) → Promise<[bool]>, suggest(word, limit) → Promise<[word]> }
 let spellLoading = false;
 let spellVersion = 0;           // bump to force decoration rebuild
 let spellRanges = [];           // [{from,to,word}] for the current viewport (tap lookup)
@@ -6447,23 +6482,55 @@ function shouldSkipWord(w) {
   return false;
 }
 
-// Memo of dictionary lookups — Typo's check() walks affix rules and is the
-// hottest call in the viewport scan. Results never change once a dictionary is
-// loaded, so a capped map makes scrolling through checked text nearly free.
+// The dictionary's answers. They never change once it is loaded, so a capped map
+// makes scrolling through checked text nearly free. A word it hasn't been asked
+// about yet passes for now: the question goes out with the others of this scan,
+// and if a word turns out to be wrong the marks are drawn again.
 const spellResultCache = new Map();
 const SPELL_CACHE_MAX = 20000;
+const _spellAsk = new Set(), _spellAsked = new Set();   // to be asked · on their way
+let _spellCaretWord = '';       // the word being typed: not marked yet
+let _spellRangesOld = false;    // an answer came in that spellRanges doesn't know of
 function spellCheckCached(word) {
-  let r = spellResultCache.get(word);
-  if (r === undefined) {
-    r = spellChecker.check(word);
-    if (spellResultCache.size >= SPELL_CACHE_MAX) spellResultCache.clear();
-    spellResultCache.set(word, r);
+  const r = spellResultCache.get(word);
+  if (r !== undefined) return r;
+  if (!_spellAsked.has(word)) {
+    if (!_spellAsk.size) Promise.resolve().then(_spellSendAsk);
+    _spellAsk.add(word);
   }
-  return r;
+  return true;
+}
+async function _spellSendAsk() {
+  const words = [..._spellAsk];
+  _spellAsk.clear();
+  words.forEach(w => _spellAsked.add(w));
+  let right = null;
+  try { right = await spellChecker.check(words); } catch {}
+  words.forEach(w => _spellAsked.delete(w));
+  if (!right) return;
+  if (spellResultCache.size + words.length > SPELL_CACHE_MAX) {   // forget the oldest half
+    let n = SPELL_CACHE_MAX / 2;
+    for (const w of spellResultCache.keys()) { spellResultCache.delete(w); if (!--n) break; }
+  }
+  let mark = false;
+  words.forEach((w, i) => {
+    spellResultCache.set(w, right[i]);
+    if (!right[i]) { _spellRangesOld = true; if (w !== _spellCaretWord) mark = true; }
+  });
+  if (mark) _spellMark();
+}
+let _spellMarkT = 0;
+function _spellMark() {
+  clearTimeout(_spellMarkT);
+  // Not under an input method that is still composing a word.
+  if (editor.composing) { _spellMarkT = setTimeout(_spellMark, 300); return; }
+  refreshSpell();
 }
 
 function buildSpellDecorations(view) {
   spellRanges = [];
+  _spellRangesOld = false;
+  _spellCaretWord = '';
   if (!spellEnabled || !spellChecker) return Decoration.none;
   const doc = view.state.doc;
   const ranges = [];
@@ -6497,8 +6564,9 @@ function buildSpellDecorations(view) {
         if (skipSpans.some(s => m.index < s.end && m.index + word.length > s.start)) continue;
         if (shouldSkipWord(word)) continue;
         const start = line.from + m.index;
-        if (spellCheckCached(word)) continue; // correctly spelled — nothing to do
         const end = start + word.length;
+        if (_caret >= start && _caret <= end) _spellCaretWord = word;
+        if (spellCheckCached(word)) continue; // correctly spelled — nothing to do
         // Always record the range for hit-testing so tapping the word still opens
         // the suggestion popup (a tap moves the caret INTO the word first).
         spellRanges.push({ from: start, to: end, word });
@@ -7647,7 +7715,7 @@ async function fetchImageFromServer(hash) {
   const fbUrl = store.get('cade-firebase-url') || '';
   if (!baseKey || !fbUrl) return null;
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey));
     const snap = await db.ref('images/' + fp + '/' + hash).once('value');
     const enc = snap.val();
@@ -7759,7 +7827,7 @@ async function gcOrphanImages() {
     const fbUrl = store.get('cade-firebase-url') || '';
     let db = null, fp = null;
     if (baseKey && fbUrl && navigator.onLine) {
-      try { db = initFirebase(fbUrl); fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey)); } catch {}
+      try { db = await _fbOpen(fbUrl); fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey)); } catch {}
     }
     for (const h of orphans) {
       try { await idbStore.remove('img:' + h); } catch {}
@@ -8662,7 +8730,7 @@ async function _fetchFileFromServer(hash, opts) {
         if (xfer) xfer.setLabel('↓ Downloading ' + (opts.name || 'file') + ' (retrying)');
         // Bounded: offline, once() would wait for a connection forever.
         const snap = await Promise.race([
-          initFirebase(fbUrl).ref('files/' + fp + '/' + hash).once('value'),
+          _fbOpen(fbUrl).then(db => db.ref('files/' + fp + '/' + hash).once('value')),
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000)),
         ]);
         enc = unpackRoomText(snap.val()); // large payloads are chunked like room text
@@ -8793,7 +8861,7 @@ async function flushPendingFileDeletes() {
   const fbUrl = store.get('cade-firebase-url') || '';
   if (!baseKey || !fbUrl || !navigator.onLine) return;
   let db, fp;
-  try { db = initFirebase(fbUrl); fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey)); } catch { return; }
+  try { db = await _fbOpen(fbUrl); fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey)); } catch { return; }
   // A hash that became referenced again since it was queued (same content
   // re-attached) must NOT be deleted out from under the new reference.
   const referenced = _collectReferencedFileHashes();
@@ -8855,7 +8923,7 @@ async function _uploadFile(hash, payload, opts) {
   let xfer = null;
   const name = opts.name || _filePayloadName(payload);
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey));
     const ref = db.ref('files/' + fp + '/' + hash);
     _fileDelPendingRemove(hash); // live again — cancel any queued server delete
@@ -9307,7 +9375,7 @@ async function gcOrphanFiles() {
     const fbUrl = store.get('cade-firebase-url') || '';
     let db = null, fp = null;
     if (baseKey && fbUrl && navigator.onLine) {
-      try { db = initFirebase(fbUrl); fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey)); } catch {}
+      try { db = await _fbOpen(fbUrl); fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey)); } catch {}
     }
     for (const h of orphans) {
       try { await idbStore.remove('file:' + h); } catch {}
@@ -9514,8 +9582,17 @@ buildFileDecorations      = (o => v => __timed('file',      () => o(v)))(buildFi
 const _pluginExtensions = [];                 // [{__cadeId, ext}] = currently active
 const _pluginRegistry = new Map();            // id -> ext (persists across enable/disable)
 const pluginCompartment = new Compartment();
+// Each reconfigure has every plugin look at the note again, so the ones that
+// load with the page (ids in here, see bootModules) wait for each other and go
+// into the editor in one go. Any other plugin takes effect at once.
+let _pluginsStarting = null, _pluginsWaiting = false;
+function _pluginsStarted() {
+  _pluginsStarting = null;
+  if (_pluginsWaiting) _pluginReconfigure();
+}
 function _pluginExts() { return _pluginExtensions.map(e => e.ext); }
 function _pluginReconfigure() {
+  _pluginsWaiting = false;
   try { window.editor.dispatch({ effects: pluginCompartment.reconfigure(_pluginExts()) }); } catch (e) { console.error('plugin reconfigure failed', e); }
 }
 function __registerPlugin(spec) {
@@ -9524,7 +9601,8 @@ function __registerPlugin(spec) {
   _pluginRegistry.set(id, spec.ext);          // remember even if later disabled
   if (_pluginExtensions.some(e => e.__cadeId === id)) return; // already active — dedupe
   _pluginExtensions.push({ __cadeId: id, ext: spec.ext });
-  _pluginReconfigure();
+  if (_pluginsStarting && _pluginsStarting.has(id)) _pluginsWaiting = true;
+  else _pluginReconfigure();
 }
 function __unregisterPlugin(id) {              // disable but keep it in the registry
   const i = _pluginExtensions.findIndex(e => e.__cadeId === id);
@@ -9583,7 +9661,7 @@ function buildEditorExtensions() {
     EditorView.updateListener.of(renumberListener),
     // Respect the wrap mode when rebuilding state on room switch (item 3).
     // Only 'soft' uses lineWrapping; 'none'/'hard' scroll/insert-breaks.
-    wrapCompartment.of(_wrapMode === 'soft' ? EditorView.lineWrapping : []),
+    wrapCompartment.of(_wrapExt()),
     fenceAutoClose,     // typing ``` opens a block and adds its closing fence
     fenceTrackerPlugin, // must precede the decorators that consult fence state
     listIndentPlugin,
@@ -9707,11 +9785,25 @@ function makeEditorState(doc, selection) {
 }
 const editorState = makeEditorState(savedContent);
 
+// CodeMirror asks for document.fonts.ready here, and that lays out the whole
+// page on the spot. It wants to know when to measure its text again: the
+// listener below tells it, so it doesn't get to see the fonts now.
+let _fontsHidden = false;
+try { Object.defineProperty(document, 'fonts', { value: undefined, configurable: true }); _fontsHidden = true; } catch {}
 const editor = new EditorView({
   state: editorState,
   parent: document.getElementById('editor-wrap'),
 });
+if (_fontsHidden) delete document.fonts;
 window.editor = editor;
+// The fonts apply whenever they arrive (see <head>): the editor measured its
+// text with the ones that stood in, so have it measure again.
+try {
+  document.fonts.addEventListener('loadingdone', () => {
+    editor.viewState.mustMeasureContent = 'refresh';
+    editor.requestMeasure();
+  });
+} catch {}
 
 // Mobile keyboard handling (#18): the app is position:fixed/inset:0, so when the
 // on-screen keyboard opens the layout viewport doesn't change and the footer +
@@ -9750,7 +9842,7 @@ window.editor = editor;
   function schedule() { if (!raf) raf = requestAnimationFrame(apply); }
   vv.addEventListener('resize', schedule);
   vv.addEventListener('scroll', schedule);
-  apply();
+  schedule();   // (with the first frame: asked now, vv.height would lay out a half-built page)
 })();
 
 // First tap into the editor on a phone: stay where you tapped. When the editor
@@ -9845,6 +9937,18 @@ function loadScriptOnce(src) {
   });
 }
 
+// JSZip, for the few things that make or open a zip: loaded by the first of them
+// (the worker keeps a copy for offline use) → Promise<JSZip, null when it can't be had>.
+let _zipLib = null;
+function loadZipLib() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  if (!_zipLib) {
+    _zipLib = loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')
+      .catch(() => {}).then(() => { _zipLib = null; return window.JSZip || null; });
+  }
+  return _zipLib;
+}
+
 // ---- Feature-module loader primitives (window.Cade / bootModules) -----------
 const _cssLoaded = new Set();
 function _loadCSSOnce(href) {
@@ -9868,8 +9972,148 @@ function loadModule(m) {
   const p = loadScriptOnce(entry).catch(err => { _moduleLoads.delete(m.id); throw err; });
   _moduleLoads.set(m.id, p);
   // Its files may have just been cached (stale-while-revalidate): refresh the dots.
-  if (m.type === 'widget') p.then(() => setTimeout(() => { try { offlineRefresh(true); } catch {} }, 2500), () => {});
+  if (m.type === 'widget') p.then(() => setTimeout(() => { try { _offChanged(); } catch {} }, 2500), () => {});
   return p;
+}
+
+// The dictionary at work. Self-contained (Typo is the only outer name), because
+// the worker runs it from its source text; without a worker it runs right here.
+//
+// Suggestions: typo-js's own suggest() tries every 2-edit variant of the word
+// and dictionary-checks each: seconds for ordinary typos, and a long letter run
+// (e.g. text with the spaces stripped) never finishes and kills the tab on
+// iPhone. Instead: bounded Damerau-Levenshtein (<= 2 edits) against the
+// dictionary's words of similar length — tens of ms, nothing for long runs.
+function _spellTasks(self) {
+  let typo = null;
+  let index = null;  // word length -> [words], built after loading or on the first suggestion
+  const rows = [new Int32Array(64), new Int32Array(64), new Int32Array(64)];
+  function buildIndex() {
+    const idx = new Map(), tbl = typo.dictionaryTable || {}, fl = typo.flags || {};
+    const bad = [fl.NOSUGGEST, fl.ONLYINCOMPOUND, fl.FORBIDDENWORD].filter(Boolean);
+    for (const w in tbl) {
+      if (w.length < 2 || w.length > 40 || !/^[A-Za-z][A-Za-z']*$/.test(w)) continue;
+      const rs = tbl[w];
+      if (bad.length && rs && rs.some(r => r && bad.some(b => r.indexOf(b) !== -1))) continue;
+      let a = idx.get(w.length);
+      if (!a) idx.set(w.length, a = []);
+      a.push(w);
+    }
+    return idx;
+  }
+  // Optimal-string-alignment distance, or max + 1 as soon as it can't be <= max.
+  function dist(a, b, max) {
+    const n = a.length, m = b.length;
+    let p2 = rows[0], p = rows[1], c = rows[2];
+    for (let j = 0; j <= m; j++) p[j] = j;
+    for (let i = 1; i <= n; i++) {
+      c[0] = i;
+      let rowMin = i;
+      const ai = a.charCodeAt(i - 1), ai1 = i > 1 ? a.charCodeAt(i - 2) : -1;
+      for (let j = 1; j <= m; j++) {
+        const bj = b.charCodeAt(j - 1);
+        let v = p[j - 1] + (ai === bj ? 0 : 1);
+        if (p[j] + 1 < v) v = p[j] + 1;
+        if (c[j - 1] + 1 < v) v = c[j - 1] + 1;
+        if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && ai1 === bj && p2[j - 2] + 1 < v) v = p2[j - 2] + 1;
+        c[j] = v;
+        if (v < rowMin) rowMin = v;
+      }
+      if (rowMin > max) return max + 1;
+      const t = p2; p2 = p; p = c; c = t;
+    }
+    return p[m];
+  }
+  function suggest(word, limit) {
+    if (!word || word.length > 40) return [];
+    if (!index) index = buildIndex();
+    const w = word.toLowerCase(), n = w.length, max = n <= 4 ? 1 : 2, out = [];
+    const sorted = w.split('').sort().join('');
+    for (let L = Math.max(2, n - max); L <= n + max; L++) {
+      const list = index.get(L);
+      if (!list) continue;
+      for (const cand of list) {
+        const cl = cand.toLowerCase();
+        if (cl === w) continue;
+        const d = dist(w, cl, max);
+        if (d > max) continue;
+        let pre = 0;
+        while (pre < 3 && pre < n && pre < cl.length && w[pre] === cl[pre]) pre++;
+        // same letters in another order (teh -> the, Thier -> Their) is the likeliest slip
+        const anagram = L === n && cl.split('').sort().join('') === sorted;
+        out.push({ cand, s: d * 10 - pre - (anagram ? 6 : 0) - (cand[0] === cand[0].toLowerCase() ? 0.5 : 0) + Math.abs(L - n) * 0.5 });
+      }
+    }
+    out.sort((a, b) => a.s - b.s);
+    const caps = /^[A-Z][a-z]/.test(word), seen = new Set(), res = [];
+    for (const o of out) {
+      const s = caps ? o.cand[0].toUpperCase() + o.cand.slice(1) : o.cand;
+      if (seen.has(s.toLowerCase())) continue;
+      seen.add(s.toLowerCase());
+      res.push(s);
+      if (res.length >= limit) break;
+    }
+    return res;
+  }
+  const TASKS = {
+    load(p) { typo = new Typo('en_US', p.aff, p.dic, { platform: 'any' }); index = null; },
+    check(words) { return words.map(w => typo.check(w)); },
+    suggest(p) { return suggest(p.word, p.limit); },
+  };
+  self.onmessage = (e) => {
+    const { id, task, payload } = e.data;
+    try { self.postMessage({ id, ok: true, result: TASKS[task](payload) }); }
+    catch (err) { self.postMessage({ id, ok: false, error: String(err && err.message || err) }); }
+    // Have the words by length ready for the first suggestion (after the first marks).
+    if (task === 'load') setTimeout(() => { if (typo && !index) index = buildIndex(); }, 1500);
+  };
+  return TASKS;
+}
+
+// The dictionary in a worker → Promise<spellChecker, null when that doesn't work here>.
+function _spellInWorker(lib, aff, dic) {
+  return new Promise((resolve) => {
+    const waiting = new Map();
+    let w = null, url = '', seq = 0;
+    const free = () => { if (url) { URL.revokeObjectURL(url); url = ''; } };
+    const fail = () => {
+      free();
+      try { if (w) w.terminate(); } catch {}
+      waiting.forEach(p => p.no(new Error('spelling worker failed')));
+      waiting.clear();
+      resolve(null);
+    };
+    const ask = (task, payload) => new Promise((ok, no) => {
+      const id = ++seq;
+      waiting.set(id, { ok, no });
+      w.postMessage({ id, task, payload });
+    });
+    try {
+      url = URL.createObjectURL(new Blob([lib, '\n;(' + _spellTasks.toString() + ')(self);'], { type: 'application/javascript' }));
+      w = new Worker(url);
+      w.onerror = fail;
+      w.onmessage = (e) => {
+        const p = waiting.get(e.data.id);
+        if (!p) return;
+        waiting.delete(e.data.id);
+        if (e.data.ok) p.ok(e.data.result); else p.no(new Error(e.data.error));
+      };
+      ask('load', { aff, dic }).then(() => {
+        free();
+        resolve({
+          check: words => ask('check', words),
+          suggest: (word, limit) => ask('suggest', { word, limit }),
+        });
+      }, fail);
+    } catch { fail(); }
+  });
+}
+async function _spellOnPage(aff, dic) {
+  if (typeof Typo === 'undefined') await loadScriptOnce(SPELL_CDN + '/typo.js');
+  await new Promise(done => setTimeout(done, 0));
+  const t = _spellTasks({});
+  t.load({ aff, dic });
+  return { check: async words => t.check(words), suggest: async (word, limit) => t.suggest({ word, limit }) };
 }
 
 // Loads typo-js + the en_US dictionary. Both come from a CDN the service worker
@@ -9878,16 +10122,18 @@ async function loadSpellChecker() {
   if (spellChecker || spellLoading) return;
   spellLoading = true;
   try {
-    if (typeof Typo === 'undefined') await loadScriptOnce(SPELL_CDN + '/typo.js');
-    const [aff, dic] = await Promise.all([
-      fetch(SPELL_CDN + '/dictionaries/en_US/en_US.aff').then(r => r.text()),
-      fetch(SPELL_CDN + '/dictionaries/en_US/en_US.dic').then(r => r.text()),
+    const get = async (file) => {
+      const r = await fetch(SPELL_CDN + file);
+      if (!r.ok) throw new Error(file + ' ' + r.status);
+      return r.text();
+    };
+    const [aff, dic, lib] = await Promise.all([
+      get('/dictionaries/en_US/en_US.aff'),
+      get('/dictionaries/en_US/en_US.dic'),
+      get('/typo.js').catch(() => ''),   // then it loads as a script, on the page
     ]);
     if (!aff || !dic) throw new Error('empty dictionary (not cached?)');
-    // Defer the synchronous parse one tick so startup stays smooth.
-    await new Promise(r => setTimeout(r, 0));
-    spellChecker = new Typo('en_US', aff, dic, { platform: 'any' });
-    _spellIndex = null;
+    spellChecker = (lib && await _spellInWorker(lib, aff, dic)) || await _spellOnPage(aff, dic);
     refreshSpell();
   } catch (e) {
     if (!navigator.onLine) {
@@ -9921,7 +10167,9 @@ window.toggleSpellcheck = function() {
 let spellPopupEl = null;
 
 let _spellOutsideTimer = null;
+let _spellTurn = 0;   // counts openings and closings: a late list of suggestions sees that it is late
 function closeSpellPopup() {
+  _spellTurn++;
   // Cancel a deferred listener-add that hasn't fired yet, otherwise it would
   // attach a pointerdown handler *after* the popup is gone and leak it.
   if (_spellOutsideTimer) { clearTimeout(_spellOutsideTimer); _spellOutsideTimer = null; }
@@ -9983,85 +10231,13 @@ function addToDictionary(word) {
   refreshSpell();
 }
 
-// Suggestions. typo-js's own suggest() tries every 2-edit variant of the word
-// and dictionary-checks each: seconds for ordinary typos, and a long letter run
-// (e.g. text with the spaces stripped) never finishes and kills the tab on
-// iPhone. Instead: bounded Damerau-Levenshtein (<= 2 edits) against the
-// dictionary's words of similar length — tens of ms, nothing for long runs.
-let _spellIndex = null;  // word length -> [words], built on the first suggestion
-const _spellRows = [new Int32Array(64), new Int32Array(64), new Int32Array(64)];
-function _spellBuildIndex() {
-  const idx = new Map(), tbl = spellChecker.dictionaryTable || {}, fl = spellChecker.flags || {};
-  const bad = [fl.NOSUGGEST, fl.ONLYINCOMPOUND, fl.FORBIDDENWORD].filter(Boolean);
-  for (const w in tbl) {
-    if (w.length < 2 || w.length > 40 || !/^[A-Za-z][A-Za-z']*$/.test(w)) continue;
-    const rs = tbl[w];
-    if (bad.length && rs && rs.some(r => r && bad.some(b => r.indexOf(b) !== -1))) continue;
-    let a = idx.get(w.length);
-    if (!a) idx.set(w.length, a = []);
-    a.push(w);
-  }
-  return idx;
-}
-// Optimal-string-alignment distance, or max + 1 as soon as it can't be <= max.
-function _spellDist(a, b, max) {
-  const n = a.length, m = b.length;
-  let p2 = _spellRows[0], p = _spellRows[1], c = _spellRows[2];
-  for (let j = 0; j <= m; j++) p[j] = j;
-  for (let i = 1; i <= n; i++) {
-    c[0] = i;
-    let rowMin = i;
-    const ai = a.charCodeAt(i - 1), ai1 = i > 1 ? a.charCodeAt(i - 2) : -1;
-    for (let j = 1; j <= m; j++) {
-      const bj = b.charCodeAt(j - 1);
-      let v = p[j - 1] + (ai === bj ? 0 : 1);
-      if (p[j] + 1 < v) v = p[j] + 1;
-      if (c[j - 1] + 1 < v) v = c[j - 1] + 1;
-      if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && ai1 === bj && p2[j - 2] + 1 < v) v = p2[j - 2] + 1;
-      c[j] = v;
-      if (v < rowMin) rowMin = v;
-    }
-    if (rowMin > max) return max + 1;
-    const t = p2; p2 = p; p = c; c = t;
-  }
-  return p[m];
-}
-function spellSuggest(word, limit) {
-  if (!spellChecker || !word || word.length > 40) return [];
-  if (!_spellIndex) _spellIndex = _spellBuildIndex();
-  const w = word.toLowerCase(), n = w.length, max = n <= 4 ? 1 : 2, out = [];
-  const sorted = w.split('').sort().join('');
-  for (let L = Math.max(2, n - max); L <= n + max; L++) {
-    const list = _spellIndex.get(L);
-    if (!list) continue;
-    for (const cand of list) {
-      const cl = cand.toLowerCase();
-      if (cl === w) continue;
-      const d = _spellDist(w, cl, max);
-      if (d > max) continue;
-      let pre = 0;
-      while (pre < 3 && pre < n && pre < cl.length && w[pre] === cl[pre]) pre++;
-      // same letters in another order (teh -> the, Thier -> Their) is the likeliest slip
-      const anagram = L === n && cl.split('').sort().join('') === sorted;
-      out.push({ cand, s: d * 10 - pre - (anagram ? 6 : 0) - (cand[0] === cand[0].toLowerCase() ? 0.5 : 0) + Math.abs(L - n) * 0.5 });
-    }
-  }
-  out.sort((a, b) => a.s - b.s);
-  const caps = /^[A-Z][a-z]/.test(word), seen = new Set(), res = [];
-  for (const o of out) {
-    const s = caps ? o.cand[0].toUpperCase() + o.cand.slice(1) : o.cand;
-    if (seen.has(s.toLowerCase())) continue;
-    seen.add(s.toLowerCase());
-    res.push(s);
-    if (res.length >= limit) break;
-  }
-  return res;
-}
-
-function openSpellPopup(target) {
+async function openSpellPopup(target) {
   closeSpellPopup();
+  const turn = _spellTurn;
   let suggestions = [];
-  try { suggestions = spellSuggest(target.word, 7); } catch {}
+  try { suggestions = await spellChecker.suggest(target.word, 7); } catch {}
+  // Meanwhile another word was tapped, the popup was dismissed, or the word is gone.
+  if (turn !== _spellTurn || editor.state.sliceDoc(target.from, target.to) !== target.word) return;
 
   const pop = document.createElement('div');
   pop.className = 'spell-popup';
@@ -10131,6 +10307,7 @@ function hitHighlight(pos) { return highlightRanges.find(r => pos >= r.from && p
 function hitLink(pos) { return linkRanges.find(r => pos >= r.from && pos < r.to); }
 function hitSpell(pos) {
   if (!spellEnabled || !spellChecker) return null;
+  if (_spellRangesOld) buildSpellDecorations(editor);
   return spellRanges.find(r => pos >= r.from && pos <= r.to);
 }
 
@@ -10958,6 +11135,15 @@ function scheduleWordCount() {
   }, 250);
 }
 
+// "12,345", the way the browser's language writes it. A page's first
+// toLocaleString() is slow (the browser loads that language's data), so the
+// start groups the digits itself and the browser takes over once it's idle.
+let _localeCounts = false;
+function _fmtCount(n) {
+  return _localeCounts ? n.toLocaleString() : String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+}
+_firstPaint.then(() => _whenIdle(() => { _localeCounts = true; updateFooter(); }, 8000));
+
 function updateFooter() {
   const doc = editor.state.doc;
   const sel = editor.state.selection.main;
@@ -10969,7 +11155,7 @@ function updateFooter() {
 
   // Numbers and their labels are separate spans: on mobile the labels are
   // hidden and the bare numbers shown compactly ("500 / 38 / 10") via CSS (#9).
-  const nl = n => n.toLocaleString();
+  const nl = _fmtCount;
   let cNum, cLbl, wNum, wLbl, lNum, lLbl;
   if (hasSelection) {
     const selText = editor.state.sliceDoc(sel.from, sel.to);
@@ -11235,7 +11421,7 @@ async function main(ctx) {
     for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
     _dlSaveBlob(new Blob([bytes], { type: MIME[files[0].code] || 'image/jpeg' }), files[0].name);
   } else {
-    if (typeof JSZip === 'undefined') { showToast('Zip library not loaded (offline?)', 'error', 3000); return; }
+    if (!await loadZipLib()) { showToast('Zip library not loaded (offline?)', 'error', 3000); return; }
     var zip = new JSZip();
     for (var j = 0; j < files.length; j++) zip.file(files[j].name, files[j].b64, { base64: true });
     var blob = await zip.generateAsync({ type: 'blob' });
@@ -11677,7 +11863,7 @@ async function expandZipFiles(files) {
   const out = [];
   for (const file of files) {
     const isZip = file.name.toLowerCase().endsWith('.zip');
-    if (isZip && typeof JSZip !== 'undefined') {
+    if (isZip && await loadZipLib()) {
       try {
         const zip = await JSZip.loadAsync(file);
         const entries = [];
@@ -12969,7 +13155,7 @@ function _clipRetire(ids) {
     if (!ref) {
       const fp = await _clipFp();
       if (!fp) return;
-      ref = initFirebase(store.get('cade-firebase-url')).ref(_clipQueuePath(fp));
+      ref = (await _fbOpen(store.get('cade-firebase-url'))).ref(_clipQueuePath(fp));
     }
     await ref.update(nulls);
   })().catch(() => {});
@@ -13117,8 +13303,9 @@ async function startClipListener() {
   if (_clipListenRef && _clipListenFp === fp) return;    // already listening
   stopClipListener();
   let db;
-  try { db = initFirebase(store.get('cade-firebase-url')); }
+  try { db = await _fbOpen(store.get('cade-firebase-url')); }
   catch (e) { _clipRetry((e && e.message) ? e.message.split('(')[0].trim() : 'database not ready'); return; }
+  if (_clipListenRef && _clipListenFp === fp) return;    // attached meanwhile
   try {
     _clipListenFp = fp;
     _clipListenRef = db.ref(_clipQueuePath(fp));
@@ -13174,7 +13361,7 @@ async function drainClips(opts) {
   const fp = await _clipFp();
   if (!fp) return 0;
   let db;
-  try { db = initFirebase(store.get('cade-firebase-url')); } catch { return 0; }
+  try { db = await _fbOpen(store.get('cade-firebase-url')); } catch { return 0; }
   let val = null;
   try { val = await db.ref(_clipQueuePath(fp)).once('value').then(s => s.val()); } catch { return 0; }
   const done = [];
@@ -14689,6 +14876,12 @@ function offlineRefresh(force) {
   _offScanP = _offlineScan().catch(() => {}).finally(() => { _offScanP = null; });
   return _offScanP;
 }
+// The cache changed: the picker and the Arcade read it when they open, so it is
+// read now only when one of them is on screen.
+function _offChanged() {
+  _offScanAt = 0;
+  if (pickerOpen || _offSubs.size) offlineRefresh(true);
+}
 function offlineStatus(key) {
   key = String(key || '');
   if (!key) return null;
@@ -15007,16 +15200,22 @@ if ('serviceWorker' in navigator) {
   // The worker says when it has (re)filled the cache; a new worker taking over
   // means a fresh cache too.
   navigator.serviceWorker.addEventListener('message', (e) => {
-    if (e.data && e.data.type === 'cade-cache-updated') offlineRefresh(true);
+    if (e.data && e.data.type === 'cade-cache-updated') _offChanged();
   });
-  navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(() => offlineRefresh(true), 1500));
+  navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(_offChanged, 1500));
+}
+// Some modules expect the sync library to be there when they start (it used to
+// load with the page): opened while it is still on its way, they wait for it.
+function _loadModuleReady(m, ms) {
+  const lib = _syncConfigured() && !_fbUsable() && _fbLoad ? _fbReady(ms || 2500) : null;
+  return Promise.all([loadModule(m), lib]);
 }
 function registerWidgetStub(m) {
   registerWidget({
     name: m.name, description: m.description, icon: m.icon, tags: m.tags,
     __moduleId: m.id,
     open() {
-      loadModule(m).then(() => {
+      _loadModuleReady(m, _solo ? 6000 : 0).then(() => {
         const real = WIDGETS.find(w => w.name === m.name && !w.__moduleId);
         if (real) real.open();
         else showToast('Module did not register: ' + m.name, 'error', 3000);
@@ -15046,7 +15245,7 @@ function runPickerItem(item) {
   if (item && item.__pendingEntry) { // lazy script module — load then run the real entry
     const m = _manifestById.get(item.__moduleId);
     if (!m) return;
-    loadModule(m).then(() => {
+    _loadModuleReady(m).then(() => {
       const real = scripts.find(s => s.name === item.name && s.code && !s.__pendingEntry);
       if (real) executeScript(real);
       else showToast('Module did not register: ' + item.name, 'error', 3000);
@@ -15387,6 +15586,7 @@ function _onNetChange(prev, next) {
   }
   try { _renderSyncUI(); } catch {}
   try { if (typeof pickerOpen !== 'undefined' && pickerOpen) renderPickerList(); } catch {}
+  if (next === 'online' && _fbRetryIn) _fbRetry(true);   // the sync library is still missing
   if (prev === 'offline' && next === 'online') {
     try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('REFRESH_CACHE'); } catch {}
   }
@@ -16465,24 +16665,67 @@ const StreamXfer = (() => {
 })();
 
 let _fbAppSeq = 0;
-// The two firebase compat scripts load synchronously in <head>, but on a
-// fresh device a flaky network can drop one (classically: app-compat lands,
-// database-compat doesn't). Re-inject whatever is missing — async=false keeps
-// execution order — and let the user's next attempt succeed without a reload.
-let _fbScriptRetryAt = 0;
-function _fbEnsureScripts() {
-  const now = Date.now();
-  if (now - _fbScriptRetryAt < 5000) return;
-  _fbScriptRetryAt = now;
-  const need = [];
-  if (typeof firebase === 'undefined') need.push('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js');
-  if (typeof firebase === 'undefined' || typeof firebase.database !== 'function') need.push('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js');
-  for (const src of need) {
-    const s = document.createElement('script');
-    s.src = src;
-    s.async = false;
-    document.head.appendChild(s);
-  }
+const FB_LIB = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-';
+// The sync library (two firebase compat scripts) isn't part of the page's own
+// start: it runs once the editor has been drawn, and only where it is needed.
+// Whatever talks to the server waits for it with _fbReady() → Promise<true once
+// it is usable, false when it couldn't be loaded (or not within `ms`, when
+// given)>, or opens the database with _fbOpen(url).
+let _fbLoad = null;       // the load in progress
+let _fbRetryT = 0, _fbRetryIn = 0;   // while it couldn't be loaded: the next try, and the pause before it
+function _fbUsable() {
+  return typeof firebase !== 'undefined' && typeof firebase.initializeApp === 'function' && typeof firebase.database === 'function';
+}
+function _fbReady(ms) {
+  if (_fbUsable()) return Promise.resolve(true);
+  if (!_fbLoad) _fbLoadStart();
+  return ms ? Promise.race([_fbLoad, new Promise(done => setTimeout(() => done(_fbUsable()), ms))]) : _fbLoad;
+}
+function _fbLoadStart() {
+  _fbLoad = _firstPaint.then(() => {
+    // A flaky network can drop one of the two (classically: app-compat lands,
+    // database-compat doesn't), so ask for whichever is missing.
+    const need = [];
+    if (typeof firebase === 'undefined') need.push('app');
+    if (typeof firebase === 'undefined' || typeof firebase.database !== 'function') need.push('database');
+    return Promise.all(need.map(part => new Promise(done => {
+      const s = document.createElement('script');
+      s.src = FB_LIB + part + '-compat.js';
+      s.async = false;   // in order: the second one extends the first
+      s.onload = s.onerror = done;
+      document.head.appendChild(s);
+    })));
+  }).then(() => {
+    _fbLoad = null;
+    const ok = _fbUsable();
+    if (ok) _fbArrived(); else _fbRetry();
+    return ok;
+  });
+}
+window.__fbReady = _fbReady;   // for modules that open a database of their own
+// It couldn't be loaded: ask again after a while (and as soon as the network is
+// back, see _onNetChange). Whoever asks for it meanwhile starts a try of their
+// own, which must not push this one back.
+function _fbRetry(now) {
+  if (_fbUsable() || !_syncConfigured() || (_fbRetryT && !now)) return;
+  clearTimeout(_fbRetryT);
+  _fbRetryIn = now ? 2500 : Math.min((_fbRetryIn || 2500) * 2, 60000);
+  _fbRetryT = setTimeout(() => {
+    _fbRetryT = 0;
+    _fbReady().then(ok => { if (ok) _fbArrived(); });
+  }, now ? 0 : _fbRetryIn);
+}
+// Here after all: connect what had to go on without it.
+function _fbArrived() {
+  if (!_fbRetryIn) return;
+  clearTimeout(_fbRetryT);
+  _fbRetryT = _fbRetryIn = 0;
+  _syncAttachLate();
+}
+// The database, waiting for the library first. Rejects with what initFirebase() throws.
+async function _fbOpen(databaseURL) {
+  if (!_fbUsable()) await _fbReady();
+  return initFirebase(databaseURL);
 }
 function initFirebase(databaseURL) {
   // Re-configuring with a DIFFERENT database URL must not silently keep using
@@ -16506,8 +16749,8 @@ function initFirebase(databaseURL) {
     syncState.firebaseUrl = null;
     try { oldApp.delete().catch(() => {}); } catch {}
   }
-  if (typeof firebase === 'undefined' || typeof firebase.initializeApp !== 'function' || typeof firebase.database !== 'function') {
-    _fbEnsureScripts();
+  if (!_fbUsable()) {
+    _fbReady();
     throw new Error('sync library not loaded yet (poor connection?) — it is reloading, try again in a few seconds');
   }
   // App names must be unique per initializeApp call; suffix a counter so a
@@ -16797,7 +17040,7 @@ window.syncConnect = async function() {
 
   try {
     updateSyncUI('connecting', 'Connecting...');
-    const db = initFirebase(firebaseUrl);
+    const db = await _fbOpen(firebaseUrl);
 
     // Check if this room is locked on Firebase (set by any peer)
     const lockedSnap = await db.ref(`rooms/${roomName}/locked`).once('value');
@@ -18029,7 +18272,7 @@ window.rotateEncryptionKey = async function() {
   if (confirmKey !== newKey) { showToast('New keys do not match', 'error', 3000); return; }
 
   let db;
-  try { db = initFirebase(firebaseUrl); }
+  try { db = await _fbOpen(firebaseUrl); }
   catch (e) { showToast('Firebase error: ' + (e.message || e), 'error', 4000); return; }
 
   updateSyncUI('connecting', 'Re-keying…');
@@ -18486,7 +18729,7 @@ window.renameRoom = async function(oldName) {
   const baseKey = store.get('cade-sync-key');
   if (fbUrl && baseKey && navigator.onLine) {
     try {
-      const db = initFirebase(fbUrl);
+      const db = await _fbOpen(fbUrl);
       const text = wasActive ? editor.state.doc.toString() : (store.get('cade-room-cache:' + name) || store.get('cade-room-synced:' + name) || '');
       if (text) await pushRoomTextQuiet(name, text, getRoomEncKey(name, baseKey));
       await db.ref('rooms/' + oldName).remove();
@@ -18512,6 +18755,7 @@ function renderRoomTabs() {
   const container = document.getElementById('room-tabs');
   const mobileContainer = document.getElementById('room-mobile-select');
   const visibleRooms = roomsInActiveWorkspace();
+  try { _roomSortDrawn = _roomSortMode(); } catch {}
   const showDots = activeWorkspace === WS_ALL;
   if (visibleRooms.length === 0 && rooms.length === 0) {
     container.innerHTML = '';
@@ -18519,7 +18763,9 @@ function renderRoomTabs() {
     try { renderBreadcrumb(); } catch {}
     return;
   }
-  let html = visibleRooms.map(name => {
+  // More than five are shown as a dropdown: its options are enough then.
+  const many = visibleRooms.length > 5;
+  let html = many ? '' : visibleRooms.map(name => {
     const isActive = name === activeRoom && syncState.connected;
     const hasLock = roomHasPassword(name);
     const pinned = roomPinnedHere(name);
@@ -18535,7 +18781,7 @@ function renderRoomTabs() {
     const escName = escapeHtml(name);
     return `<button class="room-tab ${isActive ? 'active' : ''}${pinned ? ' pinned' : ''}" data-room="${escName}" oncontextmenu="showRoomTabContextMenu(event, '${escAttr}'); return false;" onclick="switchRoom('${escAttr}')" title="${escName}${pinTitle}">${dotHtml}${escName}${hasLock ? '<span class=\'room-tab-lock\'>🔒</span>' : ''}</button>`;
   }).join('');
-  if (rooms.length < roomCap) {
+  if (!many && rooms.length < roomCap) {
     html += `<button class="room-tab-add" onclick="addRoomPrompt()" title="Add room">+</button>`;
   }
   container.innerHTML = html;
@@ -18555,7 +18801,7 @@ function renderRoomTabs() {
   // Switch to dropdown mode if >5 rooms or tabs overflow
   container.classList.remove('dropdown-mode');
   mobileContainer.classList.remove('dropdown-mode');
-  const useDropdown = visibleRooms.length > 5 || container.scrollWidth > container.clientWidth;
+  const useDropdown = many || container.scrollWidth > container.clientWidth;
   container.classList.toggle('dropdown-mode', useDropdown);
   mobileContainer.classList.toggle('dropdown-mode', useDropdown);
   try { renderBreadcrumb(); } catch {}
@@ -19202,6 +19448,8 @@ let _switchEpoch = 0;
 // True once the first room switch has committed locally. Gates the same-room
 // no-op in switchRoom so the bootstrap's initial switch still runs.
 let _activeRoomReady = false;
+// While the page starts, the room tabs are drawn once, at the end of it.
+let _booting = false;
 
 // Per-room editor state cache (text + selection + undo history). Switching
 // rooms saves the outgoing room's state here and restores the incoming room's,
@@ -19308,6 +19556,8 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
     // it to the plugins active NOW (a widget's extension added or removed
     // since, a Settings toggle) so nothing stale comes back or goes missing.
     try { _pluginReconfigure(); } catch {}
+  } else if (!_activeRoomReady && name === _savedContentRoom && editor.state.doc.toString() === cached) {
+    // The page has just started: the editor was created with this very text.
   } else {
     // First visit this session, or the cache changed while we were away (e.g.
     // a remote sync): start a clean state so undo can't reach into the
@@ -19328,7 +19578,7 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
   // Keep line-number gutter visibility in sync with the toggle (it's CSS-driven,
   // and swapping states can re-show a gutter the user had hidden).
   try { const g = editor.dom.querySelector('.cm-gutters'); if (g) g.style.display = showLineNums ? '' : 'none'; } catch {}
-  renderRoomTabs();
+  if (!_booting) renderRoomTabs();
   try { document.dispatchEvent(new CustomEvent('cade-room-switched', { detail: { room: name } })); } catch {}
   // Keep an open Snapshots panel pointed at the new room's history (#6).
   try { if (document.getElementById('snapshots-overlay').classList.contains('open')) renderSnapshotsList(); } catch {}
@@ -19339,6 +19589,18 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
   try { loadAutoColorRules(); refreshAutoColor(); } catch {} // per-room auto-color rules (widget g)
   try { _lastDocImgHashes = _liveDocImgHashes(); } catch {} // reset image-removal baseline for the new room
 
+  await _connectRoom(name, firebaseUrl, baseEncKey, epoch);
+}
+
+// The other half of a room switch: attach the room the editor shows to the server.
+let _connecting = 0;   // the switch (epoch) being connected right now
+async function _connectRoom(name, firebaseUrl, baseEncKey, epoch) {
+  if (_connecting === epoch) return;
+  _connecting = epoch;
+  try { await _connectRoomNow(name, firebaseUrl, baseEncKey, epoch); }
+  finally { if (_connecting === epoch) _connecting = 0; }
+}
+async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
   // No Firebase config — local-only mode. The user can still edit and we'll
   // persist to per-room cache. As soon as creds are set + we reconnect, the
   // syncConnect path or `online` handler will push the dirty cache up.
@@ -19357,6 +19619,14 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
   // local switch.
   try {
     updateSyncUI('connecting', 'Connecting…');
+    if (!_fbUsable()) {
+      // Right after the start the sync library is still on its way. When it
+      // takes long, carry on as offline and connect once it is here.
+      if (!await _fbReady(4000) && _fbLoad) {
+        _fbLoad.then(ok => { if (ok && epoch === _switchEpoch && !syncState.connected) _connectRoom(name, firebaseUrl, baseEncKey, epoch); });
+      }
+      if (epoch !== _switchEpoch) return;   // moved on meanwhile
+    }
     const db = initFirebase(firebaseUrl);
 
     // Best-effort upfront lock probe — bounded so a bad connection never
@@ -19528,6 +19798,16 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
     updateSyncUI('connecting', 'Offline — will sync');
     if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
   }
+}
+
+// The sync library arrived after all (see _fbArrived): attach what couldn't be.
+function _syncAttachLate() {
+  const url = store.get('cade-firebase-url') || '', key = store.get('cade-sync-key') || '';
+  if (!url || !key) return;
+  ensureWorkspaceSync();
+  try { ensureSyncedBlobs(); } catch {}
+  try { startClipListener().catch(() => {}); } catch {}
+  if (activeRoom && syncState.roomName === activeRoom && !syncState.connected) _connectRoom(activeRoom, url, key, _switchEpoch);
 }
 
 window.addRoomPrompt = function() {
@@ -20075,7 +20355,7 @@ window.deleteRoomFromServer = async function(name) {
   if (typed.trim().toLowerCase() !== 'delete') { showToast('You must type "delete" — nothing deleted.', 'error', 3500); return; }
 
   let db;
-  try { db = initFirebase(fbUrl); }
+  try { db = await _fbOpen(fbUrl); }
   catch (e) { showToast('Firebase error: ' + (e.message || e), 'error', 4000); return; }
 
   try {
@@ -20128,7 +20408,7 @@ async function _hardDeleteRoom(name) {
     const fbUrl = store.get('cade-firebase-url');
     const baseKey = store.get('cade-sync-key');
     if (fbUrl && baseKey && navigator.onLine) {
-      try { await initFirebase(fbUrl).ref('rooms/' + name).remove(); } catch {}
+      try { await (await _fbOpen(fbUrl)).ref('rooms/' + name).remove(); } catch {}
     }
   } catch {}
   tombstoneRoom(name);
@@ -20312,7 +20592,7 @@ window.openExploreRooms = async function() {
   const url = store.get('cade-firebase-url');
   if (!url) { renderExploreMessage('Connect to Firebase first (Sync) to browse rooms.'); return; }
   try {
-    const db = initFirebase(url);
+    const db = await _fbOpen(url);
     const snap = await db.ref('rooms').once('value');
     const val = snap.val() || {};
     // Skip internal keys (e.g. workspace blobs stored under rooms/__cade_…).
@@ -21083,7 +21363,7 @@ window.fileManagerDelete = async function(idx) {
   let serverOk = false;
   if (baseKey && fbUrl && navigator.onLine) {
     try {
-      const db = initFirebase(fbUrl);
+      const db = await _fbOpen(fbUrl);
       const fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey));
       await db.ref('files/' + fp + '/' + r.hash).remove();
       serverOk = true;
@@ -21108,7 +21388,7 @@ window.fileManagerPurge = async function() {
     const baseKey = store.get('cade-sync-key') || '';
     const fbUrl = store.get('cade-firebase-url') || '';
     try {
-      const db = initFirebase(fbUrl);
+      const db = await _fbOpen(fbUrl);
       const fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey));
       for (const r of serverOrphans) {
         try { await db.ref('files/' + fp + '/' + r.hash).remove(); _fileDelPendingRemove(r.hash); serverDeleted++; } catch {}
@@ -21470,9 +21750,11 @@ function setRoomArchived(name, on) {
 // (manual order = position in the `rooms` array, drag-reorderable in the Room
 // Manager). Shared by tabs, dropdowns and the quick-switcher.
 function _roomSortMode() {
-  try { return (window.Settings && Settings.get('behavior.roomSort')) || 'modified'; }
+  // (the start draws the tabs before the settings are registered)
+  try { return (window.Settings ? Settings.get('behavior.roomSort') : store.get('cade-pref:behavior.roomSort')) || 'modified'; }
   catch { return 'modified'; }
 }
+let _roomSortDrawn = '';   // the order the tabs were last drawn in
 function _roomCreated(n) { return (roomMeta[n] && roomMeta[n].created) || 0; }
 function _roomModified(n) { return (roomMeta[n] && roomMeta[n].modified) || _roomCreated(n) || 0; }
 function orderRooms(list) {
@@ -21775,6 +22057,7 @@ async function _roomWrite(name, text, opts) {
   }
   if (roomHasPassword(name) && !roomIsUnlocked(name)) throw _roomApiErr('locked', 'Room “' + name + '” is locked — unlock it first');
   if (base != null) { try { await _loadMergeLib(); } catch {} }   // so the merges below run in one go
+  if (_syncConfigured() && navigator.onLine && !_fbUsable()) await _fbReady(5000);   // else it would count as offline
   if (name === activeRoom) return _roomWriteOpen(name, text, base, opts);
   return _roomSerial(name, () => _roomWriteOther(name, text, base, opts, created));
 }
@@ -22760,7 +23043,7 @@ async function pushWorkspacesNow() {
     return;
   }
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = _wsKeyFp || await _computeKeyFingerprint(baseKey);
     _wsKeyFp = fp;
     // Never publish blind: until this session has read (and merged) the cloud
@@ -23078,7 +23361,7 @@ async function ensureWorkspaceSync() {
   const fbUrl = store.get('cade-firebase-url') || '';
   if (!baseKey || !fbUrl) return;
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = await _computeKeyFingerprint(baseKey);
     _wsKeyFp = fp;
     const ref = db.ref(_wsConfigPath(fp));
@@ -23183,7 +23466,7 @@ async function _sbPushNow(id) {
   const fbUrl = store.get('cade-firebase-url') || '';
   if (!baseKey || !fbUrl) return; // local-only mode
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = await _computeKeyFingerprint(baseKey);
     // Fresh client for this blob: pull + merge before the first push so a new
     // device can't clobber the account's data with its empty state.
@@ -23240,12 +23523,13 @@ async function _sbApplyRemote(id, encrypted, baseKey, source) {
 
 async function _sbAttach(id) {
   const b = _syncedBlobs.get(id);
-  if (!b || b.attached) return;
+  if (!b || b.attached || b.attaching) return;
   const baseKey = store.get('cade-sync-key') || '';
   const fbUrl = store.get('cade-firebase-url') || '';
   if (!baseKey || !fbUrl) return;
+  b.attaching = true;   // (two callers may be waiting for the library at once)
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = await _computeKeyFingerprint(baseKey);
     const ref = db.ref(_sbPath(id, fp));
     b.attached = true;
@@ -23269,7 +23553,7 @@ async function _sbAttach(id) {
   } catch (e) {
     b.attached = false;
     console.warn('synced blob attach failed (' + id + '):', e);
-  }
+  } finally { b.attaching = false; }
 }
 
 function _sbSchedulePush(id) {
@@ -23351,7 +23635,7 @@ window.__cadeCloudRef = async function (kind, sub) {
   if (!key || !url) return null;
   if (_cloudFpKey !== key || !_cloudFp) { _cloudFp = await _computeKeyFingerprint(key); _cloudFpKey = key; }
   let db;
-  try { db = initFirebase(url); } catch (e) { return null; }
+  try { db = await _fbOpen(url); } catch (e) { return null; }
   if (!_cloudOffsetHooked) {   // server clock offset, for "seen 5 s ago" across devices
     _cloudOffsetHooked = true;
     try { db.ref('.info/serverTimeOffset').on('value', s => { window.__cadeCloudOffset = s.val() || 0; }); } catch {}
@@ -23427,6 +23711,8 @@ try {
 
 // Auto-connect on page load
 let _bootSwitchIssued = false;
+_booting = true;
+if (savedFirebaseUrl) _fbReady();
 if (savedFirebaseUrl && savedEncKey) {
   // Kick off workspace sync independently (so workspaces appear even if no room is active)
   ensureWorkspaceSync();
@@ -23460,6 +23746,7 @@ if (!_bootSwitchIssued && activeRoom && activeRoom !== _savedContentRoom) {
   // reload then showed the room's stale cache and the edits were gone.
   syncState.roomName = activeRoom;
 }
+_booting = false;
 renderRoomTabs();
 // Restore this room's auto-color word rules on load (widget g) — covers the
 // local-only path where no switchRoom() runs.
@@ -24241,7 +24528,7 @@ async function _changeRoomPassword(name, oldPw, newPw, local) {
   if (!_syncConfigured()) { local.apply(); return true; }
   if (!navigator.onLine) { showToast('You appear offline — reconnect to change a room password', 'error', 3500); return false; }
   let db;
-  try { db = initFirebase(store.get('cade-firebase-url')); }
+  try { db = await _fbOpen(store.get('cade-firebase-url')); }
   catch (e) { showToast('Sync error: ' + (e.message || e), 'error', 4000); return false; }
   const oldKey = oldPw ? baseKey + '\n' + oldPw : baseKey;
   const newKey = newPw ? baseKey + '\n' + newPw : baseKey;
@@ -26542,7 +26829,8 @@ window.__cadeLayouts = {
 // them orphaned off-screen. On a real width change (ignore mobile keyboard
 // show/hide, which only changes height) auto-minimize the timer — keeping it
 // running via the footer chip — and auto-close the outline / calendar panels.
-let _panelLastW = (typeof window !== 'undefined') ? window.innerWidth : 0, _panelResizeTimer = null;
+let _panelLastW = 0, _panelResizeTimer = null;
+_firstPaint.then(() => { _panelLastW = window.innerWidth; });   // (reading it any sooner lays the page out)
 window.addEventListener('resize', () => {
   clearTimeout(_panelResizeTimer);
   _panelResizeTimer = setTimeout(() => {
@@ -27299,7 +27587,7 @@ async function uploadImage(hash, payload) {
   const fbUrl = store.get('cade-firebase-url') || '';
   if (!baseKey || !fbUrl || !navigator.onLine) { _imgPendingAdd(hash); return false; }
   try {
-    const db = initFirebase(fbUrl);
+    const db = await _fbOpen(fbUrl);
     const fp = _imgKeyFp || (_imgKeyFp = await _computeKeyFingerprint(baseKey));
     const ref = db.ref('images/' + fp + '/' + hash);
     const existing = await ref.once('value');
@@ -27863,7 +28151,7 @@ registerSetting({
     { value: 'custom', label: 'Custom (manual)' },
   ],
   apply() {
-    try { renderRoomTabs(); } catch {}
+    try { if (_roomSortDrawn !== _roomSortMode()) renderRoomTabs(); } catch {}
     try { if (document.getElementById('room-manager-overlay').classList.contains('open')) renderRoomManagerList(); } catch {}
   }
 });
@@ -28821,11 +29109,11 @@ function _dlSaveBlob(blob, filename) {
   // a URL revoked in the same tick downloads nothing.
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
-window.confirmDownload = function() {
+window.confirmDownload = async function() {
   const filename = document.getElementById('dl-filename').value.trim() || 'document.txt';
   const content = editor.state.doc.toString();
   if (/\.zip$/i.test(filename)) {
-    if (typeof JSZip === 'undefined') { showToast('Zip library not loaded (offline?) — pick another format', 'error', 3500); return; }
+    if (!await loadZipLib()) { showToast('Zip library not loaded (offline?) — pick another format', 'error', 3500); return; }
     const zip = new JSZip();
     const files = _dlDetectedFiles.length ? _dlDetectedFiles : _detectMultiDocFiles();
     if (files.length) {
@@ -29550,6 +29838,18 @@ function main(ctx) {
 // runs entirely on its built-in (inline) features — the hard constraint that the
 // app stays launchable from txt.html alone.
 // ============================================
+// Nothing here holds up the note: it starts when the editor has been drawn.
+// Editor plugins load first and take effect together (one of them changes how
+// the note looks, twenty of them one by one would change it twenty times); what
+// runs in the background (device links, reminders, timers) follows in idle time.
+let _bootFirst = null, _bootLater = null;   // while the list is being read
+function _bootLoad(m, later) {
+  const go = () => loadModule(m).catch(() => {});
+  if (!_bootFirst) return go();
+  if (later) { _bootLater.push(() => { if (!m.settingKey || Settings.get(m.settingKey)) go(); }); return; }
+  if (m.type === 'plugin') _pluginsStarting.add(m.id);
+  _bootFirst.push(go());
+}
 async function bootModules() {
   let manifest;
   try {
@@ -29561,6 +29861,8 @@ async function bootModules() {
     return;
   }
   const mods = (manifest && manifest.modules) || [];
+  const first = _bootFirst = [], later = _bootLater = [];
+  _pluginsStarting = new Set();
   for (const m of mods) {
     if (!m || !m.id || !m.entry || _manifestById.has(m.id)) continue;
     _manifestById.set(m.id, m);
@@ -29572,7 +29874,7 @@ async function bootModules() {
         if (Array.isArray(m.fileMenu)) m.fileMenu.forEach(it => { if (it && it.label) window.Cade.files.addMenuItem({ label: it.label, kind: it.kind || m.id, command: m.name }); });
         // Eager widgets (e.g. reminders) run background logic from boot, not
         // just when first opened. Rare — costs a fetch on every load.
-        if (m.eager) loadModule(m).catch(() => {});
+        if (m.eager) _bootLoad(m, true);
       }
       else if (m.type === 'script') registerScriptStub(m);
       else if (m.type === 'script-pack') {
@@ -29587,10 +29889,15 @@ async function bootModules() {
       else if (m.type === 'config') loadConfigModule(m);
     } catch (err) { console.error('module register failed:', m.id, err); }
   }
+  _bootFirst = _bootLater = null;
+  Promise.race([Promise.all(first), new Promise(done => setTimeout(done, 2000))]).then(() => {
+    _pluginsStarted();
+    later.forEach(go => _whenIdle(go, 2000));
+  });
   // Refresh an open picker so newly-registered metadata shows immediately.
   try { if (typeof pickerOpen !== 'undefined' && pickerOpen) renderPickerList(); } catch {}
   // Which widgets are already saved for offline use (the picker / Arcade dots).
-  setTimeout(() => { try { offlineRefresh(true); } catch {} }, 1500);
+  setTimeout(() => _whenIdle(() => { try { offlineRefresh(); } catch {} }, 5000), 6000);
 }
 // Gated/optional editor plugin: register a toggle Setting; registerSetting calls
 // apply() with the stored value immediately, so an enabled plugin loads eagerly.
@@ -29604,14 +29911,14 @@ function maybeLoadPlugin(m) {
           // Already loaded once? Re-activate the stored extension (the module
           // script load is deduped, so it won't re-run registerPlugin).
           if (window.__pluginLoaded(m.id)) window.__enablePlugin(m.id);
-          else loadModule(m).catch(() => {});
+          else _bootLoad(m, m.section === 'Devices');
         } else {
           window.__unregisterPlugin(m.id);
         }
       },
     });
   } else if (m.eager) {
-    loadModule(m).catch(() => {});
+    _bootLoad(m);
   }
 }
 // Config module: a .json file is fetched into Cade._configs[id]; a .js file is
@@ -29625,9 +29932,11 @@ function loadConfigModule(m) {
   }
 }
 window.bootModules = bootModules;
-// Kick off after the current synchronous boot completes (editor/WIDGETS/scripts/
-// Settings all exist by now). Non-blocking — built-ins render instantly.
-setTimeout(() => { try { bootModules().then(_soloBoot, _soloBoot); } catch (e) { console.error(e); } }, 0);
+// Kick off once the page has been drawn (editor/WIDGETS/scripts/Settings all
+// exist by now); a link to a single widget has nothing else to draw.
+(_solo ? new Promise(done => setTimeout(done, 0)) : _firstPaint).then(() => {
+  try { bootModules().then(_soloBoot, _soloBoot); } catch (e) { console.error(e); }
+});
 
 
 </script>
