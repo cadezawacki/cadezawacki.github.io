@@ -6,8 +6,8 @@ agent with **no prior context** can create a fully working, fully integrated
 module by following it top to bottom.
 
 > TL;DR for the impatient: copy a template from `txt/docs/templates/`, drop it
-> under `txt/<kind>/<id>/`, add one entry to `txt/manifest.json`, bump
-> `CACHE_VERSION` in `sw.js`, and syntax-check. Details + examples below.
+> under `txt/<kind>/<id>/`, add one entry to `txt/manifest.json`, syntax-check,
+> and run `node tools/release.js`. Details + examples below.
 
 ---
 
@@ -50,9 +50,11 @@ on a module.
 ```
 txt.html                      ← CORE. You rarely edit this. Defines window.Cade,
                                  the loader (bootModules), and buildEditorExtensions.
-sw.js                         ← service worker. You bump CACHE_VERSION here.
+sw.js                         ← service worker (offline, updates).
+tools/release.js              ← run it before you push: a new version of the app.
 txt/
   manifest.json               ← THE INDEX. Add one entry per module. (you edit this)
+  files.json                  ← what each file is, for updates. Written by tools/release.js.
   docs/
     README.md                 ← this file
     cade-api.md               ← exhaustive window.Cade + __CM6__ reference
@@ -83,16 +85,18 @@ Real, working examples to read and copy from:
 
 ## 3. The universal integration checklist
 
-Every module, regardless of kind, is integrated by these **five steps**:
+Every module, regardless of kind, is integrated by these **four steps**:
 
 1. **Create the module file(s)** under `txt/<kind>/<id>/<id>.js` (+ optional
    `<id>.css`). The file is a single IIFE that calls a `Cade.register*` function.
 2. **Add one entry** to the `"modules"` array in `txt/manifest.json` describing it.
-3. **Bump `manifest.version`** (any new string) in `txt/manifest.json`.
-4. **Bump `CACHE_VERSION`** in `sw.js` (e.g. `55` → `56`). *Required* — the service
-   worker only re-downloads module files (for offline) when `sw.js` changes.
-5. **Validate**: `node -e "new Function(require('fs').readFileSync('txt/<path>/<id>.js','utf8'))"`
+3. **Validate**: `node -e "new Function(require('fs').readFileSync('txt/<path>/<id>.js','utf8'))"`
    and `node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8'))"`.
+4. **Make it a new version**: `node tools/release.js`. *Required* — installed apps
+   only bring their files up to date when `sw.js` changes. It raises
+   `CACHE_VERSION` in `sw.js` and `version` in the manifest, and writes
+   `txt/files.json`, by which an update downloads only what changed. After a later
+   edit in the same change, or a merge: `node tools/release.js --list`.
 
 That's it. No `txt.html` edit is needed for a normal module.
 
@@ -206,8 +210,8 @@ version replaces it after load — they dedupe by `name`).
 
 ### 5.4 Finish
 
-Bump `manifest.version`, bump `CACHE_VERSION` in `sw.js`, validate. Done — the
-widget now appears in Ctrl+K and loads on first open.
+Validate, then `node tools/release.js`. Done — the widget now appears in Ctrl+K
+and loads on first open.
 
 > Patterns worth copying from the games: persistent high score via
 > `Cade.store.get/set`, a `requestAnimationFrame` loop that self-stops when
@@ -277,7 +281,7 @@ If you declare it as `async function main(ctx)`, you additionally get
 }
 ```
 
-Then bump versions + validate as usual.
+Then validate and run `node tools/release.js` as usual.
 
 ### 6.4 SCRIPT PACKS — many scripts in one module
 
@@ -494,7 +498,7 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
 ```jsonc
 {
   "schema": 1,
-  "version": "2026.06.26-5",        // bump on EVERY change (free-form string)
+  "version": "2026.06.26-5",        // raised by tools/release.js on EVERY change
   "modules": [
     {
       "id": "snake",                 // REQUIRED, unique. = folder name + cache/dedupe key
@@ -509,7 +513,8 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "settingKey": "plugins.foo",   // plugin only: gates load behind a toggle
       "section": "Editor",           // plugin only: Settings section for the toggle
       "default": false,              // plugin only: initial toggle value
-      "eager": false,                // plugin/other: load at boot (rare)
+      "eager": false,                // plugin/other: load after every start, once the
+                                     // page is idle (rare)
       "offline": "always",           // widget: download with the app, so it works
                                      // offline even if never opened (important widgets)
       "scripts": [                   // script-pack only: one palette row per entry;
@@ -543,18 +548,38 @@ the `entry`, `css`, and `precache` files of the modules **kept offline**:
 - on an update, widgets the previous version had cached that were opened in the
   last 90 days.
 
-Any other widget is cached the first time it's opened (stale-while-revalidate),
-so list every file it needs in `css` / `precache`. Pins and last-opened times
-live in the page (`Cade.offline`) and are mirrored to the `cade-meta` cache for
-the worker. **Force reload** empties the app cache and downloads again only what
-is kept offline; Storage Insights lists what is cached, its size, and clears one
-widget or all of them (`Cade.offline.scan / keep / download / clear / clearAll`).
+Any other widget is cached the first time it's opened, so list every file it
+needs in `css` / `precache`. Pins and last-opened times live in the page
+(`Cade.offline`) and are mirrored to the `cade-meta` cache for the worker.
+**Force reload** empties the app cache and downloads again only what is kept
+offline; Storage Insights lists what is cached, its size, and clears one widget
+or all of them (`Cade.offline.scan / keep / download / clear / clearAll`).
 
-- **Bump `CACHE_VERSION` in `sw.js` on every module add/edit.** The install
-  handler only re-runs when `sw.js` itself changes byte-wise. Forgetting this
-  means existing users keep the old copy of a cached module.
-- Same-origin module files are revalidated on every fetch (stale-while-
-  revalidate), so between version bumps updates still propagate when online.
+**Everything is answered from the cache, at once; the network never holds up a
+page.** What is new comes in afterwards:
+
+- **An update** (`node tools/release.js` before the push: `sw.js` has to change).
+  The new worker waits until the page that noticed it has started, then takes
+  over every file that is still the same and downloads the others, by the hashes
+  in `txt/files.json`. The next start runs the new version. A list that isn't for
+  exactly this `CACHE_VERSION` and manifest version is ignored (numbers raised by
+  hand, a merge): then every file is downloaded again.
+- **Pages** are compared with the server a few seconds after each start. For
+  `txt.html`, `ppc.html` and `mine.html` one copy answers every address, whatever
+  follows the `?`.
+- **Files under `txt/`** are checked when they are used and the last check is a
+  day old; the site's other files at every use; libraries with a version in
+  their address never again.
+- **Back online**: is there a new version, and is anything missing that is kept
+  offline? Nothing else.
+- On `localhost` and the local network everything is checked at every use, so a
+  change shows on the second reload.
+
+**Chrome** keeps the compiled code of script files, but not of scripts inside a
+page. For Chrome and its relatives the worker therefore makes a second copy of
+`txt.html` with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage`
+in `sw.js`). They exist only in the cache. Whenever one is missing, the page is
+served whole.
 
 ---
 
@@ -566,7 +591,9 @@ widget or all of them (`Cade.offline.scan / keep / download / clear / clearAll`)
 node -e "new Function(require('fs').readFileSync('txt/widgets/<id>/<id>.js','utf8')); console.log('OK')"
 # manifest is valid JSON?
 node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8')); console.log('OK')"
-# (if you DID edit sw.js) which modules it downloads ahead of time?
+# do sw.js, the manifest and txt/files.json fit the files? (else: node tools/release.js)
+node tools/release.js --check
+# (if you DID edit sw.js) offline copies and updates
 node txt/core/sw-offline.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
@@ -587,7 +614,8 @@ node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<
 
 ## 13. Common mistakes (read this!)
 
-1. **Forgot to bump `CACHE_VERSION`** → module missing offline for existing users.
+1. **Forgot `node tools/release.js`** → existing users keep the old files, or
+   download all of them again.
 2. **`Cade.loadCSS` inside `open()`** instead of at module top → wrong CSS path /
    no styles. Load CSS at the top of the IIFE.
 3. **No IIFE / top-level globals** → collisions with other modules. Wrap everything.
@@ -597,8 +625,9 @@ node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<
    slow on big files. Viewport only; skip >2000-char lines.
 7. **Leaking rAF loops / listeners** → set `panel._onClose` to cancel them and
    remove any `document`-level `keydown` handlers you added.
-8. **Editing `txt.html` for a normal module** → unnecessary; only the manifest +
-   `sw.js` cache bump are needed. Core only changes if you need a *new* Cade API.
+8. **Editing `txt.html` for a normal module** → unnecessary; only the manifest and
+   `tools/release.js` are needed. Core only changes if you need a *new* Cade API.
+9. **Work at the start** that could wait → see §15.
 
 ---
 
@@ -610,3 +639,33 @@ the top of the main `<script>`) using a **late-bound** getter or a thin wrapper
 around an existing internal, then document it in `cade-api.md`. Keep core
 additions minimal and generic. Example precedent: `Cade.onEditorUpdate` was added
 so panel modules (outline) could rebuild on edits.
+
+---
+
+## 15. Keep the start fast
+
+The note is on the screen, ready to type in, before anything else happens. The
+order (search `txt.html` for "STARTING UP"):
+
+1. the page, from the worker's cache; nothing from another site holds it up;
+2. the editor with the open note → the first frame (`_firstPaint`);
+3. the plugins that change the editor, together, in one step;
+4. the sync library, when sync is set up; then the room connects;
+5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling
+   (in a worker of its own).
+
+What keeps it that way:
+
+- **A library is loaded by what needs it, when it needs it.** The database:
+  `await _fbOpen(url)` in core, `await window.__fbReady()` in a module. Zip files:
+  `await Cade.zipLib()`. Never a `<script src>` in the `<head>`.
+- **An eager widget's `entry` is a small boot file.** The rest loads when the
+  widget is opened.
+- **Don't ask for sizes while the page starts** (`innerWidth`, `offsetHeight`,
+  `getBoundingClientRect`, `visualViewport.height`, `document.fonts.ready`): each
+  makes the browser lay out a half-built page. Wait for `_firstPaint` or a
+  `requestAnimationFrame`.
+- **Read `localStorage` once**, and draw a list once, after all it needs is known
+  (`_booting`).
+- **Measure on a slow machine**: Chrome DevTools → Performance → CPU 4× slowdown,
+  with a long note and many rooms.

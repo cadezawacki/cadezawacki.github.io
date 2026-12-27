@@ -1,6 +1,6 @@
 /* WIDGET TEMPLATE — copy to txt/widgets/<id>/<id>.js and rename.
  * Then add a "type":"widget" entry to txt/manifest.json (id, name, description,
- * icon, tags, entry, css), bump manifest.version + sw.js CACHE_VERSION, validate.
+ * icon, tags, entry, css), validate, and run node tools/release.js.
  * See txt/docs/README.md §5. */
 (function () {
   'use strict';

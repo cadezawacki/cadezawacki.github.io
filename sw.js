@@ -656,9 +656,9 @@ async function splitPage(cache) {
       at = m.index + m[0].length;
     }
     if (!names.length) return;
-    const headers = new Headers(r.headers);
-    headers.set(PARTS, names.join(' '));
-    await cache.put(SPLIT, new Response(out + html.slice(at), { headers }));
+    const copy = answerOf(r, out + html.slice(at), 0);
+    copy.headers.set(PARTS, names.join(' '));
+    await cache.put(SPLIT, copy);
   } catch {}
 }
 // Should one of the files not arrive after all, the page asks for this address:

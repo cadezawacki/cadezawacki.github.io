@@ -1,7 +1,7 @@
 /* PLUGIN TEMPLATE — copy to txt/plugins/<id>/<id>.js and rename.
  * Injects a CodeMirror 6 extension, gated by a Settings toggle. Add a
  * "type":"plugin" manifest entry with: id, name, description, entry, css,
- * settingKey, section, default. Bump manifest.version + sw.js CACHE_VERSION.
+ * settingKey, section, default. Then: node tools/release.js.
  * The plugin id MUST equal the manifest id. See txt/docs/README.md §7. */
 (function () {
   'use strict';
