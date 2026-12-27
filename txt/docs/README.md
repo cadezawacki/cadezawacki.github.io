@@ -563,7 +563,9 @@ page.** What is new comes in afterwards:
   over every file that is still the same and downloads the others, by the hashes
   in `txt/files.json`. The next start runs the new version. A list that isn't for
   exactly this `CACHE_VERSION` and manifest version is ignored (numbers raised by
-  hand, a merge): then every file is downloaded again.
+  hand, a merge): then every file is downloaded again. When a file doesn't come
+  (no connection, a server that is too busy), the version at hand stays and the
+  next start tries again.
 - **Pages** are compared with the server a few seconds after each start. For
   `txt.html`, `ppc.html` and `mine.html` one copy answers every address, whatever
   follows the `?`.

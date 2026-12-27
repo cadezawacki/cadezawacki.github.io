@@ -1,6 +1,6 @@
 {
- "sw": 326,
- "version": "2026.12.26-3",
+ "sw": 327,
+ "version": "2026.12.27-1",
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
