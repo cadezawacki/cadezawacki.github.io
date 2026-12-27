@@ -81,7 +81,7 @@ const PRECACHE = [
   './ppc.webmanifest',
 ];
 
-// Cross-origin assets to precache (opaque, no-cors).
+// Cross-origin assets to precache.
 // IMPORTANT: the fontshare stylesheet must be cached or the page can
 // stall / render unstyled when offline on iOS.
 const PRECACHE_CROSS_ORIGIN = [
@@ -101,13 +101,12 @@ const PRECACHE_CROSS_ORIGIN = [
   // Beam's QR stream, which is meant to work with no network at all.
   'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
   // MP4/MOV demuxer used by gif.html's video-to-GIF import (WebCodecs path).
-  // Loaded via <script>, so an opaque cache entry is fine.
   'https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js',
 ];
 
-// Cross-origin assets the PAGE reads as text via fetch().text(). These must be
-// cached CORS-readable (NOT opaque) or the text comes back empty offline.
-// jsDelivr serves Access-Control-Allow-Origin:* so a 'cors' fetch succeeds.
+// Cross-origin assets the PAGE reads as text via fetch().text(): a copy from an
+// older version is only good for them when it is CORS-readable (not opaque), or
+// the text comes back empty offline.
 const PRECACHE_CORS = [
   'https://cdn.jsdelivr.net/npm/typo-js@1.2.5/typo.js',
   'https://cdn.jsdelivr.net/npm/typo-js@1.2.5/dictionaries/en_US/en_US.aff',
@@ -223,7 +222,7 @@ async function bring(cache, url, rel) {
   const want = rel && rel.files && !rel.fresh ? rel.files[url] : null;
   if (!want) {
     const r = await fromSite(url, 'reload', rel);
-    if (r.ok) await cache.put(url, answerOf(r, await r.arrayBuffer(), Date.now()));
+    if (r.ok) await put(cache, url, answerOf(r, await r.arrayBuffer(), Date.now()));
     return;
   }
   for (const from of [cache, ...rel.old]) {
@@ -231,7 +230,7 @@ async function bring(cache, url, rel) {
     if (!r) continue;
     const buf = await r.arrayBuffer();
     if (await hashOf(buf) !== want) continue;
-    if (from !== cache || !r.headers.get(CHECKED)) await cache.put(url, answerOf(r, buf, Date.now()));
+    await put(cache, url, answerOf(r, buf, Date.now()));
     return;
   }
   // The page may have just loaded it: the browser's copy will do when it is the right one.
@@ -241,7 +240,7 @@ async function bring(cache, url, rel) {
     const buf = await r.arrayBuffer(), right = await hashOf(buf) === want;
     // (still not what the list says: the server is handing out an older copy for
     // now. Better than none, and not marked as checked, so its next use checks it.)
-    if (right || mode === 'reload') { await cache.put(url, answerOf(r, buf, right ? Date.now() : 0)); return; }
+    if (right || mode === 'reload') { await put(cache, url, answerOf(r, buf, right ? Date.now() : 0)); return; }
   }
 }
 // An address with a version number in it always has the same file behind it.
@@ -255,11 +254,11 @@ async function fillCore(cache, rel) {
     for (const c of rel.old) { const r = await c.match(url); if (r && ok(r)) { await cache.put(url, r); return true; } }
     return false;
   };
-  // Cross-origin: opaque responses still serve offline via <script>/<link>.
+  // Cross-origin: for <script> and <link>.
   await each(PRECACHE_CROSS_ORIGIN, 4, async (url) => {
     if (!rel.fresh && PINNED.test(url) && await older(url, () => true)) return;
-    try { await cache.put(url, await fetch(url, rel.fresh ? { mode: 'no-cors', cache: 'reload' } : { mode: 'no-cors' })); }
-    catch { await older(url, () => true); }
+    const r = await fromOther(url, rel.fresh ? 'reload' : 'default').catch(() => null);
+    if (r && storable(r)) await cache.put(url, r); else await older(url, () => true);
   });
   // Cross-origin but CORS-readable (spelling): must stay non-opaque so the page
   // can read them with fetch().text() while offline.
@@ -373,10 +372,9 @@ async function precacheModules(cache, mode, rel) {
 // small inline-SW cache. Only ever delete THIS worker's versioned caches.
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.filter(k => /^cade-v\d+$/.test(k) && k !== CACHE_NAME).map(k => caches.delete(k))
-    );
+    const old = (await caches.keys()).filter(k => /^cade-v\d+$/.test(k) && k !== CACHE_NAME);
+    await carryParts(old);
+    await Promise.all(old.map(k => caches.delete(k)));
     await self.clients.claim();
     await notifyCacheUpdated();
   })());
@@ -448,6 +446,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // A part of txt.html (see splitPage): only this worker has it.
+  if (url.origin === self.location.origin && PART_PATH.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE_NAME).then(c => c.match(request)).then(r => r || new Response('', { status: 404 })));
+    return;
+  }
+  if (url.origin === self.location.origin && url.pathname === WHOLE_PATH) { e.respondWith(dropSplit()); return; }
+
   // Everything else (CSS/JS/fonts).
   e.respondWith(cachedFirst(e));
 });
@@ -517,7 +522,7 @@ async function backOnline() {
   let got = 0;
   const get = (list, fn) => each(missing(list), 4, async (u) => { got++; await fn(u); });
   await get(PRECACHE, (u) => bring(cache, u, null));
-  await get(PRECACHE_CROSS_ORIGIN, async (u) => cache.put(u, await fetch(u, { mode: 'no-cors' })));
+  await get(PRECACHE_CROSS_ORIGIN, async (u) => { const r = await fromOther(u); if (storable(r)) await cache.put(u, r); });
   await get(PRECACHE_CORS, async (u) => { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await cache.put(u, r); });
   const m = await cache.match('./txt/manifest.json');
   const manifest = m ? await m.json().catch(() => null) : null;
@@ -596,14 +601,14 @@ async function navigationHandler(e) {
   const shellKey = (url.origin === self.location.origin && SHELLS[url.pathname]) || null;
   const key = shellKey || request;
 
-  const cached = await cache.match(key);
+  const cached = (V8 && key === './txt.html' && await splitCopy(cache)) || await cache.match(key);
   if (cached) {
     e.waitUntil(checkPage(cache, key, cached, asksAnew(request)));
     return cached;
   }
   try {
     const response = await fetch(request);
-    if (response && response.ok) e.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+    if (response && response.ok) e.waitUntil(put(cache, key, response.clone()).catch(() => {}));
     if (response) return response;
   } catch {}
 
@@ -616,6 +621,78 @@ async function navigationHandler(e) {
   );
 }
 
+// ---- txt.html for Chrome: its scripts apart ----
+// Chrome keeps the compiled code of a script file that comes out of this cache,
+// but compiles a page's inline scripts anew at every start: for the 1.6 MB of
+// txt.html that is a tenth of a second and more. So for Chrome, and browsers
+// built on it, the worker keeps a second copy of the page in which the big
+// scripts are files of their own. It makes that copy from the page itself: on the
+// server txt.html stays one file, and that is what every other browser gets, and
+// a first visit, and anyone who asks for the file.
+const V8 = /Chrome\//.test((self.navigator && self.navigator.userAgent) || '');
+const TXT = new URL('./txt.html', self.location.href).href;
+const SPLIT = './__cade/txt.html';
+const PART_PATH = /\/__cade\/txt-[0-9a-f]{12}\.js$/;
+const PARTS = 'x-cade-parts';   // (header of the split copy: which files it needs)
+const BIG_SCRIPT = 50000;
+
+// Store a copy of a file (all of them come through here, for the page's sake).
+async function put(cache, key, response) {
+  const page = V8 && new URL(key.url || key, self.location.href).href === TXT;
+  if (page) await cache.delete(SPLIT);   // never older than the page it was made from
+  await cache.put(key, response);
+  if (page) await splitPage(cache);
+}
+async function splitPage(cache) {
+  try {
+    const r = await cache.match(TXT), html = await r.text(), names = [];
+    let out = '', at = 0;
+    for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      if (m[1].length < BIG_SCRIPT) continue;
+      const code = new TextEncoder().encode(m[1]), name = './__cade/txt-' + await hashOf(code) + '.js';
+      if (!await cache.match(name)) await cache.put(name, new Response(code, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
+      names.push(name);
+      out += html.slice(at, m.index) + '<script src="' + name + '" onerror="' + WHOLE + '"></script>';
+      at = m.index + m[0].length;
+    }
+    if (!names.length) return;
+    const headers = new Headers(r.headers);
+    headers.set(PARTS, names.join(' '));
+    await cache.put(SPLIT, new Response(out + html.slice(at), { headers }));
+  } catch {}
+}
+// Should one of the files not arrive after all, the page asks for this address:
+// the split copy goes, and the page loads again, whole.
+const WHOLE_PATH = new URL('./__cade/whole', self.location.href).pathname;
+const WHOLE = "fetch('./__cade/whole').then(r=>{if(r.ok)location.reload()})";
+async function dropSplit() {
+  const cache = await caches.open(CACHE_NAME), r = await cache.match(SPLIT);
+  await cache.delete(SPLIT);
+  for (const n of partsOf(r)) await cache.delete(n);
+  return new Response('whole again');
+}
+function partsOf(r) { return ((r && r.headers.get(PARTS)) || '').split(' ').filter(Boolean); }
+// The split copy, when all its files are here.
+async function splitCopy(cache) {
+  try {
+    const r = await cache.match(SPLIT), names = partsOf(r);
+    if (names.length && (await Promise.all(names.map(n => cache.match(n)))).every(Boolean)) return r;
+  } catch {}
+  return null;
+}
+// A page that the version before has just handed out asks this one for its files:
+// take them along (until the next update).
+async function carryParts(old) {
+  if (!V8) return;
+  const cache = await caches.open(CACHE_NAME);
+  for (const name of old) {
+    try {
+      const c = await caches.open(name);
+      for (const n of partsOf(await c.match(SPLIT))) if (!await cache.match(n)) await cache.put(n, await c.match(n));
+    } catch {}
+  }
+}
+
 // Has a page that was answered from the cache changed on the server? Asked once
 // it has started; right away when the user reloads it. Not while a new version
 // is being installed: that brings its own.
@@ -624,7 +701,7 @@ async function checkPage(cache, key, cached, now) {
   if (!LOCAL && (self.registration.installing || self.registration.waiting)) return;
   try {
     const r = await ifChanged(key.url || key, cached);
-    if (r && r.status === 200) await cache.put(key, r);
+    if (r && r.status === 200) await put(cache, key, r);
   } catch {}
 }
 // Ask the server for a file, unless it is still the one at hand (then: a 304).
@@ -697,11 +774,24 @@ const CHECK_EVERY = 864e5;   // the app's own files: a day
 
 function ownSite(request) { return new URL(request.url).origin === self.location.origin; }
 function storable(r) { return r.status === 200 || r.type === 'opaque'; }
+// A file of another site that never changes behind its address.
+function lasting(url) { return PINNED.test(new URL(url).pathname) || LISTED.has(new URL(url).href); }
+// What another site answers to a plain <script> or <link> can't be looked into (it
+// is "opaque"): an error page would pass for the file, and stay. So a lasting file
+// is asked for the way fetch() does, which shows what came. The CDNs used here
+// all allow that; with any other, the opaque answer has to do.
+async function fromOther(request, cache) {
+  const url = request.url || request;
+  if (request.mode !== 'cors' && lasting(url)) {
+    try { return await fetch(url, { mode: 'cors', credentials: 'omit', cache: cache || request.cache || 'default' }); } catch {}
+  }
+  return fetch(request, { mode: request.mode || 'no-cors' });
+}
 
 async function cachedFirst(e) {
   const { request } = e;
   const cache = await caches.open(CACHE_NAME);
-  let cached = await cache.match(request);
+  let cached = await cache.match(request, { ignoreVary: true });   // (one address, one file)
   // A copy stored for a <script> can't be read by a fetch() for its text.
   if (cached && cached.type === 'opaque' && request.mode === 'cors') cached = null;
   if (cached) {
@@ -715,21 +805,22 @@ async function cachedFirst(e) {
   if (request.cache === 'default' && ownSite(request)) {
     try { req = new Request(request, { cache: 'no-cache' }); } catch { req = request; }
   }
-  try { response = await fetch(req); } catch {}
+  try { response = await (ownSite(request) ? fetch(req) : fromOther(request)); } catch {}
   if (!response) return new Response('', { status: 504 });
   if (storable(response)) e.waitUntil(keep(cache, request, response.clone()));
   return response;
 }
 function checkDue(request, cached) {
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return !PINNED.test(url.pathname) && !LISTED.has(url.href);
+  // (another site's lasting file: never again, once it is seen to be the right one)
+  if (url.origin !== self.location.origin) return !lasting(url.href) || cached.type === 'opaque';
   if (LOCAL || asksAnew(request) || !(url.pathname.startsWith(APP_PATH) || APP_FILES.has(url.pathname))) return true;
   const age = Date.now() - (+cached.headers.get(CHECKED) || 0);
   return !(age >= 0 && age < CHECK_EVERY);
 }
 // Store an answer; one of the site's own is the server's current one as of now.
 async function keep(cache, request, response) {
-  try { await cache.put(request, ownSite(request) ? answerOf(response, await response.arrayBuffer(), Date.now()) : response); } catch {}
+  try { await put(cache, request, ownSite(request) ? answerOf(response, await response.arrayBuffer(), Date.now()) : response); } catch {}
 }
 // The files a page asks for come in bursts, while it starts: they are checked
 // together once it has settled, a few at a time.
@@ -751,7 +842,7 @@ function checkLater(cache, request) {
 }
 async function check(cache, request) {
   if (!ownSite(request)) {
-    const r = await fetch(request);
+    const r = await fromOther(request);
     if (storable(r)) await keep(cache, request, r);
     return;
   }

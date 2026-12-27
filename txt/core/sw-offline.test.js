@@ -21,7 +21,9 @@ function text(body, headers) { return new Response(body, { status: 200, headers:
 
 // The worker with a tiny Cache Storage: name → Map(url → answer), and a server that has
 // every file (its body is its own path) unless `site` says otherwise: url → text, null (404).
-// opts: site, list (what files.json says), down (function url → true: no connection), local
+// opts: site, list (what files.json says), down (function url → true: no connection), local,
+//       chrome (the worker runs in Chrome), cdn (function url → what another site answers: a
+//       status, or false: it can't be asked with CORS)
 function makeEnv(manifest, meta, prevCached, opts) {
   opts = opts || {};
   var origin = opts.local ? 'http://localhost:8080' : ORIGIN;
@@ -51,7 +53,12 @@ function makeEnv(manifest, meta, prevCached, opts) {
     fetched.push(url);
     asked.push({ url: url, o: o || {}, cache: (o && o.cache) || (u && u.cache) || 'default', tag: o && o.headers && o.headers['If-None-Match'] });
     if (opts.down && opts.down(url)) return Promise.reject(new TypeError('no connection'));
-    if (!url.startsWith(origin + '/')) return Promise.resolve((o && o.mode) === 'cors' || (u && u.mode) === 'cors' ? text('lib ' + url) : opaque());
+    if (!url.startsWith(origin + '/')) {
+      var status = opts.cdn ? opts.cdn(url) : 200;
+      if (((o && o.mode) || (u && u.mode)) !== 'cors') return Promise.resolve(opaque());
+      if (!status) return Promise.reject(new TypeError('no CORS'));
+      return Promise.resolve(status === 200 ? text('lib ' + url) : new Response('an error page', { status: status }));
+    }
     var p = url.slice(origin.length + 1), body = p;
     if (p === 'txt/manifest.json') body = JSON.stringify(manifest);
     else if (p === 'txt/files.json') body = opts.list ? JSON.stringify(opts.list) : null;
@@ -64,6 +71,7 @@ function makeEnv(manifest, meta, prevCached, opts) {
   var listeners = {}, did = [];
   var self = {
     location: new URL(origin + '/sw.js'),
+    navigator: { userAgent: opts.chrome ? 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' : 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1' },
     addEventListener: function (t, fn) { listeners[t] = fn; },
     clients: { matchAll: function () { return Promise.resolve([]); }, claim: function () { return Promise.resolve(); } },
     skipWaiting: function () { did.push('skipWaiting'); return Promise.resolve(); },
@@ -71,7 +79,7 @@ function makeEnv(manifest, meta, prevCached, opts) {
   };
   // (waiting takes no time here: what was waited for is noted)
   var soon = function (fn, ms) { waits.push(ms); return setImmediate(fn); };
-  var ctx = { self: self, caches: caches, fetch: fetch, URL: URL, Request: Request, Response: Response, Headers: Headers, TextDecoder: TextDecoder, crypto: crypto.webcrypto, console: console, setTimeout: soon, Promise: Promise };
+  var ctx = { self: self, caches: caches, fetch: fetch, URL: URL, Request: Request, Response: Response, Headers: Headers, TextDecoder: TextDecoder, TextEncoder: TextEncoder, crypto: crypto.webcrypto, console: console, setTimeout: soon, Promise: Promise };
   vm.createContext(ctx);
   vm.runInContext(SRC + '\n;globalThis.__t = { precacheModules, keepClass, recentlyUsed, CACHE_NAME, CACHE_VERSION, PRECACHE, PRECACHE_CROSS_ORIGIN, PRECACHE_CORS, PINNED };', ctx);
   // Send the worker an event; resolves when all it does with it is done.
@@ -200,7 +208,7 @@ test('force: only what is kept', async function () {
 function update(o) {
   o = o || {};
   var site = Object.assign({ 'txt.html': 'page 2', 'txt/scripts/pack/pack.js': 'pack 2' }, o.site);
-  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down });
+  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn });
   var files = {};
   e.t.PRECACHE.forEach(function (u) { files[u] = hash(site[u.slice(2)] || u.slice(2)); });
   MANIFEST.modules.forEach(function (m) { [m.entry, m.css].concat(m.precache || []).filter(Boolean).forEach(function (f) { files['./txt/' + f] = hash(site['txt/' + f] || 'txt/' + f); }); });
@@ -396,21 +404,134 @@ test('the site\'s other files, and everything on a developer\'s own server, are 
   assert.strictEqual(e.asked.length, 2);
   assert.ok(e.waits.every(function (ms) { return ms === 0; }));
 });
-test('libraries: pinned ones are never checked, and a copy for a <script> is not handed to a fetch()', async function () {
-  var e = makeEnv(MANIFEST, null, null, {}), lib = 'https://cdn.jsdelivr.net/npm/some@1.2.3/x.js', loose = 'https://cdn.jsdelivr.net/npm/some/x.js';
-  await e.get(lib); await e.get(lib);
+var LIB = 'https://cdn.jsdelivr.net/npm/some@1.2.3/x.js';
+test('libraries: one with a version in its address is looked at when it comes, and never again', async function () {
+  var e = makeEnv(MANIFEST, null, null, {}), loose = 'https://cdn.jsdelivr.net/npm/some/x.js';
+  await e.get(LIB); await e.get(LIB);
   assert.strictEqual(e.asked.length, 1);
-  assert.strictEqual(await body(await e.get(lib, { mode: 'cors' })), 'lib ' + lib);
-  assert.strictEqual(e.asked.length, 2);
-  assert.strictEqual((await e.get(lib)).type, 'default', 'the readable copy serves both');
+  assert.strictEqual(e.asked[0].o.mode, 'cors', 'an error page must not pass for the file');
+  assert.strictEqual(await body(await e.get(LIB, { mode: 'cors' })), 'lib ' + LIB);
+  assert.strictEqual(e.asked.length, 1, 'the same copy for a <script> and for a fetch()');
   await e.get(loose); await e.get(loose);
-  assert.strictEqual(e.asked.length, 4);
+  assert.strictEqual(e.asked.length, 3, 'without a version: at every use');
+});
+test('libraries: an error page is not kept', async function () {
+  var status = 503, e = makeEnv(MANIFEST, null, null, { cdn: function () { return status; } });
+  assert.strictEqual((await e.get(LIB)).status, 503, 'the page sees that it failed');
+  assert.ok(!await e.own().match(LIB));
+  status = 200;
+  assert.strictEqual(await body(await e.get(LIB)), 'lib ' + LIB);
+  // nor when it is one of those that come with the app, or are fetched when back online
+  status = 404;
+  e = makeEnv(MANIFEST, null, null, { cdn: function () { return status; } });
+  await e.send('install', {});
+  var fb = e.t.PRECACHE_CROSS_ORIGIN.find(function (u) { return /firebase-app/.test(u); }), css = e.t.PRECACHE_CROSS_ORIGIN[0];
+  assert.ok(!await e.own().match(fb) && !await e.own().match(css));
+  await e.send('message', { data: 'REFRESH_CACHE' });
+  assert.ok(!await e.own().match(fb));
+  // (an update that gets one keeps the copy the version before had)
+  e = update({ cdn: function () { return status; } });
+  await e.send('install', {});
+  assert.ok(await e.own().match(fb) && await e.own().match(css));
+});
+test('libraries: a copy from before that can\'t be looked into is used, and replaced', async function () {
+  var e = makeEnv(MANIFEST, null, null, {});
+  await e.own().put(LIB, opaque());
+  assert.strictEqual((await e.get(LIB)).type, 'opaque');
+  assert.strictEqual((await e.get(LIB)).type, 'default');
+  assert.strictEqual(e.asked.length, 1);
+  await e.own().put(LIB, opaque());
+  assert.strictEqual(await body(await e.get(LIB, { mode: 'cors' })), 'lib ' + LIB, 'a fetch() can\'t use it at all');
+});
+test('libraries: a site that can only be asked the plain way', async function () {
+  var e = makeEnv(MANIFEST, null, null, { cdn: function () { return false; } });
+  assert.strictEqual((await e.get(LIB)).type, 'opaque');
+  assert.strictEqual(e.asked.length, 2);
+  assert.strictEqual((await e.get(LIB)).type, 'opaque');
+  assert.strictEqual(e.asked.length, 4, 'nobody knows what that is: asked again at every use');
 });
 test('offline: the copy at hand, else 504', async function () {
   var e = makeEnv(MANIFEST, null, null, { down: function () { return true; } });
   await e.own().put('./txt/a.js', text('a'));
   assert.strictEqual(await body(await e.get('./txt/a.js')), 'a');
   assert.strictEqual((await e.get('./txt/b.js')).status, 504);
+});
+
+// ---- txt.html for Chrome: its scripts apart ----
+function big(name) { return 'var ' + name + ' = 1; // “' + name + '” ' + 'x'.repeat(60000); }
+function pageOf(name) { return '<!DOCTYPE html><title>' + name + '</title><script>small()</script><p>$& $1</p><script>' + big(name + 1) + '</script><script src="./a.js"></script><script>' + big(name + 2) + '</script></body>'; }
+// What the browser would run: the page with its parts put back in.
+async function whole(e, html) {
+  var out = html, parts = html.match(/<script src="\.\/__cade\/[^"]+" onerror="[^"]*"><\/script>/g) || [];
+  for (const p of parts) { const r = await e.get(/src="([^"]+)"/.exec(p)[1]); assert.strictEqual(r.status, 200); assert.ok(/^text\/javascript/.test(r.headers.get('content-type'))); const code = await r.text(); out = out.replace(p, function () { return '<script>' + code + '</script>'; }); }
+  return { html: out, parts: parts.length };
+}
+test('Chrome gets the page with its big scripts as files; any other browser, and a fetch(), the whole page', async function () {
+  var page = pageOf('a'), site = { 'txt.html': page };
+  var e = update({ chrome: true, site: site });
+  await e.send('install', {}); await e.send('activate', {});
+  e.opts.down = function () { return true; };
+  var got = await body(await e.get('./txt.html?ws=a&room=b', PAGE)), w = await whole(e, got);
+  assert.strictEqual(w.parts, 2); assert.strictEqual(w.html, page);
+  assert.ok(got.length < 2000 && got.includes('<script>small()</script>'), 'small scripts stay');
+  assert.strictEqual(await body(await e.get('./txt.html', { mode: 'cors' })), page);
+  e = update({ site: site });
+  await e.send('install', {});
+  assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page, 'an iPhone');
+});
+test('a file of the split page is missing: the whole page', async function () {
+  var page = pageOf('a'), e = update({ chrome: true, site: { 'txt.html': page } });
+  await e.send('install', {});
+  var names = [...e.store.get(e.t.CACHE_NAME).keys()].filter(function (u) { return /__cade\/txt-/.test(u); });
+  assert.strictEqual(names.length, 2);
+  await e.own().delete(names[1]);
+  assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page);
+  assert.strictEqual((await e.get(names[1])).status, 404);
+  assert.ok(!e.fetched.includes(names[1]), 'the server is not asked for it');
+});
+test('a file of the split page is broken: the page drops the split copy and loads again, whole', async function () {
+  var page = pageOf('a'), e = update({ chrome: true, site: { 'txt.html': page } });
+  await e.send('install', {});
+  var got = await body(await e.get('./txt.html', PAGE)), last = /onerror="([^"]*)"/.exec(got)[1];
+  // what the page runs then
+  var asked = [], loads = 0, ctx = { fetch: function (u) { asked.push(u); return e.get(u, { mode: 'cors' }); }, location: { reload: function () { loads++; } } };
+  await vm.runInNewContext(last, ctx);
+  assert.strictEqual(asked.length, 1); assert.strictEqual(loads, 1);
+  assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page);
+  assert.ok(![...e.store.get(e.t.CACHE_NAME).keys()].some(function (u) { return /__cade\/txt/.test(u); }), 'the broken file is gone too');
+  ctx.fetch = function () { return Promise.resolve({ ok: false }); }; loads = 0;
+  await vm.runInNewContext(last, ctx);
+  assert.strictEqual(loads, 0, 'no endless reloading');
+});
+test('a changed page: a new split copy, never one older than the page', async function () {
+  var site = { 'txt.html': pageOf('a') }, e = makeEnv(MANIFEST, null, null, { chrome: true, site: site });
+  await e.get('./txt.html', PAGE);
+  assert.strictEqual((await whole(e, await body(await e.get('./txt.html', PAGE)))).html, pageOf('a'));
+  site['txt.html'] = pageOf('b');
+  await e.get('./txt.html', PAGE);
+  assert.strictEqual((await whole(e, await body(await e.get('./txt.html', PAGE)))).html, pageOf('b'));
+  site['txt.html'] = 'no scripts at all';
+  await e.get('./txt.html', PAGE);
+  assert.strictEqual(await body(await e.get('./txt.html', PAGE)), 'no scripts at all');
+});
+test('a page the version before has just handed out finds its files in the new one', async function () {
+  var e = update({ chrome: true, site: { 'txt.html': pageOf('b') } }), old = e.open('cade-v1');
+  var f = './__cade/txt-0123456789ab.js';
+  await old.put('./__cade/txt.html', text('split', { 'x-cade-parts': f })); await old.put(f, text('old code'));
+  await e.send('install', {}); await e.send('activate', {});
+  assert.ok(!e.store.has('cade-v1'));
+  assert.strictEqual(await body(await e.get(f)), 'old code');
+  assert.strictEqual((await whole(e, await body(await e.get('./txt.html', PAGE)))).html, pageOf('b'));
+});
+test('the real txt.html: two files, and together they are the page', async function () {
+  var page = fs.readFileSync(path.join(__dirname, '../../txt.html'), 'utf8');
+  var e = makeEnv(MANIFEST, null, null, { chrome: true, site: { 'txt.html': page } });
+  await e.get('./txt.html', PAGE);
+  var got = await body(await e.get('./txt.html', PAGE)), w = await whole(e, got);
+  assert.strictEqual(w.parts, 2);
+  assert.ok(w.html === page, 'put back in, they are the page');
+  assert.ok(got.length < page.length / 4);
+  [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(function (m) { new vm.Script(m[1]); });
 });
 
 // ---- The list by which an update knows what changed ----

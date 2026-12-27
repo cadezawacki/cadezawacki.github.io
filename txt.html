@@ -9842,7 +9842,7 @@ try {
   function schedule() { if (!raf) raf = requestAnimationFrame(apply); }
   vv.addEventListener('resize', schedule);
   vv.addEventListener('scroll', schedule);
-  apply();
+  schedule();   // (with the first frame: asked now, vv.height would lay out a half-built page)
 })();
 
 // First tap into the editor on a phone: stay where you tapped. When the editor
@@ -16672,7 +16672,7 @@ const FB_LIB = 'https://www.gstatic.com/firebasejs/9.23.0/firebase-';
 // it is usable, false when it couldn't be loaded (or not within `ms`, when
 // given)>, or opens the database with _fbOpen(url).
 let _fbLoad = null;       // the load in progress
-let _fbRetryT = 0, _fbRetryIn = 0;
+let _fbRetryT = 0, _fbRetryIn = 0;   // while it couldn't be loaded: the next try, and the pause before it
 function _fbUsable() {
   return typeof firebase !== 'undefined' && typeof firebase.initializeApp === 'function' && typeof firebase.database === 'function';
 }
@@ -16698,20 +16698,29 @@ function _fbLoadStart() {
   }).then(() => {
     _fbLoad = null;
     const ok = _fbUsable();
-    if (!ok) _fbRetry();
+    if (ok) _fbArrived(); else _fbRetry();
     return ok;
   });
 }
 window.__fbReady = _fbReady;   // for modules that open a database of their own
 // It couldn't be loaded: ask again after a while (and as soon as the network is
-// back, see _onNetChange), then connect what had to go on without it.
+// back, see _onNetChange). Whoever asks for it meanwhile starts a try of their
+// own, which must not push this one back.
 function _fbRetry(now) {
+  if (_fbUsable() || !_syncConfigured() || (_fbRetryT && !now)) return;
   clearTimeout(_fbRetryT);
-  if (_fbUsable() || !_syncConfigured()) return;
-  _fbRetryIn = now ? 0 : Math.min(_fbRetryIn ? _fbRetryIn * 2 : 5000, 60000);
+  _fbRetryIn = now ? 2500 : Math.min((_fbRetryIn || 2500) * 2, 60000);
   _fbRetryT = setTimeout(() => {
-    _fbReady().then(ok => { if (ok) { _fbRetryIn = 0; _syncAttachLate(); } });
-  }, _fbRetryIn);
+    _fbRetryT = 0;
+    _fbReady().then(ok => { if (ok) _fbArrived(); });
+  }, now ? 0 : _fbRetryIn);
+}
+// Here after all: connect what had to go on without it.
+function _fbArrived() {
+  if (!_fbRetryIn) return;
+  clearTimeout(_fbRetryT);
+  _fbRetryT = _fbRetryIn = 0;
+  _syncAttachLate();
 }
 // The database, waiting for the library first. Rejects with what initFirebase() throws.
 async function _fbOpen(databaseURL) {
@@ -19791,7 +19800,7 @@ async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
   }
 }
 
-// The sync library arrived after all (see _fbRetry): attach what couldn't be.
+// The sync library arrived after all (see _fbArrived): attach what couldn't be.
 function _syncAttachLate() {
   const url = store.get('cade-firebase-url') || '', key = store.get('cade-sync-key') || '';
   if (!url || !key) return;
