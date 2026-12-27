@@ -31,7 +31,7 @@
 // checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 326;
+const CACHE_VERSION = 327;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -185,10 +185,9 @@ async function readRelease(cache) {
     if (!r.ok) return rel;
     const buf = await r.arrayBuffer();
     rel.manifest = JSON.parse(new TextDecoder().decode(buf));
-    await cache.put('./txt/manifest.json', answerOf(r, buf, Date.now()));
-    const l = await fetch('./txt/files.json', { cache: 'reload' });
-    const list = l.ok ? await l.json() : null;
+    const list = await fetch('./txt/files.json', { cache: 'reload' }).then(l => l.ok ? l.json() : null).catch(() => null);
     if (list && list.sw === CACHE_VERSION && list.version === rel.manifest.version) rel.files = list.files || null;
+    await cache.put('./txt/manifest.json', answerOf(r, buf, rel.files ? Date.now() : 0));
   } catch {}
   return rel;
 }
@@ -200,10 +199,17 @@ async function olderCaches() {
     return await Promise.all(names.map(n => caches.open(n)));
   } catch { return []; }
 }
-// (rel.lost counts the files the connection failed on.)
+// (rel.lost counts the files that didn't come: no connection, or a server that was
+// too busy twice. A file the server doesn't have isn't one of them.)
 async function fromSite(url, mode, rel) {
-  try { return await fetch(url, { cache: mode, priority: 'low' }); }
-  catch (e) { if (rel) rel.lost++; throw e; }
+  const ask = () => fetch(url, { cache: mode, priority: 'low' });
+  const busy = (r) => r.status === 429 || r.status >= 500;
+  try {
+    let r = await ask();
+    if (busy(r)) { await pause(3000); r = await ask(); }
+    if (busy(r) && rel) rel.lost++;
+    return r;
+  } catch (e) { if (rel) rel.lost++; throw e; }
 }
 async function hashOf(buf) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
@@ -219,13 +225,8 @@ function answerOf(r, buf, at) {
 }
 // One of the site's own files. rel: see readRelease (rel.fresh: from the server, whatever is at hand).
 async function bring(cache, url, rel) {
-  const want = rel && rel.files && !rel.fresh ? rel.files[url] : null;
-  if (!want) {
-    const r = await fromSite(url, 'reload', rel);
-    if (r.ok) await put(cache, url, answerOf(r, await r.arrayBuffer(), Date.now()));
-    return;
-  }
-  for (const from of [cache, ...rel.old]) {
+  const want = rel && rel.files ? rel.files[url] : null, take = !!want && !rel.fresh;
+  for (const from of take ? [cache, ...rel.old] : []) {
     const r = await from.match(url);
     if (!r) continue;
     const buf = await r.arrayBuffer();
@@ -234,12 +235,13 @@ async function bring(cache, url, rel) {
     return;
   }
   // The page may have just loaded it: the browser's copy will do when it is the right one.
-  for (const mode of ['default', 'reload']) {
+  for (const mode of take ? ['default', 'reload'] : ['reload']) {
     const r = await fromSite(url, mode, rel);
     if (!r.ok) return;
-    const buf = await r.arrayBuffer(), right = await hashOf(buf) === want;
-    // (still not what the list says: the server is handing out an older copy for
-    // now. Better than none, and not marked as checked, so its next use checks it.)
+    const buf = await r.arrayBuffer(), right = !rel || await hashOf(buf) === want;
+    // (Not what the list says, or no list to tell: for a minute or two after a
+    // release a host may hand out older copies too. Better than none, and not
+    // marked as checked, so its next use checks it.)
     if (right || mode === 'reload') { await put(cache, url, answerOf(r, buf, right ? Date.now() : 0)); return; }
   }
 }

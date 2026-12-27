@@ -23,7 +23,8 @@ function text(body, headers) { return new Response(body, { status: 200, headers:
 // every file (its body is its own path) unless `site` says otherwise: url → text, null (404).
 // opts: site, list (what files.json says), down (function url → true: no connection), local,
 //       chrome (the worker runs in Chrome), cdn (function url → what another site answers: a
-//       status, or false: it can't be asked with CORS)
+//       status, or false: it can't be asked with CORS), busy (function url, n → the status the
+//       site answers the n-th time instead of the file)
 function makeEnv(manifest, meta, prevCached, opts) {
   opts = opts || {};
   var origin = opts.local ? 'http://localhost:8080' : ORIGIN;
@@ -64,6 +65,8 @@ function makeEnv(manifest, meta, prevCached, opts) {
     else if (p === 'txt/files.json') body = opts.list ? JSON.stringify(opts.list) : null;
     if (opts.site && p in opts.site) body = opts.site[p];
     if (body === null) return Promise.resolve(new Response('', { status: 404 }));
+    var busy = opts.busy && opts.busy(url, fetched.filter(function (x) { return x === url; }).length);
+    if (busy) return Promise.resolve(new Response('come back later', { status: busy }));
     var tag = '"' + hash(body) + '"';
     if (o && o.headers && o.headers['If-None-Match'] === tag) return Promise.resolve(new Response(null, { status: 304, headers: { etag: tag } }));
     return Promise.resolve(text(body, { etag: tag, 'content-encoding': 'br' }));
@@ -208,7 +211,7 @@ test('force: only what is kept', async function () {
 function update(o) {
   o = o || {};
   var site = Object.assign({ 'txt.html': 'page 2', 'txt/scripts/pack/pack.js': 'pack 2' }, o.site);
-  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn });
+  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn, busy: o.busy });
   var files = {};
   e.t.PRECACHE.forEach(function (u) { files[u] = hash(site[u.slice(2)] || u.slice(2)); });
   MANIFEST.modules.forEach(function (m) { [m.entry, m.css].concat(m.precache || []).filter(Boolean).forEach(function (f) { files['./txt/' + f] = hash(site['txt/' + f] || 'txt/' + f); }); });
@@ -255,6 +258,8 @@ test('an update without a list for exactly this version downloads everything', a
     await e.send('install', {});
     assert.ok(e.fetched.includes(ORIGIN + '/assets/cade-dialog.js') && e.fetched.includes(ORIGIN + '/txt/plugins/plug/plug.js'));
     assert.strictEqual(await body(await e.own().match('./txt.html')), 'page 2');
+    // nobody can tell whether these are the right ones: their next use asks again
+    for (const f of ['./txt/plugins/plug/plug.js', './txt/manifest.json']) assert.strictEqual((await e.own().match(f)).headers.get('x-cade-checked'), null, f);
   }
 });
 
@@ -281,6 +286,21 @@ test('cut off in the middle, an update leaves the version at hand alone', async 
   assert.ok(await e.own().match('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap'), 'its older copy will do');
 });
 
+test('a server that is too busy is asked again, and then the update waits for another day', async function () {
+  var pack = function (u) { return /pack\.js$/.test(u); };
+  var e = update({ busy: function (u, n) { return pack(u) && n === 1 ? 429 : 0; } });
+  await e.send('install', {});
+  assert.strictEqual(await body(await e.own().match('./txt/scripts/pack/pack.js')), 'pack 2');
+  assert.ok(e.waits.includes(3000), 'after a pause');
+  assert.deepStrictEqual(e.did, ['skipWaiting']);
+  for (const status of [429, 503]) {
+    e = update({ busy: function (u) { return pack(u) ? status : 0; } });
+    await assert.rejects(e.send('install', {}), /cut short/);
+    assert.deepStrictEqual([...e.store.keys()].sort(), ['cade-meta', 'cade-v1'], 'the version at hand stays');
+    assert.strictEqual(e.fetched.filter(pack).length, 2);
+  }
+});
+
 test('stopped by the browser, an update goes on with what it has', async function () {
   var e = update();
   await e.own().put('./txt.html', text('page 2'));
@@ -298,10 +318,13 @@ test('the very first install takes what it gets', async function () {
 
 test('force reload: everything from the server', async function () {
   var e = update(), said = [];
+  e.opts.list.files['./txt/scripts/pack/pack.js'] = hash('pack 3');   // (the server still has an older one)
   await e.send('message', { data: { type: 'CADE_REFRESH' }, ports: [{ postMessage: function (m) { said.push(m.type); } }] });
   assert.deepStrictEqual(said, ['cade-refresh-started', 'cade-refresh-done']);
   assert.ok(e.asked.filter(function (a) { return own(a.url); }).every(function (a) { return a.cache === 'reload'; }));
   assert.ok(e.fetched.includes(ORIGIN + '/assets/cade-dialog.js'));
+  var checked = async function (f) { return !!(await e.own().match(f)).headers.get('x-cade-checked'); };
+  assert.ok(await checked('./txt/plugins/plug/plug.js') && !await checked('./txt/scripts/pack/pack.js'), 'checked: only what the list confirms');
   assert.deepStrictEqual([...e.store.keys()].sort(), ['cade-meta', e.t.CACHE_NAME].sort());
 });
 
