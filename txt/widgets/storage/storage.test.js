@@ -265,4 +265,22 @@ test('offline widgets: badges, keep switch argument, list, summary', function ()
   assert.strictEqual(L.offSummary(null).widgets, 0);
 });
 
+test('icons: drawings are drawn, characters are text', function () {
+  var svg = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/></svg>';
+  assert.strictEqual(L.iconHtml(svg), svg);
+  assert.strictEqual(L.iconHtml(' ' + svg), svg);
+  assert.strictEqual(L.iconHtml('\ud83e\uddee'), '\ud83e\uddee');
+  assert.strictEqual(L.iconHtml('<b>'), '&lt;b&gt;');
+  assert.strictEqual(L.iconHtml(''), '\u25a2');
+  assert.strictEqual(L.iconHtml(null), '\u25a2');
+  // no widget's icon may come out as code
+  var mods = require('../../manifest.json').modules.filter(function (m) { return m.icon; });
+  assert.ok(mods.length > 150);
+  mods.forEach(function (m) {
+    var h = L.iconHtml(m.icon);
+    assert.ok(h.indexOf('&lt;') === -1, m.id + ' shows its icon as code');
+    assert.ok(h[0] !== '<' || /^<svg[\s>][\s\S]*<\/svg>$/.test(h), m.id + ': not a whole drawing');
+  });
+});
+
 console.log(passed + ' tests passed' + (process.exitCode ? ' (with failures)' : ''));

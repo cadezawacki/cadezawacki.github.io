@@ -320,6 +320,7 @@
 .si-w.is-off .si-w-ic, .si-w.is-off .si-w-name, .si-w.is-off .si-w-size { opacity: 0.55; }
 .si-w.is-busy { opacity: 0.7; }
 .si-w-ic { font-size: 17px; line-height: 1; text-align: center; }
+.si-w-ic svg { display: block; width: 18px; height: 18px; margin: 0 auto; color: var(--si-ink-2); }
 .si-w-main { min-width: 0; }
 .si-w-name { font-size: var(--text-sm); font-weight: 500; color: var(--si-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .si-w-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; min-width: 0; margin-top: 4px; }
