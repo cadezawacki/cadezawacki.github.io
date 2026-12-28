@@ -93,7 +93,7 @@ def shortcut():
         'WFWorkflowClientVersion': '2607.0.2',
         'WFWorkflowMinimumClientVersion': 900,
         'WFWorkflowMinimumClientVersionString': '900',
-        'WFWorkflowIcon': {'WFWorkflowIconStartColor': 1440408063, 'WFWorkflowIconGlyphNumber': 59670},   # teal, a bookmark
+        'WFWorkflowIcon': {'WFWorkflowIconStartColor': 1440408063, 'WFWorkflowIconGlyphNumber': 59670},   # cyan, a bookmark
         'WFWorkflowTypes': ['ActionExtension'],                                             # the share sheet
         'WFQuickActionSurfaces': [],
         'WFWorkflowInputContentItemClasses': [

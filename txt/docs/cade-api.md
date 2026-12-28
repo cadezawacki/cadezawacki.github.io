@@ -333,23 +333,26 @@ change a room other than the open one.
 | `roomsApi.setActiveWorkspace(id)` | switch workspace context (persists) |
 | `roomsApi.switchRoom(name)` | switch to a room (async, may prompt for lock) |
 | `roomsApi.ensureRoom(name)` | add a room to the tab list without switching (no-op if it exists / invalid; joins the active workspace) |
-| `roomsApi.read(name)` | Promise of the room's text: the editor for the open room, else this device's copy, else the server's. `null` when there's no such room or the text can't be read right now (offline and not on this device, a locked room) — `''` is a real, empty room |
+| `roomsApi.read(name, opts?)` | Promise of the room's text: the editor for the open room, else this device's copy, else the server's (`{ fresh: true }`: compared with the server first, for at most 8 seconds). `null` when there's no such room or the text can't be read right now (offline and not on this device, a locked room) — `''` is a real, empty room |
 | `roomsApi.write(name, text, opts?)` | Promise: change a room as if the user edited it (see below) → `{ text, changed, merged, open?, pushed?, pending? }` |
 | `roomsApi.onChange(cb)` | `cb(name, text, info)` after a room's text changes here or arrives from another device, debounced (~400 ms per room). Returns `off()`. Costs nothing while nobody listens |
 | `roomsApi.watch(names)` | keep this device's copies of these rooms fresh while you need them (follows each room's server version; a remote edit is fetched and reported through `onChange`). Returns `off()` — call it when hidden / closed |
 | `roomsApi.WS_ALL` / `roomsApi.WS_UNLABELED` | sentinel workspace ids |
 
-### Changing room text — `roomsApi.write(name, text, { reason, create, workspace, base })`
+### Changing room text — `roomsApi.write(name, text, { reason, create, workspace, base, stored })`
 
 - **The open room** gets ONE editor transaction (`userEvent: 'input.api'`): the
   smallest change (common start and end kept, so the caret and scroll stay put),
   its own undo step, then the normal persist + broadcast path.
-- **Any other room**: its local cache is updated (dirty against its synced base)
-  and pushed — but only after reading the server copy: unchanged since the
-  synced base → pushed; moved on → three-way merged (the merge lands in the
-  cache first); a real conflict stays local and dirty, and the room's next
+- **Any other room**: its local cache is updated at once (dirty against its synced
+  base), and then it is pushed — but only after reading the server copy: unchanged
+  since the synced base → pushed; moved on → three-way merged (the merge lands in
+  the cache first); a real conflict stays local and dirty, and the room's next
   reconcile (when it is opened) shows the merge screen. Nothing bypasses
-  conflict handling. A sibling tab showing the room adopts it.
+  conflict handling. A sibling tab showing the room adopts it. What can't go up
+  now is sent once the connection is back (README, section 16).
+- The Promise waits for the server. `stored(result)` is called as soon as the text
+  is safe on this device: show the change then, and start the next one.
 - `base` (optional) makes it a compare-and-swap: the text you last saw. Edits
   made since are merged with yours; if both changed the same lines it rejects
   with `code: 'conflict'` (and `err.current`, the room's text now).
@@ -384,6 +387,8 @@ Mirror widget (`txt/widgets/mirror/`).
 | `window.__cadeTrInline` | `widgets/decodelab/decodelab-inline.js` (lazy: loaded by the `translate-blocks` chips and the "Translate to English" script) | on-device translation into a ```English block below the source (or ```Spanish … for a pair fence: ```English to Spanish, ```en>es, ```to Spanish): `translateAtCursor()` → Promise (rejects with a readable Error); chip API `statusAt / pressAt / consentAt / cancelAt(openFrom)`, `version` bumps on state changes |
 | `window.__cadeHtmlPreview` | `widgets/htmlpreview/htmlpreview.js` (Live Preview, once loaded) | `openAt(pos)` opens / retargets the preview at an html / css block (the Code Runner's Preview chip — shows the page even when the view is set to Markdown), `isOpen()` |
 | `window.__cadeMdPreview` | `widgets/htmlpreview/htmlpreview-md.js` (lazy, with marked) | Live Preview's Markdown renderer: `create(marked)` → `render(src, {embed, image})` → keyed blocks `{k, l, h}`, `shellDoc`, `staticDoc` |
+| `window.__cadeInbox` | core (`txt.html`, INBOX LIST VIEW) | the clip inbox as text in, text out: `room()`, `parse(text)`, `build(sections, {query, filter, folded, seen})` (chips and rows as HTML), `add / remove / move(text, …)` → the new text or `null`; the links on their way in (`flush`, `file`, `row`, `holds`, `recat`; the event `cade-clips-waiting` on `document` says that some wait) and the share menu's categories (`address`, `shared`, `share`). For the Inbox widget |
+| `window.__cadeInboxWidget` | `widgets/inbox/inbox.js` (lazy: the palette's “Inbox”) | `open()`, `setup('phone' \| 'mark')`: the widget with its “Save from anywhere” page |
 | `window.sendLinkToDevice({url, title?, to?})` | core (`txt.html`, lazy-loads `widgets/linksend`) | opens the Send to device sheet for that link: sends to `to` (device id or name) or the only receiver online, otherwise lets the user pick; same path as `txt.html?send=` |
 | `window.__DecodeLabTranslate` | `widgets/decodelab/decodelab-translate.js` (lazy: Decode Lab, the Translate widget, the inline runtime) | the translator: `create({workerUrl, core})` → manager with `status(code, to)`, `download(code, onProgress, to)`, `translate(text, code, onProgress, to)` (`to` defaults to `'en'`; X → Y goes through English), `downloaded()`, `usage()`, `remove(code, 'from'\|'to'\|'both')`, `detect(text)`, `dispose()`; helpers `route`, `pairFromInfo`, `langFromName`, `LANGS` |
 | `window.CipherLab` | `widgets/cipherlab/cl-core.js` (lazy: Cipher Lab) | the cipher registry: `list()`, `get(id)`, `CATS`, `glyphs(id)`; each cipher has `encode(text, opts)` → text, `{tokens}` (drawn glyphs) or `{svg, w, h}` (barcodes, Gallifreyan circles) and, unless `oneWay`, `decode(input)`. Families add themselves with `add(def)` / `addGlyphs(id, set)`; the contract is in the file's header. A cipher may declare `options` (e.g. the hidden-emoji carrier); `opts(def, saved)` gives their current values. `lib` holds shared primitives (`sha256`, `md5`, `crc32`…) once `cl-hash.js` has loaded |

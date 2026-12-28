@@ -80,6 +80,8 @@ Real, working examples to read and copy from:
 - Plugin: `txt/plugins/code-highlight/code-highlight.js`
 - Game with HUD/log: `txt/widgets/crawler/crawler.js`
 - Multi-file app in an isolated iframe, sharded synced storage, own router: `txt/widgets/arg/` (see its README.md)
+- Widget that edits a room which isn't open, together with core: `txt/widgets/inbox/inbox.js`
+  (its iPhone shortcut is made by `tools/inbox-shortcut/build.py`, which says how to renew it)
 
 ---
 
@@ -603,6 +605,8 @@ node tools/release.js --check
 node txt/core/sw-offline.test.js
 # (if you DID edit the bars, the classes of <body> or the start) the start picture
 node txt/core/startpic.test.js
+# (if you DID edit how rooms are synced, section 16) two devices, bad connections
+node txt/core/sync.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
 ```
@@ -710,3 +714,36 @@ And what is opened later:
   `_pickerMake`). One that isn't on screen isn't made at all (the room manager's
   tabs: `_rmShows`). When something in it changes it stays where it was scrolled to:
   rows that are only estimated (`content-visibility`) would let it jump.
+
+---
+
+## 16. How a room's text gets to the server
+
+Rooms are edited on several devices, often one that was offline for hours, over
+connections that go in the middle of a write. What keeps every line:
+
+- **A room's text is written by `_fbPutText`, never by `ref.set()`.** The database
+  library keeps a `set()` that wasn't answered when the connection went and sends it
+  again on reconnect, over whatever another device wrote meanwhile. `_fbPutText` gives
+  the write up instead (`push-dropped`), and the room is compared with the server
+  afresh. Only a room that no other device can have changed (a new copy, a new name)
+  and a room's new key may wait for the connection (`{ keep: true }`).
+- **Compared, then written — only while the server still has what it was compared
+  with** (`expect`). If another device was faster (`push-stale`), everything is
+  compared again.
+- **The text says whether the server moved on, not the version number** `v`: that is
+  raised a moment after the text is written, and whoever reads in between sees new
+  text under the old number. The base is the text both sides had last
+  (`loadRoomSynced`); it is moved only when a write was answered, or was found on
+  the server (`_sentArrived`: it had arrived, only the answer hadn't).
+- **Both changed something**: the merge keeps both. When the same line was changed two
+  ways, the merge screen asks (about a room that isn't open: when it is opened);
+  until then the server keeps its text and this device its own. Closed without an
+  answer, the other text becomes a room of its own.
+- **A room that isn't open** goes the same way (`_roomPushOther`), and what couldn't
+  go up is sent once the connection is back (`_roomSendUnsent`).
+- Two devices that type in the same room at the same moment while both are connected:
+  the later one wins (`safeApplyRemote`).
+
+`txt/core/sync.test.js` plays these with two devices, a stand-in for the database and
+delays in every order.
