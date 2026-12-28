@@ -11101,7 +11101,6 @@ function loadRoomCache(roomName) {
 // taken in a text of the server that isn't in the editor here yet. `sig` is the
 // signature (_nodeSig) of the server's text node with this text, null when there
 // is none: only over that one a text from here may be written (see _doBroadcast).
-// `was`: the keys (_textKey) of the ones before it, for another window (tabSync).
 //
 // The stored text of a room, its base and the note of what was sent of it (see
 // saveRoomSent) belong together. They are read at one moment when the room is
@@ -11119,9 +11118,7 @@ function saveRoomSynced(roomName, text, sig) {
   if (!roomName) return;
   _oursThere(roomName, text);
   if (roomName === syncState.roomName) {
-    const old = _inHere;
-    _inHere = { room: roomName, text, sig: sig == null ? null : sig, was: old.room === roomName ? old.was : [] };
-    if (old.room === roomName && old.text != null && old.text !== text && tabSync.heard()) _inHere.was = (old.was || []).concat(_textKey(old.text)).slice(-20);
+    _inHere = { room: roomName, text, sig: sig == null ? null : sig };
     _flushPendingSave();
     if (!tabSync.heard() || store.get('cade-room-cache:' + roomName) === editor.state.doc.toString()) _storeSynced(roomName);
   } else if (sig === undefined || !tabSync.heard() || store.get('cade-room-cache:' + roomName) === text) {
@@ -11136,7 +11133,9 @@ function _storeSynced(roomName) {
 function _openText(roomName) {
   const text = loadRoomCache(roomName);
   _inHere = { room: roomName, text: store.get('cade-room-synced:' + roomName), sig: null };
-  const list = (_ours.get(roomName) || []).filter(p => p.sig), sent = loadRoomSent(roomName);
+  // (Of those from before, the ones the stored text was made from.)
+  const had = _ours.get(roomName) || [], sent = loadRoomSent(roomName);
+  const list = had.slice(0, had.findIndex(p => p.text === text) + 1).filter(p => p.sig);
   if (sent && !list.some(p => p.sig === sent.sig)) list.push(sent);
   _ours.set(roomName, list);
   _oursAdd(roomName, text);
@@ -17357,6 +17356,28 @@ function _minimalRemoteChange(cur, newText) {
   return { from: pre, to: oldLen - suf, insert: newText.slice(pre, newLen - suf) };
 }
 
+// The same as one small change for each place that differs, line by line and in a
+// line word by word: a single one from the first to the last of them takes the caret
+// to its start when somebody is typing in between.
+function _remoteChanges(cur, newText) {
+  const c = _minimalRemoteChange(cur, newText), out = [];
+  const split = (a, b, at, [parts, ...finer]) => {
+    const d = _minimalRemoteChange(a, b);
+    if ((d.from === d.to && !d.insert) || out.length > 200) return;
+    if (d.from === d.to || !d.insert || !parts) { out.push({ from: at + d.from, to: at + d.to, insert: d.insert }); return; }
+    const A = a.match(parts), B = b.match(parts), ops = [];
+    _patience(A, B, 0, A.length, 0, B.length, ops, 0);
+    for (const o of ops) {
+      const was = A.slice(o.a0, o.a1).join('');
+      if (o.t !== '=') split(was, B.slice(o.b0, o.b1).join(''), at, finer);
+      at += was.length;
+    }
+  };
+  const start = c.from && cur.lastIndexOf('\n', c.from - 1) + 1, next = cur.indexOf('\n', c.to), end = next < 0 ? cur.length : next;
+  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\s+|\S+/g]);
+  return out.length > 200 ? c : out;      // (another text altogether)
+}
+
 // Dispatch `newText` into the editor as a remote-origin change: suppressed from
 // the broadcast path, selection left to CodeMirror's change-mapping (text
 // inserted above the caret shifts it with the content instead of stranding it
@@ -17364,10 +17385,9 @@ function _minimalRemoteChange(cur, newText) {
 function dispatchRemoteDoc(newText) {
   const cur = editor.state.doc.toString();
   if (newText === cur) return;
-  const change = _minimalRemoteChange(cur, newText);
   syncState.suppressUpdate = true;
   try {
-    editor.dispatch({ changes: change });
+    editor.dispatch({ changes: _remoteChanges(cur, newText) });
   } finally {
     syncState.suppressUpdate = false;
   }
@@ -17884,7 +17904,7 @@ const tabSync = (() => {
     _oursAdd(key, text);
     if (sent) _oursThere(key, text);
     if (sent && last && last.there) return;   // it's from the server
-    const was = _heard ? (_inHere.was || []).concat(list.filter(p => p.there && p.text != null).map(keyOf)) : null;
+    const was = _heard ? list.filter(p => p.there && p.text != null).map(keyOf) : null;
     say(key, text, keys, _inHere.room === key ? _inHere.text : null, _inHere.sig, was);
   }
   // A room that isn't open here was changed; `from` was its stored text.
@@ -17924,16 +17944,16 @@ const tabSync = (() => {
         // What is unsent here meets the other one on the server. (Without sync
         // the one typed last counts.)
         if (cur !== _theirs && !(here && cur === _inHere.text) && (syncState.connected || (syncState.lastLocalTouch || 0) > msg.ts)) return;
-        if (here) _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig, was: msg.was };
+        if (here) _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
         list.length = 0;   // the text here isn't made from those now
       }
       dispatchRemoteDoc(text);
       try { redecorateAfterRemote(); } catch {}
     }
-    // What that one was made from is in the text here as well now. When it had the
-    // base from here before its own, its own is the later text of the server.
+    // What that one was made from is in the text here as well now. When the base from
+    // here is among the texts it knew to be on the server, its own base is the later one.
     if (here && base != null && _inHere.text != null && (msg.was || []).includes(_textKey(_inHere.text))) {
-      _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig, was: msg.was };
+      _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
     }
     // The text that's here now stays the last one of them.
     const last = list[list.length - 1], stays = last && last.text === editor.state.doc.toString() && list.pop();
@@ -18362,7 +18382,7 @@ async function applyResolvedMerge(roomName, merged, seen, from) {
   if (cur !== from) merged = _merge3(from, cur, merged, _mergeClash);
   if (cur !== merged) {
     syncState.suppressUpdate = true;   // pushed below, not by the broadcast path
-    try { editor.dispatch({ changes: _minimalRemoteChange(cur, merged), userEvent: 'input.merge' }); }
+    try { editor.dispatch({ changes: _remoteChanges(cur, merged), userEvent: 'input.merge' }); }
     finally { syncState.suppressUpdate = false; }
   }
   redecorateAfterRemote();
@@ -18500,17 +18520,32 @@ function _mergeSameLines(base, x) {
   }
   return at;
 }
-// One line, changed on both sides: with both changes, or both lines when they overlap.
+// One line, changed on both sides: with both changes, or both lines when they
+// overlap. Words stay whole: a change within one reaches from its start to its end.
 function _mergeLine(line, mine, theirs) {
   const m = _minimalRemoteChange(line, mine), t = _minimalRemoteChange(line, theirs);
+  const word = (x, i) => /[\p{L}\p{N}]/u.test(x[i] || '');
+  const goesOn = (c) => word(line, c.from - 1) && word(c.insert, 0);                   // with the word before it
+  const leadsOn = (c) => word(line, c.to) && word(c.insert, c.insert.length - 1);      // to the word behind it
   if (m.from === m.to && t.from === t.to && m.from === t.from) {   // both put something in at the same place
-    const a = m.insert, same = _minimalRemoteChange(a, t.insert).from, b = t.insert.slice(same);
-    if (!b) return [mine];
+    const a = m.insert, b = t.insert, at = m.from;
+    let same = _minimalRemoteChange(a, b).from;
+    if (same === b.length) return [mine];
     if (same === a.length) return [theirs];
-    return [line.slice(0, m.from) + a + (/\s$/.test(a) || /^\s/.test(b) ? '' : ' ') + b + line.slice(m.from)];
+    while (same && word(a, same - 1) && (word(a, same) || word(b, same))) same--;
+    const first = goesOn(m) || leadsOn(t), then = goesOn(t) || leadsOn(m);
+    if (then && (first || same)) return [mine, theirs];
+    const [x, y] = then ? [b, a] : [a, b.slice(same)];
+    return [line.slice(0, at) + x + (/\s$/.test(x) || /^\s/.test(y) ? '' : ' ') + y + line.slice(at)];
   }
-  const [p, q] = m.from < t.from || (m.from === t.from && m.from === m.to) ? [m, t] : [t, m];
-  if (p.to > q.from) return [mine, theirs];
+  const reach = (c) => {
+    let { from, to } = c;
+    if (goesOn(c) || (to > from && word(line, from))) while (word(line, from - 1)) from--;
+    if (leadsOn(c) || (to > c.from && word(line, to - 1))) while (word(line, to)) to++;
+    return [from, to];
+  };
+  const [p, q] = m.from < t.from || (m.from === t.from && m.from === m.to) ? [m, t] : [t, m], [pf, pt] = reach(p), [qf, qt] = reach(q);
+  if (p.to > q.from || (pf < qt && qf < pt)) return [mine, theirs];
   return [line.slice(0, p.from) + p.insert + line.slice(p.to, q.from) + q.insert + line.slice(q.to)];
 }
 
@@ -18695,7 +18730,7 @@ function _autoMergeLive() {
 function _replaceDocAsEdit(text) {
   const cur = editor.state.doc.toString();
   if (cur === text) return;
-  editor.dispatch({ changes: _minimalRemoteChange(cur, text), userEvent: 'input.merge', scrollIntoView: false });
+  editor.dispatch({ changes: _remoteChanges(cur, text), userEvent: 'input.merge', scrollIntoView: false });
 }
 function undoAutoMerge() {
   const m = _lastAutoMerge;
@@ -22748,7 +22783,7 @@ function _roomWriteOpen(name, text, base, opts) {
   if (next === cur) return { text: cur, changed: false, merged: false, open: true };
   _roomApiWrites.set(name, { text: next, reason: opts.reason || '' });
   // Not 'input.type': its own undo step, never joined to the typing before it.
-  editor.dispatch({ changes: _minimalRemoteChange(cur, next), userEvent: 'input.api', scrollIntoView: false });
+  editor.dispatch({ changes: _remoteChanges(cur, next), userEvent: 'input.api', scrollIntoView: false });
   return { text: next, changed: true, merged: next !== text, open: true };
 }
 

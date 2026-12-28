@@ -720,30 +720,60 @@ And what is opened later:
 ## 16. How a room's text gets to the server
 
 Rooms are edited on several devices, often one that was offline for hours, over
-connections that go in the middle of a write. What keeps every line:
+connections that go in the middle of a write, and in several windows of one device.
+What keeps every line:
 
+- **No write goes over a text of the server that isn't in it.** Each one names the
+  server's text node it was made from by its signature (`expect`, `_nodeSig`); when the
+  server has another one by now, it refuses (`push-stale`), and that text is merged in
+  first. While somebody types, the other device's text isn't put into the editor: it
+  waits (`pendingRemoteText`), and goes along with what is sent.
 - **A room's text is written by `_fbPutText`, never by `ref.set()`.** The database
   library keeps a `set()` that wasn't answered when the connection went and sends it
   again on reconnect, over whatever another device wrote meanwhile. `_fbPutText` gives
-  the write up instead (`push-dropped`), and the room is compared with the server
-  afresh. Only a room that no other device can have changed (a new copy, a new name)
-  and a room's new key may wait for the connection (`{ keep: true }`).
-- **Compared, then written — only while the server still has what it was compared
-  with** (`expect`). If another device was faster (`push-stale`), everything is
-  compared again.
+  the write up as soon as the connection goes (`push-dropped`), and the room is compared
+  with the server afresh. Only a room that no other device can have changed (a new copy,
+  a new name) and a room's new key may wait for the connection (`{ keep: true }`).
+- **The base** (`loadRoomSynced`) is the text both sides had last. One that is newer
+  than what the text here was made from makes its lines look deleted; an older one is
+  safe, at worst a line is there twice. So a room's text, its base and the note of what
+  was sent are read at one moment (`_openText`), each window has the base of its own text
+  in memory (`_inHere`), and the base is moved only when a write was answered or was
+  found on the server.
+- **A write that arrived without an answer** is found by `_sentArrived`: by its
+  signature or its text, or because every line it changed is there as it is
+  (`_mergeHas`). A longer line that has it as a part doesn't count: that may be another
+  entry ("milk", "oat milk"). What was sent is in `_ours`, and in a note next to the
+  stored version number, for when the app is closed before the answer comes.
 - **The text says whether the server moved on, not the version number** `v`: that is
   raised a moment after the text is written, and whoever reads in between sees new
-  text under the old number. The base is the text both sides had last
-  (`loadRoomSynced`); it is moved only when a write was answered, or was found on
-  the server (`_sentArrived`: it had arrived, only the answer hadn't).
-- **Both changed something**: the merge keeps both. When the same line was changed two
-  ways, the merge screen asks (about a room that isn't open: when it is opened);
-  until then the server keeps its text and this device its own. Closed without an
-  answer, the other text becomes a room of its own.
+  text under the old number. The number counts where there's no base, and when the
+  server's is lower than the one stored here (read before the server is asked).
+- **Both changed something**: the merge keeps both. While typing, that goes for the same
+  line too (`_mergeClash`: both changes go into the line, with whole words, or the line is
+  there twice).
+  When a room is compared after being offline and the same line was changed two ways, the
+  merge screen asks (about a room that isn't open: when it is opened); until then the
+  server keeps its text and this device its own. Closed without an answer, the other
+  text becomes a room of its own.
+- **A text from elsewhere goes into the editor as one small change per place**
+  (`_remoteChanges`). A single one, from the first to the last difference, takes the
+  caret to its start when somebody is typing in between, and the rest of the word lands
+  there.
 - **A room that isn't open** goes the same way (`_roomPushOther`), and what couldn't
   go up is sent once the connection is back (`_roomSendUnsent`).
-- Two devices that type in the same room at the same moment while both are connected:
-  the later one wins (`safeApplyRemote`).
+- **Two windows of one device** share what is stored, and each has its own connection.
+  They hand each other what was changed (`tabSync`), with the keys of the texts it was
+  made from (`_ours`, oldest first; the text here now is always the last one). The other
+  one merges from the last text both know, and takes over the later one of the two bases.
 
-`txt/core/sync.test.js` plays these with two devices, a stand-in for the database and
-delays in every order.
+A device with a version of the app from before this still overwrites when both come back
+at the same moment.
+
+`txt/core/sync.test.js` plays these with two devices with one or two windows each, a
+stand-in for the database, delays in every order and connections that go at any moment;
+`people()` types words meanwhile, whole ones or letter by letter, and looks for each of
+them at the end. With two windows
+on one device and connections that keep dropping while both devices type, a word can still
+be there twice, or a copy of the room be made that wasn't needed (about 6 of 1,000 rounds
+over 25,600; no word was lost).
