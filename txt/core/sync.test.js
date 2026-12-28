@@ -1,7 +1,8 @@
 /* Checks for how a room's text gets to the server and is compared with it: _fbPutText, _sentArrived,
- * reconcileRoom, _roomPushOther and what they use, lifted out of txt.html. Two devices share one
- * stand-in for the database, the connection goes at bad moments, and every delay is random (the same
- * ones at each run). Nothing anybody typed may be lost, and nothing may be there twice.
+ * reconcileRoom, _roomPushOther, _doBroadcast, _onRoomText and what they use, lifted out of txt.html.
+ * Two devices share one stand-in for the database, the connection goes at bad moments, people type at
+ * the same time, and every delay is random (the same ones at each run). Nothing anybody typed may be
+ * lost, and nothing may be there twice.
  * Not loaded by the app. Run: node txt/core/sync.test.js */
 'use strict';
 const assert = require('assert'), fs = require('fs'), path = require('path');
@@ -17,21 +18,49 @@ function cut(from, to) {
   return html.slice(i + 1, html.indexOf(to, i + 1) + to.length);
 }
 const fun = (name) => cut((html.includes('\nasync function ' + name + '(') ? 'async function ' : 'function ') + name + '(', '\n}\n');
+const NAMES = {
+  const: ['FB_CHUNK_SIZE', 'SPLIT_LCS_MAX', '_streamServer', '_lastPushAt', 'WRITE_STALL_MS', '_RECENT_PUSH_MAX', '_recentPushSigs', 'ROOM_LOCK_SENTINEL', '_fbLink', '_verOwed', '_ours', '_roomPushQ', '_roomOps', '_roomUnsent', 'DIVERGENCE_IDLE_MS', 'DIVERGENCE_REPAIR_MIN_GAP'],
+  let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer'],
+  fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
+    '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_fbHoldText', '_sentArrived', '_writeRoomText', '_serializeRoomPush', 'pushTextToServer', 'pushRoomTextQuiet', '_servicePendingBroadcast', '_doBroadcast', '_holdServerText', 'flushIfDirty',
+    '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
+    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeLine', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
+    '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomSendLater', '_roomSendUnsent'],
+};
 const SRC = [
-  'const { store, editor, syncState, sleep, setTimeout, clearTimeout, db, out } = env, rooms = ["note"], navigator = { onLine: true }, window = { __cadeMergeCore: env.core }, roomMeta = {}, console = { log() {}, warn() {}, error() {} };',
+  'const { store, editor, syncState, sleep, setTimeout, clearTimeout, setInterval, clearInterval, Date, Math, BroadcastChannel, db, out } = env, rooms = ["note"], navigator = { onLine: true }, window = { __cadeMergeCore: env.core }, roomMeta = {}, console = { log() {}, warn() {}, error() {} };',
   'let activeRoom = env.open ? "note" : "other";',
-  ...['FB_CHUNK_SIZE', 'SPLIT_LCS_MAX', '_streamServer', '_lastPushAt', 'WRITE_STALL_MS', '_RECENT_PUSH_MAX', '_recentPushSigs', 'ROOM_LOCK_SENTINEL', '_fbLink', '_verOwed', '_sentBlind', '_roomPushQ'].map(n => cut('const ' + n + ' = ', '\n')),
-  'let _reconBeaten = 0;',
+  ...['const', 'let'].flatMap(kind => NAMES[kind].map(n => cut(kind + ' ' + n + ' = ', '\n'))),
   // What isn't looked at here: a text is "encrypted" with a number, so that no two writes look the same.
-  'let nonce = 0; const sessionRoomPasswords = {}, encryptText = async (t) => { await sleep(env.slow()); return env.name + (++nonce) + "|" + t; }, decodeRoomPlain = async (r, enc) => enc.slice(enc.indexOf("|") + 1);',
-  'const __mark = () => {}, _shouldStream = () => false, _streamScheduleGc = () => {}, _servicePendingBroadcast = () => {}, _fbTrackWrite = (p) => p, _clipOnSettled = () => {}, tabSync = { postDoc() {} }, applyPageType = () => {}, persistContent = () => {}, redecorateAfterRemote = () => {}, _roomTextNotify = () => {}, _minimalRemoteChange = (a, b) => b;',
-  'const MERGE_WORKER_MIN = 1e9, _loadMergeLib = async () => { if (!env.core) throw new Error("the merge library is not there"); return { core: env.core, ui: { toast() {}, open: async () => ({ action: "new" }) } }; }; let _lastAutoMerge = null;',
-  'const dispatchRemoteDoc = (t) => { editor.text = t; }, _restFetchRoomVal = (r, what) => env.rest(what), _syncConfigured = () => true, roomHasPassword = () => false, getRoomEncKey = () => "k", _roomCanPush = () => env.up(), _roomSendLater = () => { out.later = true; }, _roomSendUnsent = () => { out.later = true; };',
-  'const applyResolvedNew = async (r, local, server) => { out.conflict = [local, server]; };',
-  ...['loadRoomSynced', 'saveRoomSynced', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_notePushedPayload', '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_sentArrived', '_writeRoomText', '_serializeRoomPush',
-    'pushTextToServer', 'pushRoomTextQuiet', 'localHasUnsyncedEdits', '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent', '_roomMerge', '_roomServerText', '_roomPushOther'].map(fun),
+  'let nonce = 0; const sessionRoomPasswords = {}, encryptText = async (t) => { await sleep(env.slow()); return env.name + env.run + "." + (++nonce) + "|" + t; }, decodeRoomPlain = async (r, enc) => { await sleep(env.slow() / 4); return enc.slice(enc.indexOf("|") + 1); };',
+  ...['__mark', '_streamScheduleGc', '_clipOnSettled', 'applyPageType', 'redecorateAfterRemote', '_roomTextNotify', 'touchRoomModified', 'updateSyncUI', '_netEvidence', 'netCheck', 'flushPendingImageUploads', 'flushPendingFileUploads', 'flushPendingFileDeletes', '_streamDetachLive', '_inboxFromPeer', '_clipInboxRoom'].map(n => 'const ' + n + ' = () => {};'),
+  'const _shouldStream = () => false, _fbTrackWrite = (p) => p, _startPic = null, roomIsSyncOnly = () => false, _inboxUnsent = () => false, _syncConfigured = () => true, roomHasPassword = () => false, getRoomEncKey = () => "k", _roomCanPush = () => env.up(), _restFetchRoomVal = (r, what) => env.rest(what);',
+  'const MERGE_WORKER_MIN = 1e9, _loadMergeLib = async () => { await sleep(env.slow()); if (!env.core) throw new Error("the merge library is not there"); return { core: env.core, ui: { toast() {}, open: async () => ({ action: "new" }) } }; }; let _lastAutoMerge = null;',
+  'const applyResolvedNew = async (r, local, server, seen) => { out.conflict = [local, server]; if (!env.living) return; out.copies.push(server); await applyResolvedLocal(r, local, seen); };',
+  ...NAMES.fun.map(fun),
+  cut('window.broadcastText = function', '\n};\n'),
+  cut('const tabSync = ', '\n})();\n'),
   '_fbLinkWatch(db);',
-  'return { send: (t) => pushTextToServer("note", t).then(() => saveRoomSynced("note", t)), reconcileRoom, pushOther: () => _roomPushOther("note"), dirty: () => localHasUnsyncedEdits("note"), beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
+  // The parts of the app that call all this: the editor's update listener, opening a room, leaving it.
+  `const changed = () => { saveContentDebounced(); if (!syncState.suppressUpdate) { syncState.lastLocalTouch = Date.now(); if (syncState.connected) { syncState.lastLocalEdit = Date.now(); window.broadcastText(); } } };
+  const leave = () => {
+    _switchEpoch++;
+    _flushPendingSave();
+    const send = _unsentOnLeave();
+    clearTimeout(broadcastTimer); cleanupFirebase();
+    if (send) send();
+    clearInterval(syncState.idleCheckTimer);
+    Object.assign(syncState, { pendingRemoteText: null, connected: false, lastLocalEdit: 0, roomName: "other" }); activeRoom = "other";
+  };
+  const enter = () => {
+    _switchEpoch++;
+    Object.assign(syncState, { connected: true, pendingReconcile: true, lastLocalEdit: 0, roomName: "note" }); activeRoom = "note";
+    syncState.suppressUpdate = true; editor.text = _openText("note"); syncState.suppressUpdate = false;
+    syncState.firebaseListener = db.ref("rooms/note/text").on("value", (s) => _onRoomText("note", s, "k"));
+    attachConnListener(db);
+    syncState.idleCheckTimer = setInterval(tryApplyPendingRemote, 500);
+  };`,
+  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
 ].join('\n');
 
 // ---- time, the database, a device ------------------------------------------------
@@ -39,61 +68,100 @@ const CORE = require('../widgets/merge/merge-core.js');
 function world(seed, core = CORE) {
   let now = 0, n = 0, x = seed * 2654435761 >>> 0;
   const rnd = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296), queue = [];
-  const later = (f, ms) => { const t = { f, at: now + ms, n: n++ }; queue.push(t); return t; };
+  const later = (f, ms) => { const t = { f, at: now + (ms || 0), n: n++ }; queue.push(t); return t; };
   const sleep = (ms) => new Promise(r => later(r, ms));
-  const lag = () => sleep(5 + rnd() * 90);
-  const W = { rnd, sleep, node: null, v: 0, writes: 0, hears: new Set(), put(what, val) { if (what === 'text') { W.node = val; W.writes++; } else W.v = val; } };
+  const every = (f, ms) => { const t = {}, go = () => { t.now = later(() => { go(); f(); }, ms); }; go(); return t; };
+  const W = { rnd, sleep, node: null, v: 0, writes: 0, all: [], put(what, val) { if (what === 'text') { W.node = val; W.writes++; } else W.v = val; W.all.forEach(d => d.hear(what)); } };
   W.at = (what) => (what === 'text' ? W.node : W.v);
-  // Until nothing is left to happen; `limit`: or so long.
+  // Until `p` is done.
   W.run = async (p) => {
     let done = false, err = null;
     p.then(() => { done = true; }, (e) => { done = true; err = e; });
     for (let i = 0; !done; i++) {
       await new Promise(r => setImmediate(r));
       if (done) break;
-      assert.ok(queue.length && i < 5000, 'it hangs');
-      queue.sort((a, b) => a.at - b.at || a.n - b.n);
-      const t = queue.shift();
-      now = t.at;
+      assert.ok(queue.length && i < 50000, 'it hangs');
+      let k = 0;
+      queue.forEach((t, j) => { if (t.at < queue[k].at || (t.at === queue[k].at && t.n < queue[k].n)) k = j; });
+      const [t] = queue.splice(k, 1);
+      now = Math.max(now, t.at);
       if (!t.off) t.f();
     }
     if (err) throw err;
   };
   // What the library does: a set() that isn't answered goes out again once the connection is back; a
-  // transaction starts from what the library knows, is tried again when the server has something else,
-  // and fails when the connection goes. A device that is dead to the world doesn't hear of it.
-  W.device = (name, open, kept) => {
-    const link = { up: true, lost: 0, tell: [] }, know = {};
-    const sent = async (f) => { const was = link.lost; await lag(); if (!link.up || link.lost !== was) throw new Error('disconnect'); const r = f(); if (D.cutAfter) { D.cutAfter = false; D.cut(); } await lag(); if (link.lost !== was) throw new Error('disconnect'); return r; };
+  // transaction starts from what the library knows, shows its value at once, is tried again when the
+  // server has something else, and fails when the connection goes. Whoever listens hears of each new
+  // value, and all that comes back from the server comes in one line. A device that is dead to the
+  // world doesn't hear of it. `kept` is what is stored on the device: two windows of one share it,
+  // and tell each other what they do (`windows`).
+  W.device = (name, open, kept, windows, living) => {
+    const link = { up: true, lost: 0, tell: new Set() }, know = {}, ears = { text: new Set(), v: new Set() };
+    let line = 0;
+    const down = (f) => { const was = link.lost; line = Math.max(line + 1, now + 5 + rnd() * 90); later(() => f(link.lost === was), line - now); };
+    const tell = (what) => ears[what].forEach(cb => cb({ val: () => know[what] }));
+    const listen = (what) => { const was = link.lost; later(() => { if (link.up && link.lost === was) D.hear(what, true); }, 5 + rnd() * 90); };
+    const sent = async (f) => {
+      const was = link.lost;
+      await sleep(5 + rnd() * 90);
+      if (!link.up || link.lost !== was) throw new Error('disconnect');
+      const r = f();
+      if (D.cutAfter) { D.cutAfter = false; (windows ? windows.map(w => w.of) : [D]).forEach(d => d.cut()); }
+      if (link.lost !== was) { await sleep(1); throw new Error('disconnect'); }
+      if (!await new Promise(ok => down(ok))) throw new Error('disconnect');
+      return r;
+    };
     const ref = (p) => {
       const what = p.split('/').pop();
       return {
-        on(_, cb) { if (what === 'connected') { link.tell.push(cb); cb({ val: () => link.up }); } else lag().then(() => { know[what] = W.at(what); cb({ val: () => know[what] }); }); return cb; },
-        off() {},
+        on(_, cb) {
+          if (what === 'connected') { link.tell.add(cb); cb({ val: () => link.up }); return cb; }
+          ears[what].add(cb);
+          if (know[what] !== undefined) cb({ val: () => know[what] }); else if (link.up) listen(what);
+          return cb;
+        },
+        off(_, cb) { if (what === 'connected') { link.tell.delete(cb); return; } ears[what].delete(cb); if (!ears[what].size) delete know[what]; },
+        once: () => (link.up ? sent(() => W.at(what)).then(v => ({ val: () => v })) : new Promise(() => {})),
         async set(val) { for (;;) { while (!link.up) await sleep(20); try { return await sent(() => W.put(what, val)); } catch {} } },
         async transaction(fn) {
           for (;;) {
             const cur = know[what] === undefined ? W.at(what) : know[what], val = fn(cur);
             if (val === undefined) return { committed: false, snapshot: { val: () => cur } };
-            const ok = await sent(() => { const same = W.at(what) === cur; if (same) W.put(what, val); return same; });
-            know[what] = ok ? val : W.at(what);
-            if (ok) return { committed: true, snapshot: { val: () => val } };
+            const show = (v) => { if (ears[what].size) { know[what] = v; tell(what); } };
+            show(val);
+            const there = await sent(() => { const v = W.at(what); if (v === cur) W.put(what, val); return v; });
+            if (there === cur) return { committed: true, snapshot: { val: () => val } };
+            show(there);
           }
         },
       };
     };
     const D = {
-      name, open, link, out: {}, kept: kept || {}, editor: { text: '', state: { readOnly: false, doc: { toString: () => D.editor.text } }, dispatch(o) { D.editor.text = o.changes; } },
+      name, open, link, out: { copies: [] }, kept: kept || {}, dead: false,
+      editor: { text: '', state: { readOnly: false, doc: { toString: () => D.editor.text } }, dispatch(o) { const c = o.changes; if (!c) return; D.editor.text = D.editor.text.slice(0, c.from) + c.insert + D.editor.text.slice(c.to); X.changed(); } },
+      hear(what, first) {
+        if (!link.up || !ears[what].size) return;
+        const val = W.at(what);
+        down((ok) => { if (ok && ears[what].size && (first ? know[what] === undefined : know[what] !== val)) { know[what] = val; tell(what); } });
+      },
       cut() { if (!link.up) return; link.up = false; link.lost++; link.tell.forEach(f => f({ val: () => false })); },
-      back() { link.up = true; Object.keys(know).forEach(k => { delete know[k]; }); link.tell.forEach(f => f({ val: () => true })); },
-      get text() { return open ? D.editor.text : D.kept['cade-room-cache:note']; },
-      set text(t) { if (open) D.editor.text = t; else D.kept['cade-room-cache:note'] = t; },
+      back() { if (link.up) return; link.up = true; Object.keys(know).forEach(k => { delete know[k]; }); Object.keys(ears).forEach(k => { if (ears[k].size) listen(k); }); link.tell.forEach(f => f({ val: () => true })); },
+      get text() { return D.open ? D.editor.text : D.kept['cade-room-cache:note']; },
+      set text(t) { if (D.open) D.editor.text = t; else D.kept['cade-room-cache:note'] = t; },
       send: () => (open ? X.send(D.text).then(() => 'sent') : X.pushOther()).catch(e => e.message),
+      // Somebody types: `f` makes the new text of the one that's shown. (In a room that isn't open a
+      // widget does it.)
+      type(f) { D.text = f(D.text); if (D.open) X.changed(); else X.pushOther().catch(() => {}); },
+      leave() { X.leave(); D.open = false; },
+      enter() { D.open = true; X.enter(); },
+      // The app is closed, and started again later.
+      kill() { X.flush(); D.cut(); D.dead = true; W.all.splice(W.all.indexOf(D), 1); },
+      again() { const d = W.device(name, false, D.kept, windows, living); d.out.copies = D.out.copies; d.enter(); return d; },
       // As the app does it: compared with the server until that worked (reconcileOnLive, _roomSendUnsent).
       async meet() {
         for (let i = 1; i < 40; i++) {
           if (!link.up) { await sleep(50); continue; }
-          if (!open) { D.out.later = false; const r = await X.pushOther(); if (r.pushed || r.pending === 'conflict') return; await sleep(100 * i * (1 + rnd())); continue; }
+          if (!open) { const r = await X.pushOther(); if (r.pushed || r.pending === 'conflict') return; await sleep(100 * i * (1 + rnd())); continue; }
           try { await X.reconcileRoom(); return; } catch (e) {
             if (!/^(push-stale|push-dropped|offline)$/.test(e.message)) throw e;
             X.beaten(i);
@@ -103,20 +171,37 @@ function world(seed, core = CORE) {
         assert.fail(name + ' never got through');
       },
     };
-    const db = { ref, goOffline() {}, goOnline() {} };
+    const db = { ref, goOffline: () => D.cut(), goOnline: () => { later(() => D.back(), 50); } };
     const X = D.X = new Function('env', SRC)({
-      name, open, db, core, slow: () => D.slow || rnd() * 20, out: D.out, editor: D.editor, sleep, up: () => link.up,
-      store: { get: (k) => (k in D.kept ? D.kept[k] : null), set: (k, v) => { D.kept[k] = v; } },
-      syncState: { roomName: open ? 'note' : 'other', firebaseDb: db, encKey: 'k', connected: true, streamConnected: true },
-      setTimeout: later, clearTimeout: (t) => { if (t) t.off = true; },
-      rest: async (what) => { if (!link.up) throw new Error('offline'); await lag(); const v = W.at(what); await lag(); return v; },
+      name, run: W.runs = (W.runs || 0) + 1, open, living, db, core, slow: () => D.slow || rnd() * 20, out: D.out, editor: D.editor, sleep, up: () => link.up,
+      store: { get: (k) => (k in D.kept ? D.kept[k] : null), set: (k, v) => { if (!D.dead) D.kept[k] = v; }, remove: (k) => { if (!D.dead) delete D.kept[k]; } },
+      syncState: { roomName: open ? 'note' : 'other', firebaseDb: db, encKey: 'k', connected: open, streamConnected: true, pendingRemoteText: null },
+      setTimeout: (f, ms) => later(() => { if (!D.dead) f(); }, ms), clearTimeout: (t) => { if (t) t.off = true; },
+      setInterval: (f, ms) => every(() => { if (!D.dead) f(); }, ms), clearInterval: (t) => { if (t) t.now.off = true; },
+      Date: { now: () => 1e6 + now }, Math: Object.assign(Object.create(Math), { random: rnd }),
+      BroadcastChannel: windows && class {
+        constructor() { this.of = D; windows.push(this); }
+        postMessage(data) { if (!D.dead) windows.forEach(c => { if (c !== this) later(() => { if (!c.of.dead) c.onmessage({ data }); }, 1 + rnd() * 3); }); }
+      },
+      rest: async (what) => { if (!link.up) throw new Error('offline'); await sleep(5 + rnd() * 90); const v = W.at(what); await sleep(5 + rnd() * 90); return v; },
     });
+    if (open) ref('rooms/note/text').on('value', () => {});     // the open room's listener
+    W.all.push(D);
     return D;
   };
   // A room that both have, as the server has it.
   W.start = (text, ...open) => {
     W.node = 'S|' + text; W.v = 5;
     return open.map((o, i) => { const d = W.device('AB'[i], o); d.text = text; d.X.synced(text, 5); return d; });
+  };
+  // The same with the whole app around it: 'open' shows the room, 'closed' has it but doesn't show it,
+  // 'windows' is a device with two windows, both with the room open. (One list of windows per device.)
+  W.living = (text, ...how) => {
+    W.node = 'S|' + text; W.v = 5;
+    return how.map((h, i) => {
+      const kept = { 'cade-room-cache:note': text, 'cade-room-synced:note': text, 'cade-room-ver:note': '5' }, windows = h === 'windows' ? [] : undefined;
+      return (windows ? ['AB'[i], 'XY'[i]] : ['AB'[i]]).map((id) => { const d = W.device(id, false, kept, windows, true); if (h !== 'closed') d.enter(); return d; });
+    });
   };
   W.text = () => W.node.slice(W.node.indexOf('|') + 1);
   return W;
@@ -192,7 +277,7 @@ for (const [how, restart] of [['', false], [', and the app was closed meanwhile'
       a.cutAfter = true;
       assert.strictEqual(await a.send(), 'push-dropped');
       once(W.text(), 'from', 'the server');
-      if (restart) { b = W.device('A', true, a.kept); b.text = a.text; b.cut(); }
+      if (restart) { b = W.device('A', true, a.kept); b.X.open(); b.text = a.text; b.cut(); }
       b.text = b.text.replace('from', 'from A, and more');
       b.back();
       await b.meet();
@@ -216,8 +301,7 @@ test('the same line changed two ways isn’t decided here', async () => {
 // ---- everything at once ---------------------------------------------------------------
 // One device after the other types a line somewhere, sends it or is offline already, loses the
 // connection before or after the line arrived, and goes on typing or not. Then both come back, mostly
-// at the same moment. (Two that type at the same moment while both are connected are another matter:
-// there the later one wins, see safeApplyRemote.)
+// at the same moment.
 for (const core of [CORE, null]) for (const [name, ...open] of [['the room open on both', true, true], ['open on one, changed by a widget on the other', true, false], ['open on neither', false, false]]) {
   test('two devices, 400 rounds, ' + name + (core ? '' : ', without the merge library'), async () => {
     for (let seed = 1; seed <= 400; seed++) {
@@ -245,6 +329,70 @@ for (const core of [CORE, null]) for (const [name, ...open] of [['the room open 
         assert.strictEqual(t.split('\n').length, 6, 'and nothing else:\n' + t);
         two.forEach(d => { if (d.open) assert.strictEqual(d.text, t, d.name + ' shows it too'); });
       } catch (e) { throw new Error('round ' + seed + ': ' + e.message); }
+    }
+  });
+}
+
+// ---- people typing while all this goes on -----------------------------------------------
+// One person per device types some words, one after the other, into a line of their own, or both into
+// the same one. Meanwhile connections go and come back, the room is left and opened again, and the app
+// is closed and started again. Then it gets quiet, and everything is there, on the server and on each
+// screen. (Of a line that both have changed in the same place both versions may stay.)
+async function people(seed, core, how, same) {
+  const W = world(seed, core), at = W.living(BASE, ...how), r = W.rnd, said = [];
+  const types = async (i) => {
+    const all = at[i];
+    let last = ['two', 'four'][same ? 0 : i], win = 0;
+    await W.sleep(r() * 1500);
+    for (let n = 1 + (r() * 12 | 0); n > 0; n--) {
+      while (all[win].dead || (how[i] !== 'closed' && !all[win].open)) await W.sleep(50);
+      const d = all[win], word = 'AB'[i] + n + '.';
+      // (With both versions of a conflict kept, the other one is in a room of its own now.)
+      if (same && !d.text.includes(last) && at.flat().some(d => d.out.copies.some(c => c.includes(last)))) last = 'one';
+      const e = d.text.indexOf(last) + last.length;
+      assert.ok(e >= last.length, d.name + ' doesn’t see “' + last + '” any more:\n' + d.text);
+      d.type(t => t.slice(0, e) + (r() < 0.2 ? '\n' : ' ') + word + t.slice(e));
+      said.push(word);
+      last = word;
+      await W.sleep(r() < 0.8 ? 80 + r() * 400 : r() * 6000);
+      if (all.length > 1 && r() < 0.3) { await W.sleep(2500); win = 1 - win; }      // to the other window
+    }
+  };
+  const trouble = async (i) => {
+    const all = at[i];
+    for (let n = r() * 4 | 0; n > 0; n--) {
+      await W.sleep(r() * 4000);
+      const what = r(), k = all.length > 1 && r() < 0.5 ? 1 : 0;
+      if (what < 0.4) all.forEach(d => d.cut());
+      else if (what < 0.6) all[k].cutAfter = true;              // as soon as something of theirs arrived
+      else if (how[i] === 'closed') continue;
+      else if (what < 0.8) all[k].leave();
+      else all[k].kill();
+      await W.sleep(r() * 5000);
+      if (all[k].dead) all[k] = all[k].again();
+      if (!all[k].open && how[i] !== 'closed') all[k].enter();
+      for (const d of all) { d.back(); await W.sleep(r() * 200); }
+    }
+  };
+  await W.run((async () => {
+    await Promise.all(at.flatMap((_, i) => [types(i), trouble(i)]));
+    at.flat().forEach(d => { d.cutAfter = false; d.back(); });
+    await W.sleep(60000);
+    for (const d of at.flat()) if (!d.open) { d.enter(); await W.sleep(30000); }      // (a conflict waits for that)
+  })());
+  const t = W.text(), copies = at.flat().flatMap(d => d.out.copies);
+  said.forEach((w) => {
+    const n = t.split(w).length - 1;
+    assert.ok(n || copies.some(c => c.includes(w)), '“' + w + '” is lost:\n' + t);
+    if (!same) assert.ok(n < 2, '“' + w + '” is there ' + n + ' times:\n' + t);
+  });
+  if (!same) assert.strictEqual(t.split(/\n| /).length, 4 + said.length, 'and nothing else' + (copies.length ? ', in one room' : '') + ':\n' + t);
+  at.flat().forEach(d => assert.strictEqual(d.text, t, d.name + ' shows it too'));
+}
+for (const same of [false, true]) for (const how of [['open', 'open'], ['open', 'closed'], ['windows', 'open'], ['windows', 'windows']]) {
+  test('typing, 200 rounds, ' + how.join(' and ') + (same ? ', in the same line' : ''), async () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      try { await people(seed, CORE, how, same); } catch (e) { throw new Error('round ' + seed + ': ' + e.message); }
     }
   });
 }
