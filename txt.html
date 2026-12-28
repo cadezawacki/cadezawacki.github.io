@@ -14,6 +14,8 @@
 // main script) shows only that widget: flag it before the first paint so the
 // note app never flashes up behind it.
 (function () { try { var w = new URLSearchParams(location.search).get('widget'); if (w && /^[a-z0-9_-]{1,40}$/i.test(w)) { document.documentElement.classList.add('cade-solo'); document.documentElement.setAttribute('data-solo', w); } } catch (e) {} })();
+// The first frame already has the colors of the theme (the main script keeps it, "THEME MANAGEMENT").
+(function () { try { document.documentElement.setAttribute('data-theme', localStorage.getItem('cade-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')); } catch (e) {} })();
 </script>
 
 <!-- iOS PWA (required for standalone / offline on Home Screen) -->
@@ -32,6 +34,7 @@
    CADE.TXT — Design Tokens & Base
    ============================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html.start-pic > body > :not(#start-pic) { display: none !important; }
 
 :root {
   --font-body: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -3369,6 +3372,73 @@ body.inbox-list .find-panel { display: none !important; }
 </style>
 </head>
 <body>
+<script>
+// START PICTURE. The scripts further down need a moment before the note is drawn. Until then this
+// shows the app as it looked last time (saved by txt/core/startpic.js, which says what is in it) with
+// the note's text as it is now, so the first thing on the screen is the note. It lies over the page,
+// lets every tap through, and goes away as soon as the real thing is drawn underneath
+// (__cadeStart.done, see _startShown) or somebody uses it.
+(function () {
+  var root = document.documentElement, host, room, text = null, pic, q;
+  if (root.classList.contains('cade-solo')) return;
+  function done() {
+    root.classList.remove('start-pic');
+    if (!host) return;
+    host.remove(); host = null; window.__cadeStart.el = null;
+    USE.forEach(function (t) { removeEventListener(t, used, true); });
+  }
+  function used() { if (window.editor) done(); }
+  var USE = ['pointerdown', 'touchstart', 'keydown', 'beforeinput', 'wheel'];
+  window.__cadeStart = { el: null, done: done };
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  try {
+    pic = JSON.parse(localStorage.getItem('cade-start'));
+    if (!pic || pic.v !== 1 || pic.narrow !== matchMedia('(max-width: 768px)').matches) return;
+    q = new URLSearchParams(location.search);
+    if (q.get('fb')) return;
+    room = q.get('room') || localStorage.getItem('cade-active-room') || '';
+    var other = room !== pic.room || q.has('clip') || q.has('send');
+    // The note as it is now (a long one is kept in pieces: the first will do). Never that of a locked room.
+    if (!q.has('clip') && !q.has('send') && !localStorage.getItem('cade-room-pw-hash:' + room) && !localStorage.getItem('cade-room-pw-remote:' + room)) {
+      var key = room ? 'cade-room-cache:' + room : 'cade-content';
+      text = localStorage.getItem(key);
+      if (text && text.slice(0, 9) === '\0CHUNKED\0') text = localStorage.getItem(key + '\0chunk\0' + 0);
+    }
+    var lines = '', at = 0, i, l, rest = pic.rest;
+    if (text !== null) {
+      if (!other) for (i = 0; i < pic.lines.length; i++) {
+        l = pic.lines[i];
+        if (text.substr(at, l[0].length) !== l[0]) break;
+        lines += l[1]; at += l[0].length;
+      }
+      if (other || i < pic.lines.length) {   // changed since: the rest plain
+        rest = 0;
+        lines += text.substr(at, 9000).split('\n').slice(0, 60).map(function (t) { return '<div class="cm-line">' + (esc(t) || '<br>') + '</div>'; }).join('');
+      }
+    }
+    host = document.createElement('div');
+    host.id = 'start-pic'; host.setAttribute('aria-hidden', 'true'); host.setAttribute('inert', '');
+    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;background:var(--bg);color:var(--text)';
+    var sh = host.attachShadow({ mode: 'open' }), st = document.createElement('style'), h = document.createElement('html'), b = document.createElement('body'), k;
+    st.textContent = pic.css + '\n*,*::before,*::after{animation:none!important;transition:none!important}';
+    for (k in pic.html) h.setAttribute(k, pic.html[k]);
+    for (k in pic.body) b.setAttribute(k, pic.body[k]);
+    h.setAttribute('data-theme', root.getAttribute('data-theme'));
+    b.innerHTML = pic.page.replace('<!--gutter-->', function () { return pic.gutter; }).replace('<!--lines-->', function () { return lines + (rest > 0 ? '<div style="height:' + rest + 'px"></div>' : ''); });
+    if (other) {   // opened on another room than last time: the frame, with that room's name
+      b.classList.remove('inbox-room', 'inbox-list', 'dg-todo-room', 'dg-list-on');
+      b.querySelectorAll('.editor-wrap > :not(.cm-editor), .cm-gutterElement + .cm-gutterElement, .footer-stats > *, #footer-breadcrumb > :not(.bc-room), .room-tab').forEach(function (e) { e.remove(); });
+      b.querySelectorAll('#room-mobile-select option, #footer-breadcrumb .bc-room').forEach(function (e) { e.textContent = room; });
+    }
+    h.appendChild(b); sh.appendChild(st); sh.appendChild(h);
+    document.body.appendChild(host);
+    window.__cadeStart.el = host;
+    root.classList.add('start-pic');   // the page itself is laid out once, with the note in it
+    USE.forEach(function (t) { addEventListener(t, used, { capture: true, passive: true }); });
+    setTimeout(done, 8000);   // whatever happens
+  } catch (e) { done(); }
+})();
+</script>
 
 <!-- ========== MENU BAR ========== -->
 <div class="menubar">
@@ -4289,6 +4359,26 @@ function _whenIdle(fn, ms) {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => fn(), { timeout: ms || 3000 });
   else setTimeout(fn, Math.min(ms || 3000, 300));   // Safari
 }
+// The page begins with a picture of its last look (first thing in <body>): it goes in the frame that
+// shows the real thing. The next start's picture is taken by ./txt/core/startpic.js when nothing else
+// is going on.
+let _startPic = null, _startPicOff = false;
+function _startShown() {
+  if (window.__cadeStart) requestAnimationFrame(window.__cadeStart.done);
+  if (!_solo) setTimeout(() => _whenIdle(_startPicInit, 5000), 1500);
+}
+function _startPicInit() {
+  loadScriptOnce('./txt/core/startpic.js').then(() => {
+    if (!_startPicOff) _startPic = window.__cadeStartPic.start({ editor, idle: fn => _whenIdle(fn, 4000), room: () => activeRoom || '', secret: room => roomHasPassword(room) || roomIsSyncOnly(room) });
+  }).catch(() => {});
+}
+// It holds the first lines of a room. They go when that room gets a password or its text leaves this
+// device; without a room: for good (the storage is needed).
+function _startPicDrop(room) {
+  if (room === undefined) _startPicOff = true;
+  if (_startPic) return _startPic.drop(room);
+  try { const pic = JSON.parse(localStorage.getItem('cade-start')); if (pic && (room === undefined || (pic.room === room && !pic.secret))) localStorage.removeItem('cade-start'); } catch {}
+}
 
 // ============================================
 // MODULE API — window.Cade
@@ -4712,7 +4802,7 @@ const store = (() => {
     // offline caches for rooms no longer in view.
     try {
       sweepOrphanChunks();
-      if (window.__evictStaleRoomCaches) window.__evictStaleRoomCaches();
+      if (window.__evictStaleRoomCaches) window.__evictStaleRoomCaches(true);
       writeRaw(key, val);
       delete mem[key];
       return;
@@ -9797,6 +9887,7 @@ const editor = new EditorView({
 });
 if (_fontsHidden) delete document.fonts;
 window.editor = editor;
+html.classList.remove('start-pic');   // from here on the page is there, under the start picture
 // The fonts apply whenever they arrive (see <head>): the editor measured its
 // text with the ones that stood in, so have it measure again.
 try {
@@ -11058,6 +11149,7 @@ function persistContent() {
   if (_rm) { try { touchRoomModified(_rm); } catch {} }
   // Mirror to any sibling tabs on this device (no-op if none are open).
   try { tabSync.postDoc(_rm, text); } catch {}
+  if (_startPic) _startPic.soon();
 }
 function saveContentDebounced() {
   clearTimeout(saveTimer);
@@ -16877,7 +16969,7 @@ function cleanupFirebase() {
 let _connectingTimer = null;
 function _applySyncUI(status, text) {
   const dot = document.getElementById('sync-dot');
-  if (dot) { dot.className = 'sync-dot ' + status; dot.title = text || ''; }
+  if (dot) { dot.className = 'sync-dot menubar-sync-dot ' + status; dot.title = text || ''; }
   const statusEl = document.getElementById('sync-status');
   if (statusEl) statusEl.textContent = text;
   // Sync actions now live in the Sync modal (opened via the sync dot).
@@ -18832,6 +18924,7 @@ function renderRoomTabs() {
   const container = document.getElementById('room-tabs');
   const mobileContainer = document.getElementById('room-mobile-select');
   const visibleRooms = roomsInActiveWorkspace();
+  const isOpen = name => name === activeRoom && (syncState.connected || syncState.roomName === name);
   try { _roomSortDrawn = _roomSortMode(); } catch {}
   const showDots = activeWorkspace === WS_ALL;
   if (visibleRooms.length === 0 && rooms.length === 0) {
@@ -18843,7 +18936,7 @@ function renderRoomTabs() {
   // More than five are shown as a dropdown: its options are enough then.
   const many = visibleRooms.length > 5;
   let html = many ? '' : visibleRooms.map(name => {
-    const isActive = name === activeRoom && syncState.connected;
+    const isActive = isOpen(name);
     const hasLock = roomHasPassword(name);
     const pinned = roomPinnedHere(name);
     const colorClass = workspaceColorClassForRoom(name);
@@ -18866,7 +18959,7 @@ function renderRoomTabs() {
   // Mobile dropdown — same filter
   let mobileHtml = '<select onchange="if(this.value===\'+\'){addRoomPrompt();this.value=activeRoom||\'\';}else{switchRoom(this.value);}">';
   visibleRooms.forEach(name => {
-    const sel = (name === activeRoom && syncState.connected) ? ' selected' : '';
+    const sel = isOpen(name) ? ' selected' : '';
     mobileHtml += `<option value="${escapeHtml(name)}"${sel}>${escapeHtml(_roomDropdownLabel(name))}</option>`;
   });
   if (rooms.length < roomCap) {
@@ -19727,7 +19820,7 @@ async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
     if (epoch !== _switchEpoch) return;
     if (lockedVal !== '__timeout__') {
       if (lockedVal === true && !store.get('cade-room-pw-hash:' + name)) {
-        store.set('cade-room-pw-remote:' + name, 'true');
+        store.set('cade-room-pw-remote:' + name, 'true'); _startPicDrop(name);
       } else if (lockedVal !== true) {
         store.remove('cade-room-pw-remote:' + name);
       }
@@ -19820,7 +19913,7 @@ async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
     syncState.lockedListener = (snap) => {
       if (syncState.roomName !== name) return; // stale listener safety
       if (snap.val() === true && !store.get('cade-room-pw-hash:' + name)) {
-        store.set('cade-room-pw-remote:' + name, 'true');
+        store.set('cade-room-pw-remote:' + name, 'true'); _startPicDrop(name);
       } else if (snap.val() !== true) {
         store.remove('cade-room-pw-remote:' + name);
         // Unlocked on another device: its text is back under the plain sync
@@ -20777,6 +20870,7 @@ function noteRoomRefs(room, text) {
 // physical bytes freed. Never touches the server.
 function _offloadRoomContent(name) {
   let freed = 0;
+  _startPicDrop(name);
   const text = store.get('cade-room-cache:' + name);
   const base = store.get('cade-room-synced:' + name);
   try { noteRoomRefs(name, (text || '') + '\n' + (base || '')); } catch {}
@@ -20792,6 +20886,7 @@ function _offloadRoomContent(name) {
 // cached editor state). Shared by purgeLocalRoom and the remote-tombstone
 // merge so a deletion actually frees the room's memory footprint everywhere.
 function _purgeRoomStorageKeys(name) {
+  _startPicDrop(name);
   ROOM_STORAGE_PREFIXES.forEach(p => store.remove(p + name));
   store.remove('cade-room-pw-hash:' + name);
   store.remove('cade-room-pw-remote:' + name);
@@ -20884,8 +20979,9 @@ document.addEventListener('visibilitychange', () => {
 // Step 1 (automatic): drop offline caches for rooms no longer in view —
 // i.e. rooms that are not in the tab list and not the active room — then
 // offload rooms idle past the window.
-window.__evictStaleRoomCaches = function() {
+window.__evictStaleRoomCaches = function(full) {
   if (!store.ok) return;
+  if (full) _startPicDrop();   // the notes come first
   const keep = new Set(rooms);
   keep.add('__local__'); // pseudo-room for no-room snapshots/autocolor rules
   if (activeRoom) keep.add(activeRoom);
@@ -21261,6 +21357,7 @@ window.purgeLocalDevice = async function() {
   try { clearTimeout(saveTimer); saveTimer = null; } catch {}
   try { window.removeEventListener('pagehide', _flushPendingPersist); } catch {}
   try { document.removeEventListener('visibilitychange', _flushPendingPersist); } catch {}
+  _startPicDrop();
   try { localStorage.clear(); } catch {}
   try {
     const keys = await idbStore.keys();
@@ -21759,6 +21856,7 @@ function applyRoomSyncOnlyStorage(name) {
   let freed = 0;
   const syncOnly = roomIsSyncOnly(name);
   if (syncOnly) {
+    _startPicDrop(name);
     try { noteRoomRefs(name, (store.get('cade-room-cache:' + name) || '') + '\n' + (store.get('cade-room-synced:' + name) || '')); } catch {}
   }
   ROOM_CONTENT_PREFIXES.forEach(p => {
@@ -24455,7 +24553,7 @@ function _recheckRoomLock(name, baseEncKey) {
     delete sessionRoomPasswords[name];
     // A local hash of the old password would now reject the new one.
     store.remove('cade-room-pw-hash:' + name);
-    store.set('cade-room-pw-remote:' + name, 'true');
+    store.set('cade-room-pw-remote:' + name, 'true'); _startPicDrop(name);
     syncState.encKey = baseEncKey;
     renderRoomTabs();
     showToast('The password for “' + name + '” was changed on another device — enter the new one', 'info', 4500);
@@ -24658,7 +24756,7 @@ window.submitRoomPwAction = async function(name) {
     if (!pw) return;
     const hash = await sha256hex(pw);
     const ok = await _changeRoomPassword(name, null, pw, {
-      apply() { store.set('cade-room-pw-hash:' + name, hash); sessionRoomPasswords[name] = pw; },
+      apply() { store.set('cade-room-pw-hash:' + name, hash); sessionRoomPasswords[name] = pw; _startPicDrop(name); },
       undo() { store.remove('cade-room-pw-hash:' + name); delete sessionRoomPasswords[name]; },
     });
     if (!ok) return;
@@ -29934,6 +30032,7 @@ async function bootModules() {
     manifest = await r.json();
   } catch (e) {
     console.info('No module manifest — running with built-in features only.');
+    _startShown();
     return;
   }
   const mods = (manifest && manifest.modules) || [];
@@ -29968,6 +30067,7 @@ async function bootModules() {
   _bootFirst = _bootLater = null;
   Promise.race([Promise.all(first), new Promise(done => setTimeout(done, 2000))]).then(() => {
     _pluginsStarted();
+    _startShown();
     later.forEach(go => _whenIdle(go, 2000));
   });
   // Refresh an open picker so newly-registered metadata shows immediately.

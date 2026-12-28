@@ -580,11 +580,12 @@ page.** What is new comes in afterwards:
 - On `localhost` and the local network everything is checked at every use, so a
   change shows on the second reload.
 
-**Chrome** keeps the compiled code of script files, but not of scripts inside a
-page. For Chrome and its relatives the worker therefore makes a second copy of
-`txt.html` with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage`
-in `sw.js`). They exist only in the cache. Whenever one is missing, the page is
-served whole.
+**A page that is opened** comes from a second copy of `txt.html` that the worker
+makes, with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage` in
+`sw.js`): the start picture (section 15) is on the screen before the browser has
+read the rest, and Chrome keeps the compiled code of script files, but not of
+scripts inside a page. They exist only in the cache. Whenever one is missing, the
+page is served whole.
 
 ---
 
@@ -600,6 +601,8 @@ node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8')); con
 node tools/release.js --check
 # (if you DID edit sw.js) offline copies and updates
 node txt/core/sw-offline.test.js
+# (if you DID edit the bars, the classes of <body> or the start) the start picture
+node txt/core/startpic.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
 ```
@@ -652,12 +655,30 @@ so panel modules (outline) could rebuild on edits.
 The note is on the screen, ready to type in, before anything else happens. The
 order (search `txt.html` for "STARTING UP"):
 
-1. the page, from the worker's cache; nothing from another site holds it up;
-2. the editor with the open note → the first frame (`_firstPaint`);
-3. the plugins that change the editor, together, in one step;
+1. the page, from the worker's cache; nothing from another site holds it up. Its
+   first frame is the **start picture**: the app as it looked last time;
+2. the editor with the open note (`_firstPaint`);
+3. the plugins that change the editor, together, in one step. Now the page looks
+   like the picture, and the picture goes (`_startShown`);
 4. the sync library, when sync is set up; then the room connects;
 5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling
    (in a worker of its own).
+
+**The start picture.** The scripts need a moment, on a phone half a second and more.
+`txt/core/startpic.js` saves what is on the screen (markup, the style rules it uses,
+the first lines of the note) once the page is idle, after changes and when the app is
+put away; the first script in `<body>` puts it up at the next start, in the theme of
+the day and with the note's text as it is now. It should look exactly like the page
+underneath, so:
+
+- a bar or button that is always on the screen and sits directly in `<body>` belongs
+  in `PARTS`, a class of `<body>` that is still there after the next start in
+  `LASTING`; with any other class on `<body>` no picture is taken;
+- what a start can't know yet looks in it as it does when the app starts (`FRESH`);
+- rooms with a password, and rooms that keep no copy on this device, are in it
+  without a word of their text. Whatever takes a room's text off the device calls
+  `_startPicDrop(name)`;
+- nothing depends on it: without a picture the app starts as it would anyway.
 
 What keeps it that way:
 
@@ -673,7 +694,8 @@ What keeps it that way:
 - **Read `localStorage` once**, and draw a list once, after all it needs is known
   (`_booting`).
 - **Measure on a slow machine**: Chrome DevTools → Performance → CPU 4× slowdown,
-  with a long note and many rooms.
+  with a long note and many rooms. Look at the pictures of the frames, too: a first
+  frame that comes early and is blank helps nobody.
 
 And what is opened later:
 

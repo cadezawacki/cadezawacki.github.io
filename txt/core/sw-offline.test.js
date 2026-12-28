@@ -480,7 +480,7 @@ test('offline: the copy at hand, else 504', async function () {
   assert.strictEqual((await e.get('./txt/b.js')).status, 504);
 });
 
-// ---- txt.html for Chrome: its scripts apart ----
+// ---- txt.html, opened: its scripts apart ----
 function big(name) { return 'var ' + name + ' = 1; // “' + name + '” ' + 'x'.repeat(60000); }
 function pageOf(name) { return '<!DOCTYPE html><title>' + name + '</title><script>small()</script><p>$& $1</p><script>' + big(name + 1) + '</script><script src="./a.js"></script><script>' + big(name + 2) + '</script></body>'; }
 // What the browser would run: the page with its parts put back in.
@@ -489,21 +489,20 @@ async function whole(e, html) {
   for (const p of parts) { const r = await e.get(/src="([^"]+)"/.exec(p)[1]); assert.strictEqual(r.status, 200); assert.ok(/^text\/javascript/.test(r.headers.get('content-type'))); const code = await r.text(); out = out.replace(p, function () { return '<script>' + code + '</script>'; }); }
   return { html: out, parts: parts.length };
 }
-test('Chrome gets the page with its big scripts as files; any other browser, and a fetch(), the whole page', async function () {
+test('a page that is opened comes with its big scripts as files, on an iPhone and in Chrome; a fetch() gets the whole page', async function () {
   var page = pageOf('a'), site = { 'txt.html': page };
-  var e = update({ chrome: true, site: site });
-  await e.send('install', {}); await e.send('activate', {});
-  e.opts.down = function () { return true; };
-  var got = await body(await e.get('./txt.html?ws=a&room=b', PAGE)), w = await whole(e, got);
-  assert.strictEqual(w.parts, 2); assert.strictEqual(w.html, page);
-  assert.ok(got.length < 2000 && got.includes('<script>small()</script>'), 'small scripts stay');
-  assert.strictEqual(await body(await e.get('./txt.html', { mode: 'cors' })), page);
-  e = update({ site: site });
-  await e.send('install', {});
-  assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page, 'an iPhone');
+  for (const chrome of [false, true]) {
+    var e = update({ chrome: chrome, site: site });
+    await e.send('install', {}); await e.send('activate', {});
+    e.opts.down = function () { return true; };
+    var got = await body(await e.get('./txt.html?ws=a&room=b', PAGE)), w = await whole(e, got);
+    assert.strictEqual(w.parts, 2); assert.strictEqual(w.html, page);
+    assert.ok(got.length < 2000 && got.includes('<script>small()</script>'), 'small scripts stay');
+    assert.strictEqual(await body(await e.get('./txt.html', { mode: 'cors' })), page);
+  }
 });
 test('a file of the split page is missing: the whole page', async function () {
-  var page = pageOf('a'), e = update({ chrome: true, site: { 'txt.html': page } });
+  var page = pageOf('a'), e = update({ site: { 'txt.html': page } });
   await e.send('install', {});
   var names = [...e.store.get(e.t.CACHE_NAME).keys()].filter(function (u) { return /__cade\/txt-/.test(u); });
   assert.strictEqual(names.length, 2);
@@ -513,7 +512,7 @@ test('a file of the split page is missing: the whole page', async function () {
   assert.ok(!e.fetched.includes(names[1]), 'the server is not asked for it');
 });
 test('a file of the split page is broken: the page drops the split copy and loads again, whole', async function () {
-  var page = pageOf('a'), e = update({ chrome: true, site: { 'txt.html': page } });
+  var page = pageOf('a'), e = update({ site: { 'txt.html': page } });
   await e.send('install', {});
   var got = await body(await e.get('./txt.html', PAGE)), last = /onerror="([^"]*)"/.exec(got)[1];
   // what the page runs then
@@ -527,7 +526,7 @@ test('a file of the split page is broken: the page drops the split copy and load
   assert.strictEqual(loads, 0, 'no endless reloading');
 });
 test('a changed page: a new split copy, never one older than the page', async function () {
-  var site = { 'txt.html': pageOf('a') }, e = makeEnv(MANIFEST, null, null, { chrome: true, site: site });
+  var site = { 'txt.html': pageOf('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
   await e.get('./txt.html', PAGE);
   assert.strictEqual((await whole(e, await body(await e.get('./txt.html', PAGE)))).html, pageOf('a'));
   site['txt.html'] = pageOf('b');
@@ -538,7 +537,7 @@ test('a changed page: a new split copy, never one older than the page', async fu
   assert.strictEqual(await body(await e.get('./txt.html', PAGE)), 'no scripts at all');
 });
 test('a page the version before has just handed out finds its files in the new one', async function () {
-  var e = update({ chrome: true, site: { 'txt.html': pageOf('b') } }), old = e.open('cade-v1');
+  var e = update({ site: { 'txt.html': pageOf('b') } }), old = e.open('cade-v1');
   var f = './__cade/txt-0123456789ab.js';
   await old.put('./__cade/txt.html', text('split', { 'x-cade-parts': f })); await old.put(f, text('old code'));
   await e.send('install', {}); await e.send('activate', {});
@@ -548,7 +547,7 @@ test('a page the version before has just handed out finds its files in the new o
 });
 test('the real txt.html: two files, and together they are the page', async function () {
   var page = fs.readFileSync(path.join(__dirname, '../../txt.html'), 'utf8');
-  var e = makeEnv(MANIFEST, null, null, { chrome: true, site: { 'txt.html': page } });
+  var e = makeEnv(MANIFEST, null, null, { site: { 'txt.html': page } });
   await e.get('./txt.html', PAGE);
   var got = await body(await e.get('./txt.html', PAGE)), w = await whole(e, got);
   assert.strictEqual(w.parts, 2);
