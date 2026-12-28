@@ -267,9 +267,10 @@
     if (X.locked()) { render(); return Promise.resolve(); }
     return (known(room) ? rooms.read(room).catch(() => null) : Promise.resolve('')).then(t => {
       if (ask !== asks || !V.panel || V.writes) return;
+      const same = t != null && t === V.text;
       V.why = t == null ? 'away' : '';
       V.text = t;
-      render();
+      if (!same) render();
     });
   }
   // The room under it: heard when it changes, here or on another device.
@@ -285,7 +286,7 @@
       }),
     ];
   }
-  // An edit shows at once; it is written in its turn and merged with what came from elsewhere meanwhile.
+  // An edit shows at once; it is stored in its turn and merged with what came from elsewhere meanwhile.
   function edit(how, said) {
     const before = V.text || '', next = how(before);
     if (next == null) { toast('That link changed, try again'); load(); return false; }
@@ -299,9 +300,12 @@
     V.text = next;
     V.writes++;
     render();
-    chain = chain.then(() => rooms.write(room, next, { base: before, create: true, reason: 'inbox' })).then(r => {
+    chain = chain.then(() => new Promise((done, no) => {
+      // On this device (the next edit may go), and then on the server.
+      rooms.write(room, next, { base: before, create: true, reason: 'inbox', stored: done }).then(r => { done(r); sent(r); }, no);
+    })).then(r => {
       V.writes--;
-      wrote(r);
+      if (!V.writes && r.text !== V.text) { V.text = r.text; render(); }
     }, e => {
       V.writes--;
       hideUndo();
@@ -309,9 +313,7 @@
       load();
     });
   }
-  function wrote(r) {
-    if (!r) return;
-    if (!V.writes && typeof r.text === 'string' && r.text !== V.text) { V.text = r.text; render(); }
+  function sent(r) {
     // Two devices changed the same lines: the inbox itself asks which to keep.
     el.note.hidden = r.pending !== 'conflict';
     if (!el.note.hidden) el.note.firstChild.textContent = 'Another device changed the same lines.';
@@ -319,26 +321,8 @@
   }
 
   // ---------------------------------------------------------------- links on their way in
-  let filing = null, more = false;
-  function fileWaiting() {
-    if (filing) { more = true; return filing; }
-    return (filing = (async () => {
-      await chain;
-      const room = X.room();
-      if (!X.waiting() || inRoom() || X.locked()) return;   // (in the room the core files them)
-      const base = known(room) ? await rooms.read(room, { fresh: true }) : '';
-      if (base == null) return;                             // out of reach: they wait
-      const r = X.file(base);
-      let out = null;
-      if (r.n) out = await rooms.write(room, r.text, { base, create: true, reason: 'inbox' });
-      X.settle(r.ids);
-      if (!V.writes) { V.text = out && typeof out.text === 'string' ? out.text : r.text; render(); }
-      wrote(out);
-    })().catch(e => console.warn('Inbox: ' + ((e && e.message) || e))).then(() => {
-      filing = null;
-      if (more) { more = false; return fileWaiting(); }
-    }));
-  }
+  // From the share menu, from the bookmark: they go in while this is open (if the inbox is the open room, by themselves).
+  function fileWaiting() { X.file().then(() => { if (V.panel) load(); }); }
 
   // ---------------------------------------------------------------- undo
   function showUndo(said, before, after) {
@@ -560,35 +544,34 @@
 
   // ---------------------------------------------------------------- the bookmark's small window
   function showSaved(rec) {
-    const STAY = 5000, url = String(rec.u || ''), said = (m, ok) => { const s = el.saved.querySelector('.ibxw-ok'); s.classList.toggle('done', !!ok); s.lastChild.textContent = m; };
-    const it = X.parse(X.file('').text)[0], first = it && it.items.length ? it.items[it.items.length - 1] : null;
+    const STAY = 5000, row = X.row(rec), said = (m, ok) => { const s = el.saved.querySelector('.ibxw-ok'); s.classList.toggle('done', !!ok); s.lastChild.textContent = m; };
     const pick = picker('Put it in');
-    let timer = 0, closing = false, at = first ? first.sec : X.cat(rec.c);
+    let timer = 0, closing = false, at = row.sec;
     V.panel.classList.add('ibxw-mini');
     root.classList.add('ibxw-small');
     el.saved.hidden = false;
     el.saved.innerHTML = '<div class="ibxw-ok" role="status">' + I.check + '<span>Saving…</span></div>'
-      + '<div class="ibxw-what"><b>' + esc((first && first.title) || rec.t || url) + '</b><span>' + esc((first && first.host) || '') + '</span></div>'
+      + '<div class="ibxw-what"><b>' + esc(row.title) + '</b><span>' + esc(row.host) + '</span></div>'
       + '<div class="ibxw-foot"><button type="button" data-all>Show the inbox</button><div class="ibxw-time"><i></i></div></div>';
     el.saved.querySelector('.ibxw-what').after(pick.el);
-    const find = () => { const all = X.parse(V.text || '').flatMap(s => s.items).filter(i => (url ? i.url === url : first && i.title === first.title)); return all[all.length - 1]; };
+    const find = () => { const all = X.parse(V.text || '').flatMap(s => s.items).filter(i => (row.url ? i.url === row.url : i.title === row.title)); return all[all.length - 1]; };
     const paint = () => pick.set(cats(), at);
     const stay = () => { clearTimeout(timer); el.saved.classList.remove('counting'); };
     const go = async () => {
       stay();
       const t = Date.now();
-      while ((V.writes || filing) && Date.now() - t < 4000) await new Promise(r => setTimeout(r, 60));
+      while ((V.writes || (X.unsent() && X.synced() && navigator.onLine)) && Date.now() - t < 4000) await new Promise(r => setTimeout(r, 60));
       window.close();
       setTimeout(() => { if (!window.closed) el.saved.classList.add('stays'); }, 300);
     };
     render();
     paint();
-    // Filed already? Either by us (another room is open underneath) or by the core.
+    // The app files it by itself. Until then it is safe in its outbox: nobody has to wait for a server here.
     const ready = (async () => {
       const t = Date.now();
+      while (!X.locked() && X.holds(rec.id) && Date.now() - t < 3000) await new Promise(r => setTimeout(r, 60));
       if (X.locked()) return;
-      while (X.holds(rec.id) && Date.now() - t < 25000) { if (filing) await filing; await new Promise(r => setTimeout(r, 80)); }
-      if (V.text == null || inRoom()) await load();
+      await load();
       const now = find();
       if (now && !closing) at = now.sec || at;
     })();
@@ -605,7 +588,7 @@
       at = cat;
       paint();
       said('Saved to ' + cat.toLowerCase(), true);
-      if (!X.recat(rec.id, cat) || filing) {
+      if (!X.recat(rec.id, cat)) {
         await ready;
         const now = find();
         if (now && now.sec !== cat) edit(t => X.move(t, now, cat));
