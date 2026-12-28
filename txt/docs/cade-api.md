@@ -196,7 +196,7 @@ Common usage:
 | `Cade.roomText(name)` | Promise of another room's text (this device's copy, else the server's) — the active room returns the editor's text |
 | `Cade.readOnlyExtensions()` | extensions for a read-only `EditorView` styled like the editor (wrapping, theme; no gutters) — Origami's mirror panes |
 | `cade-room-switched` (event on `document`, `detail.room`) | fired after every room switch commits locally |
-| `Cade.loadCSS(rel)` | inject `<link>` to `rel` resolved against the module folder. **Call at module-load time** (the folder context is only valid then). Deduped. |
+| `Cade.loadCSS(rel)` | inject `<link>` to `rel` resolved against the module folder. **Call at module-load time** (the folder context is only valid then). Deduped. A widget's first `open()` waits for the styles asked for by then (0.8 s at most), so it can measure itself right away. |
 | `Cade.baseURL()` | the current module's folder URL, e.g. `./txt/widgets/snake/` |
 | `Cade.asset(rel)` | `baseURL() + rel` — URL for an image/font/etc. in your folder |
 | `Cade.zipLib()` | Promise of JSZip, loaded when first asked for; `null` when it can't be had (offline and never used) |

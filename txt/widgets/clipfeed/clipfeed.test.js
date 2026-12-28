@@ -20,7 +20,7 @@ var EXPECTED = {
     icon: '📋',
     tags: 'clipboard,copy,paste,sync,devices,share,transfer,history,feed,phone,laptop,image,screenshot,link,universal clipboard',
     entry: 'widgets/clipfeed/clipfeed.js', css: 'widgets/clipfeed/clipfeed.css',
-    precache: ['widgets/clipfeed/clipfeed-model.js'],
+    precache: ['widgets/clipfeed/clipfeed-model.js'], needs: true,
   },
   plugin: {
     id: 'clipfeed-capture', type: 'plugin', name: 'Share copies to my Clipboard feed',

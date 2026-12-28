@@ -31,7 +31,7 @@
 // checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 327;
+const CACHE_VERSION = 328;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a

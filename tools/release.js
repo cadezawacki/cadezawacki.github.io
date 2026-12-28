@@ -26,7 +26,12 @@ function worker() {
 function build() {
   const w = worker(), manifest = JSON.parse(read(MANIFEST)), files = {}, missing = [];
   const urls = new Set(w.PRECACHE);
-  for (const m of manifest.modules) for (const u of w.moduleFiles(m)) urls.add(u);
+  for (const m of manifest.modules) {
+    const own = w.moduleFiles(m);
+    for (const u of own) urls.add(u);
+    // ("needs" picks from the files the entry lists: what isn't listed isn't kept offline either)
+    for (const f of Array.isArray(m.needs) ? m.needs : []) if (!own.includes('./txt/' + f)) missing.push(`txt/${f} ("needs" of ${m.id}, not in its "precache")`);
+  }
   for (const u of [...urls].sort()) {
     const f = path.join(ROOT, u.replace(/[?#].*$/, ''));
     if (!fs.existsSync(f)) { missing.push(u); continue; }
