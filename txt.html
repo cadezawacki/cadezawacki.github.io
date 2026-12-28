@@ -1249,13 +1249,7 @@ body.split-open .mobile-toolbar { right: 50%; }
   .split-room { max-width: 32%; }
 }
 
-/* Clip setup */
-.clip-step { margin-top: var(--space-5); }
-.clip-step-title { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2); }
-.clip-steps { margin: 0 0 var(--space-3); padding-left: 1.2em; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.6; }
-.clip-steps li { margin-bottom: 2px; }
-.clip-steps code, .form-hint code { font-family: var(--font-mono); font-size: 0.92em; }
-.clip-rec { font-size: var(--text-xs); font-weight: 500; color: var(--accent); background: var(--accent-bg); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.form-hint code { font-family: var(--font-mono); font-size: 0.92em; }
 @media (max-width: 480px) { .qs-status { display: none; } }
 
 /* Tree twisties + tag picker + pin/archive (Features 51/52/54) */
@@ -3563,7 +3557,7 @@ body.inbox-list .find-panel { display: none !important; }
         <span>Share Link</span>
         <span></span>
       </button>
-      <button class="menu-item" onclick="openClipSetup()" title="Save links into an inbox room from the iOS share sheet or a bookmarklet">
+      <button class="menu-item" onclick="openClipSetup()" title="Save links into your inbox from the iPhone share menu or a bookmark">
         <span>Clip a Link…</span>
         <span></span>
       </button>
@@ -4090,76 +4084,6 @@ body.inbox-list .find-panel { display: none !important; }
      a coin flip for programmatic .click() on some mobile browsers. -->
 <input type="file" id="import-folder-input" webkitdirectory directory multiple style="display:none;">
 <input type="file" id="import-gitignore-input" multiple style="display:none;">
-
-<!-- ========== CLIP / CAPTURE SETUP ========== -->
-<div class="modal-overlay" id="clip-overlay">
-  <div class="modal-dialog modal-dialog-scroll" style="max-width: 560px;" id="clip-dialog" tabindex="-1">
-    <div class="modal-header">
-      <div class="modal-title">Clip a link</div>
-      <div class="modal-desc" style="margin-bottom:0;">Save a page into this app from anywhere — the share sheet on iOS, a bookmarklet on a desktop browser. Clips file themselves into <code>[ CATEGORY ]</code> sections of one inbox room.</div>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label" for="clip-inbox">Inbox room</label>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-inbox" spellcheck="false" autocomplete="off" placeholder="inbox">
-          <button class="btn" style="flex:none;" onclick="clipSaveInbox()">Save</button>
-        </div>
-        <div class="form-hint">Created on the first clip if it doesn’t exist.</div>
-      </div>
-
-      <div class="clip-step">
-        <div class="clip-step-title">iPhone / iPad — in the background <span class="clip-rec">recommended</span></div>
-        <ol class="clip-steps">
-          <li>Shortcuts → new shortcut → <b>Receive</b> <i>Safari web pages and URLs</i> from <i>Share Sheet</i>. Both types matter — with URLs alone the page title isn’t available.</li>
-          <li>Add <b>Get Details of Safari Web Page</b>, input <i>Shortcut Input</i>, detail <i>Name</i>. That is the page title.</li>
-          <li>Add <b>Get Contents of URL</b> with the address below, <b>Method: POST</b>, <b>Request Body: JSON</b>.</li>
-          <li>JSON fields: <code>u</code> = Shortcut Input, <code>t</code> = that Name, and optionally <code>c</code> = a category such as <i>Code</i>.</li>
-          <li>Name it “Clip to Cade.txt”. Sharing now files the link without Safari leaving the page.</li>
-        </ol>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-queue-url" readonly spellcheck="false" placeholder="needs Sync">
-          <button class="btn" style="flex:none;" onclick="clipCopy('clip-queue-url')">Copy</button>
-        </div>
-        <div class="form-hint" id="clip-bg-note"></div>
-        <div class="form-hint" id="clip-status" style="font-family:var(--font-mono);"></div>
-        <div class="form-hint">Clips appear the moment they arrive if the inbox is open here; otherwise they wait and file when you open it. Missing <code>t</code> → the link’s own words are used as the title; missing <code>c</code> → the clip lands under <code>[ UNSORTED ]</code>.</div>
-        <div style="display:flex; gap:var(--space-2); margin-top:var(--space-2); flex-wrap:wrap;">
-          <button class="btn" onclick="clipTestQueue()" title="POST a probe to that address and delete it again">Test address</button>
-          <button class="btn" id="clip-waiting-btn" hidden onclick="clipFileWaiting()"></button>
-        </div>
-      </div>
-
-      <div class="clip-step">
-        <div class="clip-step-title">iPhone / iPad — opening the app instead</div>
-        <ol class="clip-steps">
-          <li>Same first two steps, then add <b>Text</b> with the template below — <code>URL</code> = Shortcut Input, <code>TITLE</code> = the Name, <code>CATEGORY</code> = a section name (drop it to file under UNSORTED).</li>
-          <li>End with <b>Open URLs</b>, fed by that Text.</li>
-        </ol>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-template" readonly spellcheck="false">
-          <button class="btn" style="flex:none;" onclick="clipCopy('clip-template')">Copy</button>
-        </div>
-        <div class="form-hint">Opens the app on the inbox room and files the clip straight away — use it when a link shouldn’t sit unencrypted in the queue. Wrap each variable in a <b>URL Encode</b> action if a title with <code>&amp;</code> or <code>#</code> ever truncates the clip.</div>
-      </div>
-
-      <div class="clip-step">
-        <div class="clip-step-title">Desktop — drag to the bookmarks bar</div>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-bookmarklet" readonly spellcheck="false">
-          <button class="btn" style="flex:none;" onclick="clipCopy('clip-bookmarklet')">Copy</button>
-        </div>
-        <div class="form-hint">New bookmark → paste as the address. It clips the page, its title, and anything you have selected.</div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <div class="modal-actions">
-        <button class="btn" onclick="clipTest()" title="File a sample clip so you can see where it lands">Try it</button>
-        <button class="btn btn-primary" onclick="closeClipSetup()">Done</button>
-      </div>
-    </div>
-  </div>
-</div>
 
 <!-- ========== ROOM ACTION MENU (popover) ========== -->
 <div class="rm-action-menu" id="rm-action-menu"></div>
@@ -12753,15 +12677,6 @@ async function _impAcceptDrop(dt) {
   await _impAddFiles(files);
 }
 
-(function clipWireModal() {
-  const ov = document.getElementById('clip-overlay');
-  if (!ov) return;
-  ov.addEventListener('click', (e) => { if (e.target === ov) closeClipSetup(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ov.classList.contains('open')) { e.preventDefault(); closeClipSetup(); }
-  }, true);
-})();
-
 (function impWireModal() {
   const overlay = document.getElementById('import-folder-overlay');
   const zone = document.getElementById('imp-drop');
@@ -12860,7 +12775,7 @@ function _clipLabelFromUrl(url) {
 }
 
 function _clipEntry({ url, title, text, tag, at }) {
-  let label = (title || '').trim();
+  let label = (title || '').replace(/\s+/g, ' ').trim();
   if (!label && url) label = _clipLabelFromUrl(url);
   const safeTag = (tag || '').trim().replace(/[^\w/-]/g, '');
   const date = ' (' + _clipDateStr(at) + ')';
@@ -12997,16 +12912,20 @@ function _clipChangesFor(groups, doc) {
   return changes;
 }
 
-// File a batch of clips into their sections in one transaction. Returns how
-// many went in.
-function fileClipsIntoSections(entries) {
-  if (!entries || !entries.length) return 0;
+function _clipGroups(entries) {
   const groups = new Map();
   for (const e of entries) {
     const cat = _clipCat(e.cat);
     groups.set(cat, (groups.get(cat) || '') + e.text);
   }
-  const changes = _clipChangesFor(groups);
+  return groups;
+}
+
+// File a batch of clips into their sections in one transaction. Returns how
+// many went in.
+function fileClipsIntoSections(entries) {
+  if (!entries || !entries.length) return 0;
+  const changes = _clipChangesFor(_clipGroups(entries));
   if (!changes.length) return 0;
   // Don't yank the view away from someone typing elsewhere in the inbox.
   const typing = Date.now() - (syncState.lastLocalTouch || 0) < 3000;
@@ -13018,14 +12937,31 @@ function fileClipsIntoSections(entries) {
 // Shortcut's short field names — as the entry fileClipsIntoSections takes.
 function _clipRecEntry(id, rec) {
   const r = rec || {};
-  const url = r.u || r.url || '';
   const at = r.ts || _clipTimeFromId(id);
-  return {
-    cat: r.c || r.cat,
-    url,
-    at,
-    text: _clipEntry({ url, title: r.t || r.title, text: r.x || r.text, tag: r.g || r.tag, at }),
-  };
+  let url = String(r.u || r.url || '').trim();
+  let title = String(r.t || r.title || '').replace(/\s+/g, ' ').trim();
+  let text = String(r.x || r.text || '').trim();
+  // l: the link that the iPhone found in it, if what it calls u isn't one.
+  const l = String(r.l || '').trim().split(/\s+/)[0];
+  if (/^https?:\/\/\S/i.test(l) && !url.includes(l)) url = l;
+  // Apps share what they like: words with a link among them, a bare domain, only words.
+  const without = (t, link) => t.replace(link, '').replace(/^[\s|:–—-]+|[\s|:–—.,;-]+$/g, '');
+  if (url && !/^[a-z][a-z0-9+.-]*:\S+$/i.test(url)) {
+    const m = /[a-z][a-z0-9+.-]*:\/\/[^\s<>"]+/i.exec(url);
+    const link = m ? m[0].replace(/[.,;:!?'”»]+$/, '') : _ibxNormUrl(url);
+    text = text || (m ? without(url, link) : link ? '' : url);
+    url = link;
+  }
+  if (url) {
+    // An app that shares only the address names it with it.
+    if (title.includes(url)) title = without(title, url);
+    if (/^(https?:)?\/\/\S*$/i.test(title)) title = '';
+  } else if (!title) {
+    title = text.split('\n')[0].trim();
+  }
+  if (title.length > 200) { text = text || title; title = title.slice(0, 199).trimEnd() + '…'; }
+  if (text.replace(/\s+/g, ' ') === title) text = '';
+  return { cat: r.c || r.cat, url, at, text: _clipEntry({ url, title, text, tag: r.g || r.tag, at }) };
 }
 
 // Is this clip already in the document? A queue entry can be delivered more
@@ -13069,11 +13005,13 @@ function _clipOutboxSave(list) {
 }
 function _clipOutboxAdd(rec) {
   const list = _clipOutboxLoad();
-  list.push(Object.assign({}, rec, {
+  rec = Object.assign({}, rec, {
     id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
     ts: Date.now(),
-  }));
+  });
+  list.push(rec);
   _clipOutboxSave(list);
+  return rec;
 }
 
 // Bring the inbox to the front, creating it on the first clip. "In front"
@@ -13101,22 +13039,27 @@ async function _clipGoToInbox() {
   const url = p.get('clip');
   const text = p.get('text');
   if (!url && !text) return;
-  _clipOutboxAdd({
+  // ?widget=inbox&clip=…: the small window of the bookmark. The Inbox widget files
+  // it and offers the categories; the room that is open stays the one it was.
+  const small = p.get('widget') === 'inbox';
+  const rec = _clipOutboxAdd({
     u: url || '', t: p.get('title') || '', x: text || '', g: p.get('tag') || '',
     c: p.get('c') || p.get('cat') || '',
   });
+  if (small) window.__cadeClipSaved = rec;
   // Strip the clip parameters and hand the inbox to the app's OWN deep-link
   // reader as ?room=. That runs later in this same script and makes the inbox
   // the room boot opens. The parameters go before anything else can fail, so
   // a refresh can never queue the same link twice.
   try {
     ['clip', 'title', 'text', 'tag', 'c', 'cat'].forEach(k => p.delete(k));
-    p.set('room', _clipInboxRoom());
+    if (!small) p.set('room', _clipInboxRoom());
     const qs = p.toString();
     // window.history, not history: `const {history} = window.__CM6__` shadows
     // the global in this scope with CodeMirror's undo extension.
     window.history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   } catch {}
+  if (small) return;
   // Wait for the first room switch to commit, then file. _activeRoomReady only
   // flips once a switch commits, and an install with no rooms yet never
   // switches — so a grace period releases that case. Nothing is lost if boot
@@ -13141,20 +13084,20 @@ async function _clipGoToInbox() {
 // As with ?clip=, the parameters leave the address bar at once (a refresh can't
 // send twice); the request waits in sessionStorage until the module's sheet has
 // sent it, so a reload before that brings the sheet back.
-function _linksendModule() {
-  if (window.__cadeLinkSend) return Promise.resolve(window.__cadeLinkSend);
+function _lazyPart(id, global) {
+  if (window[global]) return Promise.resolve(window[global]);
   const t0 = Date.now();
   return new Promise((res, rej) => {
     (function go() {
-      const m = _manifestById.get('linksend') || (Date.now() - t0 > 4000 ? { id: 'linksend', entry: 'widgets/linksend/linksend.js' } : null);
+      const m = _manifestById.get(id) || (Date.now() - t0 > 4000 ? { id, entry: 'widgets/' + id + '/' + id + '.js' } : null);
       if (!m) { setTimeout(go, 100); return; }
-      loadModule(m).then(() => window.__cadeLinkSend ? res(window.__cadeLinkSend) : rej(new Error('linksend module missing')), rej);
+      loadModule(m).then(() => window[global] ? res(window[global]) : rej(new Error(id + ' module missing')), rej);
     })();
   });
 }
 window.sendLinkToDevice = function(req) {
   try { closeCtxMenu(); } catch {}
-  _linksendModule().then(M => M.openSender(req || {})).catch(() => showToast('Couldn’t load Send to device (offline?)', 'error', 3500));
+  _lazyPart('linksend', '__cadeLinkSend').then(M => M.openSender(req || {})).catch(() => showToast('Couldn’t load Send to device (offline?)', 'error', 3500));
 };
 (function _sendFromUrl() {
   let req = null;
@@ -13197,7 +13140,6 @@ window.sendLinkToDevice = function(req) {
 // a particular link, use the foreground path instead.
 
 let _clipsWaiting = 0;
-let _clipStatusTimer = 0;
 
 async function _clipFp() {
   const key = store.get('cade-sync-key') || '';
@@ -13211,32 +13153,6 @@ function _clipQueueUrl(fp) {
   return base && fp ? base + '/' + _clipQueuePath(fp) + '.json' : '';
 }
 
-// Round-trip the queue exactly the way the Shortcut will — POST, read back,
-// delete — so a rules problem shows up here in one tap instead of as a bare
-// "Permission denied" from a share sheet.
-window.clipTestQueue = async function() {
-  const note = document.getElementById('clip-bg-note');
-  const say = (msg) => { if (note) note.textContent = msg; };
-  if (!_syncConfigured()) { say('Set up Sync first.'); return; }
-  const fp = await _clipFp();
-  const url = _clipQueueUrl(fp);
-  if (!url) { say('No database URL configured.'); return; }
-  say('Testing…');
-  try {
-    const r = await fetch(url, { method: 'POST', body: JSON.stringify({ u: 'https://example.com/_probe', t: 'probe' }) });
-    const j = await r.json().catch(() => null);
-    if (!r.ok || (j && j.error)) {
-      say('Rejected: ' + ((j && j.error) || ('HTTP ' + r.status)) + ' — your database rules need write access under rooms/.');
-      return;
-    }
-    const base = (store.get('cade-firebase-url') || '').replace(/\/+$/, '');
-    if (j && j.name) { try { await fetch(base + '/' + _clipQueuePath(fp) + '/' + j.name + '.json', { method: 'DELETE' }); } catch {} }
-    say('Works — that address accepts clips. The probe was removed again.');
-  } catch (e) {
-    say('Could not reach the database: ' + ((e && e.message) || 'network error'));
-  }
-};
-
 // ---- live queue ------------------------------------------------------------
 // Polling meant a clip saved on the phone sat there until something happened to
 // wake the drain — in practice, switching rooms. A child_added listener makes it
@@ -13246,6 +13162,8 @@ let _clipListenRef = null;
 let _clipListenFn = null;
 let _clipRemovedFn = null;
 let _clipListenFp = null;
+let _clipCatsRef = null;
+let _clipCatsFn = null;
 const _clipPending = new Map();   // queue id -> raw record, held until the inbox can take it
 let _clipFlushTimer = 0;
 let _clipToldWaiting = 0;
@@ -13282,6 +13200,31 @@ function _clipRetire(ids) {
 }
 
 function _clipHeldCount() { return _clipPending.size + _clipOutboxLoad().length; }
+
+// Everything that waits to be filed, oldest first, so that entries land in the
+// order they were saved (push ids and outbox stamps are both creation times).
+function _clipHeld() {
+  return Array.from(_clipPending, ([id, rec]) => ({ id, remote: true, e: _clipRecEntry(id, rec) }))
+    .concat(_clipOutboxLoad().map(r => ({ id: r.id, remote: false, e: _clipRecEntry(r.id, r) })))
+    .sort((a, b) => (a.e.at || 0) - (b.e.at || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+// The entries of those that `text` doesn't have yet.
+function _clipFresh(held, text) {
+  const seen = new Set();
+  return held.map(h => h.e).filter(e => {
+    const key = e.url ? e.url + ' ' + _clipDateStr(e.at) : e.text;
+    if (seen.has(key) || _clipAlreadyIn(text, e)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+// Filed, and safe on this device: out of the outbox and out of the queue.
+function _clipSettle(ids) {
+  const remote = ids.filter(id => _clipPending.delete(id));
+  _clipOutboxSave(_clipOutboxLoad().filter(r => !ids.includes(r.id)));
+  _clipsWaiting = _clipToldWaiting = _clipHeldCount();
+  if (remote.length) { _clipMarkFiled(remote); _clipRetire(remote); }
+}
 
 // ---- when a clip may go in -------------------------------------------------
 // THE CONFLICT BUG: arriving in the inbox filed the held clips straight into the
@@ -13336,10 +13279,12 @@ function _clipFlush() {
   const state = _clipInboxState();
   if (state === 'away') {
     // Never drag someone out of the room they're in, and don't announce it
-    // either: the clips just wait and are filed when the inbox is opened.
+    // either: the clips just wait and are filed when the inbox is opened — or
+    // by the Inbox widget, while that is.
     _clipWaitSince = 0;
     _clipsWaiting = held;
     _clipToldWaiting = held;
+    document.dispatchEvent(new CustomEvent('cade-clips-waiting'));
     return;
   }
   if (state === 'commit') {
@@ -13367,35 +13312,16 @@ function _clipFlush() {
   }
   _clipWaitSince = 0;
 
-  const remoteIds = Array.from(_clipPending.keys());
-  const candidates = remoteIds.map(id => ({ id, e: _clipRecEntry(id, _clipPending.get(id)) }))
-    .concat(outbox.map(r => ({ id: r.id, e: _clipRecEntry(r.id, r) })));
-  // Oldest first, so entries land in the order they were saved (push ids and
-  // outbox stamps are both creation times).
-  candidates.sort((a, b) => (a.e.at || 0) - (b.e.at || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-
-  const doc = editor.state.doc.toString();
-  const seen = new Set();
-  const fresh = [];
-  for (const c of candidates) {
-    const key = c.e.url ? c.e.url + ' ' + _clipDateStr(c.e.at) : c.e.text;
-    if (seen.has(key) || _clipAlreadyIn(doc, c.e)) continue;
-    seen.add(key);
-    fresh.push(c.e);
-  }
+  const waiting = _clipHeld();
   let n;
-  try { n = fileClipsIntoSections(fresh); }
+  try { n = fileClipsIntoSections(_clipFresh(waiting, editor.state.doc.toString())); }
   catch (e) { console.error(e); return; }    // still held; the next flush retries
-  _clipPending.clear();
-  _clipOutboxSave([]);
-  _clipsWaiting = 0;
-  _clipToldWaiting = 0;
   // Onto disk now rather than on the 300ms debounce: the queue entries are
   // deleted next, and the clip must already be safe locally when they go.
   if (n) {
     try { clearTimeout(saveTimer); saveTimer = null; persistContent(); } catch {}
   }
-  if (remoteIds.length) { _clipMarkFiled(remoteIds); _clipRetire(remoteIds); }
+  _clipSettle(waiting.map(h => h.id));
   if (n) showToast('Filed ' + n + ' clip' + (n === 1 ? '' : 's'), 'success', 2200);
   else if (outbox.length) showToast('Already in "' + inbox + '"', 'info', 2000);
 }
@@ -13450,6 +13376,8 @@ async function startClipListener() {
         }
       } catch (e) { console.error(e); }
     });
+    _clipCatsRef = db.ref(_clipCatsPath(fp));
+    _clipCatsFn = _clipCatsRef.on('value', (snap) => { _clipCats = _clipCatsOf(snap && snap.val()); });
     _clipListenState = 'attached';
     _clipRetryDelay = 0;
     clearTimeout(_clipRetryTimer);
@@ -13462,7 +13390,46 @@ async function startClipListener() {
 function stopClipListener() {
   try { if (_clipListenRef && _clipListenFn) _clipListenRef.off('child_added', _clipListenFn); } catch {}
   try { if (_clipListenRef && _clipRemovedFn) _clipListenRef.off('child_removed', _clipRemovedFn); } catch {}
+  try { if (_clipCatsRef && _clipCatsFn) _clipCatsRef.off('value', _clipCatsFn); } catch {}
   _clipListenRef = null; _clipListenFn = null; _clipRemovedFn = null; _clipListenFp = null;
+  _clipCatsRef = null; _clipCatsFn = null; _clipCats = null;
+}
+
+// ---- the categories, for the share menu --------------------------------------
+// The iPhone's shortcut asks for the categories at the moment something is
+// shared, so they lie next to the queue: { c: [what its list shows, in order] }.
+// They are there once the share menu was set up (the Inbox widget puts them
+// there); from then on whichever device sees the inbox's sections change writes
+// the new list. The last two rows are the shortcut's own: no category, and the
+// one that asks for a name (it knows that one by its "+").
+let _clipCats = null;            // the published categories; null: the share menu isn't set up
+let _clipCatsTimer = 0;
+const CLIP_CATS_TAIL = ['Unsorted', '+ New category'];
+function _clipCatsPath(fp) { return _clipQueuePath(fp) + '_c'; }
+function _clipCatsOf(v) {
+  const c = v && v.c;
+  return Array.isArray(c) ? c.filter(x => typeof x === 'string' && !CLIP_CATS_TAIL.includes(x)) : null;
+}
+function _clipCatNames(doc) {
+  return Array.from(new Set(_clipSections(doc).map(s => s.cat))).filter(c => c !== CLIP_UNSORTED).slice(0, 200);
+}
+// Put them there the first time (on: true), bring them up to date, or take
+// them away (names: null, on: true).
+async function _clipCatsPut(names, on) {
+  if (!on && (!_clipCats || JSON.stringify(_clipCats) === JSON.stringify(names))) return false;
+  const fp = await _clipFp();
+  if (!fp || !_syncConfigured()) throw new Error('Sync isn’t set up');
+  const ref = _clipCatsRef || (await _fbOpen(store.get('cade-firebase-url'))).ref(_clipCatsPath(fp));
+  await ref.set(names && { c: names.concat(CLIP_CATS_TAIL) });
+  _clipCats = names;
+  return true;
+}
+function _clipCatsSoon() {
+  if (!_clipCats || _clipCatsTimer) return;
+  _clipCatsTimer = setTimeout(() => {
+    _clipCatsTimer = 0;
+    if (_clipInboxState() === 'ready') _clipCatsPut(_clipCatNames(editor.state.doc)).catch(() => {});
+  }, 2000);
 }
 function clipStatusText() {
   const q = _clipHeldCount() || _clipsWaiting;
@@ -13501,7 +13468,6 @@ window.drainClips = drainClips;
 // Switch to the inbox and file whatever is queued — the one-tap version of the
 // "clips waiting" toast.
 window.clipFileWaiting = async function() {
-  closeClipSetup();
   await _clipGoToInbox();
   // Prefer whatever the listener is already holding; only read the queue
   // directly when nothing is attached (no sync, or it never connected).
@@ -13510,73 +13476,12 @@ window.clipFileWaiting = async function() {
   if (!n) showToast('Nothing queued', 'info', 2000);
 };
 
+// Saving links from anywhere: the share menu of an iPhone, a bookmark in a
+// browser, an address for programs. A page of the Inbox widget.
 window.openClipSetup = function() {
   closeAllMenus();
-  const base = _clipBaseUrl();
-  const tmpl = base + '?clip=URL&title=TITLE&c=CATEGORY';
-  const bm = "javascript:(function(){var u=encodeURIComponent(location.href),t=encodeURIComponent(document.title),s=encodeURIComponent(String(getSelection()||''));location.href='" +
-    base + "?clip='+u+'&title='+t+(s?'&text='+s:'');})()";
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-  set('clip-inbox', _clipInboxRoom());
-  set('clip-template', tmpl);
-  set('clip-bookmarklet', bm);
-  const ov = document.getElementById('clip-overlay');
-  if (ov) ov.classList.add('open');
-  // The queue endpoint needs the key fingerprint, which is a hash — fill it in
-  // once it resolves rather than blocking the modal on it.
-  const note = document.getElementById('clip-bg-note');
-  set('clip-queue-url', '');
-  if (!_syncConfigured()) {
-    if (note) note.textContent = 'Set up Sync first — background clipping writes to your synced database.';
-  } else {
-    if (note) note.textContent = 'Queued clips are NOT encrypted (a Shortcut can’t run the app’s crypto). They are deleted the moment this app files them.';
-    _clipFp().then(fp => {
-      set('clip-queue-url', _clipQueueUrl(fp) || '');
-      // Make sure we're listening, then report what is actually held. The
-      // status line is the answer to "is this thing even connected?" — the
-      // question that is otherwise impossible to answer from the outside.
-      startClipListener().catch(() => {});
-      clearInterval(_clipStatusTimer);
-      const paint = () => {
-        const st = document.getElementById('clip-status');
-        const ov = document.getElementById('clip-overlay');
-        if (!ov || !ov.classList.contains('open')) { clearInterval(_clipStatusTimer); return; }
-        if (st) st.textContent = clipStatusText();
-        const waiting = _clipHeldCount() || _clipsWaiting;
-        const btn = document.getElementById('clip-waiting-btn');
-        if (btn) {
-          btn.hidden = !waiting;
-          btn.textContent = 'File ' + waiting + ' waiting clip' + (waiting === 1 ? '' : 's');
-        }
-      };
-      setTimeout(paint, 400);
-      _clipStatusTimer = setInterval(paint, 1500);
-    }).catch(() => {});
-  }
+  _lazyPart('inbox', '__cadeInboxWidget').then(M => M.setup()).catch(() => showToast('Couldn’t load the inbox (offline?)', 'error', 3500));
 };
-window.closeClipSetup = function() {
-  const ov = document.getElementById('clip-overlay');
-  if (ov) ov.classList.remove('open');
-};
-window.clipSaveInbox = function() {
-  const el = document.getElementById('clip-inbox');
-  if (!el) return;
-  const v = el.value.trim().toLowerCase();
-  try { Settings.set('capture.inbox', v || 'inbox'); } catch {}
-  el.value = _clipInboxRoom();
-  showToast('Clips will land in "' + _clipInboxRoom() + '"', 'success', 2000);
-};
-window.clipCopy = function(id) {
-  const el = document.getElementById(id);
-  if (el) ctxCopy(el.value);
-};
-window.clipTest = function() {
-  _clipOutboxAdd({ u: 'https://example.com/article', t: 'Example article', x: 'A quoted line from the page.' });
-  closeClipSetup();
-  _clipGoToInbox().then(() => _clipFlush()).catch(e => console.error(e));
-};
-
-
 
 // ============================================
 // INBOX LIST VIEW
@@ -13781,8 +13686,21 @@ function inboxViewRender() {
   const chipsEl = document.getElementById('ibx-chips');
   const input = document.getElementById('ibx-q');
   if (!list || !chipsEl) return;
-  const sections = _ibxParse(editor.state.doc);
-  const terms = _ibxTerms(_ibxQuery);
+  const r = _ibxBuild(_ibxParse(editor.state.doc), { query: _ibxQuery, filter: _ibxFilter, folded: _ibxIsFolded, seen: _ibxSeen });
+  _ibxFilter = r.filter;
+  if (chipsEl.innerHTML !== r.chips) chipsEl.innerHTML = r.chips;
+  if (input) input.placeholder = 'Search ' + r.links + ' link' + (r.links === 1 ? '' : 's');
+  _ibxItems = r.items;
+  _ibxSeen = r.seen;
+  list.innerHTML = r.html;
+}
+
+// The chips and the rows of the sections, for the view in the room and for the
+// Inbox widget. o: { query, filter, folded(name), seen: the row keys of the
+// render before, so that new ones flash (null: none do) }.
+function _ibxBuild(sections, o) {
+  const terms = _ibxTerms(o.query);
+  let filter = o.filter || '';
   const names = [];
   const counts = new Map();
   let links = 0, total = 0, matched = 0;
@@ -13794,38 +13712,36 @@ function inboxViewRender() {
       if (_ibxMatches(it, terms)) { matched++; if (sec.name) counts.set(sec.name, counts.get(sec.name) + 1); }
     }
   }
-  if (_ibxFilter && !counts.has(_ibxFilter)) _ibxFilter = '';
+  if (filter && !counts.has(filter)) filter = '';
 
   // Chips: every section, with how many rows it has (or matches, mid-search).
   let chips = '';
   if (names.length) {
-    chips += '<button class="ibx-chip" type="button" data-chip="" aria-pressed="' + (!_ibxFilter) + '">all <span class="n">' + matched + '</span></button>';
+    chips += '<button class="ibx-chip" type="button" data-chip="" aria-pressed="' + (!filter) + '">all <span class="n">' + matched + '</span></button>';
     for (const n of names) {
       const c = counts.get(n);
-      chips += '<button class="ibx-chip' + (terms.length && !c ? ' none' : '') + '" type="button" data-chip="' + escapeHtml(n) + '" aria-pressed="' + (_ibxFilter === n) + '">'
+      chips += '<button class="ibx-chip' + (terms.length && !c ? ' none' : '') + '" type="button" data-chip="' + escapeHtml(n) + '" aria-pressed="' + (filter === n) + '">'
         + escapeHtml(n) + ' <span class="n">' + c + '</span></button>';
     }
   }
-  if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
-  if (input) input.placeholder = 'Search ' + links + ' link' + (links === 1 ? '' : 's');
 
   const seen = new Set();
   const items = [];
   let html = '';
   for (const sec of sections) {
-    if (_ibxFilter && sec.name !== _ibxFilter) continue;
+    if (filter && sec.name !== filter) continue;
     const rows = sec.items.filter(it => _ibxMatches(it, terms));
     if (terms.length && !rows.length) continue;
     let rowsHtml = '';
     for (const it of rows) {
-      const key = (it.url || it.raw) + '|' + it.date;
+      const key = it.key = (it.url || it.raw) + '|' + it.date;
       seen.add(key);
-      rowsHtml += _ibxRowHtml(it, items.length, terms, !!_ibxSeen && !_ibxSeen.has(key));
+      rowsHtml += _ibxRowHtml(it, items.length, terms, !!o.seen && !o.seen.has(key));
       items.push(it);
     }
     if (!sec.name) { html += '<div class="ibx-rows">' + rowsHtml + '</div>'; continue; }
     // A section picked from the chips is always shown open.
-    const folded = _ibxFilter !== sec.name && _ibxIsFolded(sec.name);
+    const folded = filter !== sec.name && !!o.folded(sec.name);
     html += '<section class="ibx-sec' + (folded ? ' folded' : '') + '" data-sec="' + escapeHtml(sec.name) + '">'
       + '<h2 class="ibx-h"><button class="ibx-sec-head" type="button" data-fold="' + escapeHtml(sec.name) + '" aria-expanded="' + !folded + '">'
       + '<span class="ibx-rule" aria-hidden="true">──</span><span class="ibx-sec-name">' + _ibxMark(sec.name, terms) + '</span>'
@@ -13835,15 +13751,13 @@ function inboxViewRender() {
       + '<div class="ibx-rows">' + rowsHtml + '</div></section>';
   }
   if (!total && !names.length) {
-    html = '<div class="ibx-empty">Nothing clipped yet.<br>Share a page to this app from the share sheet, or save a bookmarklet.'
-      + '<br><button class="btn" type="button" data-empty="setup">Set up clipping</button></div>';
+    html = '<div class="ibx-empty">Nothing saved yet.'
+      + '<br><button class="btn" type="button" data-empty="setup">Save from anywhere…</button></div>';
   } else if (terms.length && !matched) {
-    html = '<div class="ibx-empty">No links match <b>' + escapeHtml(_ibxQuery.trim()) + '</b>'
+    html = '<div class="ibx-empty">No links match <b>' + escapeHtml(o.query.trim()) + '</b>'
       + '<br><button class="btn" type="button" data-empty="clear">Clear search</button></div>';
   }
-  _ibxItems = items;
-  _ibxSeen = seen;
-  list.innerHTML = html;
+  return { chips, html, items, seen, names, filter, links, total, matched };
 }
 
 // ---- visibility & mode -----------------------------------------------------
@@ -13912,8 +13826,8 @@ window.inboxSetMode = inboxSetMode;
 // ---- edits -----------------------------------------------------------------
 // Find a row in the CURRENT document: where it was when rendered if it's still
 // there, else its exact text on a line of its own (a sync may have shifted it).
-function _ibxLocate(it) {
-  const doc = editor.state.doc;
+function _ibxLocate(it, doc) {
+  doc = doc || editor.state.doc;
   if (it.to <= doc.length && doc.sliceString(it.from, it.to) === it.raw) return { from: it.from, to: it.to };
   const full = doc.toString();
   let found = -1;
@@ -13958,13 +13872,15 @@ function _ibxMove(it, target) {
   if (cat === it.sec) return;
   const loc = _ibxCanEdit(it);
   if (!loc) return;
-  const st = editor.state;
+  _ibxApply(_ibxMoveChanges(editor.state, loc, cat), 'Moved to ' + cat);
+}
+// Remove, then file into the target section of the document AS IT WILL BE —
+// composed into one change, so it's one undo step and one sync push.
+function _ibxMoveChanges(st, loc, cat) {
   const text = st.doc.sliceString(loc.from, loc.to);
-  // Remove, then file into the target section of the document AS IT WILL BE —
-  // composed into one change, so it's one undo step and one sync push.
   const tr = st.update({ changes: _ibxLineSpan(st.doc, loc.from, loc.to) });
   const ins = _clipChangesFor(new Map([[cat, text + '\n']]), tr.state.doc);
-  _ibxApply(tr.changes.compose(tr.state.changes(ins)), 'Moved to ' + cat);
+  return tr.changes.compose(tr.state.changes(ins));
 }
 
 function _ibxShowInText(it) {
@@ -14472,7 +14388,9 @@ function inboxViewInit() {
   // Re-read the document whenever it changes (typing in Text mode, a clip
   // landing, a remote sync).
   (window.__cadeUpdateHooks = window.__cadeUpdateHooks || []).push((u) => {
-    if (u.docChanged && _ibxVisible) _ibxScheduleRender();
+    if (!u.docChanged) return;
+    if (_ibxVisible) _ibxScheduleRender();
+    if (_clipCats && activeRoom === _clipInboxRoom()) _clipCatsSoon();
   });
 
   // The split view needs the editor — the list steps aside while it's open.
@@ -14490,6 +14408,69 @@ function inboxViewInit() {
   inboxViewSync();
 }
 window.inboxViewInit = inboxViewInit;
+
+// What the Inbox widget (txt/widgets/inbox/) works with: the inbox as text, in
+// and out, so that it can be on screen while another room is open. An edit
+// takes the room's text and returns the new one (null: that row is gone).
+const _ibxText = (text) => EditorState.create({ doc: String(text == null ? '' : text) });
+window.__cadeInbox = {
+  UNSORTED: CLIP_UNSORTED,
+  room: _clipInboxRoom,
+  cat: _clipCat,
+  link: _ibxNormUrl,
+  label: _clipLabelFromUrl,
+  parse: (text) => _ibxParse(_ibxText(text).doc),
+  build: _ibxBuild,
+  folded: (name) => !!_ibxFolds()[name],
+  fold(name, on) {
+    const f = _ibxFolds();
+    if (on) f[name] = true; else delete f[name];
+    try { store.set(INBOX_FOLDS_KEY, JSON.stringify(f)); } catch {}
+    inboxViewRender();
+  },
+  // ---- edits
+  add(text, o) {                                             // o: { url, title, cat, at }; null: it is there already
+    const e = { cat: o.cat, url: o.url, at: o.at, text: _clipEntry(o) };
+    return _clipAlreadyIn(text, e) ? null : _ibxInsert(text, [e]);
+  },
+  remove(text, it) {
+    const st = _ibxText(text), loc = _ibxLocate(it, st.doc);
+    return loc && st.update({ changes: _ibxLineSpan(st.doc, loc.from, loc.to) }).state.doc.toString();
+  },
+  move(text, it, cat) {
+    const st = _ibxText(text), loc = _ibxLocate(it, st.doc);
+    return loc && st.update({ changes: _ibxMoveChanges(st, loc, _clipCat(cat)) }).state.doc.toString();
+  },
+  // ---- clips on their way in
+  // flush(): into the inbox if that is the open room; else 'cade-clips-waiting'
+  // goes out, and who shows the inbox files them: file(text), write, settle(ids).
+  waiting: _clipHeldCount,
+  flush: () => _clipFlush(),
+  file(text) {                                               // → { text, n: how many are new in it, ids }
+    const held = _clipHeld(), fresh = _clipFresh(held, text);
+    return { text: _ibxInsert(text, fresh), n: fresh.length, ids: held.map(h => h.id) };
+  },
+  settle: _clipSettle,
+  holds: (id) => _clipOutboxLoad().some(r => r.id === id),
+  recat(id, cat) {                                           // another category for one that still waits
+    const list = _clipOutboxLoad(), rec = list.find(r => r.id === id);
+    if (rec) { rec.c = cat; _clipOutboxSave(list); }
+    return !!rec;
+  },
+  // ---- the share menu, and other ways in
+  synced: () => _syncConfigured(),
+  address: async () => _clipQueueUrl(await _clipFp()).replace(/\.json$/, ''),
+  shared: () => _clipCats,
+  share: (text, on) => _clipCatsPut(text == null ? null : _clipCatNames(_ibxText(text).doc), on),
+  // ---- the room itself
+  open: () => _clipGoToInbox(),
+  showText: (it) => _clipGoToInbox().then(() => _ibxShowInText(it)),
+};
+function _ibxInsert(text, entries) {
+  if (!entries.length) return text;
+  const st = _ibxText(text);
+  return st.update({ changes: _clipChangesFor(_clipGroups(entries), st.doc) }).state.doc.toString();
+}
 
 // ============================================
 // SPLIT VIEW  &  DIFF / MERGE
@@ -22072,10 +22053,10 @@ window.__roomsApi = {
     saveRooms();
     renderRoomTabs();
   },
-  // Room TEXT (see ROOM TEXT API below): read → Promise<string|null>,
+  // Room TEXT (see ROOM TEXT API below): read(name, { fresh }) → Promise<string|null>,
   // write(name, text, { reason, create, workspace, base }) → Promise<result>,
   // onChange(cb(name, text, info)) → off, watch(names) → off.
-  read: (n) => _roomRead(n),
+  read: (n, opts) => _roomRead(n, opts),
   write: (n, text, opts) => _roomWrite(n, text, opts),
   onChange: (cb) => _roomOnChange(cb),
   watch: (names) => _roomWatch(names),
@@ -22210,9 +22191,16 @@ function _roomMerge(base, cur, text) {
   return _merge3(base, cur, text);
 }
 
-async function _roomRead(name) {
+// opts.fresh: compare this device's copy with the server's first (and send what
+// only this device has); without a connection it is this device's copy as it is.
+async function _roomRead(name, opts) {
   name = _roomName(name);
   if (!_roomExists(name)) return null;
+  if (opts && opts.fresh && name !== activeRoom && _syncConfigured()) {
+    let t = null;
+    try { t = await _roomSerial(name, () => _roomFreshen(name, true)); } catch {}
+    if (typeof t === 'string' && name !== activeRoom) return t;
+  }
   if (name === activeRoom) return editor.state.doc.toString();
   const local = _roomLocalText(name);
   return local != null ? local : _roomServerText(name, false);
@@ -22372,8 +22360,9 @@ function _roomWatchDetach(w) {
 }
 // A new database connection (first connect, a changed URL): follow it.
 function _roomWatchReattach() { _roomWatches.forEach((w, n) => _roomWatchAttach(n, w)); }
-async function _roomFreshen(name) {
-  if (name === activeRoom || !rooms.includes(name) || !_roomWatches.has(name)) return;
+// Returns the text, if it could be compared.
+async function _roomFreshen(name, asked) {
+  if (name === activeRoom || !rooms.includes(name) || !(asked || _roomWatches.has(name))) return;
   const cache = store.get('cade-room-cache:' + name), base = loadRoomSynced(name);
   // Unsynced edits here (e.g. written while offline): the push merges them.
   if (cache != null && cache !== base) { await _roomPushOther(name); return; }
@@ -22382,10 +22371,11 @@ async function _roomFreshen(name) {
   if (store.get('cade-room-cache:' + name) !== cache || loadRoomSynced(name) !== base) return;   // moved meanwhile
   if (srv.ver != null) saveRoomVersion(name, srv.ver);
   const local = cache != null ? cache : base;
-  if (local === srv.text) { if (base !== srv.text) saveRoomSynced(name, srv.text); return; }
+  if (local === srv.text) { if (base !== srv.text) saveRoomSynced(name, srv.text); return local; }
   // An offloaded room stays offloaded — listeners just hear the text.
   if (local != null) { store.set('cade-room-cache:' + name, srv.text); saveRoomSynced(name, srv.text); }
   _roomTextNotify(name, srv.text, { source: 'remote' });
+  return srv.text;
 }
 
 // ---------- Workspace tree helpers (Feature 54) ----------
