@@ -6,9 +6,10 @@
  * that up with its first frame and takes it away once the real thing is drawn underneath.
  *
  * Kept in localStorage under 'cade-start', one picture, about 60 KB:
- *   { v, room, secret, narrow, css, html: {attributes}, body: {attributes}, page, gutter, lines: [[text, markup], …], rest }
+ *   { v, room, secret, narrow, css, k, html: {attributes}, body: {attributes}, page, gutter, lines: [[text, markup], …], rest }
  *   secret  a room whose text must not be in it (below)
  *   narrow  taken on a narrow screen (the app puts other things in its bars there)
+ *   k       what the style rules were collected for: as long as that is the same they are kept
  *   page    the markup, with LINES where the note's lines go and GUTTER where their numbers go
  *   lines   the note's first lines: the text each piece stands for (line ends included) and its
  *           markup. The start uses them only as far as the text is still what the note begins with;
@@ -60,13 +61,14 @@
   function put(el, ctx) {
     const tag = el.localName, cs = getComputedStyle(el);
     if (el.classList.contains('cm-tooltip')) return '';
-    if (cs.display === 'none' || (el.classList.contains('open') && /dropdown|find-panel|menu/.test(el.className))) return shell(el, tag);
+    if (cs.display === 'none') return shell(el, tag);
+    if (el.classList.contains('open') && /dropdown|find-panel|menu/.test(el.className)) { ctx.passing = true; return ''; }
     if (!TAGS.has(tag.toLowerCase())) return '<span' + attributes(el, { style: 'display:' + (cs.display === 'inline' ? 'inline-block' : cs.display) + ';' + size(el) }) + '></span>';
     if (tag === 'img') { const src = el.getAttribute('src') || ''; return '<img' + attributes(el, { style: size(el), more: ' src="' + (/^data:image\//.test(src) && src.length < 3000 ? esc(src) : DOT) + '"' }) + '>'; }
     if (tag === 'input' && /^(checkbox|radio)$/.test(el.type)) return '<input' + attributes(el, { more: el.checked ? ' checked' : '' }) + '>';
     if (tag === 'input' || tag === 'textarea') {
       const first = el.defaultValue || '';
-      if (el.value !== first) ctx.typed = true;
+      if (el.value !== first) ctx.passing = true;
       return '<' + tag + attributes(el, { style: size(el), more: tag === 'input' && first ? ' value="' + esc(first) + '"' : '' }) + '>' + (tag === 'input' ? '' : esc(first) + '</textarea>');
     }
     if (VOID.test(tag)) return '<' + tag + attributes(el) + '>';
@@ -205,7 +207,7 @@
     const known = new Map(), find = s => { let v = known.get(s); if (v === undefined) known.set(s, v = d.querySelector(s)); return v; };
     const live = s => { try { return document.querySelector(s); } catch (e) { return null; } };
     let css = '', names = null;
-    const own = document.querySelector('head > style:not([id]):not([class])');
+    const own = ownStyle();
     // Which of the page's variables has this color? Of several, the one whose name fits best.
     const name = (color, p) => {
       if (!names) {
@@ -233,6 +235,8 @@
     for (const t of markup.match(/<[a-z][^>]*/g) || []) seen.add(t.replace(/ (?:style|value|src|d|points|title|placeholder|data-(?:i|id|room|sec|url|pos|line)|aria-label(?:ledby)?)="[^"]*"/g, ''));
     return document.styleSheets.length + ' ' + [...seen].sort().join('');
   }
+  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
+  const ownStyle = () => document.querySelector('head > style:not([id]):not([class])');
 
   // ---- taking it -------------------------------------------------------------
   function attrs(el, cls) {
@@ -245,13 +249,13 @@
   function take(host, last) {
     const b = document.body, marks = [...b.classList].filter(c => !PASSING.test(c));
     if (document.documentElement.classList.contains('cade-solo') || !marks.every(c => LASTING.test(c)) || document.querySelector('body > .modal-overlay.open')) return null;
-    const room = host.room() || '', high = window.innerHeight, secret = !!host.secret(room), ctx = { high, low: high * 1.35, shift: 0, secret, gutter: '', typed: false };
+    const room = host.room() || '', high = window.innerHeight, secret = !!host.secret(room), ctx = { high, low: high * 1.35, shift: 0, secret, gutter: '', passing: false };
     if (!high || !b.offsetWidth) return null;
-    const pic = { v: V, room, secret, narrow: matchMedia(NARROW).matches, css: '', html: attrs(document.documentElement, c => !/^(cade-|cd-|start-pic$)/.test(c)), body: attrs(b, c => LASTING.test(c)), page: '', gutter: '', lines: [], rest: 0 };
+    const pic = { v: V, room, secret, narrow: matchMedia(NARROW).matches, css: '', k: '', html: attrs(document.documentElement, c => !/^(cade-|cd-|start-pic$)/.test(c)), body: attrs(b, c => LASTING.test(c)), page: '', gutter: '', lines: [], rest: 0 };
     // The app pins the body to what the keyboard leaves of the screen: not part of the look.
     if (pic.body.style) { pic.body.style = pic.body.style.replace(/(^|;)\s*(height|top)\s*:[^;]*/g, ''); if (!/\S/.test(pic.body.style.replace(/;/g, ''))) delete pic.body.style; }
     for (const el of b.children) if (el.matches(PARTS)) pic.page += put(el, ctx);
-    if (ctx.typed) return null;   // (a filter that is set: the next start doesn't have it)
+    if (ctx.passing) return null;   // (an open menu, a filter that is set: the next start doesn't have them)
     if (secret) return pic;
     pic.gutter = ctx.gutter;
     const l = lines(host.editor, ctx), doc = host.editor.state.doc, before = last && last.room === room ? last.lines : [];
@@ -294,17 +298,18 @@
   }
 
   function start(host) {
-    let last = null, css = '', cssFor = '', timer = 0, stored = '', dirty = true, off = false;
-    try { last = JSON.parse(localStorage.getItem(KEY)); if (!last || last.v !== V) last = null; } catch (e) { last = null; }
+    let last = null, timer = 0, stored = '', dirty = true, off = false, own = '';
+    try { stored = localStorage.getItem(KEY) || ''; last = JSON.parse(stored); if (!last || last.v !== V) last = null; } catch (e) { last = null; }
     function save() {
       clearTimeout(timer); timer = 0;
       if (off) return false;
       let pic;
       try {
         if (!(pic = take(host, last))) return false;
-        const markup = whole(pic), k = kind(markup);
-        if (k !== cssFor) { css = styles(pic, markup); cssFor = k; }
-        pic.css = css;
+        const markup = whole(pic), page = ownStyle();
+        own = own || (page ? hash(page.textContent) : '-');   // (another version of the app: other rules)
+        pic.k = hash(own + JSON.stringify(pic.html) + kind(markup));
+        pic.css = last && last.k === pic.k ? last.css : styles(pic, markup);
       } catch (e) { console.warn('start picture:', e); return false; }
       dirty = false; last = pic;
       const s = JSON.stringify(pic);
