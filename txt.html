@@ -11101,6 +11101,7 @@ function loadRoomCache(roomName) {
 // taken in a text of the server that isn't in the editor here yet. `sig` is the
 // signature (_nodeSig) of the server's text node with this text, null when there
 // is none: only over that one a text from here may be written (see _doBroadcast).
+// `was`: the keys (_textKey) of the ones before it, for another window (tabSync).
 //
 // The stored text of a room, its base and the note of what was sent of it (see
 // saveRoomSent) belong together. They are read at one moment when the room is
@@ -11118,7 +11119,9 @@ function saveRoomSynced(roomName, text, sig) {
   if (!roomName) return;
   _oursThere(roomName, text);
   if (roomName === syncState.roomName) {
-    _inHere = { room: roomName, text, sig: sig == null ? null : sig };
+    const old = _inHere;
+    _inHere = { room: roomName, text, sig: sig == null ? null : sig, was: old.room === roomName ? old.was : [] };
+    if (old.room === roomName && old.text != null && old.text !== text && tabSync.heard()) _inHere.was = (old.was || []).concat(_textKey(old.text)).slice(-20);
     _flushPendingSave();
     if (!tabSync.heard() || store.get('cade-room-cache:' + roomName) === editor.state.doc.toString()) _storeSynced(roomName);
   } else if (sig === undefined || !tabSync.heard() || store.get('cade-room-cache:' + roomName) === text) {
@@ -16633,14 +16636,15 @@ function _streamScheduleVerify(room, m, text, key) {
 
 // The socket to the database, whichever room is open: up now, and how often it
 // was lost. (syncState.streamConnected follows the open room's sync.)
-const _fbLink = { up: false, lost: 0 };
+const _fbLink = { up: false, lost: 0, waits: new Set() };
 function _fbLinkWatch(db) {
-  if (_fbLink.up) { _fbLink.up = false; _fbLink.lost++; }   // another database
+  const gone = () => { _fbLink.up = false; _fbLink.lost++; _fbLink.waits.forEach(f => f()); };
+  if (_fbLink.up) gone();   // another database
   db.ref('.info/connected').on('value', (snap) => {
     const up = snap.val() === true;
     if (syncState.firebaseDb !== db || up === _fbLink.up) return;
-    _fbLink.up = up;
-    if (!up) { _fbLink.lost++; return; }
+    if (!up) { gone(); return; }
+    _fbLink.up = true;
     _verOwed.forEach(room => {
       if (room === activeRoom || rooms.includes(room)) _raiseRoomVersion(db, room).catch(() => {});
       else _verOwed.delete(room);   // deleted or renamed meanwhile
@@ -16673,12 +16677,16 @@ async function _raiseRoomVersion(db, room) {
 // ('push-stale'): no write goes over a text that isn't in it.
 async function _fbPutText(db, room, value, lost, expect) {
   const ref = db.ref(`rooms/${room}/text`);
-  let on = null, t = 0, stale = false;
+  let on = null, t = 0, stale = false, drop = null;
   try {
     // A transaction starts from what the library knows to be on the server.
-    // For the open room that's there (its listener); any other is read first.
+    // For the open room that's there (its listener); any other is read first, and
+    // may wait a moment for a connection. (A reconcile of the open one starts anew
+    // when that is back.)
     await new Promise((ok, no) => {
-      t = setTimeout(() => no(new Error('push-dropped')), WRITE_STALL_MS + 15000);   // the stall watch below comes first
+      drop = () => no(new Error('push-dropped'));
+      _fbLink.waits.add(drop);
+      t = setTimeout(drop, _fbLink.up ? WRITE_STALL_MS + 15000 : room === syncState.roomName ? 0 : 5000);   // (up: the stall watch below comes first)
       on = ref.on('value', () => ok(), no);
     });
     const res = await ref.transaction((cur) => {
@@ -16691,6 +16699,7 @@ async function _fbPutText(db, room, value, lost, expect) {
     throw e && e.message === 'disconnect' ? new Error('push-dropped') : e;
   } finally {
     clearTimeout(t);
+    _fbLink.waits.delete(drop);
     if (on) ref.off('value', on);
   }
 }
@@ -16713,9 +16722,11 @@ function _fbHoldText(db, room) {
 const _ours = new Map();
 function _oursAdd(room, text, sent) {
   if (!_ours.has(room)) _ours.set(room, []);
-  const list = _ours.get(room), last = list[list.length - 1];
-  if (last && last.text === text) return Object.assign(last, sent);
-  const i = list.findIndex(p => p.text === text), e = Object.assign({ text }, sent);
+  const list = _ours.get(room), i = list.findIndex(p => p.text === text);
+  // One that is sent keeps its place: the text here may have gone on since.
+  if (sent && i >= 0) return Object.assign(list[i], sent, { there: false });
+  if (i >= 0 && i === list.length - 1) return list[i];
+  const e = Object.assign({ text }, sent);
   if (i >= 0) list.splice(i, 1);
   list.push(e);
   while (list.length > (!tabSync.heard() ? 3 : text.length > 500000 ? 4 : 8)) list.shift();
@@ -16728,15 +16739,17 @@ function _oursThere(room, text) {
     if (hit = hit || list[i].text === text) { list[i].there = true; list[i].sig = null; }
   }
 }
-// The server has `serverText` now, in `node`: how much of it is from this device?
-// That becomes the synced base. Returns true when there's nothing else in it.
-function _sentArrived(room, node, serverText) {
-  const sig = _nodeSig(node), base = loadRoomSynced(room), list = (_ours.get(room) || []).slice();
+// The server has `serverText` now, in the node with `sig`: how much of it is from
+// this device? That becomes the synced base. Returns true when there's nothing else
+// in it.
+function _sentArrived(room, sig, serverText) {
+  const base = loadRoomSynced(room), list = (_ours.get(room) || []).slice();
   if (room !== syncState.roomName) {
     const sent = loadRoomSent(room);
     if (sent && !list.some(p => p.sig === sent.sig)) list.push(sent);
   }
-  const is = (text, all) => { saveRoomSynced(room, text, all ? sig : null); return all; };
+  // (The stored copy of a room that isn't open has been read just now.)
+  const is = (text, all) => { saveRoomSynced(room, text, room !== syncState.roomName ? undefined : all ? sig : null); return all; };
   if (serverText === base) return is(base, true);
   const open = list.filter(p => !p.there).reverse();
   const it = open.find(p => p.text === serverText || (p.sig && p.sig === sig));
@@ -17503,7 +17516,7 @@ async function _onRoomText(name, snap, baseEncKey) {
     }
     // A text this device had, sent by another window of the app or never
     // answered: what's here was made from it.
-    if (_sentArrived(name, snap.val(), text)) {
+    if (_sentArrived(name, sig, text)) {
       syncState.pendingRemoteText = null;
       if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
       scheduleDivergenceRepair(name);
@@ -17788,7 +17801,7 @@ async function _holdServerText(roomName) {
   const epoch = _switchEpoch, seq = _textEventSeq, srv = await _roomServerText(roomName, true);
   if (!srv || _switchEpoch !== epoch || syncState.pendingReconcile || syncState.conflictResolving) return false;
   if (seq !== _textEventSeq) return true;      // another one came in meanwhile, and that's as new
-  const known = _sentArrived(roomName, srv.node, srv.text);
+  const known = _sentArrived(roomName, _nodeSig(srv.node), srv.text);
   syncState.pendingRemoteText = known ? null : srv.text;
   syncState.pendingRemoteSig = known ? null : _nodeSig(srv.node);
   return true;
@@ -17847,21 +17860,20 @@ const tabSync = (() => {
   const post = (msg) => { try { ch.postMessage(Object.assign(msg, { ts: Date.now(), tab: TAB_ID })); } catch {} };
   const keyOf = (p) => p.key || (p.key = _textKey(p.text));
   // The base goes along as what is different about it.
-  const say = (room, text, keys, base, sig) => {
+  const say = (room, text, keys, base, sig, was) => {
     const c = base == null ? null : _minimalRemoteChange(text, base);
-    post(_heard ? { t: 'doc', room, text, keys, base: c && [c.from, c.to, c.insert], sig } : { t: 'doc', room, text });
+    post(_heard ? { t: 'doc', room, text, keys, base: c && [c.from, c.to, c.insert], sig, was } : { t: 'doc', room, text });
   };
 
   function opened() { _theirs = _waiting = null; clearTimeout(_takeOverTimer); }
 
-  // May this window write the stored copy of the open room? Not when all it has is
-  // what another one handed over, which stored it; nor when it has nothing unsent
-  // and the stored copy has, from another window.
+  // May this window write the stored copy of the open room? When it has nothing new
+  // (all of it was stored or handed over before, or is on the server) not over an
+  // unsent text it doesn't know: that's a newer one of another window.
   function stores(room, text) {
     if (!_heard) return true;
-    if (text === _theirs) return false;
-    const there = store.get('cade-room-cache:' + room);
-    return there == null || text !== _inHere.text || there === store.get('cade-room-synced:' + room) || (_ours.get(room) || []).some(p => p.text === there);
+    const there = store.get('cade-room-cache:' + room), had = (t) => (_ours.get(room) || []).some(p => p.text === t);
+    return there == null || !(text === _inHere.text || had(text)) || there === store.get('cade-room-synced:' + room) || had(there);
   }
 
   // The open room was changed here (and is stored).
@@ -17872,7 +17884,8 @@ const tabSync = (() => {
     _oursAdd(key, text);
     if (sent) _oursThere(key, text);
     if (sent && last && last.there) return;   // it's from the server
-    say(key, text, keys, _inHere.room === key ? _inHere.text : null, _inHere.sig);
+    const was = _heard ? (_inHere.was || []).concat(list.filter(p => p.there && p.text != null).map(keyOf)) : null;
+    say(key, text, keys, _inHere.room === key ? _inHere.text : null, _inHere.sig, was);
   }
   // A room that isn't open here was changed; `from` was its stored text.
   function postOther(room, text, from) { say(room, text, _heard ? [_textKey(from)] : null, loadRoomSynced(room), null); }
@@ -17897,7 +17910,8 @@ const tabSync = (() => {
       }, 300);
       return;
     }
-    const cur = editor.state.doc.toString(), list = _ours.get(msg.room) || [], keys = msg.keys || [];
+    if (!_ours.has(msg.room)) _ours.set(msg.room, []);
+    const cur = editor.state.doc.toString(), list = _ours.get(msg.room), keys = msg.keys || [];
     const here = _inHere.room === msg.room, c = msg.base;
     const base = c === undefined ? store.get('cade-room-synced:' + msg.room) : c && msg.text.slice(0, c[0]) + c[2] + msg.text.slice(c[1]);
     // Typing there is typing: until it's over the server's text isn't taken in here either.
@@ -17910,14 +17924,25 @@ const tabSync = (() => {
         // What is unsent here meets the other one on the server. (Without sync
         // the one typed last counts.)
         if (cur !== _theirs && !(here && cur === _inHere.text) && (syncState.connected || (syncState.lastLocalTouch || 0) > msg.ts)) return;
-        if (here) _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
+        if (here) _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig, was: msg.was };
+        list.length = 0;   // the text here isn't made from those now
       }
       dispatchRemoteDoc(text);
       try { redecorateAfterRemote(); } catch {}
     }
+    // What that one was made from is in the text here as well now. When it had the
+    // base from here before its own, its own is the later text of the server.
+    if (here && base != null && _inHere.text != null && (msg.was || []).includes(_textKey(_inHere.text))) {
+      _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig, was: msg.was };
+    }
+    // The text that's here now stays the last one of them.
+    const last = list[list.length - 1], stays = last && last.text === editor.state.doc.toString() && list.pop();
     if (base != null && !list.some(p => p.text === base)) _oursAdd(msg.room, base);
-    _oursAdd(msg.room, msg.text);
+    if (!stays || stays.text !== msg.text) _oursAdd(msg.room, msg.text);
+    if (stays) list.push(stays);
     _theirs = msg.text;
+    // A text of the server that waits here may be part of what was handed over.
+    if (here && syncState.pendingRemoteText != null && _sentArrived(msg.room, syncState.pendingRemoteSig, syncState.pendingRemoteText)) syncState.pendingRemoteText = null;
     clearTimeout(_takeOverTimer);
     _takeOverTimer = setTimeout(flushIfDirty, 8000);
   }
@@ -18167,6 +18192,7 @@ async function reconcileRoom() {
   if (!roomName || !syncState.firebaseDb) return;
   __mark('sync:reconcile');
   syncState.pendingRemoteText = null;
+  const localVer = loadRoomVersion(roomName);   // before the server is asked: another window may save a newer one meanwhile
 
   // Server-truth fetch of the most recent text + version: REST first (see
   // _restFetchRoomVal — the SDK read can be stale), SDK as the fallback so a
@@ -18217,7 +18243,7 @@ async function reconcileRoom() {
     if (syncState.roomName !== roomName) return;
   }
 
-  _sentArrived(roomName, snapVal, serverText);
+  _sentArrived(roomName, _nodeSig(snapVal), serverText);
   const localText = editor.state.doc.toString();
   const seen = { sig: _nodeSig(snapVal), text: serverText };
 
@@ -18236,7 +18262,6 @@ async function reconcileRoom() {
   // With a synced base the containment shortcuts below are skipped: a real
   // three-way merge keeps edits they would drop (a line deleted here while the
   // other device appended one "contains" this side, yet both changes count).
-  const localVer = loadRoomVersion(roomName);
   const base = loadRoomSynced(roomName), hasBase = base != null;
   // Has the server still what it had when we synced last? Its text says so, not
   // its version: that is raised a moment after the text is written, and whoever
@@ -18497,7 +18522,6 @@ function _mergeHas(base, text, server) {
   const B = base.split('\n'), T = text.split('\n'), S = server.split('\n'), mine = [], theirs = [];
   _patience(B, T, 0, B.length, 0, T.length, mine, 0);
   _patience(B, S, 0, B.length, 0, S.length, theirs, 0);
-  const more = (a, b) => { const c = _minimalRemoteChange(a, b); return c.from === c.to; };   // b: a with something put in
   let next = 0;                                     // a line over there counts once
   return mine.every((m) => {
     if (m.t === '=') return true;
@@ -18506,10 +18530,8 @@ function _mergeHas(base, text, server) {
     for (const h of near) if (h.a0 <= gone && h.a1 > gone) gone = h.a1;
     if (!near.length || gone < m.a1) return false;
     const lines = near.flatMap(h => S.slice(h.b0, h.b1).map((l, i) => [l, h.b0 + i]));
-    const was = B.slice(m.a0, m.a1), word = /[\p{L}\p{N}]/u;
     return T.slice(m.b0, m.b1).every((l) => {       // the ones put in are there, in the same order
-      // (It may have been typed on. But not when that's an old line of which something was taken out here.)
-      const at = lines.find(x => x[1] >= next && (x[0] === l || (word.test(l) && more(l, x[0]) && !was.some(b => more(b, x[0]) && !more(b, l)))));
+      const at = lines.find(x => x[1] >= next && x[0] === l);
       if (at) next = at[1] + 1;
       return !!at;
     });
@@ -22767,13 +22789,16 @@ async function _roomWriteOther(name, text, base, opts, created) {
 async function _roomPushOther(name) {
   for (let tries = 1; ; tries++) {
     if (name === activeRoom || !_roomCanPush(name)) return { pushed: false };
-    const local = store.get('cade-room-cache:' + name);
+    const local = store.get('cade-room-cache:' + name), was = loadRoomSynced(name);
     if (local == null) return { pushed: false };
-    if (loadRoomSynced(name) === local) return { pushed: true };
+    if (was === local) return { pushed: true };
     const srv = await _roomServerText(name, true);
     if (srv == null) { _roomSendLater(name); return { pushed: false, pending: 'offline' }; }
     if (name === activeRoom || store.get('cade-room-cache:' + name) !== local) return { pushed: false };
-    _sentArrived(name, srv.node, srv.text);
+    // Sent from another window meanwhile: then the server had something newer than
+    // what was read here.
+    if (loadRoomSynced(name) !== was && tries < 5) continue;
+    _sentArrived(name, _nodeSig(srv.node), srv.text);
     const base = loadRoomSynced(name);
     if (srv.text === local) {
       saveRoomSynced(name, local);

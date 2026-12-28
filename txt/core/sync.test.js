@@ -50,7 +50,7 @@ const SRC = [
     clearTimeout(broadcastTimer); cleanupFirebase();
     if (send) send();
     clearInterval(syncState.idleCheckTimer);
-    Object.assign(syncState, { pendingRemoteText: null, connected: false, lastLocalEdit: 0, roomName: "other" }); activeRoom = "other";
+    Object.assign(syncState, { pendingRemoteText: null, connected: false, lastLocalEdit: 0, roomName: "other" }); activeRoom = "other"; _openText("other");
   };
   const enter = () => {
     _switchEpoch++;
@@ -332,6 +332,32 @@ for (const core of [CORE, null]) for (const [name, ...open] of [['the room open 
     }
   });
 }
+
+// A line that was typed here without a connection, or whose write was never answered, may look like a
+// part of one that another device put at the same place. It isn't that one before it was changed.
+test('two entries at the same place stay two, also when one looks like a part of the other', async () => {
+  for (const how of [['open', 'open'], ['closed', 'open'], ['windows', 'open'], ['windows', 'windows']]) for (const [mine, theirs] of [['- milk', '- oat milk'], ['- 5', '- 50'], ['tea', 'tea with lemon']]) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const W = world(seed), [a, b] = W.living('Shopping\n- bread', ...how);
+      await W.run((async () => {
+        if (!a[0].open) a[0].enter();
+        await W.sleep(1000);
+        if (seed % 2) a.forEach(d => d.cut());
+        a[0].type(t => t + '\n' + mine);
+        await W.sleep(480 + W.rnd() * 120);
+        a.forEach(d => d.cut());
+        await W.sleep(400 + W.rnd() * 2000);
+        if (how[0] === 'closed') a[0].leave();
+        b[0].type(t => t + '\n' + theirs);
+        await W.sleep(3000);
+        for (const d of a) { d.back(); await W.sleep(W.rnd() * 300); }
+        await W.sleep(40000);
+        if (!a[0].open) { a[0].enter(); await W.sleep(30000); }
+      })());
+      assert.deepStrictEqual(W.text().split('\n').sort(), ['Shopping', '- bread', mine, theirs].sort(), how + ', round ' + seed);
+    }
+  }
+});
 
 // ---- people typing while all this goes on -----------------------------------------------
 // One person per device types some words, one after the other, into a line of their own, or both into
