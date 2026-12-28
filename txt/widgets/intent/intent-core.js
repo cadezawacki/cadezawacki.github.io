@@ -222,7 +222,10 @@
   ];
 
   // ---- normalise / stem / tokenise ----------------------------------------
+  // All the idioms as one test: most texts hold none, and are done with it.
+  var ANY_PHRASE = new RegExp(PHRASES.map(function (p) { return p[0].source; }).join('|'));
   function deaccent(s) {
+    if (/^[\x00-\x7f]*$/.test(s)) return s;
     try { return s.normalize('NFKD').replace(/[̀-ͯ]/g, ''); } catch (e) { return s; }
   }
   function normalize(s) {
@@ -234,7 +237,7 @@
     s = s.replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ');
     s = s.replace(/[a-z]+/g, function (w) { return IRREGULAR[w] || w; });
     s = ' ' + s + ' ';
-    for (var i = 0; i < PHRASES.length; i++) s = s.replace(PHRASES[i][0], PHRASES[i][1]);
+    if (ANY_PHRASE.test(s)) for (var i = 0; i < PHRASES.length; i++) s = s.replace(PHRASES[i][0], PHRASES[i][1]);
     return s.replace(/\s+/g, ' ').trim();
   }
   function stem(w) {
@@ -285,43 +288,62 @@
   }
 
   // ---- catalogue index ----------------------------------------------------
+  // One row's words: its fields as sets of concepts. Rows are the same every
+  // time the list opens, so what has been worked out for one is kept.
+  var ROWS = Object.create(null);
+  function rowWords(c) {
+    var key = c.name + '\n' + (c.tags || '') + '\n' + (c.description || '');
+    if (ROWS[key]) return ROWS[key];
+    var nameA = analyze(String(c.name).replace(/\([^)]*[^\x00-\x7f][^)]*\)/g, ' '));
+    var name = {}, tags = {}, desc = {};
+    nameA.toks.forEach(function (t) { name[t.c] = 1; });
+    var tagPhrases = [];
+    String(c.tags || '').split(',').forEach(function (tg) {
+      var a = analyze(tg);
+      a.toks.forEach(function (t) { tags[t.c] = 1; });
+      if (a.norm.indexOf(' ') > 0) tagPhrases.push(a.norm);
+    });
+    analyze(c.description || '').toks.forEach(function (t) { desc[t.c] = 1; });
+    // "X → Y" / "X to Y" names: which concepts sit on which side.
+    var dir = null, raw = deaccent(String(c.name)).toLowerCase();
+    var m = raw.split(/\s*(?:→|->|\bto\b)\s*/);
+    if (m.length === 2 && m[0].trim() && m[1].trim()) {
+      dir = { src: uniqConcepts(analyze(m[0]).toks), dst: uniqConcepts(analyze(m[1]).toks) };
+      if (!dir.src.length || !dir.dst.length) dir = null;
+    }
+    return (ROWS[key] = {
+      nameList: uniqConcepts(nameA.toks), nameNorm: nameA.norm, words: nameA.norm.split(' ').length,
+      tagPhrases: tagPhrases, fields: [name, tags, desc], dir: dir,
+    });
+  }
   // commands: [{ name, description, tags, kind }] (Cade.commands() rows or the
   // palette's own rows — kind falls back to __widget).
-  function buildIndex(commands) {
-    var items = [], df = {}, vocab = {};
-    (commands || []).forEach(function (c) {
-      if (!c || !c.name) return;
-      var nameA = analyze(String(c.name).replace(/\([^)]*[^\x00-\x7f][^)]*\)/g, ' '));
-      var name = {}, tags = {}, desc = {};
-      nameA.toks.forEach(function (t) { name[t.c] = 1; });
-      var tagPhrases = [];
-      String(c.tags || '').split(',').forEach(function (tg) {
-        var a = analyze(tg);
-        a.toks.forEach(function (t) { tags[t.c] = 1; });
-        if (a.norm.indexOf(' ') > 0) tagPhrases.push(a.norm);
-      });
-      analyze(c.description || '').toks.forEach(function (t) { desc[t.c] = 1; });
-      var all = {};
-      [name, tags, desc].forEach(function (f) { for (var k in f) all[k] = 1; });
-      for (var k in all) { df[k] = (df[k] || 0) + 1; vocab[k] = 1; }
-      // "X → Y" / "X to Y" names: which concepts sit on which side.
-      var dir = null, raw = deaccent(String(c.name)).toLowerCase();
-      var m = raw.split(/\s*(?:→|->|\bto\b)\s*/);
-      if (m.length === 2 && m[0].trim() && m[1].trim()) {
-        dir = { src: uniqConcepts(analyze(m[0]).toks), dst: uniqConcepts(analyze(m[1]).toks) };
-        if (!dir.src.length || !dir.dst.length) dir = null;
+  // → a function that works on the index for about `ms` milliseconds each time
+  // it's called, and returns the index once it is complete (null until then).
+  function indexer(commands) {
+    var rows = commands || [], at = 0, items = [], df = {};
+    return function (ms) {
+      var until = ms ? Date.now() + ms : Infinity;
+      for (; at < rows.length; at++) {
+        if (ms && at % 4 === 0 && Date.now() > until) return null;
+        var c = rows[at];
+        if (!c || !c.name) continue;
+        var r = rowWords(c), all = {};
+        r.fields.forEach(function (f) { for (var k in f) all[k] = 1; });
+        for (var k in all) df[k] = (df[k] || 0) + 1;
+        items.push({
+          cmd: c, name: c.name, key: String(c.name).toLowerCase(),
+          kind: c.kind || (c.__widget ? 'widget' : 'script'),
+          nameList: r.nameList, nameNorm: r.nameNorm, words: r.words,
+          tagPhrases: r.tagPhrases, fields: r.fields, dir: r.dir,
+        });
       }
-      items.push({
-        cmd: c, name: c.name, key: String(c.name).toLowerCase(),
-        kind: c.kind || (c.__widget ? 'widget' : 'script'),
-        nameList: uniqConcepts(nameA.toks), nameNorm: nameA.norm, words: nameA.norm.split(' ').length,
-        tagPhrases: tagPhrases, fields: [name, tags, desc], dir: dir,
-      });
-    });
-    var n = items.length || 1, idf = {}, sum = 0, cnt = 0;
-    for (var k2 in df) { idf[k2] = Math.log(1 + n / df[k2]); sum += idf[k2]; cnt++; }
-    return { items: items, idf: idf, vocab: Object.keys(vocab), n: n, avgIdf: cnt ? sum / cnt : 1, maxIdf: Math.log(1 + n) };
+      var n = items.length || 1, idf = {}, sum = 0, cnt = 0;
+      for (var k2 in df) { idf[k2] = Math.log(1 + n / df[k2]); sum += idf[k2]; cnt++; }
+      return { items: items, idf: idf, vocab: Object.keys(df), n: n, avgIdf: cnt ? sum / cnt : 1, maxIdf: Math.log(1 + n) };
+    };
   }
+  function buildIndex(commands) { return indexer(commands)(); }
 
   // ---- learning -------------------------------------------------------------
   var MAX_PHRASES = 200;
@@ -516,7 +538,7 @@
 
   var api = {
     normalize: normalize, stem: stem, analyze: analyze, conceptsOf: conceptsOf,
-    buildIndex: buildIndex, rank: rank, blend: blend,
+    buildIndex: buildIndex, indexer: indexer, rank: rank, blend: blend,
     learn: learn, memoryKey: memoryKey, MAX_PHRASES: MAX_PHRASES,
     CONCEPTS: CONCEPTS, STOP: STOP_SET, IRREGULAR: IRREGULAR,
   };

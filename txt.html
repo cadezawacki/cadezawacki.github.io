@@ -9950,15 +9950,24 @@ function loadZipLib() {
 }
 
 // ---- Feature-module loader primitives (window.Cade / bootModules) -----------
-const _cssLoaded = new Set();
+const _cssLoaded = new Set(), _cssComing = new Set();
 function _loadCSSOnce(href) {
   if (!href || _cssLoaded.has(href)) return;
   _cssLoaded.add(href);
   const l = document.createElement('link');
   l.rel = 'stylesheet'; l.href = href;
+  _cssComing.add(l);
+  l.onload = l.onerror = () => _cssComing.delete(l);
   document.head.appendChild(l);
 }
 window.__loadCSSOnce = _loadCSSOnce; // used by window.Cade.loadCSS
+// The styles asked for are in use (or can't be had, or took longer than ms): a
+// widget opens in its own looks then, and takes its measurements with them.
+function _cssReady(ms) {
+  if (!_cssComing.size) return null;
+  const each = [..._cssComing].map(l => new Promise(r => { l.addEventListener('load', r); l.addEventListener('error', r); }));
+  return Promise.race([Promise.all(each), new Promise(r => setTimeout(r, ms))]);
+}
 
 // Load a manifest module's entry script exactly once. Sets the per-module
 // context (id + baseURL) synchronously RIGHT BEFORE injecting the script so the
@@ -9974,6 +9983,24 @@ function loadModule(m) {
   // Its files may have just been cached (stale-while-revalidate): refresh the dots.
   if (m.type === 'widget') p.then(() => setTimeout(() => { try { _offChanged(); } catch {} }, 2500), () => {});
   return p;
+}
+
+// A widget's entry asks for its style and for its other parts, and those for
+// more: each time another trip to the server. What it is known to need ("css"
+// and "needs" in the manifest) is sent for at the same time as the entry.
+const _sentFor = new Set();
+function _sendFor(files) {
+  files.forEach(f => {
+    if (typeof f !== 'string' || !f || _sentFor.has(f)) return;
+    _sentFor.add(f);
+    const l = document.createElement('link');
+    l.rel = 'preload'; l.as = /\.css$/.test(f) ? 'style' : 'script'; l.href = './txt/' + f;
+    document.head.appendChild(l);
+  });
+}
+function _moduleNeeds(m) {
+  const all = Array.isArray(m.precache) ? m.precache.filter(f => /\.(js|css)$/.test(f)) : [];
+  return [m.css].concat(Array.isArray(m.needs) ? m.needs : m.needs ? all : []);
 }
 
 // The dictionary at work. Self-contained (Typo is the only outer name), because
@@ -14802,8 +14829,9 @@ function registerWidget(w) {
     const prev = _openingWidget;
     _openingWidget = w.name;
     // A manifest widget opened: an update keeps it offline (Cade.offline).
-    try { _offTouch(w.__moduleId || _offIdByName(w.name)); } catch {}
-    try { return open.apply(this, arguments); } finally { _openingWidget = prev; }
+    const m = _moduleOf(w);
+    try { _offTouch(m && m.id); } catch {}
+    try { return open.apply(this, arguments); } finally { _openingWidget = prev; if (m) _sendFor(_moduleNeeds(m)); }
   };
   WIDGETS.push(w);
 }
@@ -14840,6 +14868,7 @@ function pickerSource() {
 }
 // ---- Lazy stubs for external manifest modules (see bootModules) ----
 const _manifestById = new Map();
+function _moduleOf(w) { return _manifestById.get(w.__moduleId || _offIdByName(w.name)); }
 
 // ---- Offline readiness of widgets ------------------------------------------
 // The service worker precaches every manifest module's files on install, but
@@ -14868,7 +14897,7 @@ async function _offlineScan() {
   }
   _offScanAt = Date.now();
   _offSubs.forEach(fn => { try { fn(); } catch {} });
-  try { if (pickerOpen) renderPickerList(); } catch {}
+  try { if (pickerOpen) _pickerRefresh(); } catch {}
 }
 function offlineRefresh(force) {
   if (_offScanP) return _offScanP;
@@ -15215,7 +15244,7 @@ function registerWidgetStub(m) {
     name: m.name, description: m.description, icon: m.icon, tags: m.tags,
     __moduleId: m.id,
     open() {
-      _loadModuleReady(m, _solo ? 6000 : 0).then(() => {
+      _loadModuleReady(m, _solo ? 6000 : 0).then(() => _cssReady(800)).then(() => {
         const real = WIDGETS.find(w => w.name === m.name && !w.__moduleId);
         if (real) real.open();
         else showToast('Module did not register: ' + m.name, 'error', 3000);
@@ -15278,20 +15307,39 @@ let filteredScripts = pickerSource();
 // query hits keep today's order on top and the rest are ranked by intent
 // ("sort these by length", "get rid of blank lines", "10 minute timer"), with a
 // "matches: …" hint. Picking a row teaches it the phrase (at most 200 kept).
-let _intent = null, _intentReq = false, _intentIdx = null, _intentIdxKey = '', _intentMem;
+let _intent = null, _intentReq = false, _intentIdx = null, _intentIdxKey = '', _intentRun = null, _intentMem;
 const _pickerHints = new Map();   // row → the typed words it matched, for the list on screen
 function _intentLoad() {
-  if (_intent || _intentReq) return;
+  if (_intent) { _intentPrepare(); return; }
+  if (_intentReq) return;
   _intentReq = true;
   const ready = () => {
     _intent = window.__cadeIntentCore || null;
-    if (_intent && pickerOpen && document.getElementById('picker-search').value.trim()) _pickerFilter();
+    if (_intent) _intentPrepare();
   };
   if (window.__cadeIntentCore) { ready(); return; }
   const s = document.createElement('script');
   s.src = './txt/widgets/intent/intent-core.js';
   s.onload = ready;
   document.head.appendChild(s);
+}
+// Its index of all the rows is put together a few ms at a time, so that no
+// letter typed has to wait for it. (After the first time only rows that are new
+// take any: a widget that has been opened since.)
+function _intentPrepare() {
+  const src = pickerSource(), key = src.length + '|' + scripts.length + '|' + WIDGETS.length;
+  if (key === _intentIdxKey) return;
+  const work = _intent.indexer(src), run = _intentRun = {};
+  const step = () => {
+    if (run !== _intentRun) return;
+    let ix = null;
+    try { ix = work(6); } catch (e) { console.warn('intent index failed', e); return; }
+    if (!ix) { setTimeout(step, 0); return; }
+    _intentIdx = ix; _intentIdxKey = key;
+    // What has been typed meanwhile is ranked anew, unless its rows are in use.
+    if (pickerOpen && !pickerIndex && !_pickerList.scrollTop && document.getElementById('picker-search').value.trim()) _pickerFilter();
+  };
+  setTimeout(step, 0);
 }
 function _intentMemory() {
   if (_intentMem === undefined) { _intentMem = null; try { _intentMem = JSON.parse(store.get('cade-intent-picks') || 'null'); } catch {} }
@@ -15308,10 +15356,8 @@ function _pickerFilter() {
   const src = pickerSource();
   _pickerHints.clear();
   let ranked = null;
-  if (q && _intent) {
+  if (q && _intentIdx) {
     try {
-      const key = src.length + '|' + scripts.length + '|' + WIDGETS.length;
-      if (key !== _intentIdxKey) { _intentIdx = _intent.buildIndex(src); _intentIdxKey = key; }
       ranked = _intent.blend(q, src, scoreScript, { index: _intentIdx, memory: _intentMemory(), hasSelection: !editor.state.selection.main.empty });
     } catch (e) { console.warn('intent ranking failed', e); ranked = null; }
   }
@@ -15328,9 +15374,6 @@ function _pickerFilter() {
   }
   pickerIndex = 0;
   renderPickerList();
-  // The list keeps its old scroll offset across re-renders; jump back to the
-  // top so the best match (row 0, selected) is always in view while typing.
-  document.getElementById('picker-list').scrollTop = 0;
 }
 
 window.openPicker = function() {
@@ -15340,12 +15383,12 @@ window.openPicker = function() {
   filteredScripts = pickerSource();
   _pickerHints.clear();
   _intentLoad();
-  offlineRefresh();   // the offline dots (re-reads the cache at most every few seconds)
   document.getElementById('picker-overlay').classList.add('open');
   const searchEl = document.getElementById('picker-search');
   searchEl.value = '';
   renderPickerList();
   setTimeout(() => searchEl.focus(), 50);
+  _whenIdle(() => { offlineRefresh(); }, 1000);   // the offline dots (re-reads the cache at most every few seconds)
 };
 
 function closePicker(skipFocus) {
@@ -15354,54 +15397,93 @@ function closePicker(skipFocus) {
   if (!skipFocus) editor.focus();
 }
 
-// Track whether last picker navigation was keyboard (prevents hover glitch on re-render)
-let pickerKeyboardNav = false;
-
-function renderPickerList() {
-  const listEl = document.getElementById('picker-list');
-  if (filteredScripts.length === 0) {
-    listEl.innerHTML = '<div class="picker-empty">No matching scripts</div>';
-    return;
-  }
-  const offNow = _net.state === 'offline';
-  listEl.innerHTML = filteredScripts.map((s, i) => {
-    const off = s.__widget ? offlineStatus(s.__widget.__moduleId || s.name) : null;
-    return `
-    <div class="picker-item ${i === pickerIndex ? 'selected' : ''}${s.__macro ? ' is-macro' : ''}${offNow && off === 'missing' ? ' off-unavail' : ''}" data-index="${i}">
+// ---- The list on screen ----
+// Only the rows in sight and a few screens beyond them are in the page. A
+// spacer below them is as tall as the rest, and more are made as the list is
+// scrolled. (All of them, over 450, held up every letter typed.)
+const PICKER_ROWS = 24;
+const _pickerList = document.getElementById('picker-list');
+let _pickerMade = [];     // the markup of the rows in the page: 0, 1, 2 … of filteredScripts
+let _pickerRowH = 48.5;   // how tall a row is, measured as the list is scrolled
+let _pickerAheadT = 0;
+function _pickerRowHtml(i) {
+  const s = filteredScripts[i], off = s.__widget ? offlineStatus(s.__widget.__moduleId || s.name) : null;
+  return `<div class="picker-item${s.__macro ? ' is-macro' : ''}${off === 'missing' && _net.state === 'offline' ? ' off-unavail' : ''}" data-index="${i}">
       <div class="picker-item-icon">${s.__macro ? escapeHtml(s.icon || '⚡') : (s.icon || '')}</div>
       <div class="picker-item-info">
         <div class="picker-item-name">${s.__macro ? escapeHtml(s.name) + '<span class="picker-macro-tag">MACRO</span>' : s.name}${_offDotHtml(off)}</div>
         <div class="picker-item-desc">${s.__macro ? escapeHtml(s.description) : s.description}</div>${_pickerHints.has(s) ? `
         <div class="picker-item-hint">matches: ${_pickerHints.get(s).split(', ').map(w => '<b>' + escapeHtml(w) + '</b>').join(', ')}</div>` : ''}
       </div>
-    </div>
-  `;
-  }).join('');
-
-  listEl.querySelectorAll('.picker-item').forEach(el => {
-    el.addEventListener('click', () => {
-      const idx = parseInt(el.dataset.index);
-      _intentLearn(filteredScripts[idx]);
-      runPickerItem(filteredScripts[idx]);
-    });
-    // Use mousemove instead of mouseenter — only fires on actual movement, not re-renders
-    el.addEventListener('mousemove', () => {
-      pickerKeyboardNav = false;
-      const idx = parseInt(el.dataset.index);
-      if (idx === pickerIndex) return;
-      pickerIndex = idx;
-      listEl.querySelectorAll('.picker-item').forEach((e, i) => {
-        e.classList.toggle('selected', i === pickerIndex);
-      });
-    });
-  });
-
-  // Scroll selected into view only during keyboard navigation
-  if (pickerKeyboardNav) {
-    const selected = listEl.querySelector('.picker-item.selected');
-    if (selected) selected.scrollIntoView({ block: 'nearest' });
-  }
+    </div>`;
 }
+// The first n rows are in the page.
+function _pickerMake(n) {
+  const from = _pickerMade.length, to = Math.min(n, filteredScripts.length);
+  if (to <= from) return;
+  for (let i = from; i < to; i++) _pickerMade.push(_pickerRowHtml(i));
+  const rest = _pickerList.lastElementChild;
+  rest.insertAdjacentHTML('beforebegin', _pickerMade.slice(from).join(''));
+  rest.style.height = (filteredScripts.length - to) * _pickerRowH + 'px';
+}
+// A new list, from its top: the best match (row 0) is always in view.
+function renderPickerList() {
+  _pickerMade = [];
+  _pickerList.innerHTML = filteredScripts.length ? '<div></div>' : '<div class="picker-empty">No matching scripts</div>';
+  _pickerMake(PICKER_ROWS);
+  _pickerSelect(pickerIndex);
+  _pickerList.scrollTop = 0;
+}
+// The same list where it looks different now: offline dots, the connection.
+function _pickerRefresh() {
+  _pickerMade.forEach((was, i) => {
+    const now = _pickerRowHtml(i);
+    if (now !== was) { _pickerMade[i] = now; _pickerList.children[i].outerHTML = now; }
+  });
+  _pickerSelect(pickerIndex);
+}
+function _pickerSelect(i) {
+  const was = _pickerList.querySelector('.selected');
+  if (was) was.classList.remove('selected');
+  pickerIndex = i;
+  if (_pickerMade[i]) _pickerList.children[i].classList.add('selected');
+  clearTimeout(_pickerAheadT);
+  _pickerAheadT = setTimeout(_pickerAhead, 200);
+}
+// A widget that stays selected for a moment is probably the one that's wanted:
+// have its files here by the time it is opened.
+function _pickerAhead() {
+  const s = pickerOpen && filteredScripts[pickerIndex], m = s && s.__widget && _moduleOf(s.__widget);
+  if (m && _net.state !== 'offline' && !(navigator.connection && navigator.connection.saveData)) _sendFor((_moduleLoads.has(m.id) ? [] : [m.entry]).concat(_moduleNeeds(m)));
+}
+function _pickerStep(by) {
+  if (!filteredScripts.length) return;
+  const i = Math.max(0, Math.min(pickerIndex + by, filteredScripts.length - 1));
+  if (i + 8 > _pickerMade.length) _pickerMake(i + PICKER_ROWS);
+  _pickerSelect(i);
+  _pickerList.children[i].scrollIntoView({ block: 'nearest' });
+}
+_pickerList.addEventListener('scroll', () => {
+  const made = _pickerMade.length;
+  if (!made || made === filteredScripts.length) return;
+  const view = _pickerList.getBoundingClientRect(), end = _pickerList.lastElementChild.getBoundingClientRect().top;
+  const ahead = end - view.bottom, want = view.height * 3;
+  if (ahead > want) return;
+  _pickerRowH = (end - _pickerList.firstElementChild.getBoundingClientRect().top) / made;
+  _pickerMake(made + Math.ceil((want * 2 - ahead) / _pickerRowH));
+}, { passive: true });
+_pickerList.addEventListener('click', (e) => {
+  const row = e.target.closest('.picker-item');
+  if (!row) return;
+  const item = filteredScripts[+row.dataset.index];
+  _intentLearn(item);
+  runPickerItem(item);
+});
+// mousemove instead of mouseenter: only an actual movement selects, not a new list under the mouse
+_pickerList.addEventListener('mousemove', (e) => {
+  const row = e.target.closest('.picker-item');
+  if (row && +row.dataset.index !== pickerIndex) _pickerSelect(+row.dataset.index);
+});
 
 function fuzzyMatch(query, text) {
   if (text.includes(query)) return true;
@@ -15435,14 +15517,10 @@ document.getElementById('picker-search').addEventListener('input', _pickerFilter
 document.getElementById('picker-search').addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') {
     e.preventDefault();
-    pickerKeyboardNav = true;
-    pickerIndex = Math.min(pickerIndex + 1, filteredScripts.length - 1);
-    renderPickerList();
+    _pickerStep(1);
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
-    pickerKeyboardNav = true;
-    pickerIndex = Math.max(pickerIndex - 1, 0);
-    renderPickerList();
+    _pickerStep(-1);
   } else if (e.key === 'Enter') {
     e.preventDefault();
     if (filteredScripts.length > 0) {
@@ -15585,7 +15663,7 @@ function _onNetChange(prev, next) {
     }
   }
   try { _renderSyncUI(); } catch {}
-  try { if (typeof pickerOpen !== 'undefined' && pickerOpen) renderPickerList(); } catch {}
+  try { if (typeof pickerOpen !== 'undefined' && pickerOpen) _pickerRefresh(); } catch {}
   if (next === 'online' && _fbRetryIn) _fbRetry(true);   // the sync library is still missing
   if (prev === 'offline' && next === 'online') {
     try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('REFRESH_CACHE'); } catch {}
@@ -17384,10 +17462,8 @@ const tabSync = (() => {
       try { roomMeta = JSON.parse(store.get('cade-room-meta')) || {}; } catch {}
       try { renderRoomTabs(); } catch {}
       try {
-        if (document.getElementById('room-manager-overlay').classList.contains('open')) {
-          renderRoomManagerList();
-          renderWorkspaceManagerList();
-        }
+        renderRoomManagerList();
+        renderWorkspaceManagerList();
       } catch {}
       // The room we're sitting in was removed by another tab: follow along.
       try {
@@ -19818,14 +19894,18 @@ window.addRoomPrompt = function() {
 
 // Room Manager modal
 let _rmActiveTab = 'rooms';
+// Its lists are made when their tab comes on screen: a change to one that isn't
+// (or while the manager is closed) has nothing to draw.
+function _rmShows(tab) {
+  return _rmActiveTab === tab && document.getElementById('room-manager-overlay').classList.contains('open');
+}
 window.openRoomManager = function(tab) {
   closeAllMenus();
   _rmActiveTab = (tab === 'workspaces' || tab === 'archive') ? tab : 'rooms';
+  document.getElementById('room-manager-overlay').classList.add('open');
   renderManagerTabs();
   renderRoomManagerList();
   renderWorkspaceManagerList();
-  renderArchiveList();
-  document.getElementById('room-manager-overlay').classList.add('open');
   if (_rmActiveTab === 'rooms') {
     document.getElementById('room-add-input').focus();
   } else if (_rmActiveTab === 'workspaces') {
@@ -19870,7 +19950,7 @@ function renderManagerTabs() {
 // Archive tab (item 9): ALL archived rooms across every workspace.
 function renderArchiveList() {
   const list = document.getElementById('archive-manager-list');
-  if (!list) return;
+  if (!list || !_rmShows('archive')) return;
   const archived = orderRooms(rooms.filter(r => roomIsArchived(r)));
   list.innerHTML = archived.length
     ? archived.map(name => renderRoomRow(name, true)).join('')
@@ -19904,13 +19984,14 @@ window.scanEmptyRooms = async function() {
   if (typed == null || typed.trim().toLowerCase() !== 'remove') return;
   empty.forEach(r => { tombstoneRoom(r); purgeLocalRoom(r); });
   renderRoomManagerList();
-  renderArchiveList();
   renderRoomTabs();
   try { renderWorkspaceManagerList(); } catch {}
   showToast('Removed ' + empty.length + ' empty room' + (empty.length > 1 ? 's' : ''), 'success', 2500);
 };
 
 function renderRoomManagerList() {
+  renderArchiveList();   // (the other list of rooms)
+  if (!_rmShows('rooms')) return;
   // Update context bar (which workspace we're filtering by)
   renderManagerContextBar();
   // Update the Add-row workspace-target select (only visible in All Rooms view)
@@ -22284,9 +22365,7 @@ window.toggleWorkspaceCollapse = function(id, evt) {
   ws.collapsed = !ws.collapsed;
   saveWorkspaces();
   renderWorkspaceDropdown();
-  if (document.getElementById('room-manager-overlay').classList.contains('open')) {
-    renderWorkspaceManagerList();
-  }
+  renderWorkspaceManagerList();
 };
 
 function workspacePillHtml(wsId, asLabel) {
@@ -22553,9 +22632,7 @@ window.switchToWorkspace = function(wsId) {
       const target = byRecency.find(r => roomIsUnlocked(r)) || byRecency[0];
       if (target && target !== activeRoom) {
         switchRoom(target); // re-renders tabs + breadcrumb itself
-        if (document.getElementById('room-manager-overlay').classList.contains('open')) {
-          renderRoomManagerList();
-        }
+        renderRoomManagerList();
         return;
       }
     }
@@ -22564,9 +22641,7 @@ window.switchToWorkspace = function(wsId) {
   // switchRoom early-returns (e.g., no Firebase configured yet).
   renderRoomTabs();
   try { _updateLocationForRoom(); } catch {} // reflect the new workspace in the URL (item 5)
-  if (document.getElementById('room-manager-overlay').classList.contains('open')) {
-    renderRoomManagerList();
-  }
+  renderRoomManagerList();
 };
 
 window.openWorkspaceManager = function() {
@@ -22610,7 +22685,7 @@ window.addWorkspaceFromManager = function() {
 
 function renderWorkspaceManagerList() {
   const list = document.getElementById('workspace-manager-list');
-  if (!list) return;
+  if (!list || !_rmShows('workspaces')) return;
   const rows = workspaceTreeRows();
   const unlabeledCount = rooms.filter(r => roomIsUnlabeled(r)).length;
   let html = '';
@@ -23157,7 +23232,7 @@ window.restoreWorkspacesFromBackup = function() {
   });
   saveWorkspaces(); // stamps them as new, so the merge on every device keeps them
   renderRoomTabs();
-  try { if (document.getElementById('room-manager-overlay').classList.contains('open')) { renderRoomManagerList(); renderWorkspaceManagerList(); } } catch {}
+  try { renderRoomManagerList(); renderWorkspaceManagerList(); } catch {}
   showToast('Restored ' + add.length + ' workspace' + (add.length === 1 ? '' : 's'), 'success', 2500);
 };
 
@@ -23318,10 +23393,8 @@ async function applyRemoteWorkspaceBlob(encrypted, baseKey, source) {
     if (remoteNewer) store.set('cade-workspaces-ts', String(remoteTs));
 
     renderRoomTabs();
-    if (document.getElementById('room-manager-overlay').classList.contains('open')) {
-      renderRoomManagerList();
-      renderWorkspaceManagerList();
-    }
+    renderRoomManagerList();
+    renderWorkspaceManagerList();
     try { tabSync.postRooms(); } catch {}
 
     // The room we're sitting in was deleted on another device: follow along.
@@ -28152,7 +28225,7 @@ registerSetting({
   ],
   apply() {
     try { if (_roomSortDrawn !== _roomSortMode()) renderRoomTabs(); } catch {}
-    try { if (document.getElementById('room-manager-overlay').classList.contains('open')) renderRoomManagerList(); } catch {}
+    try { renderRoomManagerList(); } catch {}
   }
 });
 
@@ -29895,7 +29968,7 @@ async function bootModules() {
     later.forEach(go => _whenIdle(go, 2000));
   });
   // Refresh an open picker so newly-registered metadata shows immediately.
-  try { if (typeof pickerOpen !== 'undefined' && pickerOpen) renderPickerList(); } catch {}
+  try { if (typeof pickerOpen !== 'undefined' && pickerOpen) _pickerFilter(); } catch {}
   // Which widgets are already saved for offline use (the picker / Arcade dots).
   setTimeout(() => _whenIdle(() => { try { offlineRefresh(); } catch {} }, 5000), 6000);
 }

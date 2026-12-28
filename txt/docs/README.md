@@ -510,6 +510,9 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "entry": "widgets/snake/snake.js",   // REQUIRED. path RELATIVE to ./txt/
       "css": "widgets/snake/snake.css",    // optional, precached for offline
       "precache": ["widgets/snake/assets/x.png"], // optional extra files for offline
+      "needs": true,                 // widget: every script and style in `precache` is
+                                     // asked for as soon as it opens, so fetch them along
+                                     // with the entry (a list: only these are)
       "settingKey": "plugins.foo",   // plugin only: gates load behind a toggle
       "section": "Editor",           // plugin only: Settings section for the toggle
       "default": false,              // plugin only: initial toggle value
@@ -671,3 +674,17 @@ What keeps it that way:
   (`_booting`).
 - **Measure on a slow machine**: Chrome DevTools → Performance → CPU 4× slowdown,
   with a long note and many rooms.
+
+And what is opened later:
+
+- **A widget's files are fetched together.** Its entry asks for its style and its
+  other parts, and those for more: over a phone's connection each step takes about a
+  tenth of a second. `css` is fetched along with the entry; `"needs"` in the
+  manifest names the scripts and styles that go with them.
+- **A widget opens in its own style**: its first `open()` waits for the styles its
+  entry asked for (`_cssReady`), so nothing shows unstyled, and a size it takes
+  while opening is the right one.
+- **A list that can get long makes only the rows in sight** (the command list:
+  `_pickerMake`). One that isn't on screen isn't made at all (the room manager's
+  tabs: `_rmShows`). When something in it changes it stays where it was scrolled to:
+  rows that are only estimated (`content-visibility`) would let it jump.

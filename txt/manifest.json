@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.27-1",
+  "version": "2026.12.28-1",
   "modules": [
     {
       "id": "crawler",
@@ -14,7 +14,8 @@
       "precache": [
         "widgets/crawler/crawler-data.js",
         "widgets/crawler/crawler-engine.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "g2048",
@@ -1005,6 +1006,10 @@
         "widgets/reminders/reminders-alert.css",
         "widgets/reminders/reminders-ui.js",
         "widgets/reminders/reminders-ui.css"
+      ],
+      "needs": [
+        "widgets/reminders/reminders-ui.js",
+        "widgets/reminders/reminders-ui.css"
       ]
     },
     {
@@ -1038,7 +1043,8 @@
       "css": "widgets/palette/palette.css",
       "precache": [
         "widgets/palette/palette-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "symbols",
@@ -1051,7 +1057,8 @@
       "css": "widgets/symbols/symbols.css",
       "precache": [
         "widgets/symbols/symbols-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "dict",
@@ -1133,7 +1140,8 @@
       "css": "widgets/calc/calc.css",
       "precache": [
         "widgets/calc/calc-engine.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "units",
@@ -1146,7 +1154,8 @@
       "css": "widgets/units/units.css",
       "precache": [
         "widgets/calc/calc-engine.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "datecalc",
@@ -1610,7 +1619,8 @@
       "css": "widgets/qr/qr.css",
       "precache": [
         "widgets/qr/qr-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "prompts",
@@ -1623,7 +1633,8 @@
       "css": "widgets/prompts/prompts.css",
       "precache": [
         "widgets/prompts/prompts-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "proscons",
@@ -1656,7 +1667,8 @@
       "css": "widgets/crossword/crossword.css",
       "precache": [
         "widgets/crossword/crossword-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "pack-text",
@@ -1844,7 +1856,8 @@
       "css": "widgets/wordle/wordle.css",
       "precache": [
         "widgets/wordle/wordle-words.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "typing",
@@ -1896,7 +1909,8 @@
       "css": "widgets/clipfeed/clipfeed.css",
       "precache": [
         "widgets/clipfeed/clipfeed-model.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "clipfeed-capture",
@@ -1922,7 +1936,8 @@
       "css": "widgets/linksend/linksend.css",
       "precache": [
         "widgets/linksend/linksend-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "linksend-recv",
@@ -1973,7 +1988,8 @@
       "css": "widgets/postcard/postcard.css",
       "precache": [
         "widgets/postcard/postcard-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "postcard-view",
@@ -2119,7 +2135,8 @@
       "css": "widgets/voice/voice.css",
       "precache": [
         "widgets/voice/voice-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "voice-view",
@@ -2154,6 +2171,12 @@
         "widgets/beam/beam-qr.css",
         "widgets/qr/qr-core.js"
       ],
+      "needs": [
+        "widgets/beam/beam-core.js",
+        "widgets/beam/beam-link.js",
+        "widgets/beam/beam-drop-core.js",
+        "widgets/beam/beam-drop.js"
+      ],
       "fileMenu": [
         {
           "label": "📡 Beam to another device",
@@ -2180,7 +2203,8 @@
         "widgets/beam/beam-drop-core.js",
         "widgets/beam/beam-drop.js",
         "widgets/beam/beam-drive.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "mirror",
@@ -2196,6 +2220,10 @@
         "widgets/mirror/mirror-engine.js",
         "widgets/merge/merge-core.js",
         "widgets/merge/merge-ui.js"
+      ],
+      "needs": [
+        "widgets/mirror/mirror-core.js",
+        "widgets/mirror/mirror-engine.js"
       ],
       "prefs": {
         "title": "Folder Mirror",
@@ -2311,6 +2339,10 @@
         "widgets/ai/ai-core.js",
         "widgets/ai/ai-service.js",
         "widgets/ai/ai-scores.js"
+      ],
+      "needs": [
+        "widgets/ai/ai-core.js",
+        "widgets/ai/ai-service.js"
       ],
       "prefs": {
         "title": "AI",
@@ -2453,6 +2485,10 @@
         "widgets/ai/ai-core.js",
         "widgets/ai/ai-service.js",
         "widgets/ai/ai-scores.js"
+      ],
+      "needs": [
+        "widgets/ai/ai-core.js",
+        "widgets/ai/ai-service.js"
       ]
     },
     {
@@ -2519,6 +2555,11 @@
         "widgets/ekg/ekg-view.js",
         "widgets/ekg/nlp-client.js",
         "widgets/ekg/nlp-worker.js"
+      ],
+      "needs": [
+        "widgets/ekg/ekg-core.js",
+        "widgets/ekg/ekg-view.js",
+        "widgets/ekg/nlp-client.js"
       ]
     },
     {
@@ -2535,6 +2576,11 @@
         "widgets/ekg/ekg-core.js",
         "widgets/ekg/nlp-client.js",
         "widgets/ekg/nlp-worker.js"
+      ],
+      "needs": [
+        "widgets/ekg/ekg-core.js",
+        "widgets/echoes/echoes-core.js",
+        "widgets/ekg/nlp-client.js"
       ],
       "prefs": {
         "title": "Word Echoes",
@@ -2613,6 +2659,7 @@
       "precache": [
         "widgets/speedread/speedread-core.js"
       ],
+      "needs": true,
       "prefs": {
         "title": "Speed Reader",
         "fields": [
@@ -2737,7 +2784,8 @@
       "css": "widgets/danger/danger.css",
       "precache": [
         "widgets/danger/danger-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "anagram",
@@ -2760,7 +2808,8 @@
       "css": "widgets/adventure/adventure.css",
       "precache": [
         "widgets/adventure/adventure-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "keepers",
@@ -3002,6 +3051,10 @@
         "widgets/coderun/coderun-kit.js",
         "widgets/coderun/coderun-engine.js",
         "widgets/coderun/coderun-py-worker.js"
+      ],
+      "needs": [
+        "widgets/coderun/coderun-kit.js",
+        "widgets/coderun/coderun-engine.js"
       ]
     },
     {
@@ -3013,10 +3066,14 @@
       "tags": "notebook,jupyter,observable,reactive,linked,cells,kernel,restart,run all,variables,inspector,display,chart,table,javascript,js,typescript,python,py,code",
       "entry": "widgets/notebook/notebook.js",
       "precache": [
+        "widgets/coderun/coderun-kit.js",
+        "widgets/coderun/coderun-engine.js",
+        "widgets/coderun/coderun.css",
         "widgets/notebook/notebook-core.js",
         "widgets/notebook/notebook-engine.js",
         "widgets/notebook/notebook.css"
       ],
+      "needs": true,
       "prefs": {
         "title": "Notebook",
         "fields": [
@@ -3144,7 +3201,8 @@
         "widgets/htmlpreview/htmlpreview-md.js",
         "widgets/htmlpreview/htmlpreview-tree.js",
         "scripts/pack-markup/markup-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "coderun-buttons",
@@ -3171,6 +3229,9 @@
         "widgets/convert/convert-docs.js",
         "widgets/convert/convert-pandoc.js",
         "widgets/convert/convert-pandoc-worker.js"
+      ],
+      "needs": [
+        "widgets/convert/convert-pandoc.js"
       ]
     },
     {
@@ -3201,6 +3262,10 @@
         "widgets/decodelab/decodelab-translate.js",
         "widgets/decodelab/decodelab-translate-worker.js?v=3",
         "widgets/decodelab/decodelab-inline.js"
+      ],
+      "needs": [
+        "widgets/decodelab/decodelab-core.js",
+        "widgets/decodelab/decodelab-data.js"
       ]
     },
     {
@@ -3224,7 +3289,8 @@
         "widgets/cipherlab/cl-scripts-a.js",
         "widgets/cipherlab/cl-scripts-b.js",
         "widgets/qr/qr-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "translate",
@@ -3240,6 +3306,9 @@
         "widgets/decodelab/decodelab-translate-worker.js?v=3",
         "widgets/decodelab/decodelab-core.js",
         "widgets/decodelab/decodelab-data.js"
+      ],
+      "needs": [
+        "widgets/decodelab/decodelab-translate.js"
       ]
     },
     {
@@ -3335,7 +3404,8 @@
       "css": "widgets/trivia/trivia.css",
       "precache": [
         "widgets/trivia/trivia-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "geoquiz",
@@ -3348,7 +3418,8 @@
       "css": "widgets/geoquiz/geoquiz.css",
       "precache": [
         "widgets/geoquiz/geo-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "pack-layout",
@@ -3440,7 +3511,8 @@
       "precache": [
         "widgets/weather/geo.js",
         "widgets/weather/geo.css"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "sunmoon",
@@ -3455,7 +3527,8 @@
         "widgets/sunmoon/astro.js",
         "widgets/weather/geo.js",
         "widgets/weather/geo.css"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "breathe",
@@ -3580,7 +3653,8 @@
         "widgets/towerdefense2/td2-maps.js",
         "widgets/towerdefense2/td2-data.js",
         "widgets/towerdefense2/td2-engine.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "passgen",
@@ -3656,7 +3730,8 @@
       "css": "widgets/cryptogram/cryptogram.css",
       "precache": [
         "widgets/cryptogram/cryptogram-quotes.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "autocomplete",
@@ -3669,7 +3744,8 @@
       "css": "widgets/autocomplete/autocomplete.css",
       "precache": [
         "widgets/autocomplete/autocomplete-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "wordladder",
@@ -3682,7 +3758,8 @@
       "css": "widgets/wordladder/wordladder.css",
       "precache": [
         "widgets/wordladder/wordladder-words.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "wordsearch",
@@ -3695,7 +3772,8 @@
       "css": "widgets/wordsearch/wordsearch.css",
       "precache": [
         "widgets/wordsearch/wordsearch-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "lettertiles",
@@ -3708,7 +3786,8 @@
       "css": "widgets/lettertiles/lettertiles.css",
       "precache": [
         "widgets/lettertiles/lettertiles-words.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "flowlines",
@@ -3733,7 +3812,8 @@
         "widgets/chess/chess-engine.js",
         "widgets/chess/chess-board.js",
         "widgets/chess/chess-board.css"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "chesspuzzles",
@@ -3749,7 +3829,8 @@
         "widgets/chess/chess-board.js",
         "widgets/chess/chess-board.css",
         "widgets/chesspuzzles/chesspuzzles-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "lander",
@@ -4021,7 +4102,8 @@
       "css": "widgets/partygames/partygames.css",
       "precache": [
         "widgets/partygames/partygames-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "lemonade",
@@ -4164,7 +4246,8 @@
       "css": "widgets/snippets/snippets.css",
       "precache": [
         "widgets/snippets/snippets-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "code-comment",
@@ -4288,7 +4371,8 @@
       "css": "widgets/stego/stego.css",
       "precache": [
         "widgets/stego/stego-core.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "burn",
@@ -4305,6 +4389,10 @@
         "widgets/burn/burn-respond-core.js",
         "widgets/burn/burn-respond.js",
         "widgets/burn/burn-respond.css"
+      ],
+      "needs": [
+        "widgets/burn/burn-core.js",
+        "widgets/merge/merge-core.js"
       ]
     },
     {
@@ -4319,6 +4407,9 @@
       "precache": [
         "widgets/fontmaker/fontmaker-core.js",
         "widgets/fontmaker/opentype.min.js"
+      ],
+      "needs": [
+        "widgets/fontmaker/fontmaker-core.js"
       ],
       "prefs": {
         "title": "Font Maker",
@@ -4405,7 +4496,8 @@
       "css": "widgets/wheel/wheel.css",
       "precache": [
         "widgets/wheel/wheel-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "fishing",
@@ -4518,7 +4610,8 @@
       "css": "widgets/nightsky/nightsky.css",
       "precache": [
         "widgets/nightsky/nightsky-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "birding",
@@ -4533,6 +4626,10 @@
         "widgets/birding/birding-data.js",
         "widgets/weather/geo.js",
         "widgets/weather/geo.css"
+      ],
+      "needs": [
+        "widgets/weather/geo.css",
+        "widgets/birding/birding-data.js"
       ]
     },
     {
@@ -4546,7 +4643,8 @@
       "css": "widgets/ambience/ambience.css",
       "precache": [
         "widgets/ambience/ambience-synth.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "music",
@@ -4590,6 +4688,7 @@
       "precache": [
         "widgets/countdowns/countdowns-ui.js"
       ],
+      "needs": true,
       "eager": true
     },
     {
@@ -4603,7 +4702,8 @@
       "css": "widgets/packing/packing.css",
       "precache": [
         "widgets/packing/packing-rules.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "crates",
@@ -4616,7 +4716,8 @@
       "css": "widgets/crates/crates.css",
       "precache": [
         "widgets/crates/crates-levels.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "cardtable",
@@ -4681,6 +4782,7 @@
         "widgets/timetracker/timetracker-core.js",
         "widgets/timetracker/timetracker-ui.js"
       ],
+      "needs": true,
       "eager": true
     },
     {
@@ -4724,7 +4826,8 @@
       "css": "widgets/periodic/periodic.css",
       "precache": [
         "widgets/periodic/periodic-data.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "crystals",
@@ -4738,7 +4841,8 @@
       "precache": [
         "widgets/crystals/crystals-data.js",
         "widgets/crystals/crystals-art.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "eartrainer",
@@ -4777,7 +4881,8 @@
       "css": "widgets/notecharts/notecharts.css",
       "precache": [
         "widgets/notecharts/notecharts-engine.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "chart-blocks",
@@ -4805,6 +4910,7 @@
       "precache": [
         "widgets/hexview/hexview-core.js"
       ],
+      "needs": true,
       "fileMenu": [
         {
           "label": "🔬 Open in Hex Viewer",
@@ -4825,6 +4931,7 @@
         "widgets/meds/meds-core.js",
         "widgets/meds/meds-ui.js"
       ],
+      "needs": true,
       "eager": true
     },
     {
@@ -4839,7 +4946,8 @@
       "precache": [
         "widgets/statslab/statslab-engine.js",
         "widgets/statslab/statslab-charts.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "garden",
@@ -4855,6 +4963,7 @@
         "widgets/garden/garden-ui.js",
         "widgets/garden/garden-lib.js"
       ],
+      "needs": true,
       "eager": true
     },
     {
@@ -4868,7 +4977,8 @@
       "css": "widgets/excorpse/excorpse.css",
       "precache": [
         "widgets/partynet/partynet.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "namegen",
@@ -4895,7 +5005,8 @@
       "precache": [
         "widgets/beattap/beattap-engine.js",
         "widgets/beattap/beattap-audio.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "arena",
@@ -4919,7 +5030,8 @@
       "precache": [
         "widgets/chiptune/chiptune-core.js",
         "widgets/chiptune/chiptune-demos.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "bliplab",
@@ -4942,7 +5054,8 @@
       "css": "widgets/hexrealms/hexrealms.css",
       "precache": [
         "widgets/hexrealms/hexrealms-engine.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "platformer",
@@ -4955,7 +5068,8 @@
       "css": "widgets/platformer/platformer.css",
       "precache": [
         "widgets/platformer/platformer-levels.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "unjam",
@@ -4968,7 +5082,8 @@
       "css": "widgets/unjam/unjam.css",
       "precache": [
         "widgets/unjam/unjam-levels.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "railyard",
@@ -4981,7 +5096,8 @@
       "css": "widgets/railyard/railyard.css",
       "precache": [
         "widgets/railyard/railyard-levels.js"
-      ]
+      ],
+      "needs": true
     },
     {
       "id": "quiznight",
@@ -4996,6 +5112,10 @@
         "widgets/partynet/partynet.js",
         "widgets/quiznight/quiznight-packs.js",
         "widgets/quiznight/quiznight-editor.js"
+      ],
+      "needs": [
+        "widgets/partynet/partynet.js",
+        "widgets/quiznight/quiznight-packs.js"
       ]
     },
     {
@@ -5010,6 +5130,9 @@
       "precache": [
         "widgets/partynet/partynet.js",
         "widgets/sketchguess/sketchguess-words.js"
+      ],
+      "needs": [
+        "widgets/partynet/partynet.js"
       ]
     },
     {
@@ -5024,6 +5147,9 @@
       "precache": [
         "widgets/brackets/brackets-engine.js",
         "widgets/partynet/partynet.js"
+      ],
+      "needs": [
+        "widgets/brackets/brackets-engine.js"
       ]
     }
   ]

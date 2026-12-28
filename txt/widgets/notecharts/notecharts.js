@@ -302,7 +302,9 @@
       });
       P.ro.observe(el);
     }
-    el.classList.toggle('nc-wide', el.clientWidth >= 720);
+    // Side by side where the window has room for it (the style may not be here yet:
+    // the panel's own width says little), unless this panel was made narrower by hand.
+    el.classList.toggle('nc-wide', el.style.width ? el.clientWidth >= 720 : window.innerWidth >= 744);
   }
   function usesSource(name) {
     if (!P) return false;

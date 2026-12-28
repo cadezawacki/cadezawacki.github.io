@@ -27,7 +27,8 @@ var MANIFEST_ENTRY = {
     'widgets/htmlpreview/htmlpreview-md.js',
     'widgets/htmlpreview/htmlpreview-tree.js',
     'scripts/pack-markup/markup-core.js'
-  ]
+  ],
+  needs: true
 };
 
 var SOAP = '<?xml version="1.0"?>\n<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">\n<soap:Header><t:Tok xmlns:t="urn:t">abc</t:Tok></soap:Header>\n<soap:Body><m:GetPrice xmlns:m="urn:shop"><m:Item>Apple</m:Item><m:Box><m:W>2</m:W></m:Box></m:GetPrice></soap:Body>\n</soap:Envelope>';
