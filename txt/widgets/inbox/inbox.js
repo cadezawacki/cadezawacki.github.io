@@ -41,7 +41,7 @@
 
   // ---------------------------------------------------------------- state
   const V = {
-    panel: null, room: '', text: null, locked: false,
+    panel: null, room: '', text: null, why: '',            // no text: 'load', 'locked' or 'away'
     query: '', filter: '', searchFolds: new Set(), seen: null, items: [], names: [],
     tray: null,          // the row whose actions are open: { raw, sec }
     writes: 0,           // edits on their way into the room
@@ -148,10 +148,14 @@
     V.timer = 0;
     if (!V.panel) return;
     if (drag && drag.active()) { soon(); return; }         // mid-drag the rows stay put
+    if (X.locked()) { V.text = null; V.why = 'locked'; }
+    root.classList.toggle('shut', V.text == null);
     if (V.text == null) {
       V.items = []; V.names = [];
       el.chips.innerHTML = '';
-      el.list.innerHTML = V.locked ? '<div class="ibx-empty">The inbox is locked.<br><button class="btn" type="button" data-room>Open it</button></div>' : '';
+      el.list.innerHTML = '<div class="ibx-empty">' + (V.why === 'locked' ? 'The inbox is locked.<br><button class="btn" type="button" data-room>Open it</button>'
+        : V.why === 'away' ? 'The inbox isn’t on this device, and the server can’t be reached.<br><button class="btn" type="button" data-again>Try again</button>'
+        : '<span class="ibxw-wait">Loading…</span>') + '</div>';
       return;
     }
     const r = X.build(X.parse(V.text), { query: V.query, filter: V.filter, folded, seen: V.seen });
@@ -221,7 +225,7 @@
     if (!it) return;
     if (what === 'copy') { copy(it.url); closeTray(true); }
     else if (what === 'share') { closeTray(); try { navigator.share({ url: it.url, title: it.title }).catch(() => {}); } catch {} }
-    else if (what === 'edit') { close(); X.showText(it); }
+    else if (what === 'edit') toRoom(it);
     else if (what === 'delete') { V.tray = null; edit(t => X.remove(t, it), 'Deleted ' + it.title); }
   }
   function move(it, cat) {
@@ -229,6 +233,12 @@
     V.tray = null;
     if (X.folded(cat)) X.fold(cat, false);
     edit(t => X.move(t, it, cat), 'Moved to ' + cat.toLowerCase());
+  }
+  // Into the room itself, which a page with only this widget on it doesn't show.
+  function toRoom(it) {
+    if (SOLO) { window.open(location.origin + location.pathname + '?room=' + encodeURIComponent(X.room()), '_blank'); return; }
+    close();
+    if (it) X.showText(it); else X.open();
   }
   function copy(text, said) {
     const ok = () => toast(said || 'Copied', 'success', 1400);
@@ -254,12 +264,13 @@
   function load() {
     if (V.room !== X.room()) follow();
     const ask = ++asks, room = V.room;
-    return (known(room) ? Promise.resolve(rooms.read(room)) : Promise.resolve('')).then(t => {
+    if (X.locked()) { render(); return Promise.resolve(); }
+    return (known(room) ? rooms.read(room).catch(() => null) : Promise.resolve('')).then(t => {
       if (ask !== asks || !V.panel || V.writes) return;
-      V.locked = t == null;
+      V.why = t == null ? 'away' : '';
       V.text = t;
       render();
-    }, () => {});
+    });
   }
   // The room under it: heard when it changes, here or on another device.
   function follow() {
@@ -270,7 +281,7 @@
       rooms.onChange((name, text, info) => {
         if (name !== V.room || V.writes) return;
         if ((info && info.kind !== 'text') || typeof text !== 'string') { load(); return; }
-        if (text !== V.text) { V.text = text; V.locked = false; render(); }
+        if (text !== V.text) { V.text = text; render(); }
       }),
     ];
   }
@@ -314,14 +325,14 @@
     return (filing = (async () => {
       await chain;
       const room = X.room();
-      if (!X.waiting() || inRoom()) return;                 // (in the room the core files them)
+      if (!X.waiting() || inRoom() || X.locked()) return;   // (in the room the core files them)
       const base = known(room) ? await rooms.read(room, { fresh: true }) : '';
-      if (base == null) return;                             // locked: they wait until it is opened
+      if (base == null) return;                             // out of reach: they wait
       const r = X.file(base);
       let out = null;
       if (r.n) out = await rooms.write(room, r.text, { base, create: true, reason: 'inbox' });
       X.settle(r.ids);
-      if (!V.writes) { V.text = out && typeof out.text === 'string' ? out.text : r.text; V.locked = false; render(); }
+      if (!V.writes) { V.text = out && typeof out.text === 'string' ? out.text : r.text; render(); }
       wrote(out);
     })().catch(e => console.warn('Inbox: ' + ((e && e.message) || e))).then(() => {
       filing = null;
@@ -344,15 +355,13 @@
   function undoNow() {
     const u = V.undo;
     hideUndo();
-    if (!u) return;
-    // Something else changed since: the old text would take that away too.
-    if (V.text !== u.after) { toast('The inbox changed since', 'info', 2600); return; }
-    put(u.before, u.after);
+    if (u) put(u.before, u.after);                         // what came in since then stays (see put)
   }
 
   // ---------------------------------------------------------------- adding
   const addTo = () => V.filter || X.UNSORTED;
   function openAdd(url, title) {
+    if (V.text == null) return;
     el.url.value = url || '';
     el.name.value = title || '';
     el.err.hidden = true;
@@ -379,7 +388,7 @@
   // Into the inbox by hand. False: it is there already.
   function save(o) {
     o.at = Date.now();
-    if (V.locked || X.add(V.text || '', o) == null) return V.locked;
+    if (X.add(V.text, o) == null) return false;
     const cat = X.cat(o.cat);
     if (X.folded(cat)) X.fold(cat, false);
     if (V.filter && V.filter !== cat) V.filter = '';
@@ -444,7 +453,7 @@
     });
 
     el.list.addEventListener('click', (e) => {
-      const t = e.target.closest('[data-fold], [data-more], [data-empty], [data-act], [data-room], [data-addit]');
+      const t = e.target.closest('[data-fold], [data-more], [data-empty], [data-act], [data-room], [data-again], [data-addit]');
       if (!t || el.tray.contains(t) !== t.hasAttribute('data-act')) return;
       if (t.hasAttribute('data-act')) act(t.getAttribute('data-act'));
       else if (t.hasAttribute('data-more')) { e.preventDefault(); openTray(+t.getAttribute('data-more')); }
@@ -453,7 +462,8 @@
         if (V.query) { if (!V.searchFolds.delete(n)) V.searchFolds.add(n); } else X.fold(n, !X.folded(n));
         render();
       }
-      else if (t.hasAttribute('data-room')) { if (!SOLO) close(); X.open(); }
+      else if (t.hasAttribute('data-room')) toRoom();
+      else if (t.hasAttribute('data-again')) { V.why = 'load'; render(); load(); }
       else if (t.hasAttribute('data-addit')) openAdd(X.link(V.query));
       else if (t.getAttribute('data-empty') === 'setup') openSetup();
       else { search(''); el.q.focus(); }
@@ -462,7 +472,7 @@
     el.list.addEventListener('touchmove', () => { if (root.ownerDocument.activeElement === el.q) el.q.blur(); }, { passive: true });
     trayCats.pick = (cat) => move(V.tray, cat);
     el.undo.querySelector('button').addEventListener('click', undoNow);
-    el.note.querySelector('button').addEventListener('click', () => { close(); X.open(); });
+    el.note.querySelector('button').addEventListener('click', () => toRoom());
     root.querySelector('.ibxw-back').addEventListener('click', closeSetup);
 
     root.addEventListener('keydown', (e) => {
@@ -502,7 +512,7 @@
   function dropIn() {
     let over = null;
     const on = (t) => { if (over === t) return; if (over) over.classList.remove('row-drop-on', 'ibxw-drop'); over = t; if (t) t.classList.add(t === root ? 'ibxw-drop' : 'row-drop-on'); };
-    const takes = (e) => el.page.hidden && el.saved.hidden && e.dataTransfer && [...e.dataTransfer.types].some(t => t === 'text/uri-list' || t === 'text/x-moz-url');
+    const takes = (e) => V.text != null && el.page.hidden && el.saved.hidden && e.dataTransfer && [...e.dataTransfer.types].some(t => t === 'text/uri-list' || t === 'text/x-moz-url');
     const at = (e) => { const t = e.target.closest && e.target.closest('.ibx-sec[data-sec], .ibx-chip[data-chip]'); return t && (t.getAttribute('data-sec') || t.getAttribute('data-chip')) ? t : root; };
     root.addEventListener('dragover', (e) => { if (!takes(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; on(at(e)); });
     root.addEventListener('dragleave', (e) => { if (!root.contains(e.relatedTarget)) on(null); });
@@ -536,7 +546,7 @@
     part('inbox-setup.js', '__cadeInboxSetup').then(S => {
       closeAdd();
       el.page.hidden = false;
-      S.show(el.pageBody, { X, Cade, BASE, I, part, copy, esc, which, text: () => V.text || '' });
+      S.show(el.pageBody, { X, Cade, BASE, SOLO, I, part, copy, esc, which, text: () => V.text || '' });
       root.querySelector('.ibxw-back').focus({ preventScroll: true });
     }, () => toast('Couldn’t load it (offline?)', 'error', 3000));
   }
@@ -576,6 +586,7 @@
     // Filed already? Either by us (another room is open underneath) or by the core.
     const ready = (async () => {
       const t = Date.now();
+      if (X.locked()) return;
       while (X.holds(rec.id) && Date.now() - t < 25000) { if (filing) await filing; await new Promise(r => setTimeout(r, 80)); }
       if (V.text == null || inRoom()) await load();
       const now = find();
@@ -583,7 +594,7 @@
     })();
     ready.then(() => {
       if (closing || el.saved.hidden) return;
-      said('Saved to ' + at.toLowerCase(), true);
+      said(X.locked() ? 'Saved until the inbox is unlocked' : 'Saved to ' + at.toLowerCase(), true);
       paint();
       el.saved.classList.add('counting');
       timer = setTimeout(go, STAY);
@@ -631,8 +642,8 @@
       if (innerWidth >= 600 && !p.classList.contains('cade-sized')) p.style.width = w + 'px';
       p.querySelector('.cade-panel-body').appendChild(root);
       p._onClose = closed;
-      V.text = null; V.seen = null; V.tray = null; V.filter = ''; V.query = ''; V.focusAt = null;
-      el.q.value = ''; el.clear.hidden = true; el.list.innerHTML = ''; el.note.hidden = true; el.saved.hidden = true; el.page.hidden = true;
+      V.text = null; V.why = 'load'; V.seen = null; V.tray = null; V.filter = ''; V.query = ''; V.focusAt = null;
+      el.q.value = ''; el.clear.hidden = true; el.note.hidden = true; el.saved.hidden = true; el.page.hidden = true;
       root.classList.remove('ibxw-small');
       hideUndo(); closeAdd();
       follow();
@@ -640,10 +651,13 @@
       document.addEventListener('cade-clips-waiting', fileWaiting);
       const rec = window.__cadeClipSaved;
       window.__cadeClipSaved = null;
+      render();
       const loaded = load();
       X.flush();                                            // what already waits
-      if (rec) loaded.then(() => { if (V.panel === p) showSaved(rec); });
-      else if (!o && !coarse()) el.q.focus({ preventScroll: true });
+      loaded.then(() => {
+        if (V.panel !== p) return;
+        if (rec) showSaved(rec); else if (!o && !coarse()) el.q.focus({ preventScroll: true });
+      });
     }
     if (o && o.setup) openSetup(o.setup === true ? '' : o.setup);
   }
@@ -652,6 +666,7 @@
     V.off = []; V.room = ''; V.panel = null;
     clearTimeout(V.timer);
     hideUndo();
+    el.pageBody.innerHTML = '';
     document.removeEventListener('cade-room-switched', load);
     document.removeEventListener('cade-clips-waiting', fileWaiting);
   }

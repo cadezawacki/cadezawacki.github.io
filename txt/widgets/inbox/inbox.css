@@ -142,6 +142,10 @@
 .ibxw-fields dd { margin: 0; color: var(--text-muted); }
 .ibxw-status { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
 
+/* ---- no links to show: locked, out of reach, on their way ---- */
+.ibxw.shut > .ibx-top { display: none; }
+.ibxw-wait { animation: ibxwIn 160ms ease 350ms both; }
+
 /* ---- the bookmark's small window ---- */
 .ibxw-small > :not(.ibxw-saved) { display: none !important; }
 .ibxw-panel.ibxw-mini > .cade-panel-head { display: none; }

@@ -52,6 +52,11 @@
     const at = $('.ibxw-phone'), { I, X } = C;
     if (!X.synced()) {
       at.innerHTML = '<div class="ibxw-line"><button class="ibxw-btn main" type="button" data-do="sync">Turn on Sync</button></div><p>The iPhone sends links through Sync.</p>';
+      // It is set up in a window over this one: look until it is, or this page is gone.
+      const t = setInterval(() => {
+        if (!$('[data-do="sync"]')) clearInterval(t);
+        else if (C.X.synced()) { clearInterval(t); drawPhone(); own(); }
+      }, 600);
       return;
     }
     if (IOS) {
@@ -62,7 +67,7 @@
       at.innerHTML = '<div class="ibxw-line"><button class="ibxw-btn main" type="button" data-do="code">' + I.phone + 'Set up an iPhone</button></div>';
       return;
     }
-    at.innerHTML = '<div class="ibxw-scan"><div class="ibxw-qr" role="img" aria-label="QR code"></div><ol class="ibxw-steps"><li>Point the iPhone’s camera at the code and open the link.</li><li>Follow the three steps there.</li><li>Then, in any app: Share, ' + NAME + '.</li></ol></div>';
+    at.innerHTML = '<div class="ibxw-scan"><div class="ibxw-qr" role="img" aria-label="QR code"></div><ol class="ibxw-steps"><li>Point the iPhone’s camera at the code and open the link.</li><li>Follow the steps there.</li><li>Then, in any app: Share, ' + NAME + '.</li></ol></div>';
     Promise.all([C.part('../qr/qr-core.js', '__cadeQRCore'), X.address()]).then(([Q, address]) => {
       const q = Q.encode(phonePage(C.BASE, address), 'M'), n = q.size;
       let d = '';
@@ -129,7 +134,7 @@
       case 'address': copy($('[data-address]').value); break;
       case 'link': copy($('[data-link]').value); break;
       case 'page': X.address().then(a => copy(phonePage(C.BASE, a))); break;
-      case 'sync': window.openSyncModal(); break;
+      case 'sync': if (C.SOLO) window.open(app(), '_blank'); else window.openSyncModal(); break;   // (only the app has that window)
       case 'here': here(b); break;
       case 'code':
         bad('');
@@ -150,9 +155,6 @@
       el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-room-name]')) e.target.blur(); });
       el.addEventListener('focusin', (e) => { if (e.target.readOnly) e.target.select(); });
       el.addEventListener('toggle', (e) => { if (e.target.open) own(); }, true);
-      // Sync was set up meanwhile, in the window over this one.
-      window.addEventListener('focus', () => { if (el.childNodes.length && $('[data-do="sync"]') && C.X.synced()) drawPhone(); });
-      document.addEventListener('click', () => setTimeout(() => { if (el.childNodes.length && $('[data-do="sync"]') && C.X.synced()) drawPhone(); }, 400), true);
     }
     el.innerHTML = html({ which: ctx.which, touch: matchMedia('(pointer: coarse)').matches });
     el.scrollTop = 0;

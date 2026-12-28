@@ -13395,6 +13395,17 @@ function stopClipListener() {
   _clipCatsRef = null; _clipCatsFn = null; _clipCats = null;
 }
 
+// The Inbox widget changes the inbox while another room is open. What it did
+// without a connection is in this device's copy only, and unlike other rooms
+// (compared with the server when they are opened) the inbox may not be opened
+// for days: so it goes up as soon as there is a connection.
+function sendInboxEdits() {
+  const name = _clipInboxRoom();
+  if (name === activeRoom || !rooms.includes(name)) return;
+  const cache = store.get('cade-room-cache:' + name);
+  if (cache != null && cache !== loadRoomSynced(name)) _roomSerial(name, () => _roomPushOther(name)).catch(() => {});
+}
+
 // ---- the categories, for the share menu --------------------------------------
 // The iPhone's shortcut asks for the categories at the moment something is
 // shared, so they lie next to the queue: { c: [what its list shows, in order] }.
@@ -13410,7 +13421,9 @@ function _clipCatsOf(v) {
   const c = v && v.c;
   return Array.isArray(c) ? c.filter(x => typeof x === 'string' && !CLIP_CATS_TAIL.includes(x)) : null;
 }
+// (An inbox with a password keeps its names to itself: the list is readable there.)
 function _clipCatNames(doc) {
+  if (roomHasPassword(_clipInboxRoom())) return [];
   return Array.from(new Set(_clipSections(doc).map(s => s.cat))).filter(c => c !== CLIP_UNSORTED).slice(0, 200);
 }
 // Put them there the first time (on: true), bring them up to date, or take
@@ -14416,6 +14429,7 @@ const _ibxText = (text) => EditorState.create({ doc: String(text == null ? '' : 
 window.__cadeInbox = {
   UNSORTED: CLIP_UNSORTED,
   room: _clipInboxRoom,
+  locked: () => !roomIsUnlocked(_clipInboxRoom()),           // (roomsApi.read gives this device's copy all the same)
   cat: _clipCat,
   link: _ibxNormUrl,
   label: _clipLabelFromUrl,
@@ -17611,6 +17625,7 @@ function attachConnListener(db) {
       try { flushPendingImageUploads(); } catch {}
       try { flushPendingFileUploads(); } catch {}
       try { flushPendingFileDeletes(); } catch {}
+      try { sendInboxEdits(); } catch {}
     } else {
       // Stream dropped — the next time it comes back we must reconcile before
       // resuming live sync, in case the user edits in the meantime.
@@ -22192,13 +22207,13 @@ function _roomMerge(base, cur, text) {
 }
 
 // opts.fresh: compare this device's copy with the server's first (and send what
-// only this device has); without a connection it is this device's copy as it is.
+// only this device has); without an answer it is this device's copy as it is.
 async function _roomRead(name, opts) {
   name = _roomName(name);
   if (!_roomExists(name)) return null;
   if (opts && opts.fresh && name !== activeRoom && _syncConfigured()) {
     let t = null;
-    try { t = await _roomSerial(name, () => _roomFreshen(name, true)); } catch {}
+    try { t = await Promise.race([_roomSerial(name, () => _roomFreshen(name, true)), new Promise(r => setTimeout(r, 8000))]); } catch {}
     if (typeof t === 'string' && name !== activeRoom) return t;
   }
   if (name === activeRoom) return editor.state.doc.toString();
@@ -22224,10 +22239,20 @@ async function _roomWrite(name, text, opts) {
     created = true;
   }
   if (roomHasPassword(name) && !roomIsUnlocked(name)) throw _roomApiErr('locked', 'Room “' + name + '” is locked — unlock it first');
-  if (base != null) { try { await _loadMergeLib(); } catch {} }   // so the merges below run in one go
-  if (_syncConfigured() && navigator.onLine && !_fbUsable()) await _fbReady(5000);   // else it would count as offline
+  const online = () => (_syncConfigured() && navigator.onLine && !_fbUsable() ? _fbReady(5000) : null);   // else it would count as offline
+  const here = name === activeRoom ? editor.state.doc.toString() : _roomLocalText(name);
+  if (base != null && base !== here) { try { await _loadMergeLib(); } catch {} }   // so the merges below run in one go
+  if (roomIsSyncOnly(name) || (here == null && !created)) await online();
   if (name === activeRoom) return _roomWriteOpen(name, text, base, opts);
-  return _roomSerial(name, () => _roomWriteOther(name, text, base, opts, created));
+  // This device first and at once, then the server in its turn: a push waits for
+  // the answer, on a bad connection until that is better, and the next change
+  // must not wait in memory for it.
+  const store = () => _roomWriteOther(name, text, base, opts, created);
+  const res = await (here != null || created ? store() : _roomSerial(name, store));
+  if (!res.send) return res;
+  delete res.send;
+  await online();
+  return Object.assign(res, await _roomSerial(name, () => _roomPushOther(name)));
 }
 
 function _roomWriteOpen(name, text, base, opts) {
@@ -22262,18 +22287,16 @@ async function _roomWriteOther(name, text, base, opts, created) {
     if (next == null) throw _roomApiErr('conflict', 'The room changed meanwhile, on the same lines', { current: cur });
   }
   if (next === cur && !created) return { text: cur, changed: false, merged: false, pushed: null };
-  const syncOnly = roomIsSyncOnly(name), canPush = _roomCanPush(name);
+  const syncOnly = roomIsSyncOnly(name);
   // A sync-only room's copy lives in memory only — unsent, a reload would lose it.
-  if (syncOnly && !canPush) throw _roomApiErr('offline', 'Sync-only room — can’t be changed while offline');
+  if (syncOnly && !_roomCanPush(name)) throw _roomApiErr('offline', 'Sync-only room — can’t be changed while offline');
   if (srv) { saveRoomSynced(name, srv.text); if (srv.ver != null) saveRoomVersion(name, srv.ver); }
   store.set('cade-room-cache:' + name, next);   // dirty against the synced base until pushed
   try { touchRoomModified(name); } catch {}
   try { if (syncOnly) noteRoomRefs(name, next); } catch {}
   try { tabSync.postDoc(name, next); } catch {}  // a sibling tab showing this room adopts it
   _roomTextNotify(name, next, { source: 'api', reason: opts.reason || '' });
-  const res = { text: next, changed: true, merged: next !== text, pushed: false };
-  if (canPush) Object.assign(res, await _roomPushOther(name));
-  return res;
+  return { text: next, changed: true, merged: next !== text, pushed: false, send: true };   // (see _roomWrite)
 }
 
 // Push a non-open room's local copy. The server decides how: unchanged since
