@@ -16640,7 +16640,7 @@ function _sentArrived(room, node, serverText) {
   _sentBlind.delete(room);
   if (serverText === base) return;
   if (enc && loadRoomSent(room) === _pushSig(enc)) saveRoomSynced(room, serverText);
-  else if (sent != null && base != null && sent !== base && _merge3(base, sent, serverText) === serverText) saveRoomSynced(room, sent);
+  else if (sent != null && base != null && sent !== base && _mergeHas(base, sent, serverText)) saveRoomSynced(room, sent);
 }
 
 // Write `text` as room `room`'s document: streamed when large, the single blob
@@ -18170,6 +18170,30 @@ function _mergeUnionLines(first, second) {
     if (o.t !== '=') for (let j = o.b0; j < o.b1; j++) out.push(second[j]);
   }
   return out;
+}
+
+// Is everything that `text` changed about `base` in `server` as well? Then a merge
+// changes nothing about it. But where the line next to such a change is another
+// one over there, a merge keeps both, so the changes are looked for one by one.
+function _mergeHas(base, text, server) {
+  if (_merge3(base, text, server) === server) return true;
+  const B = base.split('\n'), T = text.split('\n'), S = server.split('\n'), mine = [], theirs = [];
+  _patience(B, T, 0, B.length, 0, T.length, mine, 0);
+  _patience(B, S, 0, B.length, 0, S.length, theirs, 0);
+  let next = 0;                                     // a line over there counts once
+  return mine.every((m) => {
+    if (m.t === '=') return true;
+    const near = theirs.filter(h => h.t !== '=' && h.a0 <= m.a1 && h.a1 >= m.a0);
+    let gone = m.a0;                                // the lines taken out here are out over there
+    for (const h of near) if (h.a0 <= gone && h.a1 > gone) gone = h.a1;
+    if (!near.length || gone < m.a1) return false;
+    const lines = near.flatMap(h => S.slice(h.b0, h.b1).map((l, i) => [l, h.b0 + i]));
+    return T.slice(m.b0, m.b1).every((l) => {       // the ones put in are there, in the same order
+      const at = lines.find(x => x[0] === l && x[1] >= next);
+      if (at) next = at[1] + 1;
+      return !!at;
+    });
+  });
 }
 
 // Build the conflict document name: <room>_conflict_<YYYY-MM-DD_HH-MM-SS>.
