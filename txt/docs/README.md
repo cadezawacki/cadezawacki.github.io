@@ -80,6 +80,8 @@ Real, working examples to read and copy from:
 - Plugin: `txt/plugins/code-highlight/code-highlight.js`
 - Game with HUD/log: `txt/widgets/crawler/crawler.js`
 - Multi-file app in an isolated iframe, sharded synced storage, own router: `txt/widgets/arg/` (see its README.md)
+- Widget that edits a room which isn't open, together with core: `txt/widgets/inbox/inbox.js`
+  (its iPhone shortcut is made by `tools/inbox-shortcut/build.py`, which says how to renew it)
 
 ---
 
@@ -580,11 +582,12 @@ page.** What is new comes in afterwards:
 - On `localhost` and the local network everything is checked at every use, so a
   change shows on the second reload.
 
-**Chrome** keeps the compiled code of script files, but not of scripts inside a
-page. For Chrome and its relatives the worker therefore makes a second copy of
-`txt.html` with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage`
-in `sw.js`). They exist only in the cache. Whenever one is missing, the page is
-served whole.
+**A page that is opened** comes from a second copy of `txt.html` that the worker
+makes, with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage` in
+`sw.js`): the start picture (section 15) is on the screen before the browser has
+read the rest, and Chrome keeps the compiled code of script files, but not of
+scripts inside a page. They exist only in the cache. Whenever one is missing, the
+page is served whole.
 
 ---
 
@@ -600,6 +603,10 @@ node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8')); con
 node tools/release.js --check
 # (if you DID edit sw.js) offline copies and updates
 node txt/core/sw-offline.test.js
+# (if you DID edit the bars, the classes of <body> or the start) the start picture
+node txt/core/startpic.test.js
+# (if you DID edit how rooms are synced, section 16) two devices, bad connections
+node txt/core/sync.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
 ```
@@ -652,12 +659,30 @@ so panel modules (outline) could rebuild on edits.
 The note is on the screen, ready to type in, before anything else happens. The
 order (search `txt.html` for "STARTING UP"):
 
-1. the page, from the worker's cache; nothing from another site holds it up;
-2. the editor with the open note → the first frame (`_firstPaint`);
-3. the plugins that change the editor, together, in one step;
+1. the page, from the worker's cache; nothing from another site holds it up. Its
+   first frame is the **start picture**: the app as it looked last time;
+2. the editor with the open note (`_firstPaint`);
+3. the plugins that change the editor, together, in one step. Now the page looks
+   like the picture, and the picture goes (`_startShown`);
 4. the sync library, when sync is set up; then the room connects;
 5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling
    (in a worker of its own).
+
+**The start picture.** The scripts need a moment, on a phone half a second and more.
+`txt/core/startpic.js` saves what is on the screen (markup, the style rules it uses,
+the first lines of the note) once the page is idle, after changes and when the app is
+put away; the first script in `<body>` puts it up at the next start, in the theme of
+the day and with the note's text as it is now. It should look exactly like the page
+underneath, so:
+
+- a bar or button that is always on the screen and sits directly in `<body>` belongs
+  in `PARTS`, a class of `<body>` that is still there after the next start in
+  `LASTING`; with any other class on `<body>` no picture is taken;
+- what a start can't know yet looks in it as it does when the app starts (`FRESH`);
+- rooms with a password, and rooms that keep no copy on this device, are in it
+  without a word of their text. Whatever takes a room's text off the device calls
+  `_startPicDrop(name)`;
+- nothing depends on it: without a picture the app starts as it would anyway.
 
 What keeps it that way:
 
@@ -673,7 +698,8 @@ What keeps it that way:
 - **Read `localStorage` once**, and draw a list once, after all it needs is known
   (`_booting`).
 - **Measure on a slow machine**: Chrome DevTools → Performance → CPU 4× slowdown,
-  with a long note and many rooms.
+  with a long note and many rooms. Look at the pictures of the frames, too: a first
+  frame that comes early and is blank helps nobody.
 
 And what is opened later:
 
@@ -688,3 +714,66 @@ And what is opened later:
   `_pickerMake`). One that isn't on screen isn't made at all (the room manager's
   tabs: `_rmShows`). When something in it changes it stays where it was scrolled to:
   rows that are only estimated (`content-visibility`) would let it jump.
+
+---
+
+## 16. How a room's text gets to the server
+
+Rooms are edited on several devices, often one that was offline for hours, over
+connections that go in the middle of a write, and in several windows of one device.
+What keeps every line:
+
+- **No write goes over a text of the server that isn't in it.** Each one names the
+  server's text node it was made from by its signature (`expect`, `_nodeSig`); when the
+  server has another one by now, it refuses (`push-stale`), and that text is merged in
+  first. While somebody types, the other device's text isn't put into the editor: it
+  waits (`pendingRemoteText`), and goes along with what is sent.
+- **A room's text is written by `_fbPutText`, never by `ref.set()`.** The database
+  library keeps a `set()` that wasn't answered when the connection went and sends it
+  again on reconnect, over whatever another device wrote meanwhile. `_fbPutText` gives
+  the write up as soon as the connection goes (`push-dropped`), and the room is compared
+  with the server afresh. Only a room that no other device can have changed (a new copy,
+  a new name) and a room's new key may wait for the connection (`{ keep: true }`).
+- **The base** (`loadRoomSynced`) is the text both sides had last. One that is newer
+  than what the text here was made from makes its lines look deleted; an older one is
+  safe, at worst a line is there twice. So a room's text, its base and the note of what
+  was sent are read at one moment (`_openText`), each window has the base of its own text
+  in memory (`_inHere`), and the base is moved only when a write was answered or was
+  found on the server.
+- **A write that arrived without an answer** is found by `_sentArrived`: by its
+  signature or its text, or because every line it changed is there as it is
+  (`_mergeHas`). A longer line that has it as a part doesn't count: that may be another
+  entry ("milk", "oat milk"). What was sent is in `_ours`, and in a note next to the
+  stored version number, for when the app is closed before the answer comes.
+- **The text says whether the server moved on, not the version number** `v`: that is
+  raised a moment after the text is written, and whoever reads in between sees new
+  text under the old number. The number counts where there's no base, and when the
+  server's is lower than the one stored here (read before the server is asked).
+- **Both changed something**: the merge keeps both. While typing, that goes for the same
+  line too (`_mergeClash`: both changes go into the line, with whole words, or the line is
+  there twice).
+  When a room is compared after being offline and the same line was changed two ways, the
+  merge screen asks (about a room that isn't open: when it is opened); until then the
+  server keeps its text and this device its own. Closed without an answer, the other
+  text becomes a room of its own.
+- **A text from elsewhere goes into the editor as one small change per place**
+  (`_remoteChanges`). A single one, from the first to the last difference, takes the
+  caret to its start when somebody is typing in between, and the rest of the word lands
+  there.
+- **A room that isn't open** goes the same way (`_roomPushOther`), and what couldn't
+  go up is sent once the connection is back (`_roomSendUnsent`).
+- **Two windows of one device** share what is stored, and each has its own connection.
+  They hand each other what was changed (`tabSync`), with the keys of the texts it was
+  made from (`_ours`, oldest first; the text here now is always the last one). The other
+  one merges from the last text both know, and takes over the later one of the two bases.
+
+A device with a version of the app from before this still overwrites when both come back
+at the same moment.
+
+`txt/core/sync.test.js` plays these with two devices with one or two windows each, a
+stand-in for the database, delays in every order and connections that go at any moment;
+`people()` types words meanwhile, whole ones or letter by letter, and looks for each of
+them at the end. With two windows
+on one device and connections that keep dropping while both devices type, a word can still
+be there twice, or a copy of the room be made that wasn't needed (about 6 of 1,000 rounds
+over 25,600; no word was lost).

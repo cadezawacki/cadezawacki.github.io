@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.28-1",
+  "version": "2026.12.28-2",
   "modules": [
     {
       "id": "crawler",
@@ -1924,6 +1924,19 @@
       "settingKey": "plugins.clipfeed-capture",
       "section": "Devices",
       "default": true
+    },
+    {
+      "id": "inbox",
+      "type": "widget",
+      "name": "Inbox",
+      "description": "The links you saved: search, add and sort them from any room, and save from the iPhone share menu or a bookmark",
+      "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 12h-6l-2 3h-4l-2-3H2'/><path d='M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z'/></svg>",
+      "tags": "inbox,links,link,clip,clips,clipped,clipper,save,saved,bookmark,bookmarks,bookmarklet,read later,reading list,url,collect,categories,share,share sheet,shortcut,iphone",
+      "entry": "widgets/inbox/inbox.js",
+      "css": "widgets/inbox/inbox.css",
+      "precache": [
+        "widgets/inbox/inbox-setup.js"
+      ]
     },
     {
       "id": "linksend",

@@ -365,6 +365,12 @@
       var flagged = !!(m && m.flagged);
       return on ? (flagged ? null : true) : (flagged ? false : null);
     }
+    // A widget's icon as markup: a character, or a small drawing (SVG) from the manifest.
+    function iconHtml(icon) {
+      var t = String(icon || '').trim();
+      if (/^<svg[\s>]/i.test(t)) return t;
+      return (t || '\u25a2').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
     function offMatch(m, q) {
       q = String(q || '').trim().toLowerCase();
       if (!q) return true;
@@ -414,7 +420,7 @@
       level: level, pctLabel: pctLabel, fullness: fullness, fmtTrim: fmtTrim, fmtOf: fmtOf, capLine: capLine,
       segments: segments, groupRooms: groupRooms, roomBytes: roomBytes,
       isWidget: isWidget, offCached: offCached, offKept: offKept, offOwnBytes: offOwnBytes, offBadge: offBadge, keepArg: keepArg,
-      offMatch: offMatch, offRows: offRows, offSummary: offSummary,
+      iconHtml: iconHtml, offMatch: offMatch, offRows: offRows, offSummary: offSummary,
     };
   })();
 
@@ -1339,7 +1345,7 @@
       (borrowed ? '; it also uses ' + fmt(borrowed) + ' of shared files (counted elsewhere)'
         : m.shared ? '; it also uses files another widget owns (not counted here)' : '') : 'Not saved on this device';
     var h = '<div class="si-w' + (cached ? '' : ' is-off') + (busy ? ' is-busy' : '') + '" role="listitem">' +
-      '<span class="si-w-ic" aria-hidden="true">' + esc(m.icon || '\u25a2') + '</span>' +
+      '<span class="si-w-ic" aria-hidden="true">' + Logic.iconHtml(m.icon) + '</span>' +
       '<div class="si-w-main"><div class="si-w-name" title="' + esc(name) + '">' + esc(name) + '</div>' +
       '<div class="si-w-badges">' + chips + (sub.length ? '<span class="si-w-sub">' + esc(sub.join(' \u00b7 ')) + '</span>' : '') + '</div></div>' +
       '<div class="si-w-size" title="' + esc(sizeTitle) + '"><span class="si-num">' + (cached ? dash(+m.bytes || 0) : '<span class="si-dash">\u2013</span>') + '</span>' +

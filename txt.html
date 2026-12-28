@@ -14,6 +14,8 @@
 // main script) shows only that widget: flag it before the first paint so the
 // note app never flashes up behind it.
 (function () { try { var w = new URLSearchParams(location.search).get('widget'); if (w && /^[a-z0-9_-]{1,40}$/i.test(w)) { document.documentElement.classList.add('cade-solo'); document.documentElement.setAttribute('data-solo', w); } } catch (e) {} })();
+// The first frame already has the colors of the theme (the main script keeps it, "THEME MANAGEMENT").
+(function () { try { document.documentElement.setAttribute('data-theme', localStorage.getItem('cade-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')); } catch (e) {} })();
 </script>
 
 <!-- iOS PWA (required for standalone / offline on Home Screen) -->
@@ -32,6 +34,7 @@
    CADE.TXT — Design Tokens & Base
    ============================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html.start-pic > body > :not(#start-pic) { display: none !important; }
 
 :root {
   --font-body: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1246,13 +1249,7 @@ body.split-open .mobile-toolbar { right: 50%; }
   .split-room { max-width: 32%; }
 }
 
-/* Clip setup */
-.clip-step { margin-top: var(--space-5); }
-.clip-step-title { font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-2); }
-.clip-steps { margin: 0 0 var(--space-3); padding-left: 1.2em; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.6; }
-.clip-steps li { margin-bottom: 2px; }
-.clip-steps code, .form-hint code { font-family: var(--font-mono); font-size: 0.92em; }
-.clip-rec { font-size: var(--text-xs); font-weight: 500; color: var(--accent); background: var(--accent-bg); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+.form-hint code { font-family: var(--font-mono); font-size: 0.92em; }
 @media (max-width: 480px) { .qs-status { display: none; } }
 
 /* Tree twisties + tag picker + pin/archive (Features 51/52/54) */
@@ -2942,6 +2939,7 @@ html.cade-solo .cade-solo-panel > .cade-rz { display: none; }
 .cade-solo-msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px;
   text-align: center; font-family: var(--font-sans, system-ui, sans-serif); color: var(--text); background: var(--surface); }
 .cade-solo-msg button, .cade-solo-msg a { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2, transparent); color: var(--text); cursor: pointer; text-decoration: none; }
+.cade-solo-msg svg { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
 .cade-solo-msg button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 /* Phone-width: full-width sheets — only the bottom edge resizes, with a visible handle bar. */
 @media (max-width: 599px) {
@@ -3368,6 +3366,73 @@ body.inbox-list .find-panel { display: none !important; }
 </style>
 </head>
 <body>
+<script>
+// START PICTURE. The scripts further down need a moment before the note is drawn. Until then this
+// shows the app as it looked last time (saved by txt/core/startpic.js, which says what is in it) with
+// the note's text as it is now, so the first thing on the screen is the note. It lies over the page,
+// lets every tap through, and goes away as soon as the real thing is drawn underneath
+// (__cadeStart.done, see _startShown) or somebody uses it.
+(function () {
+  var root = document.documentElement, host, room, text = null, pic, q;
+  if (root.classList.contains('cade-solo')) return;
+  function done() {
+    root.classList.remove('start-pic');
+    if (!host) return;
+    host.remove(); host = null; window.__cadeStart.el = null;
+    USE.forEach(function (t) { removeEventListener(t, used, true); });
+  }
+  function used() { if (window.editor) done(); }
+  var USE = ['pointerdown', 'touchstart', 'keydown', 'beforeinput', 'wheel'];
+  window.__cadeStart = { el: null, done: done };
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  try {
+    pic = JSON.parse(localStorage.getItem('cade-start'));
+    if (!pic || pic.v !== 1 || pic.narrow !== matchMedia('(max-width: 768px)').matches) return;
+    q = new URLSearchParams(location.search);
+    if (q.get('fb')) return;
+    room = q.get('room') || localStorage.getItem('cade-active-room') || '';
+    var other = room !== pic.room || q.has('clip') || q.has('send');
+    // The note as it is now (a long one is kept in pieces: the first will do). Never that of a locked room.
+    if (!q.has('clip') && !q.has('send') && !localStorage.getItem('cade-room-pw-hash:' + room) && !localStorage.getItem('cade-room-pw-remote:' + room)) {
+      var key = room ? 'cade-room-cache:' + room : 'cade-content';
+      text = localStorage.getItem(key);
+      if (text && text.slice(0, 9) === '\0CHUNKED\0') text = localStorage.getItem(key + '\0chunk\0' + 0);
+    }
+    var lines = '', at = 0, i, l, rest = pic.rest;
+    if (text !== null) {
+      if (!other) for (i = 0; i < pic.lines.length; i++) {
+        l = pic.lines[i];
+        if (text.substr(at, l[0].length) !== l[0]) break;
+        lines += l[1]; at += l[0].length;
+      }
+      if (other || i < pic.lines.length) {   // changed since: the rest plain
+        rest = 0;
+        lines += text.substr(at, 9000).split('\n').slice(0, 60).map(function (t) { return '<div class="cm-line">' + (esc(t) || '<br>') + '</div>'; }).join('');
+      }
+    }
+    host = document.createElement('div');
+    host.id = 'start-pic'; host.setAttribute('aria-hidden', 'true'); host.setAttribute('inert', '');
+    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;background:var(--bg);color:var(--text)';
+    var sh = host.attachShadow({ mode: 'open' }), st = document.createElement('style'), h = document.createElement('html'), b = document.createElement('body'), k;
+    st.textContent = pic.css + '\n*,*::before,*::after{animation:none!important;transition:none!important}';
+    for (k in pic.html) h.setAttribute(k, pic.html[k]);
+    for (k in pic.body) b.setAttribute(k, pic.body[k]);
+    h.setAttribute('data-theme', root.getAttribute('data-theme'));
+    b.innerHTML = pic.page.replace('<!--gutter-->', function () { return pic.gutter; }).replace('<!--lines-->', function () { return lines + (rest > 0 ? '<div style="height:' + rest + 'px"></div>' : ''); });
+    if (other) {   // opened on another room than last time: the frame, with that room's name
+      b.classList.remove('inbox-room', 'inbox-list', 'dg-todo-room', 'dg-list-on');
+      b.querySelectorAll('.editor-wrap > :not(.cm-editor), .cm-gutterElement + .cm-gutterElement, .footer-stats > *, #footer-breadcrumb > :not(.bc-room), .room-tab').forEach(function (e) { e.remove(); });
+      b.querySelectorAll('#room-mobile-select option, #footer-breadcrumb .bc-room').forEach(function (e) { e.textContent = room; });
+    }
+    h.appendChild(b); sh.appendChild(st); sh.appendChild(h);
+    document.body.appendChild(host);
+    window.__cadeStart.el = host;
+    root.classList.add('start-pic');   // the page itself is laid out once, with the note in it
+    USE.forEach(function (t) { addEventListener(t, used, { capture: true, passive: true }); });
+    setTimeout(done, 8000);   // whatever happens
+  } catch (e) { done(); }
+})();
+</script>
 
 <!-- ========== MENU BAR ========== -->
 <div class="menubar">
@@ -3492,7 +3557,7 @@ body.inbox-list .find-panel { display: none !important; }
         <span>Share Link</span>
         <span></span>
       </button>
-      <button class="menu-item" onclick="openClipSetup()" title="Save links into an inbox room from the iOS share sheet or a bookmarklet">
+      <button class="menu-item" onclick="openClipSetup()" title="Save links into your inbox from the iPhone share menu or a bookmark">
         <span>Clip a Link…</span>
         <span></span>
       </button>
@@ -4020,76 +4085,6 @@ body.inbox-list .find-panel { display: none !important; }
 <input type="file" id="import-folder-input" webkitdirectory directory multiple style="display:none;">
 <input type="file" id="import-gitignore-input" multiple style="display:none;">
 
-<!-- ========== CLIP / CAPTURE SETUP ========== -->
-<div class="modal-overlay" id="clip-overlay">
-  <div class="modal-dialog modal-dialog-scroll" style="max-width: 560px;" id="clip-dialog" tabindex="-1">
-    <div class="modal-header">
-      <div class="modal-title">Clip a link</div>
-      <div class="modal-desc" style="margin-bottom:0;">Save a page into this app from anywhere — the share sheet on iOS, a bookmarklet on a desktop browser. Clips file themselves into <code>[ CATEGORY ]</code> sections of one inbox room.</div>
-    </div>
-    <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label" for="clip-inbox">Inbox room</label>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-inbox" spellcheck="false" autocomplete="off" placeholder="inbox">
-          <button class="btn" style="flex:none;" onclick="clipSaveInbox()">Save</button>
-        </div>
-        <div class="form-hint">Created on the first clip if it doesn’t exist.</div>
-      </div>
-
-      <div class="clip-step">
-        <div class="clip-step-title">iPhone / iPad — in the background <span class="clip-rec">recommended</span></div>
-        <ol class="clip-steps">
-          <li>Shortcuts → new shortcut → <b>Receive</b> <i>Safari web pages and URLs</i> from <i>Share Sheet</i>. Both types matter — with URLs alone the page title isn’t available.</li>
-          <li>Add <b>Get Details of Safari Web Page</b>, input <i>Shortcut Input</i>, detail <i>Name</i>. That is the page title.</li>
-          <li>Add <b>Get Contents of URL</b> with the address below, <b>Method: POST</b>, <b>Request Body: JSON</b>.</li>
-          <li>JSON fields: <code>u</code> = Shortcut Input, <code>t</code> = that Name, and optionally <code>c</code> = a category such as <i>Code</i>.</li>
-          <li>Name it “Clip to Cade.txt”. Sharing now files the link without Safari leaving the page.</li>
-        </ol>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-queue-url" readonly spellcheck="false" placeholder="needs Sync">
-          <button class="btn" style="flex:none;" onclick="clipCopy('clip-queue-url')">Copy</button>
-        </div>
-        <div class="form-hint" id="clip-bg-note"></div>
-        <div class="form-hint" id="clip-status" style="font-family:var(--font-mono);"></div>
-        <div class="form-hint">Clips appear the moment they arrive if the inbox is open here; otherwise they wait and file when you open it. Missing <code>t</code> → the link’s own words are used as the title; missing <code>c</code> → the clip lands under <code>[ UNSORTED ]</code>.</div>
-        <div style="display:flex; gap:var(--space-2); margin-top:var(--space-2); flex-wrap:wrap;">
-          <button class="btn" onclick="clipTestQueue()" title="POST a probe to that address and delete it again">Test address</button>
-          <button class="btn" id="clip-waiting-btn" hidden onclick="clipFileWaiting()"></button>
-        </div>
-      </div>
-
-      <div class="clip-step">
-        <div class="clip-step-title">iPhone / iPad — opening the app instead</div>
-        <ol class="clip-steps">
-          <li>Same first two steps, then add <b>Text</b> with the template below — <code>URL</code> = Shortcut Input, <code>TITLE</code> = the Name, <code>CATEGORY</code> = a section name (drop it to file under UNSORTED).</li>
-          <li>End with <b>Open URLs</b>, fed by that Text.</li>
-        </ol>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-template" readonly spellcheck="false">
-          <button class="btn" style="flex:none;" onclick="clipCopy('clip-template')">Copy</button>
-        </div>
-        <div class="form-hint">Opens the app on the inbox room and files the clip straight away — use it when a link shouldn’t sit unencrypted in the queue. Wrap each variable in a <b>URL Encode</b> action if a title with <code>&amp;</code> or <code>#</code> ever truncates the clip.</div>
-      </div>
-
-      <div class="clip-step">
-        <div class="clip-step-title">Desktop — drag to the bookmarks bar</div>
-        <div style="display:flex; gap:var(--space-2);">
-          <input class="form-input" id="clip-bookmarklet" readonly spellcheck="false">
-          <button class="btn" style="flex:none;" onclick="clipCopy('clip-bookmarklet')">Copy</button>
-        </div>
-        <div class="form-hint">New bookmark → paste as the address. It clips the page, its title, and anything you have selected.</div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <div class="modal-actions">
-        <button class="btn" onclick="clipTest()" title="File a sample clip so you can see where it lands">Try it</button>
-        <button class="btn btn-primary" onclick="closeClipSetup()">Done</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- ========== ROOM ACTION MENU (popover) ========== -->
 <div class="rm-action-menu" id="rm-action-menu"></div>
 
@@ -4287,6 +4282,26 @@ const _firstPaint = new Promise(done => {
 function _whenIdle(fn, ms) {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => fn(), { timeout: ms || 3000 });
   else setTimeout(fn, Math.min(ms || 3000, 300));   // Safari
+}
+// The page begins with a picture of its last look (first thing in <body>): it goes in the frame that
+// shows the real thing. The next start's picture is taken by ./txt/core/startpic.js when nothing else
+// is going on.
+let _startPic = null, _startPicOff = false;
+function _startShown() {
+  if (window.__cadeStart) requestAnimationFrame(window.__cadeStart.done);
+  if (!_solo) setTimeout(() => _whenIdle(_startPicInit, 5000), 1500);
+}
+function _startPicInit() {
+  loadScriptOnce('./txt/core/startpic.js').then(() => {
+    if (!_startPicOff) _startPic = window.__cadeStartPic.start({ editor, idle: fn => _whenIdle(fn, 4000), room: () => activeRoom || '', secret: room => roomHasPassword(room) || roomIsSyncOnly(room) });
+  }).catch(() => {});
+}
+// It holds the first lines of a room. They go when that room gets a password or its text leaves this
+// device; without a room: for good (the storage is needed).
+function _startPicDrop(room) {
+  if (room === undefined) _startPicOff = true;
+  if (_startPic) return _startPic.drop(room);
+  try { const pic = JSON.parse(localStorage.getItem('cade-start')); if (pic && (room === undefined || (pic.room === room && !pic.secret))) localStorage.removeItem('cade-start'); } catch {}
 }
 
 // ============================================
@@ -4711,7 +4726,7 @@ const store = (() => {
     // offline caches for rooms no longer in view.
     try {
       sweepOrphanChunks();
-      if (window.__evictStaleRoomCaches) window.__evictStaleRoomCaches();
+      if (window.__evictStaleRoomCaches) window.__evictStaleRoomCaches(true);
       writeRaw(key, val);
       delete mem[key];
       return;
@@ -9796,6 +9811,7 @@ const editor = new EditorView({
 });
 if (_fontsHidden) delete document.fonts;
 window.editor = editor;
+html.classList.remove('start-pic');   // from here on the page is there, under the start picture
 // The fonts apply whenever they arrive (see <head>): the editor measured its
 // text with the ones that stood in, so have it measure again.
 try {
@@ -11041,7 +11057,10 @@ function persistContent() {
     // doubled the open document's footprint (tripled with the synced base), so
     // one big room filled the bucket by itself and clearing every other room
     // could never make the quota dialog go away.
-    store.set('cade-room-cache:' + syncState.roomName, text);
+    if (tabSync.stores(syncState.roomName, text)) {
+      store.set('cade-room-cache:' + syncState.roomName, text);
+      if (tabSync.heard()) _storeSynced(syncState.roomName);   // (the other window's may be there)
+    }
     store.remove('cade-content');
     // Sync-only rooms keep no text on this device, so index the image/file
     // hashes they reference — otherwise the blob GC can't see them and would
@@ -11057,10 +11076,15 @@ function persistContent() {
   if (_rm) { try { touchRoomModified(_rm); } catch {} }
   // Mirror to any sibling tabs on this device (no-op if none are open).
   try { tabSync.postDoc(_rm, text); } catch {}
+  if (_startPic) _startPic.soon();
 }
 function saveContentDebounced() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(persistContent, 300);
+}
+
+function _flushPendingSave() {
+  if (saveTimer != null) { clearTimeout(saveTimer); saveTimer = null; persistContent(); }
 }
 
 function loadRoomCache(roomName) {
@@ -11071,28 +11095,103 @@ function loadRoomCache(roomName) {
 // confirmed to be in sync with Firebase (either via a successful broadcast or
 // by adopting a remote snapshot). If the editor's current text differs from
 // this, the user has unsynced local edits we must preserve across reconnects.
+//
+// For the open room it is in this window's memory as well (_inHere): another
+// window of the app on this device writes the same stored entry, but may have
+// taken in a text of the server that isn't in the editor here yet. `sig` is the
+// signature (_nodeSig) of the server's text node with this text, null when there
+// is none: only over that one a text from here may be written (see _doBroadcast).
+//
+// The stored text of a room, its base and the note of what was sent of it (see
+// saveRoomSent) belong together. They are read at one moment when the room is
+// opened (_openText), and written so that the base never has something the text
+// was made without: that would look like something that was taken out here.
+let _inHere = { room: '', text: null, sig: null };
 function loadRoomSynced(roomName) {
+  if (_inHere.room === roomName) return _inHere.text;
   // null if never synced (distinct from empty string, which means "we know server is empty")
   const v = store.get('cade-room-synced:' + roomName);
   return v == null ? null : v;
 }
-function saveRoomSynced(roomName, text) {
+// `sig` is left out where the text that belongs to it is stored along with it.
+function saveRoomSynced(roomName, text, sig) {
   if (!roomName) return;
-  store.set('cade-room-synced:' + roomName, text);
+  _oursThere(roomName, text);
+  if (roomName === syncState.roomName) {
+    _inHere = { room: roomName, text, sig: sig == null ? null : sig };
+    _flushPendingSave();
+    if (!tabSync.heard() || store.get('cade-room-cache:' + roomName) === editor.state.doc.toString()) _storeSynced(roomName);
+  } else if (sig === undefined || !tabSync.heard() || store.get('cade-room-cache:' + roomName) === text) {
+    store.set('cade-room-synced:' + roomName, text);
+  }
+}
+function _storeSynced(roomName) {
+  const k = 'cade-room-synced:' + roomName;
+  if (_inHere.room === roomName && _inHere.text != null && store.get(k) !== _inHere.text) store.set(k, _inHere.text);
+}
+// The text of a room that is being opened, with what belongs to it.
+function _openText(roomName) {
+  const text = loadRoomCache(roomName);
+  _inHere = { room: roomName, text: store.get('cade-room-synced:' + roomName), sig: null };
+  // (Of those from before, the ones the stored text was made from.)
+  const had = _ours.get(roomName) || [], sent = loadRoomSent(roomName);
+  const list = had.slice(0, had.findIndex(p => p.text === text) + 1).filter(p => p.sig);
+  if (sent && !list.some(p => p.sig === sent.sig)) list.push(sent);
+  _ours.set(roomName, list);
+  _oursAdd(roomName, text);
+  if (text === _inHere.text) _oursThere(roomName, text);
+  tabSync.opened();
+  return text;
 }
 
 // Per-room server version counter. Firebase holds a monotonically-incrementing
-// `rooms/<room>/v`; we cache the version of the text we last synced so that, on
-// reconnect, reconcileRoom can tell whether the server actually advanced past
-// our base (genuine divergence → ask) or not (our offline edits are strictly
-// newer → keep local, no spurious conflict). null = unknown/legacy room.
+// `rooms/<room>/v`, raised after each write of the text; we cache the version of
+// the text we last synced. A device that watches a room without having it open
+// re-reads the text when the version has moved past its own (_roomWatch), and
+// reconcileRoom asks it where there's no synced base to compare with.
+// null = unknown/legacy room.
 function loadRoomVersion(roomName) {
   const v = store.get('cade-room-ver:' + roomName);
   return v == null ? null : (parseInt(v, 10) || 0);
 }
 function saveRoomVersion(roomName, v) {
   if (!roomName || v == null) return;
-  store.set('cade-room-ver:' + roomName, String(v));
+  const k = 'cade-room-ver:' + roomName, was = store.get(k) || '', i = was.indexOf(' ');
+  store.set(k, v + (i < 0 ? '' : was.slice(i)));
+}
+// A text on its way to the server leaves a note next to the version until it's
+// answered: its signature (_pushSig), whether another device's changes went along
+// (`merged`), and what this device had changed about the synced base (unless
+// that's a lot). If the answer never comes, not even before the page is closed,
+// the write is recognized by it when the room is compared with the server next
+// (_sentArrived).
+function saveRoomSent(roomName, sig, text, merged) {
+  const base = loadRoomSynced(roomName), c = base == null ? null : _minimalRemoteChange(base, text);
+  const note = [sig, merged ? 1 : 0].concat(c && c.insert.length < 20000 ? [_textKey(base), c.from, c.to, c.insert] : []);
+  store.set('cade-room-ver:' + roomName, (loadRoomVersion(roomName) || 0) + ' ' + JSON.stringify(note));
+}
+// { sig, merged, text }, where `text` is this device's own (null: not known).
+function loadRoomSent(roomName) {
+  const v = store.get('cade-room-ver:' + roomName) || '', i = v.indexOf(' ');
+  if (i < 0) return null;
+  try {
+    const [sig, merged, key, from, to, insert] = JSON.parse(v.slice(i + 1)), base = loadRoomSynced(roomName);
+    return { sig, merged: !!merged, text: insert != null && base != null && _textKey(base) === key ? base.slice(0, from) + insert + base.slice(to) : null };
+  } catch { return null; }
+}
+function _dropRoomSent(roomName, sig) {
+  const k = 'cade-room-ver:' + roomName, v = store.get(k) || '', i = v.indexOf(' ');
+  if (i >= 0 && v.startsWith('[' + JSON.stringify(sig), i + 1)) store.set(k, v.slice(0, i));
+}
+// A short stand-in for a text, to compare it with one that isn't at hand.
+function _textKey(text) {
+  let a = 0, b = text.length;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b + c, 2246822519);
+  }
+  return text.length + '.' + (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36);
 }
 
 // Deliberately no migration from cache → synced-base. Pre-upgrade caches may
@@ -12660,15 +12759,6 @@ async function _impAcceptDrop(dt) {
   await _impAddFiles(files);
 }
 
-(function clipWireModal() {
-  const ov = document.getElementById('clip-overlay');
-  if (!ov) return;
-  ov.addEventListener('click', (e) => { if (e.target === ov) closeClipSetup(); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ov.classList.contains('open')) { e.preventDefault(); closeClipSetup(); }
-  }, true);
-})();
-
 (function impWireModal() {
   const overlay = document.getElementById('import-folder-overlay');
   const zone = document.getElementById('imp-drop');
@@ -12767,7 +12857,7 @@ function _clipLabelFromUrl(url) {
 }
 
 function _clipEntry({ url, title, text, tag, at }) {
-  let label = (title || '').trim();
+  let label = (title || '').replace(/\s+/g, ' ').trim();
   if (!label && url) label = _clipLabelFromUrl(url);
   const safeTag = (tag || '').trim().replace(/[^\w/-]/g, '');
   const date = ' (' + _clipDateStr(at) + ')';
@@ -12904,16 +12994,20 @@ function _clipChangesFor(groups, doc) {
   return changes;
 }
 
-// File a batch of clips into their sections in one transaction. Returns how
-// many went in.
-function fileClipsIntoSections(entries) {
-  if (!entries || !entries.length) return 0;
+function _clipGroups(entries) {
   const groups = new Map();
   for (const e of entries) {
     const cat = _clipCat(e.cat);
     groups.set(cat, (groups.get(cat) || '') + e.text);
   }
-  const changes = _clipChangesFor(groups);
+  return groups;
+}
+
+// File a batch of clips into their sections in one transaction. Returns how
+// many went in.
+function fileClipsIntoSections(entries) {
+  if (!entries || !entries.length) return 0;
+  const changes = _clipChangesFor(_clipGroups(entries));
   if (!changes.length) return 0;
   // Don't yank the view away from someone typing elsewhere in the inbox.
   const typing = Date.now() - (syncState.lastLocalTouch || 0) < 3000;
@@ -12925,14 +13019,31 @@ function fileClipsIntoSections(entries) {
 // Shortcut's short field names — as the entry fileClipsIntoSections takes.
 function _clipRecEntry(id, rec) {
   const r = rec || {};
-  const url = r.u || r.url || '';
   const at = r.ts || _clipTimeFromId(id);
-  return {
-    cat: r.c || r.cat,
-    url,
-    at,
-    text: _clipEntry({ url, title: r.t || r.title, text: r.x || r.text, tag: r.g || r.tag, at }),
-  };
+  let url = String(r.u || r.url || '').trim();
+  let title = String(r.t || r.title || '').replace(/\s+/g, ' ').trim();
+  let text = String(r.x || r.text || '').trim();
+  // l: the link that the iPhone found in it, if what it calls u isn't one.
+  const l = String(r.l || '').trim().split(/\s+/)[0];
+  if (/^https?:\/\/\S/i.test(l) && !url.includes(l)) url = l;
+  // Apps share what they like: words with a link among them, a bare domain, only words.
+  const without = (t, link) => t.replace(link, '').replace(/^[\s|:–—-]+|[\s|:–—.,;-]+$/g, '');
+  if (url && !/^[a-z][a-z0-9+.-]*:\S+$/i.test(url)) {
+    const m = /[a-z][a-z0-9+.-]*:\/\/[^\s<>"]+/i.exec(url);
+    const link = m ? m[0].replace(/[.,;:!?'”»]+$/, '') : _ibxNormUrl(url);
+    text = text || (m ? without(url, link) : link ? '' : url);
+    url = link;
+  }
+  if (url) {
+    // An app that shares only the address names it with it.
+    if (title.includes(url)) title = without(title, url);
+    if (/^(https?:)?\/\/\S*$/i.test(title)) title = '';
+  } else if (!title) {
+    title = text.split('\n')[0].trim();
+  }
+  if (title.length > 200) { text = text || title; title = title.slice(0, 199).trimEnd() + '…'; }
+  if (text.replace(/\s+/g, ' ') === title) text = '';
+  return { cat: r.c || r.cat, url, at, text: _clipEntry({ url, title, text, tag: r.g || r.tag, at }) };
 }
 
 // Is this clip already in the document? A queue entry can be delivered more
@@ -12976,11 +13087,13 @@ function _clipOutboxSave(list) {
 }
 function _clipOutboxAdd(rec) {
   const list = _clipOutboxLoad();
-  list.push(Object.assign({}, rec, {
+  rec = Object.assign({}, rec, {
     id: 'local-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
     ts: Date.now(),
-  }));
+  });
+  list.push(rec);
   _clipOutboxSave(list);
+  return rec;
 }
 
 // Bring the inbox to the front, creating it on the first clip. "In front"
@@ -13008,22 +13121,27 @@ async function _clipGoToInbox() {
   const url = p.get('clip');
   const text = p.get('text');
   if (!url && !text) return;
-  _clipOutboxAdd({
+  // ?widget=inbox&clip=…: the small window of the bookmark, where the Inbox widget
+  // offers the categories; the room that is open stays the one it was.
+  const small = p.get('widget') === 'inbox';
+  const rec = _clipOutboxAdd({
     u: url || '', t: p.get('title') || '', x: text || '', g: p.get('tag') || '',
     c: p.get('c') || p.get('cat') || '',
   });
+  if (small) window.__cadeClipSaved = rec;
   // Strip the clip parameters and hand the inbox to the app's OWN deep-link
   // reader as ?room=. That runs later in this same script and makes the inbox
   // the room boot opens. The parameters go before anything else can fail, so
   // a refresh can never queue the same link twice.
   try {
     ['clip', 'title', 'text', 'tag', 'c', 'cat'].forEach(k => p.delete(k));
-    p.set('room', _clipInboxRoom());
+    if (!small) p.set('room', _clipInboxRoom());
     const qs = p.toString();
     // window.history, not history: `const {history} = window.__CM6__` shadows
     // the global in this scope with CodeMirror's undo extension.
     window.history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   } catch {}
+  if (small) { setTimeout(_clipFlush, 0); return; }
   // Wait for the first room switch to commit, then file. _activeRoomReady only
   // flips once a switch commits, and an install with no rooms yet never
   // switches — so a grace period releases that case. Nothing is lost if boot
@@ -13048,20 +13166,20 @@ async function _clipGoToInbox() {
 // As with ?clip=, the parameters leave the address bar at once (a refresh can't
 // send twice); the request waits in sessionStorage until the module's sheet has
 // sent it, so a reload before that brings the sheet back.
-function _linksendModule() {
-  if (window.__cadeLinkSend) return Promise.resolve(window.__cadeLinkSend);
+function _lazyPart(id, global) {
+  if (window[global]) return Promise.resolve(window[global]);
   const t0 = Date.now();
   return new Promise((res, rej) => {
     (function go() {
-      const m = _manifestById.get('linksend') || (Date.now() - t0 > 4000 ? { id: 'linksend', entry: 'widgets/linksend/linksend.js' } : null);
+      const m = _manifestById.get(id) || (Date.now() - t0 > 4000 ? { id, entry: 'widgets/' + id + '/' + id + '.js' } : null);
       if (!m) { setTimeout(go, 100); return; }
-      loadModule(m).then(() => window.__cadeLinkSend ? res(window.__cadeLinkSend) : rej(new Error('linksend module missing')), rej);
+      loadModule(m).then(() => window[global] ? res(window[global]) : rej(new Error(id + ' module missing')), rej);
     })();
   });
 }
 window.sendLinkToDevice = function(req) {
   try { closeCtxMenu(); } catch {}
-  _linksendModule().then(M => M.openSender(req || {})).catch(() => showToast('Couldn’t load Send to device (offline?)', 'error', 3500));
+  _lazyPart('linksend', '__cadeLinkSend').then(M => M.openSender(req || {})).catch(() => showToast('Couldn’t load Send to device (offline?)', 'error', 3500));
 };
 (function _sendFromUrl() {
   let req = null;
@@ -13104,7 +13222,6 @@ window.sendLinkToDevice = function(req) {
 // a particular link, use the foreground path instead.
 
 let _clipsWaiting = 0;
-let _clipStatusTimer = 0;
 
 async function _clipFp() {
   const key = store.get('cade-sync-key') || '';
@@ -13118,32 +13235,6 @@ function _clipQueueUrl(fp) {
   return base && fp ? base + '/' + _clipQueuePath(fp) + '.json' : '';
 }
 
-// Round-trip the queue exactly the way the Shortcut will — POST, read back,
-// delete — so a rules problem shows up here in one tap instead of as a bare
-// "Permission denied" from a share sheet.
-window.clipTestQueue = async function() {
-  const note = document.getElementById('clip-bg-note');
-  const say = (msg) => { if (note) note.textContent = msg; };
-  if (!_syncConfigured()) { say('Set up Sync first.'); return; }
-  const fp = await _clipFp();
-  const url = _clipQueueUrl(fp);
-  if (!url) { say('No database URL configured.'); return; }
-  say('Testing…');
-  try {
-    const r = await fetch(url, { method: 'POST', body: JSON.stringify({ u: 'https://example.com/_probe', t: 'probe' }) });
-    const j = await r.json().catch(() => null);
-    if (!r.ok || (j && j.error)) {
-      say('Rejected: ' + ((j && j.error) || ('HTTP ' + r.status)) + ' — your database rules need write access under rooms/.');
-      return;
-    }
-    const base = (store.get('cade-firebase-url') || '').replace(/\/+$/, '');
-    if (j && j.name) { try { await fetch(base + '/' + _clipQueuePath(fp) + '/' + j.name + '.json', { method: 'DELETE' }); } catch {} }
-    say('Works — that address accepts clips. The probe was removed again.');
-  } catch (e) {
-    say('Could not reach the database: ' + ((e && e.message) || 'network error'));
-  }
-};
-
 // ---- live queue ------------------------------------------------------------
 // Polling meant a clip saved on the phone sat there until something happened to
 // wake the drain — in practice, switching rooms. A child_added listener makes it
@@ -13153,6 +13244,8 @@ let _clipListenRef = null;
 let _clipListenFn = null;
 let _clipRemovedFn = null;
 let _clipListenFp = null;
+let _clipCatsRef = null;
+let _clipCatsFn = null;
 const _clipPending = new Map();   // queue id -> raw record, held until the inbox can take it
 let _clipFlushTimer = 0;
 let _clipToldWaiting = 0;
@@ -13189,6 +13282,31 @@ function _clipRetire(ids) {
 }
 
 function _clipHeldCount() { return _clipPending.size + _clipOutboxLoad().length; }
+
+// Everything that waits to be filed, oldest first, so that entries land in the
+// order they were saved (push ids and outbox stamps are both creation times).
+function _clipHeld() {
+  return Array.from(_clipPending, ([id, rec]) => ({ id, remote: true, e: _clipRecEntry(id, rec) }))
+    .concat(_clipOutboxLoad().map(r => ({ id: r.id, remote: false, e: _clipRecEntry(r.id, r) })))
+    .sort((a, b) => (a.e.at || 0) - (b.e.at || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+// The entries of those that `text` doesn't have yet.
+function _clipFresh(held, text) {
+  const seen = new Set();
+  return held.map(h => h.e).filter(e => {
+    const key = e.url ? e.url + ' ' + _clipDateStr(e.at) : e.text;
+    if (seen.has(key) || _clipAlreadyIn(text, e)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+// Filed, and safe on this device: out of the outbox and out of the queue.
+function _clipSettle(ids) {
+  const remote = ids.filter(id => _clipPending.delete(id));
+  _clipOutboxSave(_clipOutboxLoad().filter(r => !ids.includes(r.id)));
+  _clipsWaiting = _clipToldWaiting = _clipHeldCount();
+  if (remote.length) { _clipMarkFiled(remote); _clipRetire(remote); }
+}
 
 // ---- when a clip may go in -------------------------------------------------
 // THE CONFLICT BUG: arriving in the inbox filed the held clips straight into the
@@ -13243,10 +13361,12 @@ function _clipFlush() {
   const state = _clipInboxState();
   if (state === 'away') {
     // Never drag someone out of the room they're in, and don't announce it
-    // either: the clips just wait and are filed when the inbox is opened.
+    // either (see _clipFileAway).
     _clipWaitSince = 0;
     _clipsWaiting = held;
     _clipToldWaiting = held;
+    document.dispatchEvent(new CustomEvent('cade-clips-waiting'));
+    if (outbox.length) _clipFileAway(false);
     return;
   }
   if (state === 'commit') {
@@ -13274,37 +13394,55 @@ function _clipFlush() {
   }
   _clipWaitSince = 0;
 
-  const remoteIds = Array.from(_clipPending.keys());
-  const candidates = remoteIds.map(id => ({ id, e: _clipRecEntry(id, _clipPending.get(id)) }))
-    .concat(outbox.map(r => ({ id: r.id, e: _clipRecEntry(r.id, r) })));
-  // Oldest first, so entries land in the order they were saved (push ids and
-  // outbox stamps are both creation times).
-  candidates.sort((a, b) => (a.e.at || 0) - (b.e.at || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-
-  const doc = editor.state.doc.toString();
-  const seen = new Set();
-  const fresh = [];
-  for (const c of candidates) {
-    const key = c.e.url ? c.e.url + ' ' + _clipDateStr(c.e.at) : c.e.text;
-    if (seen.has(key) || _clipAlreadyIn(doc, c.e)) continue;
-    seen.add(key);
-    fresh.push(c.e);
-  }
+  const waiting = _clipHeld();
   let n;
-  try { n = fileClipsIntoSections(fresh); }
+  try { n = fileClipsIntoSections(_clipFresh(waiting, editor.state.doc.toString())); }
   catch (e) { console.error(e); return; }    // still held; the next flush retries
-  _clipPending.clear();
-  _clipOutboxSave([]);
-  _clipsWaiting = 0;
-  _clipToldWaiting = 0;
   // Onto disk now rather than on the 300ms debounce: the queue entries are
   // deleted next, and the clip must already be safe locally when they go.
   if (n) {
     try { clearTimeout(saveTimer); saveTimer = null; persistContent(); } catch {}
   }
-  if (remoteIds.length) { _clipMarkFiled(remoteIds); _clipRetire(remoteIds); }
+  _clipSettle(waiting.map(h => h.id));
   if (n) showToast('Filed ' + n + ' clip' + (n === 1 ? '' : 's'), 'success', 2200);
   else if (outbox.length) showToast('Already in "' + inbox + '"', 'info', 2000);
+}
+
+// Filing while another room is open: into this device's copy of the inbox, and
+// on from there to the server (see _roomWrite). What this device saved itself no
+// other one knows of, so that goes in at once. What came through the queue waits
+// until somebody looks at the inbox (all: the Inbox widget is open), or every
+// device would file it.
+let _clipAway = null, _clipAwayNext = 0;      // 1: its own, 2: all
+function _clipFileAway(all) {
+  if (_clipAway) { _clipAwayNext = Math.max(_clipAwayNext, all ? 2 : 1); return _clipAway; }
+  _clipAwayNext = all ? 2 : 1;
+  return (_clipAway = (async () => {
+    while (_clipAwayNext) {
+      const every = _clipAwayNext === 2;
+      _clipAwayNext = 0;
+      try { await _clipFileAwayNow(every); } catch (e) { console.warn('Inbox: ' + ((e && e.message) || e)); }   // still held
+    }
+    _clipAway = null;
+  })());
+}
+async function _clipFileAwayNow(all) {
+  const inbox = _clipInboxRoom(), held = _clipHeld().filter(h => all || !h.remote);
+  if (!held.length || inbox === activeRoom || !roomIsUnlocked(inbox)) return;
+  let text = '';
+  if (!rooms.includes(inbox) && _syncConfigured()) {   // new on this device; the server may have it
+    text = await _roomServerText(inbox);
+    if (text) window.Cade.roomsApi.ensureRoom(inbox);
+  }
+  if (rooms.includes(inbox)) text = await _roomRead(inbox, { fresh: held.some(h => h.remote) });
+  if (text == null) return;                            // out of reach: they wait
+  const fresh = _clipFresh(held, text);
+  if (fresh.length) {
+    const next = _ibxInsert(text, fresh);
+    await new Promise((done, no) => { _roomWrite(inbox, next, { base: text, create: true, reason: 'inbox', stored: done }).then(done, no); });
+    _clipCatsPut(_clipCatNames(_ibxText(next).doc)).catch(() => {});
+  }
+  _clipSettle(held.map(h => h.id));
 }
 
 // Attaching can legitimately fail on a cold start: initFirebase THROWS while
@@ -13357,6 +13495,8 @@ async function startClipListener() {
         }
       } catch (e) { console.error(e); }
     });
+    _clipCatsRef = db.ref(_clipCatsPath(fp));
+    _clipCatsFn = _clipCatsRef.on('value', (snap) => { _clipCats = _clipCatsOf(snap && snap.val()); });
     _clipListenState = 'attached';
     _clipRetryDelay = 0;
     clearTimeout(_clipRetryTimer);
@@ -13369,7 +13509,64 @@ async function startClipListener() {
 function stopClipListener() {
   try { if (_clipListenRef && _clipListenFn) _clipListenRef.off('child_added', _clipListenFn); } catch {}
   try { if (_clipListenRef && _clipRemovedFn) _clipListenRef.off('child_removed', _clipRemovedFn); } catch {}
+  try { if (_clipCatsRef && _clipCatsFn) _clipCatsRef.off('value', _clipCatsFn); } catch {}
   _clipListenRef = null; _clipListenFn = null; _clipRemovedFn = null; _clipListenFp = null;
+  _clipCatsRef = null; _clipCatsFn = null; _clipCats = null;
+}
+
+// The inbox is changed while another room is open. What was done without a
+// connection is in this device's copy only, and unlike other rooms (compared
+// with the server when they are opened) the inbox may not be opened for days:
+// so it goes up once there is a connection again (_roomSendUnsent).
+function _inboxUnsent() {
+  const name = _clipInboxRoom(), cache = store.get('cade-room-cache:' + name);
+  return cache != null && cache !== loadRoomSynced(name);
+}
+// Another window of the app on this device changed it (the bookmark's, mostly).
+// That one sends it, too, unless it was closed right after.
+function _inboxFromPeer(name, text) {
+  if (name !== _clipInboxRoom()) return;
+  if (name !== activeRoom) _roomTextNotify(name, text, { source: 'remote' });
+  _roomSendUnsent(8000);
+}
+
+// ---- the categories, for the share menu --------------------------------------
+// The iPhone's shortcut asks for the categories at the moment something is
+// shared, so they lie next to the queue: { c: [what its list shows, in order] }.
+// They are there once the share menu was set up (the Inbox widget puts them
+// there); from then on whichever device sees the inbox's sections change writes
+// the new list. The last two rows are the shortcut's own: no category, and the
+// one that asks for a name (it knows that one by its "+").
+let _clipCats = null;            // the published categories; null: the share menu isn't set up
+let _clipCatsTimer = 0;
+const CLIP_CATS_TAIL = ['Unsorted', '+ New category'];
+function _clipCatsPath(fp) { return _clipQueuePath(fp) + '_c'; }
+function _clipCatsOf(v) {
+  const c = v && v.c;
+  return Array.isArray(c) ? c.filter(x => typeof x === 'string' && !CLIP_CATS_TAIL.includes(x)) : null;
+}
+// (An inbox with a password keeps its names to itself: the list is readable there.)
+function _clipCatNames(doc) {
+  if (roomHasPassword(_clipInboxRoom())) return [];
+  return Array.from(new Set(_clipSections(doc).map(s => s.cat))).filter(c => c !== CLIP_UNSORTED).slice(0, 200);
+}
+// Put them there the first time (on: true), bring them up to date, or take
+// them away (names: null, on: true).
+async function _clipCatsPut(names, on) {
+  if (!on && (!_clipCats || JSON.stringify(_clipCats) === JSON.stringify(names))) return false;
+  const fp = await _clipFp();
+  if (!fp || !_syncConfigured()) throw new Error('Sync isn’t set up');
+  const ref = _clipCatsRef || (await _fbOpen(store.get('cade-firebase-url'))).ref(_clipCatsPath(fp));
+  await ref.set(names && { c: names.concat(CLIP_CATS_TAIL) });
+  _clipCats = names;
+  return true;
+}
+function _clipCatsSoon() {
+  if (!_clipCats || _clipCatsTimer) return;
+  _clipCatsTimer = setTimeout(() => {
+    _clipCatsTimer = 0;
+    if (_clipInboxState() === 'ready') _clipCatsPut(_clipCatNames(editor.state.doc)).catch(() => {});
+  }, 2000);
 }
 function clipStatusText() {
   const q = _clipHeldCount() || _clipsWaiting;
@@ -13408,7 +13605,6 @@ window.drainClips = drainClips;
 // Switch to the inbox and file whatever is queued — the one-tap version of the
 // "clips waiting" toast.
 window.clipFileWaiting = async function() {
-  closeClipSetup();
   await _clipGoToInbox();
   // Prefer whatever the listener is already holding; only read the queue
   // directly when nothing is attached (no sync, or it never connected).
@@ -13417,73 +13613,12 @@ window.clipFileWaiting = async function() {
   if (!n) showToast('Nothing queued', 'info', 2000);
 };
 
+// Saving links from anywhere: the share menu of an iPhone, a bookmark in a
+// browser, an address for programs. A page of the Inbox widget.
 window.openClipSetup = function() {
   closeAllMenus();
-  const base = _clipBaseUrl();
-  const tmpl = base + '?clip=URL&title=TITLE&c=CATEGORY';
-  const bm = "javascript:(function(){var u=encodeURIComponent(location.href),t=encodeURIComponent(document.title),s=encodeURIComponent(String(getSelection()||''));location.href='" +
-    base + "?clip='+u+'&title='+t+(s?'&text='+s:'');})()";
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-  set('clip-inbox', _clipInboxRoom());
-  set('clip-template', tmpl);
-  set('clip-bookmarklet', bm);
-  const ov = document.getElementById('clip-overlay');
-  if (ov) ov.classList.add('open');
-  // The queue endpoint needs the key fingerprint, which is a hash — fill it in
-  // once it resolves rather than blocking the modal on it.
-  const note = document.getElementById('clip-bg-note');
-  set('clip-queue-url', '');
-  if (!_syncConfigured()) {
-    if (note) note.textContent = 'Set up Sync first — background clipping writes to your synced database.';
-  } else {
-    if (note) note.textContent = 'Queued clips are NOT encrypted (a Shortcut can’t run the app’s crypto). They are deleted the moment this app files them.';
-    _clipFp().then(fp => {
-      set('clip-queue-url', _clipQueueUrl(fp) || '');
-      // Make sure we're listening, then report what is actually held. The
-      // status line is the answer to "is this thing even connected?" — the
-      // question that is otherwise impossible to answer from the outside.
-      startClipListener().catch(() => {});
-      clearInterval(_clipStatusTimer);
-      const paint = () => {
-        const st = document.getElementById('clip-status');
-        const ov = document.getElementById('clip-overlay');
-        if (!ov || !ov.classList.contains('open')) { clearInterval(_clipStatusTimer); return; }
-        if (st) st.textContent = clipStatusText();
-        const waiting = _clipHeldCount() || _clipsWaiting;
-        const btn = document.getElementById('clip-waiting-btn');
-        if (btn) {
-          btn.hidden = !waiting;
-          btn.textContent = 'File ' + waiting + ' waiting clip' + (waiting === 1 ? '' : 's');
-        }
-      };
-      setTimeout(paint, 400);
-      _clipStatusTimer = setInterval(paint, 1500);
-    }).catch(() => {});
-  }
+  _lazyPart('inbox', '__cadeInboxWidget').then(M => M.setup()).catch(() => showToast('Couldn’t load the inbox (offline?)', 'error', 3500));
 };
-window.closeClipSetup = function() {
-  const ov = document.getElementById('clip-overlay');
-  if (ov) ov.classList.remove('open');
-};
-window.clipSaveInbox = function() {
-  const el = document.getElementById('clip-inbox');
-  if (!el) return;
-  const v = el.value.trim().toLowerCase();
-  try { Settings.set('capture.inbox', v || 'inbox'); } catch {}
-  el.value = _clipInboxRoom();
-  showToast('Clips will land in "' + _clipInboxRoom() + '"', 'success', 2000);
-};
-window.clipCopy = function(id) {
-  const el = document.getElementById(id);
-  if (el) ctxCopy(el.value);
-};
-window.clipTest = function() {
-  _clipOutboxAdd({ u: 'https://example.com/article', t: 'Example article', x: 'A quoted line from the page.' });
-  closeClipSetup();
-  _clipGoToInbox().then(() => _clipFlush()).catch(e => console.error(e));
-};
-
-
 
 // ============================================
 // INBOX LIST VIEW
@@ -13688,8 +13823,21 @@ function inboxViewRender() {
   const chipsEl = document.getElementById('ibx-chips');
   const input = document.getElementById('ibx-q');
   if (!list || !chipsEl) return;
-  const sections = _ibxParse(editor.state.doc);
-  const terms = _ibxTerms(_ibxQuery);
+  const r = _ibxBuild(_ibxParse(editor.state.doc), { query: _ibxQuery, filter: _ibxFilter, folded: _ibxIsFolded, seen: _ibxSeen });
+  _ibxFilter = r.filter;
+  if (chipsEl.innerHTML !== r.chips) chipsEl.innerHTML = r.chips;
+  if (input) input.placeholder = 'Search ' + r.links + ' link' + (r.links === 1 ? '' : 's');
+  _ibxItems = r.items;
+  _ibxSeen = r.seen;
+  list.innerHTML = r.html;
+}
+
+// The chips and the rows of the sections, for the view in the room and for the
+// Inbox widget. o: { query, filter, folded(name), seen: the row keys of the
+// render before, so that new ones flash (null: none do) }.
+function _ibxBuild(sections, o) {
+  const terms = _ibxTerms(o.query);
+  let filter = o.filter || '';
   const names = [];
   const counts = new Map();
   let links = 0, total = 0, matched = 0;
@@ -13701,38 +13849,36 @@ function inboxViewRender() {
       if (_ibxMatches(it, terms)) { matched++; if (sec.name) counts.set(sec.name, counts.get(sec.name) + 1); }
     }
   }
-  if (_ibxFilter && !counts.has(_ibxFilter)) _ibxFilter = '';
+  if (filter && !counts.has(filter)) filter = '';
 
   // Chips: every section, with how many rows it has (or matches, mid-search).
   let chips = '';
   if (names.length) {
-    chips += '<button class="ibx-chip" type="button" data-chip="" aria-pressed="' + (!_ibxFilter) + '">all <span class="n">' + matched + '</span></button>';
+    chips += '<button class="ibx-chip" type="button" data-chip="" aria-pressed="' + (!filter) + '">all <span class="n">' + matched + '</span></button>';
     for (const n of names) {
       const c = counts.get(n);
-      chips += '<button class="ibx-chip' + (terms.length && !c ? ' none' : '') + '" type="button" data-chip="' + escapeHtml(n) + '" aria-pressed="' + (_ibxFilter === n) + '">'
+      chips += '<button class="ibx-chip' + (terms.length && !c ? ' none' : '') + '" type="button" data-chip="' + escapeHtml(n) + '" aria-pressed="' + (filter === n) + '">'
         + escapeHtml(n) + ' <span class="n">' + c + '</span></button>';
     }
   }
-  if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
-  if (input) input.placeholder = 'Search ' + links + ' link' + (links === 1 ? '' : 's');
 
   const seen = new Set();
   const items = [];
   let html = '';
   for (const sec of sections) {
-    if (_ibxFilter && sec.name !== _ibxFilter) continue;
+    if (filter && sec.name !== filter) continue;
     const rows = sec.items.filter(it => _ibxMatches(it, terms));
     if (terms.length && !rows.length) continue;
     let rowsHtml = '';
     for (const it of rows) {
-      const key = (it.url || it.raw) + '|' + it.date;
+      const key = it.key = (it.url || it.raw) + '|' + it.date;
       seen.add(key);
-      rowsHtml += _ibxRowHtml(it, items.length, terms, !!_ibxSeen && !_ibxSeen.has(key));
+      rowsHtml += _ibxRowHtml(it, items.length, terms, !!o.seen && !o.seen.has(key));
       items.push(it);
     }
     if (!sec.name) { html += '<div class="ibx-rows">' + rowsHtml + '</div>'; continue; }
     // A section picked from the chips is always shown open.
-    const folded = _ibxFilter !== sec.name && _ibxIsFolded(sec.name);
+    const folded = filter !== sec.name && !!o.folded(sec.name);
     html += '<section class="ibx-sec' + (folded ? ' folded' : '') + '" data-sec="' + escapeHtml(sec.name) + '">'
       + '<h2 class="ibx-h"><button class="ibx-sec-head" type="button" data-fold="' + escapeHtml(sec.name) + '" aria-expanded="' + !folded + '">'
       + '<span class="ibx-rule" aria-hidden="true">──</span><span class="ibx-sec-name">' + _ibxMark(sec.name, terms) + '</span>'
@@ -13742,15 +13888,13 @@ function inboxViewRender() {
       + '<div class="ibx-rows">' + rowsHtml + '</div></section>';
   }
   if (!total && !names.length) {
-    html = '<div class="ibx-empty">Nothing clipped yet.<br>Share a page to this app from the share sheet, or save a bookmarklet.'
-      + '<br><button class="btn" type="button" data-empty="setup">Set up clipping</button></div>';
+    html = '<div class="ibx-empty">Nothing saved yet.'
+      + '<br><button class="btn" type="button" data-empty="setup">Save from anywhere…</button></div>';
   } else if (terms.length && !matched) {
-    html = '<div class="ibx-empty">No links match <b>' + escapeHtml(_ibxQuery.trim()) + '</b>'
+    html = '<div class="ibx-empty">No links match <b>' + escapeHtml(o.query.trim()) + '</b>'
       + '<br><button class="btn" type="button" data-empty="clear">Clear search</button></div>';
   }
-  _ibxItems = items;
-  _ibxSeen = seen;
-  list.innerHTML = html;
+  return { chips, html, items, seen, names, filter, links, total, matched };
 }
 
 // ---- visibility & mode -----------------------------------------------------
@@ -13819,8 +13963,8 @@ window.inboxSetMode = inboxSetMode;
 // ---- edits -----------------------------------------------------------------
 // Find a row in the CURRENT document: where it was when rendered if it's still
 // there, else its exact text on a line of its own (a sync may have shifted it).
-function _ibxLocate(it) {
-  const doc = editor.state.doc;
+function _ibxLocate(it, doc) {
+  doc = doc || editor.state.doc;
   if (it.to <= doc.length && doc.sliceString(it.from, it.to) === it.raw) return { from: it.from, to: it.to };
   const full = doc.toString();
   let found = -1;
@@ -13865,13 +14009,15 @@ function _ibxMove(it, target) {
   if (cat === it.sec) return;
   const loc = _ibxCanEdit(it);
   if (!loc) return;
-  const st = editor.state;
+  _ibxApply(_ibxMoveChanges(editor.state, loc, cat), 'Moved to ' + cat);
+}
+// Remove, then file into the target section of the document AS IT WILL BE —
+// composed into one change, so it's one undo step and one sync push.
+function _ibxMoveChanges(st, loc, cat) {
   const text = st.doc.sliceString(loc.from, loc.to);
-  // Remove, then file into the target section of the document AS IT WILL BE —
-  // composed into one change, so it's one undo step and one sync push.
   const tr = st.update({ changes: _ibxLineSpan(st.doc, loc.from, loc.to) });
   const ins = _clipChangesFor(new Map([[cat, text + '\n']]), tr.state.doc);
-  _ibxApply(tr.changes.compose(tr.state.changes(ins)), 'Moved to ' + cat);
+  return tr.changes.compose(tr.state.changes(ins));
 }
 
 function _ibxShowInText(it) {
@@ -14379,7 +14525,9 @@ function inboxViewInit() {
   // Re-read the document whenever it changes (typing in Text mode, a clip
   // landing, a remote sync).
   (window.__cadeUpdateHooks = window.__cadeUpdateHooks || []).push((u) => {
-    if (u.docChanged && _ibxVisible) _ibxScheduleRender();
+    if (!u.docChanged) return;
+    if (_ibxVisible) _ibxScheduleRender();
+    if (_clipCats && activeRoom === _clipInboxRoom()) _clipCatsSoon();
   });
 
   // The split view needs the editor — the list steps aside while it's open.
@@ -14397,6 +14545,69 @@ function inboxViewInit() {
   inboxViewSync();
 }
 window.inboxViewInit = inboxViewInit;
+
+// What the Inbox widget (txt/widgets/inbox/) works with: the inbox as text, in
+// and out, so that it can be on screen while another room is open. An edit
+// takes the room's text and returns the new one (null: that row is gone).
+const _ibxText = (text) => EditorState.create({ doc: String(text == null ? '' : text) });
+window.__cadeInbox = {
+  UNSORTED: CLIP_UNSORTED,
+  room: _clipInboxRoom,
+  locked: () => !roomIsUnlocked(_clipInboxRoom()),           // (roomsApi.read gives this device's copy all the same)
+  cat: _clipCat,
+  link: _ibxNormUrl,
+  label: _clipLabelFromUrl,
+  parse: (text) => _ibxParse(_ibxText(text).doc),
+  build: _ibxBuild,
+  folded: (name) => !!_ibxFolds()[name],
+  fold(name, on) {
+    const f = _ibxFolds();
+    if (on) f[name] = true; else delete f[name];
+    try { store.set(INBOX_FOLDS_KEY, JSON.stringify(f)); } catch {}
+    inboxViewRender();
+  },
+  // ---- edits
+  add(text, o) {                                             // o: { url, title, cat, at }; null: it is there already
+    const e = { cat: o.cat, url: o.url, at: o.at, text: _clipEntry(o) };
+    return _clipAlreadyIn(text, e) ? null : _ibxInsert(text, [e]);
+  },
+  remove(text, it) {
+    const st = _ibxText(text), loc = _ibxLocate(it, st.doc);
+    return loc && st.update({ changes: _ibxLineSpan(st.doc, loc.from, loc.to) }).state.doc.toString();
+  },
+  move(text, it, cat) {
+    const st = _ibxText(text), loc = _ibxLocate(it, st.doc);
+    return loc && st.update({ changes: _ibxMoveChanges(st, loc, _clipCat(cat)) }).state.doc.toString();
+  },
+  // ---- clips on their way in
+  // flush(): into the inbox if that is the open room; else 'cade-clips-waiting'
+  // goes out, and who shows the inbox has them filed: file(), a Promise.
+  flush: () => _clipFlush(),
+  file: () => _clipFileAway(true),
+  unsent: _inboxUnsent,
+  // One of this device's own (window.__cadeClipSaved): the row it becomes; does it
+  // still wait; another category for it (false: too late, move the row).
+  row: (rec) => _ibxParse(_ibxText(_ibxInsert('', [_clipRecEntry(rec.id, rec)])).doc)[0].items[0],
+  holds: (id) => _clipOutboxLoad().some(r => r.id === id),
+  recat(id, cat) {
+    const list = _clipOutboxLoad(), rec = list.find(r => r.id === id);
+    if (rec) { rec.c = cat; _clipOutboxSave(list); }
+    return !!rec && !_clipAway;
+  },
+  // ---- the share menu, and other ways in
+  synced: () => _syncConfigured(),
+  address: async () => _clipQueueUrl(await _clipFp()).replace(/\.json$/, ''),
+  shared: () => _clipCats,
+  share: (text, on) => _clipCatsPut(text == null ? null : _clipCatNames(_ibxText(text).doc), on),
+  // ---- the room itself
+  open: () => _clipGoToInbox(),
+  showText: (it) => _clipGoToInbox().then(() => _ibxShowInText(it)),
+};
+function _ibxInsert(text, entries) {
+  if (!entries.length) return text;
+  const st = _ibxText(text);
+  return st.update({ changes: _clipChangesFor(_clipGroups(entries), st.doc) }).state.doc.toString();
+}
 
 // ============================================
 // SPLIT VIEW  &  DIFF / MERGE
@@ -15549,8 +15760,8 @@ const syncState = {
   roomName: '',
   firebaseListener: null,
   lastLocalEdit: 0,
-  pendingRemoteText: null,
-  pendingRemoteAt: 0,   // when the queued remote snapshot ARRIVED (not when re-queued)
+  pendingRemoteText: null,  // the server's text, waiting until nobody types here
+  pendingRemoteSig: null,   // and the signature of its text node (_nodeSig)
   idleCheckTimer: null,
   offlineBase: null,    // snapshot of text when we went offline
   wasOffline: false,    // true if we detected offline while connected
@@ -16422,11 +16633,140 @@ function _streamScheduleVerify(room, m, text, key) {
   }, 65000);
 }
 
+// The socket to the database, whichever room is open: up now, and how often it
+// was lost. (syncState.streamConnected follows the open room's sync.)
+const _fbLink = { up: false, lost: 0, waits: new Set() };
+function _fbLinkWatch(db) {
+  const gone = () => { _fbLink.up = false; _fbLink.lost++; _fbLink.waits.forEach(f => f()); };
+  if (_fbLink.up) gone();   // another database
+  db.ref('.info/connected').on('value', (snap) => {
+    const up = snap.val() === true;
+    if (syncState.firebaseDb !== db || up === _fbLink.up) return;
+    if (!up) { gone(); return; }
+    _fbLink.up = true;
+    _verOwed.forEach(room => {
+      if (room === activeRoom || rooms.includes(room)) _raiseRoomVersion(db, room).catch(() => {});
+      else _verOwed.delete(room);   // deleted or renamed meanwhile
+    });
+    // Not at once: devices that lost their connection together get it back
+    // together, and each compares the room it has open with the server first.
+    _roomSendUnsent(2000 + Math.random() * 2000);
+  });
+}
+
+// Each write of a room's text raises the room's version, by which other devices
+// see that there is something new. When the connection goes in the middle, the
+// text may have arrived although nothing came back: the version is raised once
+// the connection is back, whatever became of the text.
+const _verOwed = new Set();
+async function _raiseRoomVersion(db, room) {
+  _verOwed.add(room);
+  const res = await db.ref(`rooms/${room}/v`).transaction(cur => (cur || 0) + 1);
+  _verOwed.delete(room);
+  return res && res.snapshot ? res.snapshot.val() : null;
+}
+
+// One write of a room's text node. Not `.set()`: a set() that wasn't answered
+// when the connection was lost stays in the library's queue and goes out again
+// on reconnect (for a phone that was put away, hours later) over whatever other
+// devices wrote meanwhile. A transaction is given up instead ('push-dropped'):
+// the room stays dirty, and the reconcile, or _roomSendUnsent for a room that
+// isn't open, merges. opts.expect is the signature of the text node whose text is
+// in this one; when the server has another one by now, it's given up too
+// ('push-stale'): no write goes over a text that isn't in it.
+async function _fbPutText(db, room, value, lost, expect) {
+  const ref = db.ref(`rooms/${room}/text`);
+  let on = null, t = 0, stale = false, drop = null;
+  try {
+    // A transaction starts from what the library knows to be on the server.
+    // For the open room that's there (its listener); any other is read first, and
+    // may wait a moment for a connection. (A reconcile of the open one starts anew
+    // when that is back.)
+    await new Promise((ok, no) => {
+      drop = () => no(new Error('push-dropped'));
+      _fbLink.waits.add(drop);
+      t = setTimeout(drop, _fbLink.up ? WRITE_STALL_MS + 15000 : room === syncState.roomName ? 0 : 5000);   // (up: the stall watch below comes first)
+      on = ref.on('value', () => ok(), no);
+    });
+    const res = await ref.transaction((cur) => {
+      if (!_fbLink.up || _fbLink.lost !== lost) return undefined;
+      stale = expect !== undefined && _nodeSig(cur) !== expect;
+      return stale ? undefined : value;
+    });
+    if (!res.committed) throw new Error(stale ? 'push-stale' : 'push-dropped');
+  } catch (e) {
+    throw e && e.message === 'disconnect' ? new Error('push-dropped') : e;
+  } finally {
+    clearTimeout(t);
+    _fbLink.waits.delete(drop);
+    if (on) ref.off('value', on);
+  }
+}
+// Keep what the library knows of a room's text while its listener goes.
+function _fbHoldText(db, room) {
+  const ref = db.ref(`rooms/${room}/text`), on = ref.on('value', () => {});
+  return () => ref.off('value', on);
+}
+
+// The last few texts a room had here, by room, oldest first: each one that was
+// stored, sent, or handed over by another window of the app. The text here now
+// was made from them. So if the server has one of them, or everything that one
+// had changed, that one is the common ancestor of the two sides, also when the
+// write was never answered or another window made it (_sentArrived). With an older
+// one, a line that was typed on since would be there twice. And two windows put
+// their changes together from the last one that both know (tabSync).
+// { text, sig, merged, there }: `sig` is the signature it was sent with, while
+// that isn't answered; `merged`: another device's changes went along that aren't
+// in `text`; text null: not known (see loadRoomSent); `there`: the server has it.
+const _ours = new Map();
+function _oursAdd(room, text, sent) {
+  if (!_ours.has(room)) _ours.set(room, []);
+  const list = _ours.get(room), i = list.findIndex(p => p.text === text);
+  // One that is sent keeps its place: the text here may have gone on since.
+  if (sent && i >= 0) return Object.assign(list[i], sent, { there: false });
+  if (i >= 0 && i === list.length - 1) return list[i];
+  const e = Object.assign({ text }, sent);
+  if (i >= 0) list.splice(i, 1);
+  list.push(e);
+  while (list.length > (!tabSync.heard() ? 3 : text.length > 500000 ? 4 : 8)) list.shift();
+  return e;
+}
+// The server has `text`: that one and those before it.
+function _oursThere(room, text) {
+  const list = _ours.get(room) || [];
+  for (let i = list.length - 1, hit = false; i >= 0; i--) {
+    if (hit = hit || list[i].text === text) { list[i].there = true; list[i].sig = null; }
+  }
+}
+// The server has `serverText` now, in the node with `sig`: how much of it is from
+// this device? That becomes the synced base. Returns true when there's nothing else
+// in it.
+function _sentArrived(room, sig, serverText) {
+  const base = loadRoomSynced(room), list = (_ours.get(room) || []).slice();
+  if (room !== syncState.roomName) {
+    const sent = loadRoomSent(room);
+    if (sent && !list.some(p => p.sig === sent.sig)) list.push(sent);
+  }
+  // (The stored copy of a room that isn't open has been read just now.)
+  const is = (text, all) => { saveRoomSynced(room, text, room !== syncState.roomName ? undefined : all ? sig : null); return all; };
+  if (serverText === base) return is(base, true);
+  const open = list.filter(p => !p.there).reverse();
+  const it = open.find(p => p.text === serverText || (p.sig && p.sig === sig));
+  if (it && (it.text === serverText || (it.text == null && !it.merged))) return is(serverText, true);
+  if (it && it.text != null) return is(it.text, false);
+  const part = base != null && open.find(p => p.text != null && p.text !== base && _mergeHas(base, p.text, serverText));
+  return part ? is(part.text, false) : false;
+}
+
 // Write `text` as room `room`'s document: streamed when large, the single blob
-// otherwise. opts: { locked, shouldContinue }. Returns { startedAt } — when the
-// authoritative `text` write began.
+// otherwise. opts: { locked, shouldContinue, expect (see _fbPutText), mine, keep }.
+// mine: this device's own text, when what another device wrote goes along in
+// `text`. keep: this write may wait for the connection and go out later — a room
+// no other device can have changed. Returns { sig }, the signature of the text
+// node written.
 async function _writeRoomText(db, room, text, key, opts) {
   opts = opts || {};
+  const lost = _fbLink.lost;
   const locked = opts.locked != null ? !!opts.locked : !!sessionRoomPasswords[room];
   const lockPrefix = locked ? ROOM_LOCK_SENTINEL : '';
   const up = _shouldStream(room, text) ? await _streamUpload(db, room, text, key, opts) : null;
@@ -16436,9 +16776,21 @@ async function _writeRoomText(db, room, text, key, opts) {
     // Fingerprint BEFORE the write: the local echo event fires synchronously
     // inside `.set()`, so recording after would miss it.
     _notePushedPayload(encrypted);
-    const startedAt = Date.now();
-    _lastPushAt.set(room, startedAt);
-    await _fbTrackWrite(db.ref(`rooms/${room}/text`).set(packRoomText(encrypted)));
+    const startedAt = Date.now(), sig = _pushSig(encrypted);
+    const value = packRoomText(encrypted);
+    const mine = opts.mine == null ? text : opts.mine, merged = opts.mine != null;
+    saveRoomSent(room, sig, mine, merged);
+    const sent = _oursAdd(room, mine, { sig, merged });
+    _verOwed.add(room);
+    try {
+      await _fbTrackWrite(opts.keep ? db.ref(`rooms/${room}/text`).set(value) : _fbPutText(db, room, value, lost, opts.expect));
+      _oursThere(room, mine);
+      _dropRoomSent(room, sig);
+      _lastPushAt.set(room, startedAt);
+    } catch (e) {
+      if (e && e.message === 'push-stale') { sent.sig = null; _dropRoomSent(room, sig); }
+      throw e;
+    }
     const wasStreamed = !!_streamServer.get(room);
     _streamServer.set(room, up ? up.m : null);
     if (up) {
@@ -16446,7 +16798,7 @@ async function _writeRoomText(db, room, text, key, opts) {
       _streamScheduleVerify(room, up.m, text, key);
     }
     if (up || wasStreamed) _streamScheduleGc(room);
-    return { startedAt };
+    return { sig };
   } finally {
     if (up) up.finish();
   }
@@ -16468,10 +16820,8 @@ function _serializeRoomPush(room, fn) {
   return run;
 }
 
-// Firebase write promises stay pending while the socket is down — the SDK
-// queues the write and resends it on reconnect — so a slow or offline write is
-// not a failure and must never be re-issued (that is what stacked copies of big
-// documents). What's worth catching is a zombie socket: the stream claims to
+// A slow write is not a failure and must not be re-issued while it's under way
+// (that is what stacked copies of big documents). What's worth catching is a zombie socket: the stream claims to
 // be up yet nothing is acknowledged for a minute. Then cycle the connection.
 const WRITE_STALL_MS = 60000;
 let _fbWritesOut = 0, _fbLastAckAt = 0, _fbStallTimer = null;
@@ -16846,6 +17196,7 @@ function initFirebase(databaseURL) {
   syncState.firebaseApp = app;
   syncState.firebaseUrl = databaseURL;
   syncState.firebaseDb = db;
+  _fbLinkWatch(db);
   try { if (_roomWatches.size) setTimeout(_roomWatchReattach, 0); } catch {}   // Cade.roomsApi.watch
   return db;
 }
@@ -16870,13 +17221,16 @@ function cleanupFirebase() {
   syncState.streamConnected = false;
   syncState.pendingReconcile = false;
   syncState.conflictResolving = false;
+  _reconBeaten = _sendBeaten = 0;
+  _textMissed = null;
+  _inHere = Object.assign({}, _inHere, { sig: null });
 }
 
 // --- Sync UI helpers ---
 let _connectingTimer = null;
 function _applySyncUI(status, text) {
   const dot = document.getElementById('sync-dot');
-  if (dot) { dot.className = 'sync-dot ' + status; dot.title = text || ''; }
+  if (dot) { dot.className = 'sync-dot menubar-sync-dot ' + status; dot.title = text || ''; }
   const statusEl = document.getElementById('sync-status');
   if (statusEl) statusEl.textContent = text;
   // Sync actions now live in the Sync modal (opened via the sync dot).
@@ -16941,6 +17295,11 @@ const _recentPushSigs = [];
 function _pushSig(payload) {
   return payload.length + ':' + payload.slice(0, 64) + payload.slice(-64);
 }
+// The same of a room's text node: '' when there is no text.
+function _nodeSig(node) {
+  const enc = unpackRoomText(node);
+  return enc ? _pushSig(enc) : '';
+}
 function _notePushedPayload(payload) {
   _recentPushSigs.push(_pushSig(payload));
   if (_recentPushSigs.length > _RECENT_PUSH_MAX) _recentPushSigs.shift();
@@ -16953,9 +17312,11 @@ function _isSelfEcho(encoded) {
 // download, so by the time one is assembled a newer event (or our own write)
 // may already have replaced it on the server.
 let _textEventSeq = 0;
+let _textMissed = null;   // the last one that came while a reconcile was on: { seq, sig }
 function _remoteSnapshotSuperseded(room, seq, arrivedAt) {
   if (seq !== _textEventSeq || syncState.roomName !== room) return true;
-  // We started writing after this snapshot arrived: the server holds ours now.
+  // A write of ours that began after this snapshot arrived got through (which it
+  // does only over what is in it): the server holds ours now.
   return arrivedAt <= (_lastPushAt.get(room) || 0);
 }
 // A remote document that couldn't be assembled (pieces missing, network) is
@@ -16995,6 +17356,28 @@ function _minimalRemoteChange(cur, newText) {
   return { from: pre, to: oldLen - suf, insert: newText.slice(pre, newLen - suf) };
 }
 
+// The same as one small change for each place that differs, line by line and in a
+// line word by word: a single one from the first to the last of them takes the caret
+// to its start when somebody is typing in between.
+function _remoteChanges(cur, newText) {
+  const c = _minimalRemoteChange(cur, newText), out = [];
+  const split = (a, b, at, [parts, ...finer]) => {
+    const d = _minimalRemoteChange(a, b);
+    if ((d.from === d.to && !d.insert) || out.length > 200) return;
+    if (d.from === d.to || !d.insert || !parts) { out.push({ from: at + d.from, to: at + d.to, insert: d.insert }); return; }
+    const A = a.match(parts), B = b.match(parts), ops = [];
+    _patience(A, B, 0, A.length, 0, B.length, ops, 0);
+    for (const o of ops) {
+      const was = A.slice(o.a0, o.a1).join('');
+      if (o.t !== '=') split(was, B.slice(o.b0, o.b1).join(''), at, finer);
+      at += was.length;
+    }
+  };
+  const start = c.from && cur.lastIndexOf('\n', c.from - 1) + 1, next = cur.indexOf('\n', c.to), end = next < 0 ? cur.length : next;
+  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\s+|\S+/g]);
+  return out.length > 200 ? c : out;      // (another text altogether)
+}
+
 // Dispatch `newText` into the editor as a remote-origin change: suppressed from
 // the broadcast path, selection left to CodeMirror's change-mapping (text
 // inserted above the caret shifts it with the content instead of stranding it
@@ -17002,10 +17385,9 @@ function _minimalRemoteChange(cur, newText) {
 function dispatchRemoteDoc(newText) {
   const cur = editor.state.doc.toString();
   if (newText === cur) return;
-  const change = _minimalRemoteChange(cur, newText);
   syncState.suppressUpdate = true;
   try {
-    editor.dispatch({ changes: change });
+    editor.dispatch({ changes: _remoteChanges(cur, newText) });
   } finally {
     syncState.suppressUpdate = false;
   }
@@ -17015,26 +17397,26 @@ function dispatchRemoteDoc(newText) {
 // local edits. Returns true if the editor was updated to `text`, false if we
 // kept local content (in which case a re-broadcast is scheduled).
 //
-// Local-wins policy (per project requirement: no multi-user conflict handling).
 // We compare the current editor text against the last-known synced base for
 // this room; if local has diverged, those are offline/unsynced edits and we
 // keep them. If local matches the synced base (or local is empty and we have
-// no synced base recorded), it's safe to adopt the remote snapshot.
-function safeApplyRemote(text, roomName) {
+// no synced base recorded), it's safe to adopt the remote snapshot. `sig` is
+// the signature of the text node it came in.
+function safeApplyRemote(text, roomName, sig) {
   if (text == null || !roomName) return false;
   __mark('safeApplyRemote(' + text.length + 'ch)');
   const currentText = editor.state.doc.toString();
   if (text === currentText) {
-    saveRoomSynced(roomName, text);
+    saveRoomSynced(roomName, text, sig);
     return true;
   }
   // Never replace the editor within a few seconds of a local edit, even if the
   // local copy looks "clean" — a stale snapshot from another window must not
-  // clobber what the user just typed (#4). Re-queue; the idle check retries.
-  // pendingRemoteAt is deliberately NOT restamped: re-queueing must not make an
-  // old snapshot look fresher than a broadcast that started after it arrived.
+  // clobber what the user just typed (#4). Re-queue; the idle check retries,
+  // and what is sent meanwhile takes it along (_doBroadcast).
   if (Date.now() - (syncState.lastLocalEdit || 0) < 4000) {
     syncState.pendingRemoteText = text;
+    syncState.pendingRemoteSig = sig;
     return false;
   }
   const syncedBase = loadRoomSynced(roomName);
@@ -17061,7 +17443,7 @@ function safeApplyRemote(text, roomName) {
 
   // No local divergence — safe to adopt remote.
   dispatchRemoteDoc(text);
-  saveRoomSynced(roomName, text);
+  saveRoomSynced(roomName, text, sig);
   // Refresh our cached version so a later reconcile doesn't mistake this
   // already-adopted live update for a fresh server advance (#3). Best-effort.
   try {
@@ -17097,8 +17479,78 @@ function tryApplyPendingRemote() {
 
   const text = syncState.pendingRemoteText;
   syncState.pendingRemoteText = null;
-  safeApplyRemote(text, syncState.roomName);
+  safeApplyRemote(text, syncState.roomName, syncState.pendingRemoteSig);
   if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
+}
+
+// The open room's text node, as it is on the server now (its listener).
+async function _onRoomText(name, snap, baseEncKey) {
+  // Stale listener safety: if the active room moved on (listener detach
+  // raced with an in-flight callback), never touch the editor.
+  if (syncState.roomName !== name) return;
+  const seq = ++_textEventSeq;
+  const arrivedAt = Date.now();
+  if (syncState.suppressUpdate) return;
+  const encoded = unpackRoomText(snap.val()), sig = encoded ? _pushSig(encoded) : '';
+  // During an offline→online reconcile, reconcileRoom fetches the server
+  // snapshot itself and owns the merge decision — stay out of its way.
+  if (syncState.pendingReconcile || syncState.conflictResolving) { _textMissed = { seq, sig }; return; }
+  if (!encoded) {
+    // Server has no content for this room yet. If we have local content,
+    // make sure it gets pushed; otherwise nothing to do.
+    if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
+    flushIfDirty();
+    return;
+  }
+  // Our own write looping back — nothing to adopt. Queueing it would arm
+  // the stale-echo trap when the user typed during the in-flight push.
+  if (_isSelfEcho(encoded)) return;
+  __mark('sync:recv(' + encoded.length + 'b)');
+  try {
+    // A streamed document downloads its pieces here (with progress, and a
+    // preview when it will replace a clean local copy).
+    const text = await decodeRoomPlain(name, encoded, syncState.encKey, {
+      ui: true,
+      preview: () => !localHasUnsyncedEdits(name),
+      isCurrent: () => seq === _textEventSeq && syncState.roomName === name,
+    });
+    // Re-check after the async decode — the room may have changed, or a
+    // newer snapshot replaced this one, while it downloaded.
+    if (syncState.roomName !== name) return;
+    if (text === null) {
+      // Doesn't decrypt with the password this device unlocked it with:
+      // it may have been changed on another device.
+      if (name in sessionRoomPasswords) _recheckRoomLock(name, baseEncKey);
+      return;
+    }
+    if (_remoteSnapshotSuperseded(name, seq, arrivedAt)) return;
+    // Defer to safeApplyRemote, which checks the synced base so we never
+    // clobber unsynced local edits (the old "first snapshot" path here
+    // overwrote the editor blindly — that was the truncation bug).
+    const currentText = editor.state.doc.toString();
+    if (text === currentText) {
+      saveRoomSynced(name, text, sig);
+      syncState.pendingRemoteText = null;
+      if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
+      return;
+    }
+    // A text this device had, sent by another window of the app or never
+    // answered: what's here was made from it.
+    if (_sentArrived(name, sig, text)) {
+      syncState.pendingRemoteText = null;
+      if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
+      scheduleDivergenceRepair(name);
+      return;
+    }
+    // For ongoing updates, queue through the idle gate so we don't disrupt
+    // active typing. For the first snapshot in a session (no local edits
+    // recorded against this base), apply immediately via safeApplyRemote.
+    syncState.pendingRemoteText = text;
+    syncState.pendingRemoteSig = sig;
+    tryApplyPendingRemote();
+  } catch (e) {
+    _onRemoteDecodeError(name, e);
+  }
 }
 
 // --- Sync flow functions ---
@@ -17115,6 +17567,7 @@ window.syncConnect = async function() {
   store.set('cade-room-name', roomName);
   store.set('cade-sync-key', encKey);
   syncState.roomName = roomName;
+  if (_inHere.room !== roomName) _inHere = { room: roomName, text: store.get('cade-room-synced:' + roomName), sig: null };
 
   try {
     updateSyncUI('connecting', 'Connecting...');
@@ -17137,37 +17590,7 @@ window.syncConnect = async function() {
     const textRef = db.ref(`rooms/${roomName}/text`);
 
     // Listen for remote changes
-    syncState.firebaseListener = textRef.on('value', async (snap) => {
-      const seq = ++_textEventSeq;
-      const arrivedAt = Date.now();
-      if (syncState.suppressUpdate) return;
-      // During an offline→online reconcile, the reconcile flow fetches the
-      // server snapshot itself and owns the merge decision — stay out of its way.
-      if (syncState.pendingReconcile || syncState.conflictResolving) return;
-      const encoded = unpackRoomText(snap.val());
-      if (!encoded) return;
-      // Our own write looping back — nothing to adopt. Queueing it would arm
-      // the stale-echo trap when the user typed during the in-flight push.
-      if (_isSelfEcho(encoded)) return;
-      try {
-        __mark('sync:recv-decrypt(' + encoded.length + 'b)');
-        const text = await decodeRoomPlain(roomName, encoded, syncState.encKey, {
-          ui: true,
-          preview: () => !localHasUnsyncedEdits(roomName),
-          isCurrent: () => seq === _textEventSeq && syncState.roomName === roomName,
-        });
-        if (text === null) return;
-        if (_remoteSnapshotSuperseded(roomName, seq, arrivedAt)) return;
-        const currentText = editor.state.doc.toString();
-        if (text !== currentText) {
-          syncState.pendingRemoteText = text;
-          syncState.pendingRemoteAt = arrivedAt;
-          tryApplyPendingRemote();
-        }
-      } catch (e) {
-        _onRemoteDecodeError(roomName, e);
-      }
-    });
+    syncState.firebaseListener = textRef.on('value', (snap) => _onRoomText(roomName, snap, encKey));
 
     // Watch lock status changes from peers. Keep the handle on syncState so
     // cleanupFirebase can detach it — an anonymous listener here would leak
@@ -17214,10 +17637,10 @@ window.syncCancel = function() {
 // password-locked this session) and write it to Firebase — streamed in pieces
 // when large (see STREAMED ROOM TEXT). `encKey` overrides the active room key —
 // used when mirroring a conflict into a *different* room. Pushes of one room
-// run one at a time (_serializeRoomPush); there is no timeout-and-retry: the
-// SDK resends a write that was pending across a reconnect, and re-issuing it
-// only queued another full copy behind the first (the big-document stall).
-// Returns { startedAt } — when the authoritative write began.
+// run one at a time (_serializeRoomPush); there is no timeout-and-retry:
+// re-issuing a slow write only queued another full copy behind the first (the
+// big-document stall). A lost connection ends it (see _fbPutText).
+// Returns { sig } (see _writeRoomText).
 async function pushTextToServer(roomName, text, encKey, opts) {
   const key = encKey || syncState.encKey;
   const db = syncState.firebaseDb;
@@ -17235,9 +17658,8 @@ async function pushTextToServer(roomName, text, encKey, opts) {
     // advanced (#3). Fire-and-forget so it never blocks the caller; a failure
     // here is harmless (reconcile falls back to the text-based heuristics when
     // the version is unknown).
-    db.ref(`rooms/${roomName}/v`).transaction(cur => (cur || 0) + 1)
-      .then(r => {
-        const v = r && r.snapshot ? r.snapshot.val() : null;
+    _raiseRoomVersion(db, roomName)
+      .then(v => {
         if (v != null) {
           saveRoomVersion(roomName, v);
           if (roomName === syncState.roomName) syncState.serverVersion = v;
@@ -17253,16 +17675,15 @@ async function pushTextToServer(roomName, text, encKey, opts) {
 // live-listener target (used to flush an outgoing room during a switch, after
 // its listeners are detached — see #4). Records the synced base on success so
 // reconcile won't re-push, and bumps the version counter.
-async function pushRoomTextQuiet(roomName, text, encKey) {
+async function pushRoomTextQuiet(roomName, text, encKey, opts) {
   if (!roomName || !syncState.firebaseDb) return;
   const key = encKey || syncState.encKey;
   const db = syncState.firebaseDb;
   return _serializeRoomPush(roomName, async () => {
-    await _writeRoomText(db, roomName, text, key);
-    saveRoomSynced(roomName, text); // confirmed on the server
+    const { sig } = await _writeRoomText(db, roomName, text, key, opts);
+    saveRoomSynced(roomName, text, opts && opts.keep ? undefined : sig); // confirmed on the server
     try {
-      const res = await db.ref(`rooms/${roomName}/v`).transaction(cur => (cur || 0) + 1);
-      const v = res && res.snapshot ? res.snapshot.val() : null;
+      const v = await _raiseRoomVersion(db, roomName);
       if (v != null) saveRoomVersion(roomName, v);
     } catch (_) {}
   });
@@ -17280,6 +17701,14 @@ function _servicePendingBroadcast(room) {
   clearTimeout(broadcastTimer);
   broadcastTimer = setTimeout(_doBroadcast, 250);
 }
+// What is sent goes only over a text of the server that is in it. That is the one
+// that's in the editor (_inHere), or one another device wrote while somebody types
+// here: that waits (pendingRemoteText) until nobody does, and goes along merged.
+// When the server has yet another one it refuses ('push-stale'), and that one goes
+// along next time, once it came in or was fetched.
+let _sendRefused = null;   // the signature the server had moved on from
+let _sendBeaten = 0;       // refused so often in a row
+let _sendAsking = false;
 async function _doBroadcast() {
   if (!syncState.connected) return;
   // A suppress window (a remote snapshot being dispatched) is transient; a
@@ -17314,45 +17743,88 @@ async function _doBroadcast() {
   // One push of a room at a time (see _servicePendingBroadcast).
   if (_roomPushQ.has(roomName)) { _broadcastAgain = true; return; }
   const epoch = _switchEpoch;
-  let raw;
+  const again = (ms) => {
+    if (_switchEpoch !== epoch) return;
+    clearTimeout(broadcastTimer);
+    broadcastTimer = setTimeout(_doBroadcast, ms);
+  };
+  if (_sendAsking) { again(250); return; }
+  const here = _inHere, held = syncState.pendingRemoteText;
+  const expect = held != null ? syncState.pendingRemoteSig : here.room === roomName ? here.sig : null;
   try {
-    raw = editor.state.doc.toString();
+    const raw = editor.state.doc.toString(), base = loadRoomSynced(roomName);
     // A rescheduled retry can fire after the reconcile already converged both
     // sides — pushing identical text again would only churn the version counter.
-    if (raw === loadRoomSynced(roomName)) return;
-    __mark('sync:broadcast(' + raw.length + 'ch)');
-    // A big streamed upload stops between pieces (and never commits) once the
-    // room is left or a reconcile takes over — that flow owns the text then.
-    const { startedAt: pushStartedAt } = await pushTextToServer(roomName, raw, syncState.encKey, {
-      shouldContinue: () => syncState.roomName === roomName && _switchEpoch === epoch
-        && !syncState.pendingReconcile && !syncState.conflictResolving && !syncState.rekeying,
-    });
-    // If the editor hasn't moved on, mark this text as synced. If it has
-    // (user kept typing during the in-flight broadcast), schedule a follow-up
-    // pass so the latest content reaches the server.
-    if (syncState.roomName !== roomName) return;
-    // The server now holds `raw`. Any remote snapshot that arrived BEFORE this
-    // push's write began is superseded — the server state it captured was
-    // overwritten by our write — so drop it before the idle gate can "restore"
-    // stale text over what the user typed. Snapshots that arrived DURING the
-    // flight may reflect a write that landed after ours; those stay queued.
-    if (syncState.pendingRemoteText != null && (syncState.pendingRemoteAt || 0) <= pushStartedAt) {
-      syncState.pendingRemoteText = null;
+    if (raw === base) return;
+    const mergeable = !held || base != null;
+    if (expect == null || expect === _sendRefused || !mergeable) {
+      _sendRefused = null;
+      let there = false;
+      if (mergeable && _sendBeaten < 6) {
+        _sendAsking = true;
+        try { there = await _holdServerText(roomName); } finally { _sendAsking = false; }
+      }
+      if (!there && _switchEpoch === epoch) {   // no answer, beaten again and again, or nothing to merge by
+        _sendBeaten = 0;
+        syncState.pendingReconcile = true;
+        reconcileOnLive();
+      }
+      again(0);
+      return;
     }
-    if (editor.state.doc.toString() === raw) {
-      saveRoomSynced(roomName, raw);
-    } else {
-      clearTimeout(broadcastTimer);
-      broadcastTimer = setTimeout(_doBroadcast, 500);
+    // Here first: a copy older than the synced base would look as if somebody had
+    // taken the last words out.
+    _flushPendingSave();
+    // (A text that was emptied elsewhere doesn't take what is typed here with it.)
+    const out = held ? _merge3(base, raw, held, _mergeClash) : raw;
+    let sig = expect;
+    if (out !== held) {   // else the server has all of it already
+      __mark('sync:broadcast(' + out.length + 'ch)');
+      // A big streamed upload stops between pieces (and never commits) once the
+      // room is left or a reconcile takes over — that flow owns the text then.
+      ({ sig } = await pushTextToServer(roomName, out, syncState.encKey, {
+        expect, mine: out === raw ? null : raw,
+        shouldContinue: () => syncState.roomName === roomName && _switchEpoch === epoch
+          && !syncState.pendingReconcile && !syncState.conflictResolving && !syncState.rekeying,
+      }));
     }
+    _sendBeaten = 0;
+    // The server has all of `raw` now. (Unless the editor got another text to
+    // start from meanwhile.)
+    if (_inHere === here || syncState.roomName !== roomName) saveRoomSynced(roomName, raw, out === raw ? sig : null);
+    if (_switchEpoch !== epoch) return;
+    // What went along isn't in the editor yet. One that came in while this was
+    // under way is newer, for this one went over `expect`; so that one stays.
+    if (syncState.pendingRemoteText == null || syncState.pendingRemoteSig === expect) {
+      syncState.pendingRemoteText = out === raw ? null : out;
+      syncState.pendingRemoteSig = sig;
+    }
+    // If the editor has moved on (user kept typing during the in-flight
+    // broadcast), a follow-up pass gets the latest content to the server.
+    if (editor.state.doc.toString() !== raw) again(500);
   } catch (e) {
     if (e && e.message === 'push-superseded') return; // the room was left or a reconcile took over
+    if (e && e.message === 'push-stale') {
+      _sendRefused = expect;
+      _sendBeaten++;
+      again(40 + Math.random() * 160);
+      return;
+    }
     console.warn('Sync broadcast failed (will retry):', e && (e.message || e.code) || e);
     // Retry: the local text is unsynced; re-attempt after a delay. Subsequent
     // edits will reset the debounce; otherwise this keeps trying until success.
-    clearTimeout(broadcastTimer);
-    broadcastTimer = setTimeout(_doBroadcast, 5000);
+    again(5000);
   }
+}
+// Fetch the server's text; it then waits like one that came in by itself.
+async function _holdServerText(roomName) {
+  const epoch = _switchEpoch, seq = _textEventSeq, srv = await _roomServerText(roomName, true);
+  if (!srv || _switchEpoch !== epoch || syncState.pendingReconcile || syncState.conflictResolving) return false;
+  if (seq !== _textEventSeq) return true;      // another one came in meanwhile, and that's as new
+  const known = _sentArrived(roomName, _nodeSig(srv.node), srv.text);
+  syncState.pendingRemoteText = known ? null : srv.text;
+  syncState.pendingRemoteSig = known ? null : _nodeSig(srv.node);
+  return true;
 }
 window.broadcastText = function() {
   clearTimeout(broadcastTimer);
@@ -17382,70 +17854,117 @@ function flushIfDirty() {
 // instances directly:
 //   • doc edits propagate tab→tab instantly (works offline, no Firebase)
 //   • room / workspace list changes re-render everywhere
-// Receivers adopt peer text through a guarded path that never clobbers text
-// the user is actively typing in the receiving tab, and adopted text is never
-// re-broadcast (the originating tab owns the Firebase exchange).
+//
+// A window that changed a room says which texts it was made from (the keys of
+// `_ours`). Another one that shows the room puts in what was changed since the last
+// of them it knows as well, next to what is being typed there; if it knows none
+// it takes the text as it is, unless it has unsent changes of its own. The window
+// where the change was made stores it and sends it to the server; if it was closed
+// before that, the others do. When the server has it, each window hears of that by
+// itself and knows it again (_sentArrived).
 // ============================================
 const tabSync = (() => {
   let ch = null;
   try { ch = new BroadcastChannel('cade-txt-tabs'); } catch {}
-  if (!ch) return { postDoc() {}, postRooms() {}, enabled: false };
+  if (!ch) return { postDoc() {}, postOther() {}, postRooms() {}, opened() {}, heard: () => false, stores: () => true, enabled: false };
   const TAB_ID = Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
-  let _lastPeerDoc = null;       // last doc adopted FROM a peer (echo guard)
-  let _pendingPeerDoc = null;    // newest peer doc queued while user types here
-  let _peerRetryTimer = null;
+  let _heard = false;            // another window of the app is (or was) there
+  let _theirs = null;            // the text one of them handed over last
+  let _waiting = null;           // one that came while a reconcile runs here
+  let _waitTimer = null;
+  let _takeOverTimer = null;
   let _roomsRefreshTimer = null;
   let _postRoomsTimer = null;
 
   function currentDocKey() { return activeRoom || syncState.roomName || '__local__'; }
+  const post = (msg) => { try { ch.postMessage(Object.assign(msg, { ts: Date.now(), tab: TAB_ID })); } catch {} };
+  const keyOf = (p) => p.key || (p.key = _textKey(p.text));
+  // The base goes along as what is different about it.
+  const say = (room, text, keys, base, sig, was) => {
+    const c = base == null ? null : _minimalRemoteChange(text, base);
+    post(_heard ? { t: 'doc', room, text, keys, base: c && [c.from, c.to, c.insert], sig, was } : { t: 'doc', room, text });
+  };
 
-  function postDoc(room, text) {
-    const key = room || '__local__';
-    // Don't echo a doc we just adopted from a peer straight back at them.
-    if (_lastPeerDoc && _lastPeerDoc.room === key && _lastPeerDoc.text === text) return;
-    try { ch.postMessage({ t: 'doc', room: key, text, ts: Date.now(), tab: TAB_ID }); } catch {}
+  function opened() { _theirs = _waiting = null; clearTimeout(_takeOverTimer); }
+
+  // May this window write the stored copy of the open room? When it has nothing new
+  // (all of it was stored or handed over before, or is on the server) not over an
+  // unsent text it doesn't know: that's a newer one of another window.
+  function stores(room, text) {
+    if (!_heard) return true;
+    const there = store.get('cade-room-cache:' + room), had = (t) => (_ours.get(room) || []).some(p => p.text === t);
+    return there == null || !(text === _inHere.text || had(text)) || there === store.get('cade-room-synced:' + room) || had(there);
   }
+
+  // The open room was changed here (and is stored).
+  function postDoc(room, text) {
+    const key = room || '__local__', list = _ours.get(key) || [], last = list[list.length - 1];
+    if (last && last.text === text) return;
+    const keys = _heard ? list.filter(p => p.text != null).map(keyOf) : null, sent = _inHere.room === key && text === _inHere.text;
+    _oursAdd(key, text);
+    if (sent) _oursThere(key, text);
+    if (sent && last && last.there) return;   // it's from the server
+    const was = _heard ? list.filter(p => p.there && p.text != null).map(keyOf) : null;
+    say(key, text, keys, _inHere.room === key ? _inHere.text : null, _inHere.sig, was);
+  }
+  // A room that isn't open here was changed; `from` was its stored text.
+  function postOther(room, text, from) { say(room, text, _heard ? [_textKey(from)] : null, loadRoomSynced(room), null); }
 
   function postRooms() {
     clearTimeout(_postRoomsTimer);
-    _postRoomsTimer = setTimeout(() => {
-      try { ch.postMessage({ t: 'rooms', ts: Date.now(), tab: TAB_ID }); } catch {}
-    }, 150);
+    _postRoomsTimer = setTimeout(() => post({ t: 'rooms' }), 150);
   }
 
   function applyPeerDoc(msg) {
     if (msg.room !== currentDocKey()) return;
     // While a reconcile/conflict resolution owns the document, stay out.
-    if (syncState.pendingReconcile || syncState.conflictResolving) { queuePeerDoc(msg); return; }
-    const cur = editor.state.doc.toString();
-    if (msg.text === cur) { _lastPeerDoc = { room: msg.room, text: msg.text }; return; }
-    // The user typed here more recently than the peer's edit — keep ours; our
-    // own persist→postDoc wins the exchange on the other side.
-    if ((syncState.lastLocalTouch || 0) > msg.ts) return;
-    // Never yank the doc out from under active typing; queue the newest.
-    if (Date.now() - (syncState.lastLocalTouch || 0) < 1200) { queuePeerDoc(msg); return; }
-    dispatchRemoteDoc(msg.text);
-    _lastPeerDoc = { room: msg.room, text: msg.text };
-    // Keep the shared cache in step. Do NOT touch the synced base and do NOT
-    // broadcast: the tab where the edit originated owns the server exchange.
-    try {
-      if (msg.room !== '__local__') store.set('cade-room-cache:' + msg.room, msg.text);
-      else store.set('cade-content', msg.text);
-    } catch {}
-    try { redecorateAfterRemote(); } catch {}
-  }
-
-  function queuePeerDoc(msg) {
-    if (!_pendingPeerDoc || msg.ts >= _pendingPeerDoc.ts) _pendingPeerDoc = msg;
-    if (!_peerRetryTimer) _peerRetryTimer = setInterval(() => {
-      const m = _pendingPeerDoc;
-      if (!m) { clearInterval(_peerRetryTimer); _peerRetryTimer = null; return; }
-      if (m.room !== currentDocKey()) { _pendingPeerDoc = null; clearInterval(_peerRetryTimer); _peerRetryTimer = null; return; }
-      if (Date.now() - (syncState.lastLocalTouch || 0) < 1200) return; // still typing
-      _pendingPeerDoc = null;
-      clearInterval(_peerRetryTimer); _peerRetryTimer = null;
-      applyPeerDoc(m);
-    }, 600);
+    if (syncState.conflictResolving || _waiting) {
+      if (_waiting && msg.keys) msg.keys = msg.keys.concat(_waiting.keys || []);
+      _waiting = msg;
+      if (!_waitTimer) _waitTimer = setInterval(() => {
+        if (syncState.conflictResolving) return;
+        const m = _waiting;
+        clearInterval(_waitTimer);
+        _waiting = _waitTimer = null;
+        if (m) applyPeerDoc(m);
+      }, 300);
+      return;
+    }
+    if (!_ours.has(msg.room)) _ours.set(msg.room, []);
+    const cur = editor.state.doc.toString(), list = _ours.get(msg.room), keys = msg.keys || [];
+    const here = _inHere.room === msg.room, c = msg.base;
+    const base = c === undefined ? store.get('cade-room-synced:' + msg.room) : c && msg.text.slice(0, c[0]) + c[2] + msg.text.slice(c[1]);
+    // Typing there is typing: until it's over the server's text isn't taken in here either.
+    syncState.lastLocalEdit = Date.now();
+    if (cur !== msg.text) {
+      const known = list.slice().reverse().find(p => p.text != null && keys.includes(keyOf(p)));
+      // (Both windows come to the same result, so the same one goes first.)
+      const text = !known ? msg.text : TAB_ID < msg.tab ? _merge3(known.text, cur, msg.text, _mergeClash) : _merge3(known.text, msg.text, cur, _mergeClash);
+      if (!known) {
+        // What is unsent here meets the other one on the server. (Without sync
+        // the one typed last counts.)
+        if (cur !== _theirs && !(here && cur === _inHere.text) && (syncState.connected || (syncState.lastLocalTouch || 0) > msg.ts)) return;
+        if (here) _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
+        list.length = 0;   // the text here isn't made from those now
+      }
+      dispatchRemoteDoc(text);
+      try { redecorateAfterRemote(); } catch {}
+    }
+    // What that one was made from is in the text here as well now. When the base from
+    // here is among the texts it knew to be on the server, its own base is the later one.
+    if (here && base != null && _inHere.text != null && (msg.was || []).includes(_textKey(_inHere.text))) {
+      _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
+    }
+    // The text that's here now stays the last one of them.
+    const last = list[list.length - 1], stays = last && last.text === editor.state.doc.toString() && list.pop();
+    if (base != null && !list.some(p => p.text === base)) _oursAdd(msg.room, base);
+    if (!stays || stays.text !== msg.text) _oursAdd(msg.room, msg.text);
+    if (stays) list.push(stays);
+    _theirs = msg.text;
+    // A text of the server that waits here may be part of what was handed over.
+    if (here && syncState.pendingRemoteText != null && _sentArrived(msg.room, syncState.pendingRemoteSig, syncState.pendingRemoteText)) syncState.pendingRemoteText = null;
+    clearTimeout(_takeOverTimer);
+    _takeOverTimer = setTimeout(flushIfDirty, 8000);
   }
 
   // Another tab changed the room/workspace lists (all stored in shared
@@ -17478,11 +17997,14 @@ const tabSync = (() => {
   ch.onmessage = (e) => {
     const msg = e && e.data;
     if (!msg || msg.tab === TAB_ID) return;
-    if (msg.t === 'doc') applyPeerDoc(msg);
+    _heard = true;
+    if (msg.t === 'doc') { applyPeerDoc(msg); _inboxFromPeer(msg.room, msg.text); }
     else if (msg.t === 'rooms') refreshRoomsFromStore();
+    else if (msg.t === 'hi' && !msg.back) post({ t: 'hi', back: true });
   };
+  post({ t: 'hi' });
 
-  return { postDoc, postRooms, enabled: true };
+  return { postDoc, postOther, postRooms, opened, heard: () => _heard, stores, enabled: true };
 })();
 
 // ============================================
@@ -17591,11 +18113,24 @@ async function reconcileOnLive() {
   try {
     await reconcileRoom();
     syncState.pendingReconcile = false;
+    _reconBeaten = 0;
+    // A text that came in while this ran wasn't looked at. If it isn't the one
+    // that's here now, and nothing else comes in, the server is asked once more.
+    const m = _textMissed, room = syncState.roomName;
+    const news = () => m.sig && m.seq === _textEventSeq && syncState.roomName === room && m.sig !== _inHere.sig;
+    if (m && news()) setTimeout(() => { if (news()) _holdServerText(room); }, 300);
   } catch (e) {
-    console.warn('Reconcile deferred (will retry):', e);
     // Keep pendingReconcile set and retry shortly so a transient fetch failure
     // doesn't permanently leave live sync gated.
-    setTimeout(reconcileOnLive, 4000);
+    if (e && e.message === 'push-stale') {
+      // Another device was faster. (Again and again: then rather the socket is
+      // dead, and what the library knows of the server is old.)
+      if (++_reconBeaten % 6 === 0) { try { syncState.firebaseDb.goOffline(); syncState.firebaseDb.goOnline(); } catch {} }
+      setTimeout(reconcileOnLive, Math.min(4000, 100 * 2 ** _reconBeaten) * (1 + Math.random()));
+    } else {
+      console.warn('Reconcile deferred (will retry):', e);
+      setTimeout(reconcileOnLive, 4000);
+    }
   } finally {
     syncState.conflictResolving = false;
     syncState.pendingRemoteText = null;
@@ -17654,12 +18189,30 @@ async function _restFetchRoomVal(roomName, child, timeoutMs, signal, opts) {
   }
 }
 
+// What a reconcile compared with travels along as `seen`: { sig, text }, the
+// signature of the server's text node and the text in it. The result is written
+// only while the server still has that node (see _fbPutText); if another device
+// was faster, everything is compared again, whatever the version counter says by then.
+let _reconBeaten = 0;
+function _pushSeen(roomName, text, seen) {
+  // The server's text is part of the text here by now (merged in, or decided
+  // against), so it's the base until this one is there, also when that fails.
+  if (seen && seen.text) saveRoomSynced(roomName, seen.text, seen.sig);
+  _flushPendingSave();   // here first
+  return pushTextToServer(roomName, text, syncState.encKey, seen ? { expect: seen.sig } : null).then((r) => saveRoomSynced(roomName, text, r.sig), (e) => {
+    if (seen && /^push-(stale|dropped)$/.test(e && e.message)) throw e;
+    console.warn('Failed to push local after resolve:', e);
+    try { if (syncState.roomName === roomName) window.broadcastText(); } catch {}
+  });
+}
+
 // Fetch the latest server text for the active room and reconcile it with local.
 async function reconcileRoom() {
   const roomName = syncState.roomName;
   if (!roomName || !syncState.firebaseDb) return;
   __mark('sync:reconcile');
   syncState.pendingRemoteText = null;
+  const localVer = loadRoomVersion(roomName);   // before the server is asked: another window may save a newer one meanwhile
 
   // Server-truth fetch of the most recent text + version: REST first (see
   // _restFetchRoomVal — the SDK read can be stale), SDK as the fallback so a
@@ -17710,46 +18263,53 @@ async function reconcileRoom() {
     if (syncState.roomName !== roomName) return;
   }
 
+  _sentArrived(roomName, _nodeSig(snapVal), serverText);
   const localText = editor.state.doc.toString();
+  const seen = { sig: _nodeSig(snapVal), text: serverText };
 
   // No unsynced local edits → behave exactly like normal sync: adopt the server.
   if (!localHasUnsyncedEdits(roomName)) {
-    if (serverText !== localText) applyResolvedServer(roomName, serverText, serverVer);
+    if (serverText !== localText) applyResolvedServer(roomName, serverText, serverVer, seen);
     else {
-      saveRoomSynced(roomName, localText);
+      saveRoomSynced(roomName, localText, seen.sig);
       if (serverVer != null) { saveRoomVersion(roomName, serverVer); syncState.serverVersion = serverVer; }
     }
     if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
     return;
   }
 
-  // --- Offline edits present: version-aware decision tree ---------------------
+  // --- Offline edits present ---------------------------------------------------
   // With a synced base the containment shortcuts below are skipped: a real
   // three-way merge keeps edits they would drop (a line deleted here while the
   // other device appended one "contains" this side, yet both changes count).
-  const localVer = loadRoomVersion(roomName);
-  const hasBase = loadRoomSynced(roomName) != null;
+  const base = loadRoomSynced(roomName), hasBase = base != null;
+  // Has the server still what it had when we synced last? Its text says so, not
+  // its version: that is raised a moment after the text is written, and whoever
+  // reads in between sees new text under the old number. The number counts
+  // where there's no base, and when it is lower than ours (the server went back).
+  const verKnown = serverVer != null && localVer != null;
+  const serverSame = hasBase ? serverText === base || (verKnown && serverVer < localVer)
+    : verKnown && serverVer <= localVer && !_reconBeaten;
   if (serverText === localText) {
-    saveRoomSynced(roomName, localText);                 // already identical
+    saveRoomSynced(roomName, localText, seen.sig);       // already identical
     if (serverVer != null) { saveRoomVersion(roomName, serverVer); syncState.serverVersion = serverVer; }
-  } else if (serverVer != null && localVer != null && serverVer <= localVer) {
-    // The server has NOT advanced past the version our base was synced at, so
-    // our offline edits are strictly newer — keep local and push it, with no
+  } else if (serverSame) {
+    // Our offline edits are strictly newer — keep local and push it, with no
     // spurious conflict prompt. This is the core offline→online fix (#3).
-    await applyResolvedLocal(roomName, localText);
+    await applyResolvedLocal(roomName, localText, seen);
   } else if (serverText === '') {
-    await applyResolvedLocal(roomName, localText);        // incoming blank, local has content → local
+    await applyResolvedLocal(roomName, localText, seen);  // incoming blank, local has content → local
   } else if (localText === '') {
-    applyResolvedServer(roomName, serverText, serverVer); // local blank, incoming has content → server
+    applyResolvedServer(roomName, serverText, serverVer, seen); // local blank, incoming has content → server
   } else if (!hasBase && localText.includes(serverText)) {
-    await applyResolvedLocal(roomName, localText);        // entire incoming already inside local → local
+    await applyResolvedLocal(roomName, localText, seen);  // entire incoming already inside local → local
   } else if (!hasBase && serverText.includes(localText)) {
-    applyResolvedServer(roomName, serverText, serverVer); // server strictly extended local → adopt server
+    applyResolvedServer(roomName, serverText, serverVer, seen); // server strictly extended local → adopt server
   } else {
     // Both sides changed since the last sync. When they changed different
     // lines that isn't a conflict at all — merge (and say so); open the merge
     // screen only for lines changed two different ways.
-    await _reconcileDivergent(roomName, localText, serverText, serverVer);
+    await _reconcileDivergent(roomName, localText, serverText, serverVer, seen);
   }
   if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
 }
@@ -17757,22 +18317,16 @@ async function reconcileRoom() {
 // --- Resolution primitives ---------------------------------------------------
 
 // Keep the local version; push it up so the server matches (replacing incoming).
-// The synced base is recorded only once the push lands: the three-way merge
-// trusts it as the common ancestor, so it must never name text the server
+// It becomes the synced base only once the push lands: the three-way merge
+// trusts that as the common ancestor, so it must never name text the server
 // didn't get. A failed push leaves the room dirty and hands it to the
 // broadcast loop, which retries until it lands.
-async function applyResolvedLocal(roomName, localText) {
-  try {
-    await pushTextToServer(roomName, localText, syncState.encKey);
-    saveRoomSynced(roomName, localText);
-  } catch (e) {
-    console.warn('Failed to push local after resolve:', e);
-    try { if (syncState.roomName === roomName) window.broadcastText(); } catch {}
-  }
+async function applyResolvedLocal(roomName, localText, seen) {
+  await _pushSeen(roomName, localText, seen);
 }
 
 // Adopt the server version, replacing local entirely.
-function applyResolvedServer(roomName, serverText, serverVer) {
+function applyResolvedServer(roomName, serverText, serverVer, seen) {
   // The conflict modal/reconcile awaits a user choice; if they switched rooms
   // meanwhile, writing into the (now different) editor would bleed one room's
   // text into another. Persist to the target room's cache/base instead.
@@ -17784,63 +18338,55 @@ function applyResolvedServer(roomName, serverText, serverVer) {
     return;
   }
   dispatchRemoteDoc(serverText);
-  saveRoomSynced(roomName, serverText);
+  saveRoomSynced(roomName, serverText, seen && seen.sig);
   if (serverVer != null) { saveRoomVersion(roomName, serverVer); syncState.serverVersion = serverVer; }
-  persistContent();
+  if (store.get('cade-room-cache:' + roomName) !== serverText) persistContent();
   redecorateAfterRemote();
 }
 
 // Concatenate local + incoming (where = 'down' puts incoming below, 'up' above),
 // adopt the merged text locally, and push it up.
-async function applyResolvedAppend(roomName, localText, serverText, where) {
+async function applyResolvedAppend(roomName, localText, serverText, where, seen) {
   const sep = '\n\n';
+  if (syncState.roomName === roomName) localText = editor.state.doc.toString();   // (typed on meanwhile?)
   const merged = where === 'up' ? (serverText + sep + localText) : (localText + sep + serverText);
   // Switched rooms during the modal — persist the merge to the target room's
-  // cache (left dirty vs its synced base, so the next reconcile pushes it) and
-  // never touch the live editor of a different room.
+  // cache (dirty against the server's text, now the base, so the next reconcile
+  // pushes it) and never touch the live editor of a different room.
   if (syncState.roomName !== roomName) {
     store.set('cade-room-cache:' + roomName, merged);
+    if (seen && seen.text) saveRoomSynced(roomName, seen.text);
     try { _roomTextNotify(roomName, merged, { source: 'remote' }); } catch {}
     return;
   }
   dispatchRemoteDoc(merged);
-  persistContent();
   redecorateAfterRemote();
-  await _pushResolved(roomName, merged);
-}
-
-// Push a resolution and, only once it has landed, record it as the synced base
-// (see applyResolvedLocal for why the order matters).
-async function _pushResolved(roomName, text) {
-  try {
-    await pushTextToServer(roomName, text, syncState.encKey);
-    saveRoomSynced(roomName, text);
-  } catch (e) {
-    console.warn('Failed to push resolution:', e);
-    try { if (syncState.roomName === roomName) window.broadcastText(); } catch {}
-  }
+  await _pushSeen(roomName, merged, seen);
 }
 
 // Adopt a three-way merge of local and server and push it, so every device
 // converges on it. It lands as its own undo step ('input.merge' never joins
 // the typing before it), so Undo in the editor steps back to the offline text.
-async function applyResolvedMerge(roomName, merged) {
+// `from` is the text of this device it was made with: what was typed since comes in, too.
+async function applyResolvedMerge(roomName, merged, seen, from) {
   // Switched rooms while reconcile awaited — park the merge in that room's
-  // cache. It's dirty against the base, so its next reconcile pushes it.
+  // cache. It's dirty against the server's text, now the base, so its next
+  // reconcile pushes it.
   if (syncState.roomName !== roomName) {
     store.set('cade-room-cache:' + roomName, merged);
+    if (seen && seen.text) saveRoomSynced(roomName, seen.text);
     try { _roomTextNotify(roomName, merged, { source: 'remote' }); } catch {}
     return;
   }
   const cur = editor.state.doc.toString();
+  if (cur !== from) merged = _merge3(from, cur, merged, _mergeClash);
   if (cur !== merged) {
     syncState.suppressUpdate = true;   // pushed below, not by the broadcast path
-    try { editor.dispatch({ changes: _minimalRemoteChange(cur, merged), userEvent: 'input.merge' }); }
+    try { editor.dispatch({ changes: _remoteChanges(cur, merged), userEvent: 'input.merge' }); }
     finally { syncState.suppressUpdate = false; }
   }
-  persistContent();
   redecorateAfterRemote();
-  await _pushResolved(roomName, merged);
+  await _pushSeen(roomName, merged, seen);
 }
 
 // --- Three-way merge -----------------------------------------------------------
@@ -17856,8 +18402,9 @@ async function applyResolvedMerge(roomName, merged) {
 // collide when their base ranges overlap, or when both insert at the same
 // point. An identical collision is taken once; two different insertions at one
 // point keep both, server's first, since neither removes anything. Any other
-// collision returns null and the caller asks.
-function _merge3(base, local, server) {
+// collision returns null and the caller asks, or `clash` settles it (_mergeClash,
+// for what is sent while somebody types here).
+function _merge3(base, local, server, clash) {
   if (local === server) return local;
   if (base === local) return server;
   if (base === server) return local;
@@ -17906,7 +18453,8 @@ function _merge3(base, local, server) {
     } else {
       const l = render('L'), sv = render('S');
       if (l.length === sv.length && l.every((x, i) => x === sv[i])) put(sv);
-      else if (g0 === g1) put(_mergeUnionLines(sv, l));
+      else if (g0 === g1) put(clash ? _mergeUnionLines(l, sv) : _mergeUnionLines(sv, l));
+      else if (clash) put(clash(B.slice(g0, g1), l, sv));
       else return null;
     }
     pos = g1;
@@ -17928,6 +18476,103 @@ function _mergeUnionLines(first, second) {
   return out;
 }
 
+// Lines both sides changed, merged without asking and without losing anything:
+// line by line, and within a line where that works. A line one side took out and
+// the other changed stays. This device's comes first where both put something in
+// at the same place, so that what is typed on there stays in one piece.
+function _mergeClash(base, mine, theirs) {
+  const m = _mergeSameLines(base, mine), t = _mergeSameLines(base, theirs), out = [];
+  let i = 0, j = 0;
+  const upTo = (a, b) => {                              // the lines put in before these two
+    _mergeUnionLines(mine.slice(i, Math.max(i, a)), theirs.slice(j, Math.max(j, b))).forEach(l => out.push(l));
+    i = Math.max(i, a + 1); j = Math.max(j, b + 1);
+  };
+  base.forEach((line, k) => {
+    const a = m[k], b = t[k], l = mine[a], s = theirs[b];
+    upTo(a, b);
+    if (a < 0 || b < 0) { const v = a < 0 ? s : l; if (v !== undefined && v !== line) out.push(v); }
+    else if (l === line || l === s) out.push(s);
+    else if (s === line) out.push(l);
+    else _mergeLine(line, l, s).forEach(x => out.push(x));
+  });
+  upTo(mine.length, theirs.length);
+  return out;
+}
+// Which line of `x` each line of `base` has become (-1: none). A line is still the
+// same one when at least half of it is left; one without a letter (a blank one, an
+// empty bullet) isn't once something was typed there: on both sides that's two.
+function _mergeSameLines(base, x) {
+  const n = base.length, w = x.length + 1, best = new Float64Array((n + 1) * w), at = new Array(n).fill(-1);
+  if (n * w > 40000) return at;
+  const like = (a, b) => {
+    if (a === b) return 2;
+    if (!/\p{L}/u.test(a) || !/\p{L}/u.test(b)) return 0;
+    const c = _minimalRemoteChange(a, b), same = (c.from + a.length - c.to) / Math.min(a.length, b.length);
+    return same < 0.5 ? 0 : same;
+  };
+  const pair = (i, j) => { const s = like(base[i], x[j]); return s && s + best[(i + 1) * w + j + 1]; };
+  for (let i = n - 1; i >= 0; i--) for (let j = w - 2; j >= 0; j--) best[i * w + j] = Math.max(pair(i, j), best[(i + 1) * w + j], best[i * w + j + 1]);
+  for (let i = 0, j = 0; i < n && j < w - 1;) {
+    const b = best[i * w + j];
+    if (b && b === pair(i, j)) at[i++] = j++;
+    else if (b === best[(i + 1) * w + j]) i++;
+    else j++;
+  }
+  return at;
+}
+// One line, changed on both sides: with both changes, or both lines when they
+// overlap. Words stay whole: a change within one reaches from its start to its end.
+function _mergeLine(line, mine, theirs) {
+  const m = _minimalRemoteChange(line, mine), t = _minimalRemoteChange(line, theirs);
+  const word = (x, i) => /[\p{L}\p{N}]/u.test(x[i] || '');
+  const goesOn = (c) => word(line, c.from - 1) && word(c.insert, 0);                   // with the word before it
+  const leadsOn = (c) => word(line, c.to) && word(c.insert, c.insert.length - 1);      // to the word behind it
+  if (m.from === m.to && t.from === t.to && m.from === t.from) {   // both put something in at the same place
+    const a = m.insert, b = t.insert, at = m.from;
+    let same = _minimalRemoteChange(a, b).from;
+    if (same === b.length) return [mine];
+    if (same === a.length) return [theirs];
+    while (same && word(a, same - 1) && (word(a, same) || word(b, same))) same--;
+    const first = goesOn(m) || leadsOn(t), then = goesOn(t) || leadsOn(m);
+    if (then && (first || same)) return [mine, theirs];
+    const [x, y] = then ? [b, a] : [a, b.slice(same)];
+    return [line.slice(0, at) + x + (/\s$/.test(x) || /^\s/.test(y) ? '' : ' ') + y + line.slice(at)];
+  }
+  const reach = (c) => {
+    let { from, to } = c;
+    if (goesOn(c) || (to > from && word(line, from))) while (word(line, from - 1)) from--;
+    if (leadsOn(c) || (to > c.from && word(line, to - 1))) while (word(line, to)) to++;
+    return [from, to];
+  };
+  const [p, q] = m.from < t.from || (m.from === t.from && m.from === m.to) ? [m, t] : [t, m], [pf, pt] = reach(p), [qf, qt] = reach(q);
+  if (p.to > q.from || (pf < qt && qf < pt)) return [mine, theirs];
+  return [line.slice(0, p.from) + p.insert + line.slice(p.to, q.from) + q.insert + line.slice(q.to)];
+}
+
+// Is everything that `text` changed about `base` in `server` as well? Then a merge
+// changes nothing about it. But where the line next to such a change is another
+// one over there, a merge keeps both, so the changes are looked for one by one.
+function _mergeHas(base, text, server) {
+  if (_merge3(base, text, server) === server) return true;
+  const B = base.split('\n'), T = text.split('\n'), S = server.split('\n'), mine = [], theirs = [];
+  _patience(B, T, 0, B.length, 0, T.length, mine, 0);
+  _patience(B, S, 0, B.length, 0, S.length, theirs, 0);
+  let next = 0;                                     // a line over there counts once
+  return mine.every((m) => {
+    if (m.t === '=') return true;
+    const near = theirs.filter(h => h.t !== '=' && h.a0 <= m.a1 && h.a1 >= m.a0);
+    let gone = m.a0;                                // the lines taken out here are out over there
+    for (const h of near) if (h.a0 <= gone && h.a1 > gone) gone = h.a1;
+    if (!near.length || gone < m.a1) return false;
+    const lines = near.flatMap(h => S.slice(h.b0, h.b1).map((l, i) => [l, h.b0 + i]));
+    return T.slice(m.b0, m.b1).every((l) => {       // the ones put in are there, in the same order
+      const at = lines.find(x => x[1] >= next && x[0] === l);
+      if (at) next = at[1] + 1;
+      return !!at;
+    });
+  });
+}
+
 // Build the conflict document name: <room>_conflict_<YYYY-MM-DD_HH-MM-SS>.
 function makeConflictRoomName(base) {
   const d = new Date();
@@ -17939,7 +18584,7 @@ function makeConflictRoomName(base) {
 // Keep local in the current room; save the incoming payload as a brand-new
 // document mirrored into the current workspace, registered in the room manager
 // and synced to Firebase under its own room.
-async function applyResolvedNew(roomName, localText, serverText) {
+async function applyResolvedNew(roomName, localText, serverText, seen) {
   const conflictName = makeConflictRoomName(roomName);
 
   // Register the new room (bypasses the room cap on purpose — preserving the
@@ -17957,16 +18602,16 @@ async function applyResolvedNew(roomName, localText, serverText) {
   store.set('cade-room-cache:' + conflictName, serverText);
   saveRoomSynced(conflictName, serverText);
   const baseKey = store.get('cade-sync-key') || syncState.encKey;
-  try { await pushTextToServer(conflictName, serverText, baseKey); }
+  try { await pushTextToServer(conflictName, serverText, baseKey, { keep: true }); }
   catch (e) { console.warn('Failed to mirror conflict doc to server:', e); }
-
-  // The current room keeps local — push it so the server matches.
-  await applyResolvedLocal(roomName, localText);
 
   if (typeof renderRoomTabs === 'function') renderRoomTabs();
   if (typeof renderRoomManagerList === 'function') renderRoomManagerList();
   if (typeof renderWorkspaceManagerList === 'function') renderWorkspaceManagerList();
   showToast('Conflict saved as new doc: ' + conflictName, 'success', 4000);
+
+  // The current room keeps local — push it so the server matches.
+  await applyResolvedLocal(roomName, localText, seen);
 }
 
 // --- Sync Conflict: merge core + merge screen (txt/widgets/merge/) ----------------
@@ -18032,7 +18677,7 @@ function _mergeLabels(roomName, serverVer) {
 // sync. Merge what doesn't overlap without asking (with a toast to review or
 // undo it); open the merge screen only for lines both sides changed. Called
 // from reconcileRoom with conflictResolving held, so live sync waits.
-async function _reconcileDivergent(roomName, localText, serverText, serverVer) {
+async function _reconcileDivergent(roomName, localText, serverText, serverVer, seen) {
   const base = loadRoomSynced(roomName);
   let lib = null, res = null;
   try {
@@ -18041,13 +18686,13 @@ async function _reconcileDivergent(roomName, localText, serverText, serverVer) {
   } catch (e) { console.warn('Merge screen unavailable:', e); }
   if (!res) {
     const merged = base != null ? _merge3(base, localText, serverText) : null;
-    if (merged != null) await applyResolvedMerge(roomName, merged);
-    else await applyResolvedNew(roomName, localText, serverText);
+    if (merged != null) await applyResolvedMerge(roomName, merged, seen, localText);
+    else await applyResolvedNew(roomName, localText, serverText, seen);
     return;
   }
   if (!res.conflicts) {
     const merged = res.merged;
-    await applyResolvedMerge(roomName, merged);
+    await applyResolvedMerge(roomName, merged, seen, localText);
     // Tell the user only when both sides really contributed.
     if (merged !== localText && merged !== serverText && syncState.roomName === roomName) {
       _lastAutoMerge = { roomName, base, localText, serverText, merged, res, serverVer, at: Date.now() };
@@ -18061,13 +18706,14 @@ async function _reconcileDivergent(roomName, localText, serverText, serverVer) {
   }
   const d = await lib.ui.open({ room: roomName, res, core: lib.core, labels: _mergeLabels(roomName, serverVer) });
   try {
-    if (d.action === 'apply') await applyResolvedMerge(roomName, d.text);
-    else if (d.action === 'local') await applyResolvedLocal(roomName, localText);
-    else if (d.action === 'server') applyResolvedServer(roomName, serverText, serverVer);
-    else if (d.action === 'append-down') await applyResolvedAppend(roomName, localText, serverText, 'down');
-    else if (d.action === 'append-up') await applyResolvedAppend(roomName, localText, serverText, 'up');
-    else await applyResolvedNew(roomName, localText, serverText); // 'new' or closed — keep both
+    if (d.action === 'apply') await applyResolvedMerge(roomName, d.text, seen, localText);
+    else if (d.action === 'local') await applyResolvedLocal(roomName, localText, seen);
+    else if (d.action === 'server') applyResolvedServer(roomName, serverText, serverVer, seen);
+    else if (d.action === 'append-down') await applyResolvedAppend(roomName, localText, serverText, 'down', seen);
+    else if (d.action === 'append-up') await applyResolvedAppend(roomName, localText, serverText, 'up', seen);
+    else await applyResolvedNew(roomName, localText, serverText, seen); // 'new' or closed — keep both
   } catch (e) {
+    if (e && /^push-(stale|dropped)$/.test(e.message)) throw e;
     console.error('Conflict resolution failed:', e);
   }
   try { if (syncState.roomName === roomName) editor.focus(); } catch {}
@@ -18084,7 +18730,7 @@ function _autoMergeLive() {
 function _replaceDocAsEdit(text) {
   const cur = editor.state.doc.toString();
   if (cur === text) return;
-  editor.dispatch({ changes: _minimalRemoteChange(cur, text), userEvent: 'input.merge', scrollIntoView: false });
+  editor.dispatch({ changes: _remoteChanges(cur, text), userEvent: 'input.merge', scrollIntoView: false });
 }
 function undoAutoMerge() {
   const m = _lastAutoMerge;
@@ -18168,7 +18814,7 @@ window.addEventListener('online', () => {
 // of room-modified stamps) because the debounce timers died with the page.
 function _flushPendingPersist() {
   try {
-    if (saveTimer != null) { clearTimeout(saveTimer); saveTimer = null; persistContent(); }
+    _flushPendingSave();
   } catch {}
   try { saveRoomMeta(); } catch {}
 }
@@ -18311,9 +18957,9 @@ async function _reencryptRoomOnServer(db, room, oldKey, newKey, locked) {
       text = room === activeRoom ? editor.state.doc.toString() : loadRoomCache(room);
       if (!text) return 'empty';
     }
-    await _writeRoomText(db, room, text, newKey, { locked });
+    await _writeRoomText(db, room, text, newKey, { locked, keep: true });
     if (val == null) saveRoomSynced(room, text); // the server holds this device's copy now
-    db.ref(`rooms/${room}/v`).transaction(c => (c || 0) + 1).catch(() => {});
+    _raiseRoomVersion(db, room).catch(() => {});
     return 'done';
   });
 }
@@ -18807,7 +19453,7 @@ window.renameRoom = async function(oldName) {
     try {
       const db = await _fbOpen(fbUrl);
       const text = wasActive ? editor.state.doc.toString() : (store.get('cade-room-cache:' + name) || store.get('cade-room-synced:' + name) || '');
-      if (text) await pushRoomTextQuiet(name, text, getRoomEncKey(name, baseKey));
+      if (text) await pushRoomTextQuiet(name, text, getRoomEncKey(name, baseKey), { keep: true });
       await db.ref('rooms/' + oldName).remove();
     } catch (e) {
       showToast('Renamed locally; server move incomplete: ' + (e && e.message || e), 'error', 4500);
@@ -18815,7 +19461,14 @@ window.renameRoom = async function(oldName) {
   }
   // Follow into the new room BEFORE purging the old identity, so the purge's
   // active-room handling never fires.
-  if (wasActive) { try { await switchRoom(name); } catch {} }
+  if (wasActive) {
+    // With what was typed since the copy above; and the old name gets none of
+    // it (leaving a room sends its unsent edits), or it would be back.
+    const now = editor.state.doc.toString();
+    store.set('cade-room-cache:' + name, now);
+    saveRoomSynced(oldName, now);
+    try { await switchRoom(name); } catch {}
+  }
   try { _roomTextNotify(name, name === activeRoom ? editor.state.doc.toString() : _roomLocalText(name), { kind: 'rename', from: oldName }); } catch {}
   tombstoneRoom(oldName);
   purgeLocalRoom(oldName);
@@ -18831,6 +19484,7 @@ function renderRoomTabs() {
   const container = document.getElementById('room-tabs');
   const mobileContainer = document.getElementById('room-mobile-select');
   const visibleRooms = roomsInActiveWorkspace();
+  const isOpen = name => name === activeRoom && (syncState.connected || syncState.roomName === name);
   try { _roomSortDrawn = _roomSortMode(); } catch {}
   const showDots = activeWorkspace === WS_ALL;
   if (visibleRooms.length === 0 && rooms.length === 0) {
@@ -18842,7 +19496,7 @@ function renderRoomTabs() {
   // More than five are shown as a dropdown: its options are enough then.
   const many = visibleRooms.length > 5;
   let html = many ? '' : visibleRooms.map(name => {
-    const isActive = name === activeRoom && syncState.connected;
+    const isActive = isOpen(name);
     const hasLock = roomHasPassword(name);
     const pinned = roomPinnedHere(name);
     const colorClass = workspaceColorClassForRoom(name);
@@ -18865,7 +19519,7 @@ function renderRoomTabs() {
   // Mobile dropdown — same filter
   let mobileHtml = '<select onchange="if(this.value===\'+\'){addRoomPrompt();this.value=activeRoom||\'\';}else{switchRoom(this.value);}">';
   visibleRooms.forEach(name => {
-    const sel = (name === activeRoom && syncState.connected) ? ' selected' : '';
+    const sel = isOpen(name) ? ' selected' : '';
     mobileHtml += `<option value="${escapeHtml(name)}"${sel}>${escapeHtml(_roomDropdownLabel(name))}</option>`;
   });
   if (rooms.length < roomCap) {
@@ -19550,6 +20204,29 @@ function rememberRoomState(key, state) {
   }
 }
 
+// #4: the open room is being left with edits the server doesn't have yet.
+// Returns what sends them once its listeners are gone (null: nothing to send),
+// instead of leaving them stranded until the next reconcile. They are stored on
+// this device already; this just gets them to the server promptly. A failure
+// leaves the synced base untouched, so they go up later (once the connection is
+// back, or when the room is opened next), merged with what the server has then.
+function _unsentOnLeave() {
+  const room = syncState.roomName, db = syncState.firebaseDb, key = syncState.encKey;
+  if (!room || !syncState.connected || !db || !localHasUnsyncedEdits(room)) return null;
+  if (syncState.pendingReconcile || syncState.conflictResolving) return () => _roomSendLater(room);
+  const text = editor.state.doc.toString();
+  if (store.get('cade-room-cache:' + room) !== text) persistContent();   // (another window stored its own)
+  // Something of another device's is waiting, or the server has another text than
+  // the one that's in here: merged then, like any room that isn't open.
+  const over = syncState.pendingRemoteText == null && _inHere.room === room ? _inHere.sig : null;
+  const letGo = _fbHoldText(db, room);
+  return () => {
+    (over == null ? Promise.reject(new Error('push-stale')) : pushRoomTextQuiet(room, text, key, { expect: over }))
+      .catch((e) => { if (!e || e.message !== 'push-stale') throw e; return _roomSerial(room, () => _roomPushOther(room)); })
+      .catch(() => _roomSendLater(room)).then(letGo);
+  };
+}
+
 // Switch to room `name`. Always commits the local switch (load cache into the
 // editor, set activeRoom) before attempting Firebase; if Firebase is missing
 // or fails, we stay in the room locally and let reconnect handlers catch up.
@@ -19563,31 +20240,15 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
     saveTimer = null;
     persistContent();
   }
-  // #4: capture the outgoing room's unsynced edits so we can push them to the
-  // server right after detaching its listeners, instead of leaving them
-  // stranded until the next reconcile. Local persistence above already prevents
-  // data loss; this just gets them to the server promptly.
-  let _outFlush = null;
-  if (syncState.roomName && syncState.roomName !== name && syncState.connected && syncState.firebaseDb
-      && !syncState.pendingReconcile && !syncState.conflictResolving) {
-    const _outText = editor.state.doc.toString();
-    const _outBase = loadRoomSynced(syncState.roomName);
-    if (_outBase == null || _outText !== _outBase) {
-      _outFlush = { room: syncState.roomName, text: _outText, key: syncState.encKey };
-    }
-  }
+  const _sendOut = syncState.roomName !== name ? _unsentOnLeave() : null;
   // A broadcast queued for the previous room must not fire against the new
   // room's freshly loaded text.
   clearTimeout(broadcastTimer);
   // Tear down any previous room's listeners — the local switch is committed
   // regardless of whether sync setup succeeds below.
   cleanupFirebase();
-  // Listeners are now detached, so this write can't echo back into the new
-  // room. Fire-and-forget: a failure leaves the synced base untouched, so the
-  // edits are simply re-pushed on the next reconcile (never lost).
-  if (_outFlush) {
-    pushRoomTextQuiet(_outFlush.room, _outFlush.text, _outFlush.key).catch(() => {});
-  }
+  // Listeners are now detached, so this write can't echo back into the new room.
+  if (_sendOut) _sendOut();
   clearInterval(syncState.idleCheckTimer);
   syncState.pendingRemoteText = null;
   syncState.connected = false;
@@ -19617,7 +20278,7 @@ async function _doSwitchRoom(name, firebaseUrl, baseEncKey) {
   // the new one (also detaches its outside-click listener — see #8).
   try { closeSpellPopup(); } catch {}
 
-  const cached = loadRoomCache(name);
+  const cached = _openText(name);
   // A sync-only room has no copy here by design; say so instead of showing a
   // silently blank document when nothing can arrive from the server.
   if (!cached && roomIsSyncOnly(name) && !(firebaseUrl && baseEncKey && navigator.onLine)) {
@@ -19726,7 +20387,7 @@ async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
     if (epoch !== _switchEpoch) return;
     if (lockedVal !== '__timeout__') {
       if (lockedVal === true && !store.get('cade-room-pw-hash:' + name)) {
-        store.set('cade-room-pw-remote:' + name, 'true');
+        store.set('cade-room-pw-remote:' + name, 'true'); _startPicDrop(name);
       } else if (lockedVal !== true) {
         store.remove('cade-room-pw-remote:' + name);
       }
@@ -19751,65 +20412,7 @@ async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
 
     const textRef = db.ref(`rooms/${name}/text`);
 
-    syncState.firebaseListener = textRef.on('value', async (snap) => {
-      // Stale listener safety: if the active room moved on (listener detach
-      // raced with an in-flight callback), never touch the editor.
-      if (syncState.roomName !== name) return;
-      const seq = ++_textEventSeq;
-      const arrivedAt = Date.now();
-      if (syncState.suppressUpdate) return;
-      // During an offline→online reconcile, reconcileRoom fetches the server
-      // snapshot itself and owns the merge decision — stay out of its way.
-      if (syncState.pendingReconcile || syncState.conflictResolving) return;
-      const encoded = unpackRoomText(snap.val());
-      if (!encoded) {
-        // Server has no content for this room yet. If we have local content,
-        // make sure it gets pushed; otherwise nothing to do.
-        if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
-        flushIfDirty();
-        return;
-      }
-      // Our own write looping back — nothing to adopt. Queueing it would arm
-      // the stale-echo trap when the user typed during the in-flight push.
-      if (_isSelfEcho(encoded)) return;
-      __mark('sync:recv(' + encoded.length + 'b)');
-      try {
-        // A streamed document downloads its pieces here (with progress, and a
-        // preview when it will replace a clean local copy).
-        const text = await decodeRoomPlain(name, encoded, syncState.encKey, {
-          ui: true,
-          preview: () => !localHasUnsyncedEdits(name),
-          isCurrent: () => seq === _textEventSeq && syncState.roomName === name,
-        });
-        // Re-check after the async decode — the room may have changed, or a
-        // newer snapshot replaced this one, while it downloaded.
-        if (syncState.roomName !== name) return;
-        if (text === null) {
-          // Doesn't decrypt with the password this device unlocked it with:
-          // it may have been changed on another device.
-          if (name in sessionRoomPasswords) _recheckRoomLock(name, baseEncKey);
-          return;
-        }
-        if (_remoteSnapshotSuperseded(name, seq, arrivedAt)) return;
-        // Defer to safeApplyRemote, which checks the synced base so we never
-        // clobber unsynced local edits (the old "first snapshot" path here
-        // overwrote the editor blindly — that was the truncation bug).
-        const currentText = editor.state.doc.toString();
-        if (text === currentText) {
-          saveRoomSynced(name, text);
-          if (!syncState.pageTypeApplied) { syncState.pageTypeApplied = true; applyPageType(); }
-          return;
-        }
-        // For ongoing updates, queue through the idle gate so we don't disrupt
-        // active typing. For the first snapshot in a session (no local edits
-        // recorded against this base), apply immediately via safeApplyRemote.
-        syncState.pendingRemoteText = text;
-        syncState.pendingRemoteAt = arrivedAt;
-        tryApplyPendingRemote();
-      } catch (e) {
-        _onRemoteDecodeError(name, e);
-      }
-    });
+    syncState.firebaseListener = textRef.on('value', (snap) => _onRoomText(name, snap, baseEncKey));
     // A big upload from another device streams in before it's committed.
     _streamAttachLive(db, name);
 
@@ -19819,7 +20422,7 @@ async function _connectRoomNow(name, firebaseUrl, baseEncKey, epoch) {
     syncState.lockedListener = (snap) => {
       if (syncState.roomName !== name) return; // stale listener safety
       if (snap.val() === true && !store.get('cade-room-pw-hash:' + name)) {
-        store.set('cade-room-pw-remote:' + name, 'true');
+        store.set('cade-room-pw-remote:' + name, 'true'); _startPicDrop(name);
       } else if (snap.val() !== true) {
         store.remove('cade-room-pw-remote:' + name);
         // Unlocked on another device: its text is back under the plain sync
@@ -20776,6 +21379,7 @@ function noteRoomRefs(room, text) {
 // physical bytes freed. Never touches the server.
 function _offloadRoomContent(name) {
   let freed = 0;
+  _startPicDrop(name);
   const text = store.get('cade-room-cache:' + name);
   const base = store.get('cade-room-synced:' + name);
   try { noteRoomRefs(name, (text || '') + '\n' + (base || '')); } catch {}
@@ -20791,7 +21395,10 @@ function _offloadRoomContent(name) {
 // cached editor state). Shared by purgeLocalRoom and the remote-tombstone
 // merge so a deletion actually frees the room's memory footprint everywhere.
 function _purgeRoomStorageKeys(name) {
+  _startPicDrop(name);
   ROOM_STORAGE_PREFIXES.forEach(p => store.remove(p + name));
+  _ours.delete(name);
+  if (_inHere.room === name) _inHere = { room: '', text: null, sig: null };
   store.remove('cade-room-pw-hash:' + name);
   store.remove('cade-room-pw-remote:' + name);
   try { delete sessionRoomPasswords[name]; } catch {}
@@ -20883,8 +21490,9 @@ document.addEventListener('visibilitychange', () => {
 // Step 1 (automatic): drop offline caches for rooms no longer in view —
 // i.e. rooms that are not in the tab list and not the active room — then
 // offload rooms idle past the window.
-window.__evictStaleRoomCaches = function() {
+window.__evictStaleRoomCaches = function(full) {
   if (!store.ok) return;
+  if (full) _startPicDrop();   // the notes come first
   const keep = new Set(rooms);
   keep.add('__local__'); // pseudo-room for no-room snapshots/autocolor rules
   if (activeRoom) keep.add(activeRoom);
@@ -21260,6 +21868,7 @@ window.purgeLocalDevice = async function() {
   try { clearTimeout(saveTimer); saveTimer = null; } catch {}
   try { window.removeEventListener('pagehide', _flushPendingPersist); } catch {}
   try { document.removeEventListener('visibilitychange', _flushPendingPersist); } catch {}
+  _startPicDrop();
   try { localStorage.clear(); } catch {}
   try {
     const keys = await idbStore.keys();
@@ -21758,6 +22367,7 @@ function applyRoomSyncOnlyStorage(name) {
   let freed = 0;
   const syncOnly = roomIsSyncOnly(name);
   if (syncOnly) {
+    _startPicDrop(name);
     try { noteRoomRefs(name, (store.get('cade-room-cache:' + name) || '') + '\n' + (store.get('cade-room-synced:' + name) || '')); } catch {}
   }
   ROOM_CONTENT_PREFIXES.forEach(p => {
@@ -21973,10 +22583,10 @@ window.__roomsApi = {
     saveRooms();
     renderRoomTabs();
   },
-  // Room TEXT (see ROOM TEXT API below): read → Promise<string|null>,
-  // write(name, text, { reason, create, workspace, base }) → Promise<result>,
+  // Room TEXT (see ROOM TEXT API below): read(name, { fresh }) → Promise<string|null>,
+  // write(name, text, { reason, create, workspace, base, stored }) → Promise<result>,
   // onChange(cb(name, text, info)) → off, watch(names) → off.
-  read: (n) => _roomRead(n),
+  read: (n, opts) => _roomRead(n, opts),
   write: (n, text, opts) => _roomWrite(n, text, opts),
   onChange: (cb) => _roomOnChange(cb),
   watch: (names) => _roomWatch(names),
@@ -22089,7 +22699,7 @@ async function _roomServerText(name, withVer) {
       text = await decodeRoomPlain(name, enc, getRoomEncKey(name, store.get('cade-sync-key') || ''));
       if (text == null) return null;
     }
-    return withVer ? { text, ver: typeof ver === 'number' ? ver : null } : text;
+    return withVer ? { text, ver: typeof ver === 'number' ? ver : null, node: val } : text;
   } catch { return null; }
 }
 function _roomDb() {
@@ -22111,9 +22721,16 @@ function _roomMerge(base, cur, text) {
   return _merge3(base, cur, text);
 }
 
-async function _roomRead(name) {
+// opts.fresh: compare this device's copy with the server's first (and send what
+// only this device has); without an answer it is this device's copy as it is.
+async function _roomRead(name, opts) {
   name = _roomName(name);
   if (!_roomExists(name)) return null;
+  if (opts && opts.fresh && name !== activeRoom && _syncConfigured()) {
+    let t = null;
+    try { t = await Promise.race([_roomSerial(name, () => _roomFreshen(name, true)), new Promise(r => setTimeout(r, 8000))]); } catch {}
+    if (typeof t === 'string' && name !== activeRoom) return t;
+  }
   if (name === activeRoom) return editor.state.doc.toString();
   const local = _roomLocalText(name);
   return local != null ? local : _roomServerText(name, false);
@@ -22137,10 +22754,21 @@ async function _roomWrite(name, text, opts) {
     created = true;
   }
   if (roomHasPassword(name) && !roomIsUnlocked(name)) throw _roomApiErr('locked', 'Room “' + name + '” is locked — unlock it first');
-  if (base != null) { try { await _loadMergeLib(); } catch {} }   // so the merges below run in one go
-  if (_syncConfigured() && navigator.onLine && !_fbUsable()) await _fbReady(5000);   // else it would count as offline
+  const online = () => (_syncConfigured() && navigator.onLine && !_fbUsable() ? _fbReady(5000) : null);   // else it would count as offline
+  const here = name === activeRoom ? editor.state.doc.toString() : _roomLocalText(name);
+  if (base != null && base !== here) { try { await _loadMergeLib(); } catch {} }   // so the merges below run in one go
+  if (roomIsSyncOnly(name) || (here == null && !created)) await online();
   if (name === activeRoom) return _roomWriteOpen(name, text, base, opts);
-  return _roomSerial(name, () => _roomWriteOther(name, text, base, opts, created));
+  // This device first and at once, then the server in its turn: a push waits for
+  // the answer, on a bad connection until that is better, and the next change
+  // must not wait in memory for it.
+  const put = () => _roomWriteOther(name, text, base, opts, created);
+  const res = await (here != null || created ? put() : _roomSerial(name, put));
+  if (!res.send) return res;
+  delete res.send;
+  if (opts.stored) { try { opts.stored(Object.assign({}, res)); } catch (e) { console.error(e); } }
+  await online();
+  return Object.assign(res, await _roomSerial(name, () => _roomPushOther(name)));
 }
 
 function _roomWriteOpen(name, text, base, opts) {
@@ -22155,7 +22783,7 @@ function _roomWriteOpen(name, text, base, opts) {
   if (next === cur) return { text: cur, changed: false, merged: false, open: true };
   _roomApiWrites.set(name, { text: next, reason: opts.reason || '' });
   // Not 'input.type': its own undo step, never joined to the typing before it.
-  editor.dispatch({ changes: _minimalRemoteChange(cur, next), userEvent: 'input.api', scrollIntoView: false });
+  editor.dispatch({ changes: _remoteChanges(cur, next), userEvent: 'input.api', scrollIntoView: false });
   return { text: next, changed: true, merged: next !== text, open: true };
 }
 
@@ -22175,53 +22803,90 @@ async function _roomWriteOther(name, text, base, opts, created) {
     if (next == null) throw _roomApiErr('conflict', 'The room changed meanwhile, on the same lines', { current: cur });
   }
   if (next === cur && !created) return { text: cur, changed: false, merged: false, pushed: null };
-  const syncOnly = roomIsSyncOnly(name), canPush = _roomCanPush(name);
+  const syncOnly = roomIsSyncOnly(name);
   // A sync-only room's copy lives in memory only — unsent, a reload would lose it.
-  if (syncOnly && !canPush) throw _roomApiErr('offline', 'Sync-only room — can’t be changed while offline');
+  if (syncOnly && !_roomCanPush(name)) throw _roomApiErr('offline', 'Sync-only room — can’t be changed while offline');
   if (srv) { saveRoomSynced(name, srv.text); if (srv.ver != null) saveRoomVersion(name, srv.ver); }
   store.set('cade-room-cache:' + name, next);   // dirty against the synced base until pushed
   try { touchRoomModified(name); } catch {}
   try { if (syncOnly) noteRoomRefs(name, next); } catch {}
-  try { tabSync.postDoc(name, next); } catch {}  // a sibling tab showing this room adopts it
+  try { tabSync.postOther(name, next, cur); } catch {}  // a sibling tab showing this room adopts it
   _roomTextNotify(name, next, { source: 'api', reason: opts.reason || '' });
-  const res = { text: next, changed: true, merged: next !== text, pushed: false };
-  if (canPush) Object.assign(res, await _roomPushOther(name));
-  return res;
+  return { text: next, changed: true, merged: next !== text, pushed: false, send: true };   // (see _roomWrite)
 }
 
 // Push a non-open room's local copy. The server decides how: unchanged since
 // the synced base → push ours; moved on → three-way merge (the merge lands in
 // the cache first, so a switch into the room mid-push already shows it); a real
-// conflict stays local and dirty for the room's next reconcile. Runs inside the
-// room's _roomSerial chain.
+// conflict stays local and dirty for the room's next reconcile. Written only
+// while the server still has what it was compared with, else once more from the
+// start. Runs inside the room's _roomSerial chain.
 async function _roomPushOther(name) {
-  if (name === activeRoom || !_roomCanPush(name)) return { pushed: false };
-  const local = store.get('cade-room-cache:' + name);
-  if (local == null) return { pushed: false };
-  const base = loadRoomSynced(name);
-  if (base === local) return { pushed: true };
-  const srv = await _roomServerText(name, true);
-  if (srv == null) return { pushed: false, pending: 'offline' };
-  if (name === activeRoom || store.get('cade-room-cache:' + name) !== local) return { pushed: false };
-  if (srv.text === local) {
-    saveRoomSynced(name, local);
-    if (srv.ver != null) saveRoomVersion(name, srv.ver);
-    return { pushed: true };
-  }
-  let out = local;
-  if (!(base != null ? srv.text === base : srv.text === '')) {
-    const m = base != null ? _roomMerge(base, srv.text, local) : null;
-    if (m == null) return { pushed: false, pending: 'conflict' };
-    out = m;
-    if (out !== local) {
-      store.set('cade-room-cache:' + name, out);
-      try { tabSync.postDoc(name, out); } catch {}
-      _roomTextNotify(name, out, { source: 'remote' });
+  for (let tries = 1; ; tries++) {
+    if (name === activeRoom || !_roomCanPush(name)) return { pushed: false };
+    const local = store.get('cade-room-cache:' + name), was = loadRoomSynced(name);
+    if (local == null) return { pushed: false };
+    if (was === local) return { pushed: true };
+    const srv = await _roomServerText(name, true);
+    if (srv == null) { _roomSendLater(name); return { pushed: false, pending: 'offline' }; }
+    if (name === activeRoom || store.get('cade-room-cache:' + name) !== local) return { pushed: false };
+    // Sent from another window meanwhile: then the server had something newer than
+    // what was read here.
+    if (loadRoomSynced(name) !== was && tries < 5) continue;
+    _sentArrived(name, _nodeSig(srv.node), srv.text);
+    const base = loadRoomSynced(name);
+    if (srv.text === local) {
+      saveRoomSynced(name, local);
+      if (srv.ver != null) saveRoomVersion(name, srv.ver);
+      return { pushed: true };
     }
+    let out = local;
+    if (!(base != null ? srv.text === base : srv.text === '')) {
+      const m = base != null ? _roomMerge(base, srv.text, local) : null;
+      if (m == null) return { pushed: false, pending: 'conflict' };
+      out = m;
+      if (out !== local) store.set('cade-room-cache:' + name, out);
+      saveRoomSynced(name, srv.text);   // what the server has is in it now
+      if (out !== local) {
+        try { tabSync.postOther(name, out, local); } catch {}
+        _roomTextNotify(name, out, { source: 'remote' });
+      }
+      if (srv.ver != null) saveRoomVersion(name, srv.ver);
+      if (out === srv.text) return { pushed: true, merged: true, text: out };
+    }
+    try { await pushRoomTextQuiet(name, out, getRoomEncKey(name, store.get('cade-sync-key') || ''), { expect: _nodeSig(srv.node) }); }
+    catch (e) {
+      if (e && e.message === 'push-stale' && tries < 5) continue;   // another device was faster
+      _roomSendLater(name);
+      return { pushed: false, pending: 'offline', text: out };
+    }
+    return { pushed: true, merged: out !== local, text: out };
   }
-  try { await pushRoomTextQuiet(name, out, getRoomEncKey(name, store.get('cade-sync-key') || '')); }
-  catch { return { pushed: false, pending: 'offline', text: out }; }
-  return { pushed: true, merged: out !== local, text: out };
+}
+
+// Rooms that aren't open and whose text couldn't go up. They are sent once the
+// connection is back, or after a while if it is there; so is the inbox, which
+// may have changes of an earlier session (see _inboxUnsent). The open room is
+// compared with the server then anyway (reconcileOnLive).
+const _roomUnsent = new Set();
+let _roomSendTimer = 0, _roomSendWait = 0;
+function _roomSendLater(name) {
+  _roomUnsent.add(name);
+  if (_fbLink.up) _roomSendUnsent(_roomSendWait = Math.min(300000, (_roomSendWait || 7500) * 2));
+}
+function _roomSendUnsent(ms) {
+  clearTimeout(_roomSendTimer);
+  _roomSendTimer = setTimeout(async () => {
+    const names = new Set(_roomUnsent), inbox = _clipInboxRoom();
+    _roomUnsent.clear();
+    if (_inboxUnsent()) names.add(inbox);
+    for (const n of names) {
+      if (!rooms.includes(n)) continue;
+      if (n === activeRoom) flushIfDirty();
+      else await _roomSerial(n, () => _roomPushOther(n)).catch(() => {});
+    }
+    if (!_roomUnsent.size) _roomSendWait = 0;
+  }, ms);
 }
 
 // Keep this device's copies of `names` (non-open rooms) fresh: follow each
@@ -22273,8 +22938,9 @@ function _roomWatchDetach(w) {
 }
 // A new database connection (first connect, a changed URL): follow it.
 function _roomWatchReattach() { _roomWatches.forEach((w, n) => _roomWatchAttach(n, w)); }
-async function _roomFreshen(name) {
-  if (name === activeRoom || !rooms.includes(name) || !_roomWatches.has(name)) return;
+// Returns the text, if it could be compared.
+async function _roomFreshen(name, asked) {
+  if (name === activeRoom || !rooms.includes(name) || !(asked || _roomWatches.has(name))) return;
   const cache = store.get('cade-room-cache:' + name), base = loadRoomSynced(name);
   // Unsynced edits here (e.g. written while offline): the push merges them.
   if (cache != null && cache !== base) { await _roomPushOther(name); return; }
@@ -22283,10 +22949,11 @@ async function _roomFreshen(name) {
   if (store.get('cade-room-cache:' + name) !== cache || loadRoomSynced(name) !== base) return;   // moved meanwhile
   if (srv.ver != null) saveRoomVersion(name, srv.ver);
   const local = cache != null ? cache : base;
-  if (local === srv.text) { if (base !== srv.text) saveRoomSynced(name, srv.text); return; }
+  if (local === srv.text) { if (base !== srv.text) saveRoomSynced(name, srv.text); return local; }
   // An offloaded room stays offloaded — listeners just hear the text.
   if (local != null) { store.set('cade-room-cache:' + name, srv.text); saveRoomSynced(name, srv.text); }
   _roomTextNotify(name, srv.text, { source: 'remote' });
+  return srv.text;
 }
 
 // ---------- Workspace tree helpers (Feature 54) ----------
@@ -23818,6 +24485,7 @@ if (!_bootSwitchIssued && activeRoom && activeRoom !== _savedContentRoom) {
   // and persistContent wrote every edit to the no-room document. The next
   // reload then showed the room's stale cache and the edits were gone.
   syncState.roomName = activeRoom;
+  _openText(activeRoom);
 }
 _booting = false;
 renderRoomTabs();
@@ -24454,7 +25122,7 @@ function _recheckRoomLock(name, baseEncKey) {
     delete sessionRoomPasswords[name];
     // A local hash of the old password would now reject the new one.
     store.remove('cade-room-pw-hash:' + name);
-    store.set('cade-room-pw-remote:' + name, 'true');
+    store.set('cade-room-pw-remote:' + name, 'true'); _startPicDrop(name);
     syncState.encKey = baseEncKey;
     renderRoomTabs();
     showToast('The password for “' + name + '” was changed on another device — enter the new one', 'info', 4500);
@@ -24657,7 +25325,7 @@ window.submitRoomPwAction = async function(name) {
     if (!pw) return;
     const hash = await sha256hex(pw);
     const ok = await _changeRoomPassword(name, null, pw, {
-      apply() { store.set('cade-room-pw-hash:' + name, hash); sessionRoomPasswords[name] = pw; },
+      apply() { store.set('cade-room-pw-hash:' + name, hash); sessionRoomPasswords[name] = pw; _startPicDrop(name); },
       undo() { store.remove('cade-room-pw-hash:' + name); delete sessionRoomPasswords[name]; },
     });
     if (!ok) return;
@@ -25659,6 +26327,8 @@ function _soloBoot() {
   const full = location.origin + location.pathname;
   const m = _manifestById.get(_solo.id);
   const stub = m && m.type === 'widget' ? WIDGETS.find(w => w.__moduleId === m.id) : null;
+  // (its icon: a character, or a small drawing)
+  const name = () => (/^\s*<svg[\s>]/i.test(m.icon) ? m.icon : escapeHtml(m.icon || '')) + ' ' + escapeHtml(m.name);
   if (!stub) {
     _soloMsg('<div>This link points to a widget that isn’t here' + (m ? '' : ' (' + escapeHtml(_solo.id) + ')') + '.</div>', [{ label: 'Open Cade.txt', href: full, primary: true }]);
     return;
@@ -25670,7 +26340,7 @@ function _soloBoot() {
   let seen = !!document.querySelector('.cade-solo-panel');
   setTimeout(() => {
     if (seen || document.querySelector('.cade-solo-panel') || document.querySelector('.cade-solo-msg')) return;
-    _soloMsg('<div>' + escapeHtml(m.icon || '') + ' ' + escapeHtml(m.name) + ' didn’t open.</div>',
+    _soloMsg('<div>' + name() + ' didn’t open.</div>',
       [{ label: 'Try again', primary: true, run: () => _soloOpen(stub) }, { label: 'Open Cade.txt', href: full }]);
   }, 20000);
   new MutationObserver(() => {
@@ -25678,7 +26348,7 @@ function _soloBoot() {
     if (!seen || document.querySelector('.cade-solo-msg')) return;
     const minimized = document.querySelector('.cade-panel.cade-minimized');
     if (minimized) { try { _restorePanel(minimized); } catch {} return; }
-    _soloMsg('<div>' + escapeHtml(m.icon || '') + ' ' + escapeHtml(m.name) + ' was closed.</div>',
+    _soloMsg('<div>' + name() + ' was closed.</div>',
       [{ label: 'Open again', primary: true, run: () => _soloOpen(stub) }, { label: 'Open Cade.txt', href: full }]);
   }).observe(document.body, { childList: true, subtree: false, attributes: false });
 }
@@ -29931,6 +30601,7 @@ async function bootModules() {
     manifest = await r.json();
   } catch (e) {
     console.info('No module manifest — running with built-in features only.');
+    _startShown();
     return;
   }
   const mods = (manifest && manifest.modules) || [];
@@ -29965,6 +30636,7 @@ async function bootModules() {
   _bootFirst = _bootLater = null;
   Promise.race([Promise.all(first), new Promise(done => setTimeout(done, 2000))]).then(() => {
     _pluginsStarted();
+    _startShown();
     later.forEach(go => _whenIdle(go, 2000));
   });
   // Refresh an open picker so newly-registered metadata shows immediately.

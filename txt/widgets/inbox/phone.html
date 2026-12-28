@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Save to Inbox</title>
+<!-- Adds the inbox to the iPhone's share menu. Opened from the Inbox widget ("Save from anywhere", inbox-setup.js)
+     in Safari, with the queue's address after the #, where no server sees it. -->
+<style>
+  :root { --bg: #fafaf9; --surface: #fff; --text: #1c1917; --muted: #78716c; --border: #e2e0dc; --accent: #0f9598; --soft: #dcf0f0; --ink: #0a5a5c; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111110; --surface: #1a1918; --text: #e7e5e3; --muted: #9b9894; --border: #333231; --accent: #12a4a7; --soft: #133a3b; --ink: #dcf5f5; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 460px; margin: 0 auto; padding: 32px 20px calc(40px + env(safe-area-inset-bottom)); }
+  h1 { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+  h1 span { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--soft); color: var(--ink); }
+  h1 svg { width: 25px; height: 25px; }
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  li { position: relative; padding: 0 0 26px 44px; counter-increment: s; }
+  li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--ink); font-size: 15px; font-weight: 600; line-height: 28px; text-align: center; }
+  li:not(:last-child)::after { content: ''; position: absolute; left: 13.5px; top: 34px; bottom: 6px; width: 1px; background: var(--border); }
+  li p { margin: 2px 0 0; }
+  li p + * { margin-top: 12px; }
+  b { font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .btn.main { width: 100%; border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+  .btn:active { opacity: 0.75; }
+  .btn svg { width: 18px; height: 18px; }
+  .shot { display: block; width: 100%; max-width: 300px; }
+  .none { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></svg></span>Save to Inbox</h1>
+  <div class="none" id="none" hidden>Open this page from the app: Inbox, then +, then iPhone.</div>
+  <ol id="steps">
+    <li><p>Get the shortcut. Your inbox’s address is copied with it.</p>
+      <a class="btn main" id="get" href="Save%20to%20Inbox.shortcut" download="Save to Inbox.shortcut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>Get the shortcut</a></li>
+    <li><p>Open the download: tap <b>⤓</b> next to the address, then <b>Save to Inbox</b>. It’s in the Files app too, under Downloads.</p></li>
+    <li><p>Tap <b>Set Up Shortcut</b>, paste the address, then <b>Add Shortcut</b>.</p>
+      <button class="btn" id="copy" type="button">Copy the address again</button></li>
+    <li><p>Now share any page and pick <b>Save to Inbox</b>. It asks for the category.</p></li>
+  </ol>
+</main>
+<script>
+  (function () {
+    var address = '';
+    try { address = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    var ok = /^https:\/\/[^\s\/]+\/\S+$/.test(address), $ = function (id) { return document.getElementById(id); };
+    $('none').hidden = ok; $('steps').hidden = !ok;
+    function copy() {
+      var old = function () {
+        var t = document.createElement('textarea'), done = false;
+        t.value = address; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+        document.body.appendChild(t); t.select(); t.setSelectionRange(0, address.length);
+        try { done = document.execCommand('copy'); } catch (e) {}
+        t.remove();
+        return done;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(address).then(function () { return true; }, old);
+      return Promise.resolve(old());
+    }
+    $('get').addEventListener('click', copy);
+    $('copy').addEventListener('click', function () {
+      copy().then(function (done) { $('copy').textContent = done ? 'Copied' : 'Hold and copy: ' + address; setTimeout(function () { if (done) $('copy').textContent = 'Copy the address again'; }, 1600); });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -31,7 +31,7 @@
 // checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 328;
+const CACHE_VERSION = 329;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -53,6 +53,7 @@ const PRECACHE = [
   './assets/cade-dialog.js',
   './txt/core/keymap.js',
   './txt/core/settings-ui.js',
+  './txt/core/startpic.js',
   // Plain-language matching for txt.html's Ctrl+K palette (loaded on first open).
   './txt/widgets/intent/intent-core.js',
   // Sync conflicts: three-way merge + the line-by-line merge screen (loaded when needed).
@@ -603,7 +604,7 @@ async function navigationHandler(e) {
   const shellKey = (url.origin === self.location.origin && SHELLS[url.pathname]) || null;
   const key = shellKey || request;
 
-  const cached = (V8 && key === './txt.html' && await splitCopy(cache)) || await cache.match(key);
+  const cached = (key === './txt.html' && await splitCopy(cache)) || await cache.match(key);
   if (cached) {
     e.waitUntil(checkPage(cache, key, cached, asksAnew(request)));
     return cached;
@@ -623,15 +624,14 @@ async function navigationHandler(e) {
   );
 }
 
-// ---- txt.html for Chrome: its scripts apart ----
-// Chrome keeps the compiled code of a script file that comes out of this cache,
-// but compiles a page's inline scripts anew at every start: for the 1.6 MB of
-// txt.html that is a tenth of a second and more. So for Chrome, and browsers
-// built on it, the worker keeps a second copy of the page in which the big
-// scripts are files of their own. It makes that copy from the page itself: on the
-// server txt.html stays one file, and that is what every other browser gets, and
-// a first visit, and anyone who asks for the file.
-const V8 = /Chrome\//.test((self.navigator && self.navigator.userAgent) || '');
+// ---- txt.html, opened: its scripts apart ----
+// Seven eighths of txt.html are two scripts. For a page that is opened the worker
+// keeps a second copy, in which they are files of their own. Two gains: the start
+// picture (the first thing in the page) is on the screen before the browser has
+// taken in the rest, and Chrome keeps the compiled code of a script file that comes
+// out of this cache, while it compiles a page's inline scripts anew at every start.
+// The worker makes that copy from the page itself: on the server txt.html stays one
+// file, and that is what a first visit gets, and anyone who asks for the file.
 const TXT = new URL('./txt.html', self.location.href).href;
 const SPLIT = './__cade/txt.html';
 const PART_PATH = /\/__cade\/txt-[0-9a-f]{12}\.js$/;
@@ -640,7 +640,7 @@ const BIG_SCRIPT = 50000;
 
 // Store a copy of a file (all of them come through here, for the page's sake).
 async function put(cache, key, response) {
-  const page = V8 && new URL(key.url || key, self.location.href).href === TXT;
+  const page = new URL(key.url || key, self.location.href).href === TXT;
   if (page) await cache.delete(SPLIT);   // never older than the page it was made from
   await cache.put(key, response);
   if (page) await splitPage(cache);
@@ -685,7 +685,6 @@ async function splitCopy(cache) {
 // A page that the version before has just handed out asks this one for its files:
 // take them along (until the next update).
 async function carryParts(old) {
-  if (!V8) return;
   const cache = await caches.open(CACHE_NAME);
   for (const name of old) {
     try {
