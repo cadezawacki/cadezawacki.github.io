@@ -11099,10 +11099,11 @@ function saveRoomSynced(roomName, text) {
 }
 
 // Per-room server version counter. Firebase holds a monotonically-incrementing
-// `rooms/<room>/v`; we cache the version of the text we last synced so that, on
-// reconnect, reconcileRoom can tell whether the server actually advanced past
-// our base (genuine divergence → ask) or not (our offline edits are strictly
-// newer → keep local, no spurious conflict). null = unknown/legacy room.
+// `rooms/<room>/v`, raised after each write of the text; we cache the version of
+// the text we last synced. A device that watches a room without having it open
+// re-reads the text when the version has moved past its own (_roomWatch), and
+// reconcileRoom asks it where there's no synced base to compare with.
+// null = unknown/legacy room.
 function loadRoomVersion(roomName) {
   const v = store.get('cade-room-ver:' + roomName);
   return v == null ? null : (parseInt(v, 10) || 0);
@@ -11110,6 +11111,16 @@ function loadRoomVersion(roomName) {
 function saveRoomVersion(roomName, v) {
   if (!roomName || v == null) return;
   store.set('cade-room-ver:' + roomName, String(v));
+}
+// A text on its way to the server leaves its signature (_pushSig) next to the
+// version until the next version is saved. If the answer never comes, not even
+// before the page is closed, the text is recognized when the room is compared
+// with the server next (_sentArrived).
+function saveRoomSent(roomName, sig) {
+  store.set('cade-room-ver:' + roomName, (loadRoomVersion(roomName) || 0) + ' ' + sig);
+}
+function loadRoomSent(roomName) {
+  return (store.get('cade-room-ver:' + roomName) || '').split(' ')[1] || '';
 }
 
 // Deliberately no migration from cache → synced-base. Pre-upgrade caches may
@@ -16561,7 +16572,10 @@ function _fbLinkWatch(db) {
     if (syncState.firebaseDb !== db || up === _fbLink.up) return;
     _fbLink.up = up;
     if (!up) { _fbLink.lost++; return; }
-    _verOwed.forEach(room => _raiseRoomVersion(db, room).catch(() => {}));
+    _verOwed.forEach(room => {
+      if (room === activeRoom || rooms.includes(room)) _raiseRoomVersion(db, room).catch(() => {});
+      else _verOwed.delete(room);   // deleted or renamed meanwhile
+    });
     // Not at once: devices that lost their connection together get it back
     // together, and each compares the room it has open with the server first.
     _roomSendUnsent(2000 + Math.random() * 2000);
@@ -16617,14 +16631,16 @@ function _fbHoldText(db, room) {
 }
 
 // Texts that were sent and never answered, by room. Such a one may have arrived
-// all the same: when everything it changed is in the server's text, it did, and
-// then it is the common ancestor of the two sides. (With the older one, a line
-// that was typed on since would be there twice.)
+// all the same: when the server has exactly that one, or everything it changed
+// is in the server's text, it did, and then it is the common ancestor of the two
+// sides. (With the older one, a line that was typed on since would be there twice.)
 const _sentBlind = new Map();
-function _sentArrived(room, serverText) {
-  const sent = _sentBlind.get(room), base = sent == null ? null : loadRoomSynced(room);
+function _sentArrived(room, node, serverText) {
+  const sent = _sentBlind.get(room), base = loadRoomSynced(room), enc = unpackRoomText(node);
   _sentBlind.delete(room);
-  if (base != null && sent !== base && _merge3(base, sent, serverText) === serverText) saveRoomSynced(room, sent);
+  if (serverText === base) return;
+  if (enc && loadRoomSent(room) === _pushSig(enc)) saveRoomSynced(room, serverText);
+  else if (sent != null && base != null && sent !== base && _merge3(base, sent, serverText) === serverText) saveRoomSynced(room, sent);
 }
 
 // Write `text` as room `room`'s document: streamed when large, the single blob
@@ -16647,6 +16663,7 @@ async function _writeRoomText(db, room, text, key, opts) {
     const startedAt = Date.now();
     _lastPushAt.set(room, startedAt);
     const value = packRoomText(encrypted);
+    saveRoomSent(room, _pushSig(encrypted));
     _verOwed.add(room);
     try {
       await _fbTrackWrite(opts.keep ? db.ref(`rooms/${room}/text`).set(value) : _fbPutText(db, room, value, lost, opts.expect));
@@ -17947,7 +17964,7 @@ async function reconcileRoom() {
     if (syncState.roomName !== roomName) return;
   }
 
-  _sentArrived(roomName, serverText);
+  _sentArrived(roomName, snapVal, serverText);
   const localText = editor.state.doc.toString();
   const seen = { node: snapVal == null ? null : snapVal, text: serverText };
 
@@ -17962,18 +17979,24 @@ async function reconcileRoom() {
     return;
   }
 
-  // --- Offline edits present: version-aware decision tree ---------------------
+  // --- Offline edits present ---------------------------------------------------
   // With a synced base the containment shortcuts below are skipped: a real
   // three-way merge keeps edits they would drop (a line deleted here while the
   // other device appended one "contains" this side, yet both changes count).
   const localVer = loadRoomVersion(roomName);
-  const hasBase = loadRoomSynced(roomName) != null;
+  const base = loadRoomSynced(roomName), hasBase = base != null;
+  // Has the server still what it had when we synced last? Its text says so, not
+  // its version: that is raised a moment after the text is written, and whoever
+  // reads in between sees new text under the old number. The number counts
+  // where there's no base, and when it is lower than ours (the server went back).
+  const verKnown = serverVer != null && localVer != null;
+  const serverSame = hasBase ? serverText === base || (verKnown && serverVer < localVer)
+    : verKnown && serverVer <= localVer && !_reconBeaten;
   if (serverText === localText) {
     saveRoomSynced(roomName, localText);                 // already identical
     if (serverVer != null) { saveRoomVersion(roomName, serverVer); syncState.serverVersion = serverVer; }
-  } else if (!_reconBeaten && serverVer != null && localVer != null && serverVer <= localVer) {
-    // The server has NOT advanced past the version our base was synced at, so
-    // our offline edits are strictly newer — keep local and push it, with no
+  } else if (serverSame) {
+    // Our offline edits are strictly newer — keep local and push it, with no
     // spurious conflict prompt. This is the core offline→online fix (#3).
     await applyResolvedLocal(roomName, localText, seen);
   } else if (serverText === '') {
@@ -19037,7 +19060,14 @@ window.renameRoom = async function(oldName) {
   }
   // Follow into the new room BEFORE purging the old identity, so the purge's
   // active-room handling never fires.
-  if (wasActive) { try { await switchRoom(name); } catch {} }
+  if (wasActive) {
+    // With what was typed since the copy above; and the old name gets none of
+    // it (leaving a room sends its unsent edits), or it would be back.
+    const now = editor.state.doc.toString();
+    store.set('cade-room-cache:' + name, now);
+    saveRoomSynced(oldName, now);
+    try { await switchRoom(name); } catch {}
+  }
   try { _roomTextNotify(name, name === activeRoom ? editor.state.doc.toString() : _roomLocalText(name), { kind: 'rename', from: oldName }); } catch {}
   tombstoneRoom(oldName);
   purgeLocalRoom(oldName);
@@ -22451,7 +22481,7 @@ async function _roomPushOther(name) {
     const srv = await _roomServerText(name, true);
     if (srv == null) { _roomSendLater(name); return { pushed: false, pending: 'offline' }; }
     if (name === activeRoom || store.get('cade-room-cache:' + name) !== local) return { pushed: false };
-    _sentArrived(name, srv.text);
+    _sentArrived(name, srv.node, srv.text);
     const base = loadRoomSynced(name);
     if (srv.text === local) {
       saveRoomSynced(name, local);
