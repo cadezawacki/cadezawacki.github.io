@@ -1,6 +1,6 @@
 {
- "sw": 328,
- "version": "2026.12.28-1",
+ "sw": 329,
+ "version": "2026.12.28-2",
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
@@ -23,7 +23,7 @@
   "./photo.html": "7c8e1f892dc2",
   "./ppc.html": "750c35ecb6f7",
   "./ppc.webmanifest": "1c66f8d214e3",
-  "./txt.html": "c0a69bcb3170",
+  "./txt.html": "536b30edd6d4",
   "./txt/core/keymap.js": "28b196039258",
   "./txt/core/settings-ui.js": "da0dd7be3c6d",
   "./txt/core/startpic.js": "3c10333bb980",
@@ -356,6 +356,9 @@
   "./txt/widgets/htmlpreview/htmlpreview-tree.js": "4e3b676b44f6",
   "./txt/widgets/htmlpreview/htmlpreview.css": "0f8e495fedf0",
   "./txt/widgets/htmlpreview/htmlpreview.js": "9565f3165117",
+  "./txt/widgets/inbox/inbox-setup.js": "4eabbbb8e6d0",
+  "./txt/widgets/inbox/inbox.css": "5dfa74c56112",
+  "./txt/widgets/inbox/inbox.js": "fa333bd2a22c",
   "./txt/widgets/inkdrop/inkdrop.css": "802f0616f1e7",
   "./txt/widgets/inkdrop/inkdrop.js": "7c2551072932",
   "./txt/widgets/intent/intent-core.js": "20d9f4e5d45f",
