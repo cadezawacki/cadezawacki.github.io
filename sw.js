@@ -7,7 +7,8 @@
 //     have one copy each, whatever is behind the "?" (?ws=…&room=… names a room).
 //     txt.html opens with a page made for its first frame (see "the start page")
 //   - The app's own files (./txt/** and the lists below): a new version brings
-//     what changed (see bring); in between a copy is checked once a day
+//     what changed (see bring), and is only taken when everything fits (see
+//     complete); in between a copy is checked once a day
 //   - Everything else (other pages' files, fonts, libraries): cached copy first,
 //     checked a few seconds after each use. An address with a version number in
 //     it (typo-js@1.2.5, firebasejs/9.23.0) never changes and isn't checked
@@ -32,7 +33,7 @@
 // checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 330;
+const CACHE_VERSION = 331;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -132,7 +133,9 @@ self.addEventListener('install', (e) => {
     const cache = await caches.open(CACHE_NAME);
     if (!again) await quiet();
     const rel = await readRelease(cache);
+    await complete(rel);
     await fillCore(cache, rel);
+    await complete(rel);
 
     // Feature modules: read ./txt/manifest.json and bring what is kept offline,
     // plus the widgets the previous version had cached and that were opened
@@ -140,25 +143,43 @@ self.addEventListener('install', (e) => {
     // truth: no duplicate list here.
     await precacheModules(cache, 'install', rel);
     await carryFonts(cache, rel);
-
-    // The connection went away in the middle? The version at hand is complete: it
-    // stays, and the next open tries again. (Files the server doesn't have don't
-    // count, nor do other sites' files.)
-    if (rel.lost && rel.old.length) {
-      await caches.delete(CACHE_NAME);
-      throw new Error('update cut short: ' + rel.lost + ' files missing');
-    }
+    await complete(rel);
 
     await notifyCacheUpdated();
     await self.skipWaiting();
   })().finally(() => { _installing = false; }));
 });
 
+// The version at hand is complete. It stays when this one can't be, and the next open
+// tries again: when files didn't come (the connection went away in the middle, a server
+// that is too busy), and when some came that aren't this version's. Hosts take a while
+// to switch to a new release and hand out older files too until then (GitLab Pages: four
+// or five minutes). Half of each would be worse than the old one: an old page can't open
+// the new widgets. (Other sites' files don't count, nor do files the list doesn't name.)
+async function complete(rel) {
+  if (!rel.old.length || !(rel.lost || ((rel.behind || !rel.files) && await switching()))) return;
+  await caches.delete(CACHE_NAME);
+  throw new Error(rel.lost ? 'update cut short: ' + rel.lost + ' files missing' : 'update put off: the server still has older files');
+}
+// For a quarter of an hour, counted from this version's first try. After that it isn't the
+// host but the list that is wrong (numbers raised by hand, a merge), and what came will do.
+const SWITCH_MS = 15 * 60000;
+async function switching() {
+  if (LOCAL) return false;
+  try {
+    const meta = await caches.open(META_CACHE), r = await meta.match(TRY_URL), first = r ? await r.json() : null;
+    if (first && first.v === CACHE_VERSION) return Math.abs(Date.now() - first.at) < SWITCH_MS;
+    await meta.put(TRY_URL, new Response(JSON.stringify({ v: CACHE_VERSION, at: Date.now() }), { headers: { 'Content-Type': 'application/json' } }));
+    return true;
+  } catch { return false; }
+}
+
 // Nothing in the background while a page is starting: that is for the first
 // seconds after it was asked for (this worker itself starts when one is opened).
 const LOCAL = isLocalHost(self.location.hostname);   // a developer's own server: see the top
 const START_MS = 5000;
 let _lastStart = Date.now();
+const _pages = new Set();   // (a page the browser took out of a cache by itself shows up with its first request: see straight)
 function quiet() { return pause(LOCAL ? 0 : Math.max(0, _lastStart + START_MS - Date.now())); }
 function pause(ms) { return new Promise((done) => setTimeout(done, ms)); }
 // fn for every one of the list, a few at a time; one failure doesn't sink the rest.
@@ -183,12 +204,13 @@ async function notifyCacheUpdated() {
 // cache has them. ./txt/files.json (written by tools/release.js, together with
 // the two version numbers) says what each of this version's files must be: the
 // start of its SHA-256. A copy at hand that fits is taken over; the others are
-// downloaded. Without a list for exactly this version, everything is downloaded.
+// downloaded. Without a list for exactly this version, everything is downloaded
+// (rel.behind counts what isn't as the list says: see complete).
 //
 // A copy known to be the server's current one says when that was, in this header.
 const CHECKED = 'x-cade-checked';
 async function readRelease(cache) {
-  const rel = { manifest: null, files: null, old: await olderCaches(), lost: 0 };
+  const rel = { manifest: null, files: null, old: await olderCaches(), lost: 0, behind: 0 };
   try {
     const r = await fromSite('./txt/manifest.json', 'reload', rel);
     if (!r.ok) return rel;
@@ -246,11 +268,13 @@ async function bring(cache, url, rel) {
   // The page may have just loaded it: the browser's copy will do when it is the right one.
   for (const mode of take ? ['default', 'reload'] : ['reload']) {
     const r = await fromSite(url, mode, rel);
+    if (r.status === 404 && mode === 'default') continue;   // (maybe only the browser's copy says so)
+    if (r.status === 404 && want) rel.behind++;
     if (!r.ok) return;
     const buf = await r.arrayBuffer(), right = !rel || await hashOf(buf) === want;
-    // (Not what the list says, or no list to tell: for a minute or two after a
-    // release a host may hand out older copies too. Better than none, and not
-    // marked as checked, so its next use checks it.)
+    if (want && !right && mode === 'reload') rel.behind++;
+    // (Not what the list says, or no list to tell. Better than none, and not marked
+    // as checked, so its next use checks it.)
     if (right || mode === 'reload') { await put(cache, url, answerOf(r, buf, right ? Date.now() : 0)); return; }
   }
 }
@@ -309,6 +333,7 @@ async function carryFonts(cache, rel) {
 // versioned, so it is still there when a new version of this worker installs.
 const META_CACHE = 'cade-meta';
 const META_URL = new URL('./__cade/offline.json', self.location).href;
+const TRY_URL = new URL('./__cade/update.json', self.location).href;   // when an update was first tried (see switching)
 // An update keeps the widgets the previous version had cached that were opened in
 // this many days.
 const CARRY_DAYS = 90;
@@ -399,6 +424,7 @@ function isLocalHost(h) {
 }
 self.addEventListener('fetch', (e) => {
   const { request } = e;
+  if (e.clientId && !_pages.has(e.clientId)) { _pages.add(e.clientId); _lastStart = Date.now(); }
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
@@ -463,6 +489,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin === self.location.origin && url.pathname === WHOLE_PATH) { e.respondWith(dropSplit()); return; }
+
+  // txt.html is starting, maybe without this worker's knowledge (see opened).
+  if (url.href === LIST) e.waitUntil(listRead());
 
   // Everything else (CSS/JS/fonts).
   e.respondWith(cachedFirst(e));
@@ -838,27 +867,39 @@ function straight(e) {
   } catch {}
 }
 // A page that came that way says so once it has started. Then this worker does what it does for
-// every page it hands out: ask the server for a newer one, and for a newer worker.
-let _asked = 0;
-async function opened() {
+// every page it hands out: ask the server for a newer worker, and for a newer page (which a newer
+// worker brings itself). The page of another version may not say it, and would never be replaced
+// then. But every one reads the list of its modules at its start: that counts, too.
+const LIST = new URL('./txt/manifest.json', self.location.href).href;
+let _asked = 0, _asking = null;
+async function listRead() {
+  _lastStart = Date.now();
+  await quiet();
+  await opened();
+}
+function opened() { return _asking = _asking || ask().finally(() => { _asking = null; }); }
+async function ask() {
   const start = await caches.open(START).then(c => c.match(TXT));
   if (!start || start.headers.get(VERSION) !== String(CACHE_VERSION)) await makeStart();   // (taking over was cut short)
   const cache = await caches.open(CACHE_NAME), r = await cache.match(TXT);
   if (r && Date.now() - _asked < 60000) return;
+  _asked = Date.now();
+  try { await Promise.race([self.registration.update(), pause(20000)]); } catch {}
   await checkPage(cache, './txt.html', r, true);   // (it is missing after "Reset this device")
-  try { await self.registration.update(); } catch {}
 }
 
+// While a new version is being installed, nothing of this one is replaced: that one brings its
+// own files, and should it be put off (see complete), this one must still fit together.
+function updating() { return !LOCAL && !!(self.registration.installing || self.registration.waiting); }
 // Has a page that was answered from the cache changed on the server? Asked once
-// it has started; right away when the user reloads it. Not while a new version
-// is being installed: that brings its own.
+// it has started; right away when the user reloads it.
 async function checkPage(cache, key, cached, now) {
   if (!now) await quiet();
-  if (!LOCAL && (self.registration.installing || self.registration.waiting)) return;
+  if (updating()) return;
   if (key === './txt.html') _asked = Date.now();
   try {
     const r = await ifChanged(key.url || key, cached);
-    if (r && r.status === 200) await put(cache, key, r);
+    if (r && r.status === 200 && !older(r, cached)) await put(cache, key, r);
   } catch {}
 }
 // Ask the server for a file, unless it is still the one at hand (then: a 304).
@@ -866,6 +907,12 @@ function ifChanged(url, cached) {
   const tag = cached && cached.headers.get('etag'), day = cached && cached.headers.get('last-modified');
   const headers = tag ? { 'If-None-Match': tag } : day ? { 'If-Modified-Since': day } : {};
   return fetch(url, { cache: 'no-store', priority: 'low', headers });
+}
+// Is this answer of an older release than that one? Then it comes from a server that hasn't got
+// the new one yet. (GitHub and GitLab Pages date every file with the release it came with.)
+function older(r, than, by = 0) {
+  const day = (x) => Date.parse(x && x.headers.get('last-modified'));
+  return !LOCAL && day(r) + by < day(than);   // (without a date: no)
 }
 // A reload, or a page that asks past the browser's cache.
 function asksAnew(request) { return request.cache === 'no-cache' || request.cache === 'reload'; }
@@ -975,9 +1022,14 @@ function checkDue(request, cached) {
   const age = Date.now() - (+cached.headers.get(CHECKED) || 0);
   return !(age >= 0 && age < CHECK_EVERY);
 }
-// Store an answer; one of the site's own is the server's current one as of now.
+// Store an answer; one of the site's own is the server's current one as of now. (Not when it is
+// older than this version's list of modules: then its next use asks again.)
 async function keep(cache, request, response) {
-  try { await put(cache, request, ownSite(request) ? answerOf(response, await response.arrayBuffer(), Date.now()) : response); } catch {}
+  try {
+    if (!ownSite(request)) return await put(cache, request, response);
+    const behind = older(response, await cache.match('./txt/manifest.json'), 60000);
+    await put(cache, request, answerOf(response, await response.arrayBuffer(), behind ? 0 : Date.now()));
+  } catch {}
 }
 // The files a page asks for come in bursts, while it starts: they are checked
 // together once it has settled, a few at a time.
@@ -989,9 +1041,10 @@ function checkLater(cache, request) {
     _checking = (async () => {
       while (_toCheck.size) {
         await quiet();
+        if (_toCheck.has(LIST)) await opened();   // (first of all: is there a newer version?)
         const list = [..._toCheck.values()];
         _toCheck.clear();
-        await each(list, 3, (req) => check(cache, req));
+        if (!updating()) await each(list, 3, (req) => check(cache, req));
       }
     })().catch(() => {}).then(() => { _checking = null; });
   }
@@ -1005,6 +1058,6 @@ async function check(cache, request) {
   }
   const cached = await cache.match(request);
   const r = await ifChanged(request.url, cached);
-  if (r.status === 200) await keep(cache, request, r);
+  if (r.status === 200) { if (!older(r, cached)) await keep(cache, request, r); }
   else if (r.status === 304 && cached) await keep(cache, request, cached);   // the same: note the time
 }

@@ -8,8 +8,9 @@
  *
  * txt/files.json names every file the service worker may keep, each with the start of its SHA-256.
  * By it an update downloads the files that changed and takes the others over from the version
- * before. A list that isn't for exactly these two versions is ignored: then every file is
- * downloaded again. */
+ * before, and waits until the server has all of them as the list says. A list that isn't for
+ * exactly these two versions, or not right, holds it up for a quarter of an hour; then every file
+ * is downloaded again. */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');

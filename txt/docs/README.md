@@ -583,14 +583,18 @@ page.** What is new comes in afterwards:
 - **An update** (`node tools/release.js` before the push: `sw.js` has to change).
   The new worker waits until the page that noticed it has started, then takes
   over every file that is still the same and downloads the others, by the hashes
-  in `txt/files.json`. The next start runs the new version. A list that isn't for
-  exactly this `CACHE_VERSION` and manifest version is ignored (numbers raised by
-  hand, a merge): then every file is downloaded again. When a file doesn't come
-  (no connection, a server that is too busy), the version at hand stays and the
-  next start tries again.
+  in `txt/files.json`. The next start runs the new version. When a file doesn't come
+  (no connection, a server that is too busy), or isn't what the list says (GitLab
+  Pages hands out older files too for a few minutes after a release), the version at
+  hand stays and the next start tries again. After a quarter of an hour it is the list
+  that must be wrong (numbers raised by hand, a merge): then what comes will do, and
+  without a list for exactly this `CACHE_VERSION` and manifest version every file is
+  downloaded again.
 - **Pages** are compared with the server a few seconds after each start. For
   `txt.html`, `ppc.html` and `mine.html` one copy answers every address, whatever
   follows the `?`.
+- **An older copy never replaces a newer one**: an answer whose `Last-Modified` is
+  older than that of the copy at hand comes from a server that is still behind.
 - **Files under `txt/`** are checked when they are used and the last check is a
   day old; the site's other files at every use; libraries with a version in
   their address never again.
