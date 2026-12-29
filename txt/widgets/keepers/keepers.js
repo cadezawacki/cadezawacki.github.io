@@ -45,7 +45,7 @@
   var FILES = [
     ['keepers-engine.js', '__KeepersEngine'], ['keepers-net.js', '__KeepersNet'],
     ['keepers-mini.js', '__KeepersMini'], ['keepers-games.js', '__KeepersGames'], ['keepers-audio.js', '__KeepersAudio'], ['keepers-scene.js', '__KeepersScene'], ['keepers-art.js', '__KeepersArt'], ['keepers-stage.js', '__KeepersStage'], ['keepers-spots.js', '__KeepersSpots'], ['keepers-purse.js', '__KeepersPurse'], ['keepers-paper.js', '__KeepersPaper'], ['keepers-riddles.js', '__KeepersRiddles'], ['keepers-lobby.js', '__KeepersLobby'], ['keepers-night.js', '__KeepersNight'], ['keepers-cabinet.js', '__KeepersCabinet'], ['keepers-bot.js', '__KeepersBot'], ['keepers-tools.js', '__KeepersTools'], ['keepers-board.js', '__KeepersBoard'],
-    ['keepers-keys.js', '__KeepersKeys'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'], ['keepers-img.js', '__KeepersImg'],
+    ['keepers-keys.js', '__KeepersKeys'], ['keepers-load.js', '__KeepersLoad'], ['keepers-voice.js', '__KeepersVoice'], ['keepers-pics.js', '__KeepersPics'], ['keepers-img.js', '__KeepersImg'],
     // the open world under every story: what things are made of, and how they behave
     ['keepers-catalog.js', '__KeepersCatalog'], ['keepers-world.js', '__KeepersWorld'],
     // a room's floorplan, sketched (needs a pencil)
@@ -1042,20 +1042,16 @@
     }).catch(function () { return null; });
   }
   // A normal fetch can finish before the worker's cache write. Like the app's cache
-  // manager, save missing files directly and wait for put. Status checks only read.
+  // manager, save missing files directly and wait for put. Status checks only read (no run).
   function offCode(cache, files, run) {
     if (!cache) return Promise.resolve({ unavailable: true });   // (between two versions of the app, say)
     return Promise.all(files.map(function (file) {
       var url = BASE + file;
       return cache.match(url).then(function (hit) {
         if (hit && hit.ok) return true;
-        if (!run || run.stopped) return false;
-        return window.fetch(url, { cache: 'no-store', signal: run.abort && run.abort.signal }).then(function (r) {
-          if (!r.ok) return false;
-          return cache.put(url, r).then(function () { return true; });
-        });
-      }).catch(function () { return false; });
-    })).then(function (saved) { return { failed: !saved.every(Boolean) }; });
+        return !!run && window.__KeepersLoad.file(run.job, cache, url).then(function () { return true; });
+      }).catch(function (e) { return e && e.name === 'QuotaExceededError' ? 0 : false; });
+    })).then(function (saved) { return { failed: !saved.every(Boolean), full: saved.indexOf(0) >= 0 }; });
   }
   // (a voice of its own, that never speaks: the one that reads the story goes when the mysteries are closed)
   var offVoice = null;
@@ -1146,40 +1142,71 @@
     } else if (!on && lock) { offLock = null; lock.p.then(function (w) { if (w) w.release(); }); }
   }
   document.addEventListener('visibilitychange', offAwake);
+  // While anything is under way, how fast it goes is looked at twice a second (over the last few seconds), and shown.
+  var offClock = 0;
+  function offTick() {
+    var ids = Object.keys(offNow), now = Date.now();
+    if (!ids.length) { clearInterval(offClock); offClock = 0; return; }
+    ids.forEach(function (id) {
+      var run = offNow[id], m = run.marks;
+      m.push([now, run.bytes]);
+      while (m.length > 2 && now - m[1][0] >= 3000) m.shift();
+      run.rate = now > m[0][0] ? (run.bytes - m[0][1]) / (now - m[0][0]) * 1000 : 0;
+      offSeen().forEach(function (v) { if (v.ids.indexOf(id) >= 0) v.tick(id); });
+    });
+  }
+  // The stories somebody asked for and that aren't here yet: a phone may put the whole app away meanwhile, so
+  // what was under way then goes on when the mysteries are opened again.
+  var WANT_KEY = 'cade-keepers-want', offResumed = false;
+  function offWant(ids, on) {
+    var was = String(Cade.store.get(WANT_KEY) || '').split(' ').filter(Boolean), now = was.filter(function (x) { return ids.indexOf(x) < 0; }).concat(on ? ids : []);
+    if (now.join(' ') !== was.join(' ')) { if (now.length) Cade.store.set(WANT_KEY, now.join(' ')); else Cade.store.remove(WANT_KEY); }
+  }
+  function offResume() {
+    if (offResumed) return;
+    offResumed = true;
+    var all = offIds(), ids = String(Cade.store.get(WANT_KEY) || '').split(' ').filter(function (x) { return all.indexOf(x) >= 0 && !offNow[x]; });
+    if (ids.length && !offQueue) offAll(ids);
+  }
   // → Promise<'ready' | 'failed' | 'full' | 'stopped'>
   function offGet(id) {
     if (offNow[id]) return offNow[id].done;
-    var ps = offParts(id), prog = ps.map(function () { return [0, 0]; });
-    var run = offNow[id] = { stopped: false, abort: window.AbortController && new AbortController(), mb: offSize(id) || 0, got: 0, media: false };
+    var L = window.__KeepersLoad, ps = offParts(id), prog = ps.map(function () { return [0, 0]; }), came = function (n) { if (n) { run.bytes += n; run.last = Date.now(); } };
+    var run = offNow[id] = { stopped: false, job: L.job(came), mb: offSize(id) || 0, got: 0, media: false, have: 0, files: 0, bytes: 0, rate: 0, marks: [[Date.now(), 0]], last: Date.now() };
     var halt = new Promise(function (ok) { run.halt = function () { setTimeout(ok, 1500, [[{ stopped: true }], {}]); }; });
+    if (!offClock) offClock = setInterval(offTick, 500);
+    offWant([id], true);
     try { navigator.storage.persist().catch(function () { /* as it was */ }); } catch (e) { /* no such thing here */ }   // (so that the device doesn't clear it away by itself)
     var tick = function () {
-      run.mb = run.got = 0;
-      prog.forEach(function (q, i) { var mb = ps[i].mb(id) || 0; run.mb += mb; run.got += q[1] ? mb * q[0] / q[1] : 0; });
+      run.mb = run.got = run.have = run.files = 0;
+      prog.forEach(function (q, i) { var mb = ps[i].mb(id) || 0; run.mb += mb; run.got += q[1] ? mb * q[0] / q[1] : 0; run.have += q[0]; run.files += q[1]; });
       run.media = prog.every(function (q) { return q[1] && q[0] >= q[1]; });
-      offSeen().forEach(function (v) { if (v.ids.indexOf(id) >= 0) v.tick(id); });
     };
-    // Files that were lost on the way (the phone was asleep for a moment) are asked for again, as long as others get through.
-    var pass = function (n) {
-      var from = [];
-      return imgs().then(function () {   // (the list of pictures, if it couldn't be had before)
+    // The list of pictures first, if it couldn't be had before: waited for until the server answers.
+    var listed = function (n) {
+      return imgs().then(function () {
+        if (run.stopped || !n || !Img() || !Img().offline || Img().offline.mb(id) != null) return;
+        return L.back(run.job).then(function () { return listed(n - 1); });
+      });
+    };
+    // What a connection lost on the way is asked for again (keepers-load.js), for as long as it takes.
+    var pass = function () {
+      return listed(3).then(function () {
         return run.stopped ? [{ stopped: true }] : Promise.all(ps.map(function (p, i) {
-          return p.get(id, function (have, total) { if (from[i] == null) from[i] = have; prog[i] = [have, total]; tick(); }).catch(function () { return { failed: true }; });
+          return p.get(id, function (have, total, n) { came(n); prog[i] = [have, total]; tick(); }).catch(function () { return { failed: true }; });
         }));
-      }).then(function (rs) {
-        var lost = rs.some(function (r) { return r && r.failed; }), more = rs.some(function (r, i) { return r && r.have > from[i]; });
-        return lost && more && n < 4 && !run.stopped ? pass(n + 1) : rs;
       });
     };
     var code = offCache().then(function (cache) { return offCode(cache, sharedScripts.concat(storyScripts(id)), run); }).catch(function () { return { failed: true }; });
     offDraw(); offAwake();
     // Every part is waited for, even when one is refused: late progress mustn't bring a failed download back to life.
     // (Not for long once it is stopped: a server that never answers would hold it.)
-    return (run.done = Promise.race([Promise.all([pass(1), code]), halt]).then(function (r) {
+    return (run.done = Promise.race([Promise.all([pass(), code]), halt]).then(function (r) {
       var rs = r[0].concat(r[1]);
       // What is stored is looked at again: the app's cache may have changed during a long download.
       return offSoon(offLook(id), run.stopped ? 1500 : 0).catch(function () { return {}; }).then(function (by) {
         delete offNow[id];
+        offWant([id], false);
         offDraw(); offAwake();
         if (run.stopped || rs.some(function (x) { return x && x.stopped; })) return 'stopped';
         if (by[id] && by[id].ready && !rs.some(function (x) { return !x || x.failed || x.have < x.total; })) return 'ready';
@@ -1189,7 +1216,7 @@
   }
   function offStop(id) {
     var run = offNow[id]; if (!run) return;
-    run.stopped = true; run.halt(); if (run.abort) run.abort.abort();
+    run.stopped = true; run.halt(); run.job.stop();
     offParts(id).forEach(function (p) { p.stop(id); });
   }
   function offRemove(id) {
@@ -1204,29 +1231,36 @@
   }
   // every story, one after the other
   function offAll(ids) {
-    offQueue = ids.slice(); offDraw();
+    offQueue = ids.slice(); offWant(ids, true); offDraw();
     (function next() {
       var id = offQueue && offQueue.shift();
       if (!id) {
         var done = !!offQueue; offQueue = null; offDraw();
-        if (done) offRows(ids).then(function (rows) { if (rows.every(function (x) { return x.ready; })) toast('Every story is ready to play offline.', 'success'); });
+        if (done) offRows(ids).then(function (rows) {
+          if (rows.every(function (x) { return x.ready; })) toast(offIds().every(offWas) ? 'Every story is ready to play offline.' : ids.length === 1 ? storyInfo(ids[0]).title + ' is ready to play offline.' : ids.length + ' stories are ready to play offline.', 'success');
+        });
         return;
       }
       offGet(id).then(function (how) {
         if (how === 'ready' || how === 'stopped') { next(); return; }
-        offQueue = null; offDraw(); offSay(id, how);
+        offWant(offQueue || [], false); offQueue = null; offDraw(); offSay(id, how);
       });
     })();
   }
   function offMb(n) { return Math.max(0.1, Math.round(n * 10) / 10).toFixed(1); }
+  function offRate(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB/s' : Math.round(n / 1e3) + ' KB/s'; }
   // How a story stands: is ('run', 'queue', 'here', 'get', or 'look' while that isn't known yet), the share of it
-  // that is here, whether some of it is, and the same in words. x: its row, as last looked at.
+  // that is here, whether some of it is, and the same in words (note; for one under way: the files and how fast
+  // it goes, or what it waits for; size: its megabytes). x: its row, as last looked at.
   function offHow(id, x) {
     var run = offNow[id], size = offSize(id), here = x ? x.ready : offWas(id), some = !!x && !here && (x.media || x.left < x.mb - .05);
+    var wait = !run || run.media || Date.now() - run.last < 4000 ? '' : navigator.onLine === false ? 'Waiting for a connection' : 'Waiting for the server';
+    var rate = run && !run.media && !wait && run.rate ? offRate(run.rate) : '', files = run && run.files ? run.have.toLocaleString('en-US') + ' of ' + run.files.toLocaleString('en-US') + ' files' : '';
     return {
+      wait: wait, rate: rate, size: run && run.files && run.mb ? offMb(run.got) + ' of ' + offMb(run.mb) + ' MB' : '',
       is: run ? 'run' : offQueue && offQueue.indexOf(id) >= 0 ? 'queue' : here ? 'here' : x ? 'get' : 'look', some: some,
       pc: run && run.mb ? Math.min(99, Math.floor(100 * run.got / run.mb)) : 0, left: x ? x.left : size,
-      note: run ? (run.media ? 'Checking files…' : run.mb ? offMb(run.got) + ' of ' + offMb(run.mb) + ' MB' : 'Starting…')
+      note: run ? (run.media ? 'Checking files…' : wait || (files ? files + (rate ? ' · ' + rate : '') : 'Starting…'))
         : x && x.lost ? 'Story files missing' : some && !x.media ? offMb(x.left) + ' MB left' : size ? offMb(size) + ' MB' : ''
     };
   }
@@ -1236,7 +1270,7 @@
     var ids = offIds(), foot = h('div', 'kp-off-foot', '<button type="button" class="kp-btn is-big"></button>'), all = foot.firstChild;
     var title = function (id) { return esc((storyInfo(id) || { title: id }).title); };
     var body = h('div', 'kp-off', ids.map(function (id) {
-      return '<div class="kp-off-row" data-s="' + esc(id) + '"><div class="kp-off-t"><span>' + title(id) + '</span><span class="kp-off-n"></span><div class="kp-vo-bar" hidden><i></i></div></div><button type="button" class="kp-btn is-sm" data-v="' + esc(id) + '"></button></div>';
+      return '<div class="kp-off-row" data-s="' + esc(id) + '"><div class="kp-off-t"><span>' + title(id) + '</span><span class="kp-off-n"></span><span class="kp-off-n is-size" hidden></span><div class="kp-vo-bar" hidden><i></i></div></div><button type="button" class="kp-btn is-sm" data-v="' + esc(id) + '"></button></div>';
     }).join(''));
     var todo = function () { return ids.filter(function (id) { var is = offHow(id, view.rows[id]).is; return is === 'get' || is === 'look'; }); };
     // The rows and their buttons stay, only what they say changes: a button that is put in anew slips away under a finger.
@@ -1245,7 +1279,9 @@
       var act = { run: ['off-stop', 'Stop'], here: ['off-del', 'Remove'] }[d.is] || ['off-get', d.some ? 'Finish' : 'Download'];
       row.className = 'kp-off-row is-' + d.is;
       row.querySelector('.kp-off-n').innerHTML = d.is === 'here' ? icon('check', 13) + ' On this device' + (d.note ? ' · ' + d.note : '') : d.is === 'queue' ? 'Waiting' : d.note;
+      var size = row.querySelector('.is-size');
       bar.hidden = d.is !== 'run'; bar.firstChild.style.width = d.pc + '%';
+      size.hidden = !d.size; size.textContent = d.size;
       if (b.getAttribute('data-a') + b.textContent.trim() === act.join('')) return;
       b.setAttribute('data-a', act[0]); b.className = 'kp-btn is-sm' + (act[0] === 'off-get' ? '' : ' is-ghost');
       b.innerHTML = (act[0] === 'off-get' ? icon('down', 14) + ' ' : '') + act[1]; b.setAttribute('aria-label', act[1] + ' ' + (storyInfo(id) || { title: id }).title);
@@ -1267,7 +1303,7 @@
       else if (a === 'off-stop') offStop(id);
       else if (a === 'off-del') offRemove(id);
       else if (a === 'off-all') offAll(todo());
-      else if (a === 'off-halt') { offQueue = null; Object.keys(offNow).forEach(offStop); offDraw(); }
+      else if (a === 'off-halt') { offWant(offQueue || [], false); offQueue = null; Object.keys(offNow).forEach(offStop); offDraw(); }
     });
     offView(view);
   }
@@ -1284,7 +1320,7 @@
         is = d.is;
         b.className = 'kp-btn kp-dl is-' + is;
         fill.style.width = is === 'run' ? d.pc + '%' : '0';
-        text.innerHTML = is === 'run' ? 'Downloading · ' + d.pc + '%' + icon('close', 14) : is === 'here' ? icon('check', 15) + ' On this device' : is === 'queue' ? 'Waiting to download'
+        text.innerHTML = is === 'run' ? (d.wait || 'Downloading') + ' · ' + d.pc + '%' + (d.rate ? ' · ' + d.rate : '') + icon('close', 14) : is === 'here' ? icon('check', 15) + ' On this device' : is === 'queue' ? 'Waiting to download'
           : icon('down', 15) + (d.some ? ' Finish the download' : ' Download for offline') + (size > .05 ? ' · ' + offMb(size) + ' MB' : '');
         b.title = is === 'run' ? 'Stop' : ''; b.setAttribute('aria-label', is === 'run' ? 'Downloading, ' + d.pc + '%. Stop' : text.textContent.trim());
       }
@@ -1306,6 +1342,7 @@
   function offMarks() {
     if (!offCan() || !Img() || !Img().offline) return;
     imgs().then(function () {
+      offResume();
       return Promise.all(LIBRARY.map(function (x) { return Img().offline.status(x.id); }));
     }).then(function (rows) {
       // (the rest is only looked at where every picture is here)

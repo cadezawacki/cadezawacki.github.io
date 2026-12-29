@@ -521,13 +521,12 @@
     }
 
     // ---- recorded lines
-    function recGet(url, fresh, sure) {   // → Promise<Response>, from this device's copy or the network
-      var net = function (c) {            // sure: only once the copy is really kept (a full disk is a failure)
+    function recGet(url, fresh) {   // → Promise<Response>, from this device's copy or the network
+      var net = function (c) {
         return win.fetch(url, { cache: 'no-store' }).then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           if (!c) return r;
           var put; try { put = Promise.resolve(c.put(url, r.clone())); } catch (e) { put = Promise.reject(e); }
-          if (sure) return put.then(function () { return r; });
           put.then(null, function () { /* ignore */ });
           return r;
         });
@@ -593,17 +592,17 @@
     }
     // ---- whole stories kept on this device, to play with no network
     // The clips are the same ones played on demand, in the same cache: keeping a story is fetching the
-    // rest of them now. keep.jobs[story] = { stop, have, total } while one is under way.
+    // rest of them now. keep.jobs[story] = { have, total, job … } while one is under way.
     var keep = { jobs: {} };
     // → Promise<{ base, urls }> (each clip once). here: as listed on this device, the network isn't asked;
-    // sure: only once the list is really kept
-    function keepList(story, here, sure) {
+    // get(url) → Promise<Response>: how a list is had instead
+    function keepList(story, here, get) {
       var v = recV(story);
       if (!v || !opts.recUrl || !win || !win.caches || typeof win.fetch !== 'function') return Promise.reject(new Error('unavailable'));
       var base = opts.recUrl + story + '/', json = function (r) { return r.json(); };
-      var list = function (u) { return here ? win.caches.open(REC_CACHE).then(function (c) { return c.match(u); }).then(function (r) { if (!r) throw new Error('not kept'); return r; }) : recGet(u, true, sure); };
+      var list = function (u) { return here ? win.caches.open(REC_CACHE).then(function (c) { return c.match(u); }).then(function (r) { if (!r) throw new Error('not kept'); return r; }) : get ? get(u) : recGet(u, true); };
       // and the snippets, where the story is one of theirs
-      var bank = SNIP.v && snip.base ? list(snip.base + 'index.json?v=' + SNIP.v).then(json).then(null, function () { return null; }) : Promise.resolve(null);
+      var bank = SNIP.v && snip.base ? list(snip.base + 'index.json?v=' + SNIP.v).then(json).then(null, function (e) { if (e && e.name === 'QuotaExceededError') throw e; return null; }) : Promise.resolve(null);
       return Promise.all([list(base + 'index.json?v=' + v).then(json), bank]).then(function (js) {
         var seen = {}, urls = [], j = js[0], sj = js[1];
         var add = function (u) { if (!seen[u]) { seen[u] = 1; urls.push(u); } };
@@ -633,25 +632,34 @@
         return { story: story, recorded: true, total: h.total, have: h.have, mb: recMb(story), busy: !!keep.jobs[story] };
       }, function () { return { story: story, recorded: true, total: 0, have: 0, mb: recMb(story), busy: !!keep.jobs[story], offline: true }; });
     }
-    // Fetch what is missing, four at a time. onProgress(have, total). Resolves { total, have, failed, stopped }.
+    // Fetch what is missing. onProgress(have, total, n): n, the bytes that came since the last call. Resolves
+    // { total, have, failed, stopped }. After a stop, the next one starts afresh (see keepers-load.js).
     function keepGet(story, onProgress) {
-      if (keep.jobs[story]) return keep.jobs[story].done;
-      var job = keep.jobs[story] = { stop: false, have: 0, total: 0, done: null };
-      job.done = keepList(story, false, true).then(keepHave).then(function (h) {
-        job.have = h.have; job.total = h.total;
-        var todo = h.missing.slice(), failed = 0, full = false;
-        var tell = function () { if (onProgress) { try { onProgress(job.have, job.total); } catch (e) { /* ignore */ } } };
-        tell();
-        var worker = function () {
-          if (job.stop || dead || !todo.length) return Promise.resolve();
-          var u = todo.shift();
-          return recGet(u, false, true).then(function () { job.have++; tell(); }, function (e) { failed++; if (e && e.name === 'QuotaExceededError') full = true; }).then(worker);
-        };
-        return Promise.all([worker(), worker(), worker(), worker()]).then(function () { var out = { total: job.total, have: job.have, failed: failed, stopped: job.stop }; if (full) out.full = true; return out; });
-      }).then(function (r) { delete keep.jobs[story]; return r; }, function (e) { delete keep.jobs[story]; throw e; });
-      return job.done;
+      var at = keep.jobs[story];
+      if (at) {
+        if (onProgress) { at.tell.push(onProgress); try { onProgress(at.have, at.total, 0); } catch (e) { /* ignore */ } }
+        return at.done;
+      }
+      var L = win && win.__KeepersLoad;
+      if (!L || !win.caches || typeof win.fetch !== 'function') return Promise.reject(new Error('unavailable'));
+      at = keep.jobs[story] = { have: 0, total: 0, tell: onProgress ? [onProgress] : [], job: null, done: null };
+      var tell = function (n) { at.tell.forEach(function (f) { try { f(at.have, at.total, n); } catch (e) { /* ignore */ } }); };
+      var job = at.job = L.job(tell), out = function (r) { var o = { total: at.total, have: at.have, failed: r.failed, stopped: job.stopped }; if (r.full) o.full = true; return o; };
+      at.done = Promise.race([win.caches.open(REC_CACHE).then(function (c) {
+        return keepList(story, false, function (u) {   // (the list as it is now; the one kept here, if that can't be had)
+          return L.file(job, c, u).then(null, function (e) { if (job.stopped || e.name === 'QuotaExceededError') throw e; }).then(function () { return c.match(u); })
+            .then(function (r) { if (!r) throw new Error('no list'); return r; });
+        }).then(keepHave).then(function (h) {
+          at.have = h.have; at.total = h.total;
+          tell(0);
+          return L.all(job, c, h.missing, function () { at.have++; tell(0); }, function (u) { return !!snip.base && u.indexOf(snip.base) === 0; });   // (the snippets are shared)
+        });
+      }).then(null, function (e) { if (e && e.name === 'QuotaExceededError') return { failed: 1, full: true }; throw e; }), job.over.then(function () { return { failed: 0 }; })]).then(out);
+      var fin = function () { if (keep.jobs[story] === at) delete keep.jobs[story]; };
+      at.done.then(fin, fin);
+      return at.done;
     }
-    function keepStop(story) { if (keep.jobs[story]) keep.jobs[story].stop = true; }
+    function keepStop(story) { var at = keep.jobs[story]; if (at) { delete keep.jobs[story]; at.job.stop(); } }
     function keepDrop(story) {
       keepStop(story);
       if (!win || !win.caches || !opts.recUrl) return Promise.resolve(0);
@@ -986,6 +994,7 @@
       offline: { stories: function () { return Object.keys(REC).concat(Object.keys(SCENES)); }, mb: recMb, status: keepStatus, get: keepGet, stop: keepStop, remove: keepDrop },
       destroy: function () {
         stop(); dead = true;
+        Object.keys(keep.jobs).forEach(keepStop);
         clearTimeout(hd.stall); clearTimeout(rec.timer); rec.tok++;
         if (hd.worker) { try { hd.worker.terminate(); } catch (e) { /* ignore */ } hd.worker = null; }
         if (ac) { try { ac.close(); } catch (e) { /* ignore */ } ac = null; }
