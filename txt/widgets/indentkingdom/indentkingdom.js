@@ -26,24 +26,24 @@
   const LAWS = {
     eldest: { s: 'eldest child', t: 'the eldest living child of the founder; if none, the eldest grandchild, and so on down', pick: c => c.best(i => -c.d[i]) },
     youngest: { s: 'youngest', t: 'the youngest living child, then down that child’s line, youngest first', pick: c => c.walkYoung(0) },
-    grand: { s: 'a generation skipped', t: 'skips a generation: the eldest grandchild; if none, the eldest great-grandchild', pick: c => { for (let D = 2; D <= c.top; D++) { const i = c.first(j => c.d[j] === D && c.ok(j)); if (i >= 0) return i; } return -1; } },
-    deep: { s: 'deepest row', t: 'whoever is written deepest; the eldest of them if there are several', pick: c => c.best(i => c.d[i]) },
+    grand: { s: 'grandchild', t: 'skips a generation: the eldest grandchild; if none, the eldest great-grandchild', pick: c => { for (let D = 2; D <= c.top; D++) { const i = c.first(j => c.d[j] === D && c.ok(j)); if (i >= 0) return i; } return -1; } },
+    deep: { s: 'deepest', t: 'whoever is written deepest; the eldest of them if there are several', pick: c => c.best(i => c.d[i]) },
     childless: { s: 'no children', t: 'the eldest who has no children', pick: c => c.first(i => c.ok(i) && !c.kids[i].length) },
     daughter: { s: 'eldest daughter', t: 'the eldest living daughter of the founder; if none, the eldest granddaughter, and so on', pick: c => c.best(i => (c.rows[i].s === 'f' ? -c.d[i] : -1e6)) },
     only: { s: 'only child', t: 'the eldest who has no brothers or sisters', pick: c => c.first(i => c.ok(i) && c.kids[c.par[i]].length === 1) },
-    sibling: { s: 'the crown’s sibling', t: 'the crown’s next younger brother or sister; if none, the next elder', pick: c => {
+    sibling: { s: 'crown’s sibling', t: 'the crown’s next younger brother or sister; if none, the next elder', pick: c => {
       const h = c.crown; if (h < 1) return -1;
       const sib = c.kids[c.par[h]], at = sib.indexOf(h);
       for (let k = at + 1; k < sib.length; k++) if (c.ok(sib[k])) return sib[k];
       for (let k = at - 1; k >= 0; k--) if (c.ok(sib[k])) return sib[k];
       return -1;
     } },
-    letter: { s: 'a parent’s letter', t: 'the eldest whose name begins with the same letter as their parent’s', pick: c => c.first(i => c.ok(i) && c.par[i] > 0 && c.rows[i].n[0] === c.rows[c.par[i]].n[0]) },
-    uncle: { s: 'the crown’s uncle or aunt', t: 'the eldest brother or sister of the crown’s parent', pick: c => { const h = c.crown; if (h < 1 || c.par[h] < 1) return -1; const p = c.par[h], sib = c.kids[c.par[p]]; for (const x of sib) if (x !== p && c.ok(x)) return x; return -1; } },
+    letter: { s: 'parent’s letter', t: 'the eldest whose name begins with the same letter as their parent’s', pick: c => c.first(i => c.ok(i) && c.par[i] > 0 && c.rows[i].n[0] === c.rows[c.par[i]].n[0]) },
+    uncle: { s: 'crown’s aunt, uncle', t: 'the eldest brother or sister of the crown’s parent', pick: c => { const h = c.crown; if (h < 1 || c.par[h] < 1) return -1; const p = c.par[h], sib = c.kids[c.par[p]]; for (const x of sib) if (x !== p && c.ok(x)) return x; return -1; } },
     most: { s: 'most children', t: 'whoever has the most children; the eldest of them if tied', pick: c => c.best(i => c.kids[i].length) },
-    outside: { s: 'outside the crown’s line', t: 'the eldest who is neither the crown nor one of the crown’s descendants', pick: c => { const h = c.crown; return c.first(i => c.ok(i) && i !== h && !c.under(i, h)); } },
+    outside: { s: 'not crown’s line', t: 'the eldest who is neither the crown nor one of the crown’s descendants', pick: c => { const h = c.crown; return c.first(i => c.ok(i) && i !== h && !c.under(i, h)); } },
     dog: { s: 'last moved', t: 'follows the last row you moved', pick: c => (c.last >= 0 ? c.last : c.L.dog0) },
-    sword: { s: 'parent of the last moved', t: 'goes to the parent of the last row you moved', pick: c => (c.last >= 0 ? c.par[c.last] : c.L.sw0) }
+    sword: { s: 'last moved’s parent', t: 'goes to the parent of the last row you moved', pick: c => (c.last >= 0 ? c.par[c.last] : c.L.sw0) }
   };
   const ORDER = ['crown', 'debt', 'curse', 'ring', 'dog', 'sword'];
 
@@ -171,7 +171,7 @@
     const early = new Set();
     for (let t = 0; t < X.ink; t++) X.layers[t].forEach(x => early.add(x.h));
     const out = new Set();
-    X.layers[X.ink].forEach(x => { if (!early.has(x.h) && !/(^|,)-1(,|$)/.test(x.h)) out.add(x.h); });
+    X.layers[X.ink].forEach(x => { if (!early.has(x.h) && !/(^|,)(-1|0)(,|$)/.test(x.h)) out.add(x.h); });
     return [...out];
   }
 
@@ -213,13 +213,18 @@
       // names: the founder, the king on the crown, the rest from the realm's book
       const sexOk = !spec.em.some(e => e[1] === 'daughter'), byName = spec.em.some(e => e[1] === 'letter');
       const pool = r.shuffle((spec.names || []).slice()), used = new Set();
-      Object.values(spec.cast || {}).concat(spec.king ? [spec.king] : [], spec.founder ? [spec.founder] : [], spec.avoid || []).forEach(c => used.add(c[0]));
+      Object.values(spec.cast || {}).concat(Object.values(spec.from || {}), Object.values(spec.named || {}), spec.king ? [spec.king] : [], spec.founder ? [spec.founder] : [], spec.avoid || []).forEach(c => used.add(c[0]));
       const take = s => { const q = pool.findIndex(p => !used.has(p[0]) && (!s || p[1] === s)); if (q < 0) return null; used.add(pool[q][0]); return pool[q]; };
       const h0 = heirs(L, d, -1), ci = L.em.findIndex(e => e.k === 'crown'), kingRow = ci >= 0 ? h0[ci] : -1;
       if (ci >= 0 && kingRow < 1) { W('king'); continue; }
       if (spec.founder) { rows[0].n = spec.founder[0]; rows[0].s = spec.founder[1]; }
       rows[0].x = 1;
       if (spec.king) { if (!sexOk && rows[kingRow].s !== spec.king[1]) { W('kingsex'); continue; } rows[kingRow].n = spec.king[0]; rows[kingRow].s = spec.king[1]; }
+      let clash = false;
+      Object.keys(spec.from || {}).forEach(kind => { const e = L.em.findIndex(x => x.k === kind), row = e >= 0 ? h0[e] : -1, c = spec.from[kind]; if (row < 1 || (rows[row].n && rows[row].n !== c[0]) || (!sexOk && rows[row].s !== c[1])) clash = true; else { rows[row].n = c[0]; rows[row].s = c[1]; } });
+      Object.keys(spec.named || {}).forEach(f => { const i = rows.findIndex((x, j) => j > 0 && x[f] && !x.n), c = spec.named[f]; if (i < 0 || (!sexOk && rows[i].s !== c[1])) clash = true; else { rows[i].n = c[0]; rows[i].s = c[1]; } });
+      if (clash) { W('from'); continue; }
+      const keepNames = new Set(Object.values(spec.from || {}).concat(Object.values(spec.named || {})).map(c => c[0]));
       let bad = false;
       for (let i = 0; i < n && !bad; i++) if (!rows[i].n) { const p = take(sexOk ? null : rows[i].s); if (!p) bad = true; else { rows[i].n = p[0]; rows[i].s = p[1]; } }
       if (bad) { W('names'); continue; }
@@ -229,6 +234,8 @@
       yield a;
       const h0s = X.root.h.split(',').map(Number), need = Math.min(spec.moved || 2, L.em.length);
       let goals = exact(X).filter(g => g.split(',').filter((x, i) => +x !== h0s[i]).length >= need);
+      if (spec.sex) goals = goals.filter(g => Object.keys(spec.sex).every(kind => { const e = L.em.findIndex(x => x.k === kind); return rows[+g.split(',')[e]].s === spec.sex[kind]; }));
+      if (spec.clear) goals = goals.filter(g => spec.clear.every(kind => { const e = L.em.findIndex(x => x.k === kind); return g.split(',').every(x => +x !== h0s[e]); }));
       if (spec.keep) goals = goals.filter(g => spec.keep.every(kind => { const e = L.em.findIndex(x => x.k === kind); return +g.split(',')[e] === h0s[e]; }));
       if (!goals.length) { W('goals'); continue; }
       r.shuffle(goals);
@@ -238,7 +245,7 @@
         if (spec.cast) {
           const want = {};
           let fits = true;
-          Object.keys(spec.cast).forEach(kind => { const e = L.em.findIndex(x => x.k === kind); if (e < 0) { fits = false; return; } const row = to[e], c = spec.cast[kind]; if (row === 0 || (row === kingRow && spec.king && spec.king[0] !== c[0]) || (want[row] && want[row][0] !== c[0]) || (!sexOk && rows[row].s !== c[1]) || byName) fits = false; want[row] = c; });
+          Object.keys(spec.cast).forEach(kind => { const e = L.em.findIndex(x => x.k === kind); if (e < 0) { fits = false; return; } const row = to[e], c = spec.cast[kind]; if (row === 0 || (row === kingRow && spec.king && spec.king[0] !== c[0]) || (keepNames.has(rows[row].n) && rows[row].n !== c[0]) || (want[row] && want[row][0] !== c[0]) || (!sexOk && rows[row].s !== c[1]) || byName) fits = false; want[row] = c; });
           if (!fits) { W('cast'); continue; }
         }
         const j = judge(X, goal);
@@ -587,8 +594,13 @@
       sel = -1; hinted = null; anim = null; runs = []; sparks = []; wonPending = false; dragging = null;
       F.unsheet(); hideNote(true);
       lawsStrip(); layout(); hud();
-      const first = o.kind === 'level' && o.L.ix === 0;
-      if (first && !G.past.length) F.coach('Tap Hob’s row, then Out', 'a');
+      coachNow();
+    }
+    // the first pages teach by doing: one line at a time
+    function coachNow() {
+      if (!G || note.open || G.kind !== 'level' || G.over) return;
+      const c = B && B.story.levels[G.id] && B.story.levels[G.id].coach;
+      if (c && !G.past.length) F.coach(c, G.id); else F.coach.done();
     }
     function save() {
       if (!G) return;
@@ -620,12 +632,13 @@
       const nd = inkLeft() > 0 ? Game.edit(G.L, G.d, i, dir) : null;
       if (!nd) { F.play('bad'); F.flash(why(i, dir), 1500, 0.12); shake(i); return false; }
       const before = now(), oldD = G.d.slice(), oldPar = Game.shape(oldD).par;
+      if (dragging && dragging.ghost) dragging = null;                                  // the hover preview is spent once the edit is made
       G.d = nd; G.last = i; G.past.push([i, dir]); hinted = null; F.coach.done();
       if (fromDrag !== 'quiet') quill();
       moved(oldD, oldPar, before, i);
-      const g = goal(), h = now();
-      if (Game.goalOf({ em: G.L.em.map((e, k) => ({ to: g[k] })) }).every((t, k) => t === h[k])) win();
-      else if (G.L.alt) { const a = G.L.alt.findIndex(t => t.every((x, k) => x === h[k])); if (a >= 0) { G.choice = a + 1; win(); } }
+      const h = now(), same = t => t.every((x, k) => x === h[k]);
+      if (G.L.alt) { const a = G.L.alt.findIndex(same); if (a >= 0) { G.choice = a + 1; win(); } }
+      else if (same(goal())) win();
       hud(); save();
       F.say(G.L.rows[i].n + (dir > 0 ? ' in' : ' out') + '. ' + who());
       return true;
@@ -730,7 +743,7 @@
       if (runs.length && !busy) runs = [];
       Object.keys(shakes).forEach(i => { shakes[i] -= dt; if (shakes[i] <= 0) delete shakes[i]; else busy = true; });
       sparks = sparks.filter(s => { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 160 * dt; return s.t > 0; });
-      if (sparks.length || dragging) busy = true;
+      if (sparks.length || (dragging && !dragging.ghost)) busy = true;
       if (!busy && anim) anim = null;
       if (wonPending && !busy) { wonPending = false; F.later(result, 260); }
       draw(h);
@@ -745,16 +758,17 @@
       C.size(w, h);
       const L = G.L, n = L.rows.length, big = P.big ? 1.14 : 1, ec = L.em.length;
       const head = 30, foot = 10;
-      const rh = K.clamp((h - head - foot) / n, 24, 54 * big);
+      const rh = K.clamp((h - head - foot) / n, 16, 58 * big);
       const top = Math.max(head, (h - rh * n - head - foot) / 2 + head);
-      const gut = w < 360 ? 20 : 26, rule = gut + 6;
-      const colW = K.clamp(Math.min(34, (w * 0.32) / ec), 21, 36), cols = w - 10 - ec * colW;
+      const cw = Math.min(w, Math.max(560, rh * 13)), ox = Math.round((w - cw) / 2);       // on a wide page the roll keeps a readable width
+      const gut = ox + (w < 360 ? 20 : 26), rule = gut + 6;
+      const colW = K.clamp(Math.min(36, (cw * 0.32) / ec), 21, 38), cols = ox + cw - 10 - ec * colW;
       const pr = K.clamp(rh * 0.36, 9, 17);
       const fs = K.clamp(rh * 0.36 * big, 12, 19 * big);
       const deepest = Math.min(n - 1, Math.max.apply(null, L.d) + Math.min(L.ink, 3));
       const room = cols - rule - 14 - pr * 2 - fs * 4.6;
       const stepW = K.clamp(room / Math.max(1, deepest), 9, 28);
-      geo = { w, h, n, rh, top, gut, rule, colW, cols, pr, fs, stepW, k: Math.min(3, window.devicePixelRatio || 1) };
+      geo = { w, h, n, rh, top, gut, rule, colW, cols, pr, fs, stepW, ox, cw, k: Math.min(3, window.devicePixelRatio || 1) };
       const key = w + 'x' + h + ':' + geo.k;
       if (bgKey !== key) { bg = vellum(w, h, geo.k, G.id.length + w); bgKey = key; }
       draw();
@@ -782,7 +796,7 @@
       g.strokeStyle = 'rgba(167,50,31,.45)'; g.lineWidth = 0.8;
       g.beginPath(); g.moveTo(geo.rule - 2, 6); g.lineTo(geo.rule - 2, h - 6); g.moveTo(geo.rule + 1, 6); g.lineTo(geo.rule + 1, h - 6); g.stroke();
       g.strokeStyle = 'rgba(44,79,143,.12)'; g.lineWidth = 0.6;
-      for (let i = 0; i <= n; i++) { const y = geo.top + i * rh; g.beginPath(); g.moveTo(geo.rule + 4, y); g.lineTo(w - 6, y); g.stroke(); }
+      for (let i = 0; i <= n; i++) { const y = geo.top + i * rh; g.beginPath(); g.moveTo(geo.rule + 4, y); g.lineTo(geo.ox + geo.cw - 6, y); g.stroke(); }
       // the columns of the emblems, with their heads
       L.em.forEach((e, k) => {
         const x = geo.cols + k * geo.colW;
@@ -814,9 +828,19 @@
       // the rows
       for (let i = 0; i < n; i++) rowDraw(g, i, X(i), rowY(i), heir);
       // where the emblems should go, and where they are
+      const rr = Math.min(geo.colW, rh) * 0.44;
       L.em.forEach((e, k) => {
-        if (want[k] >= 0) { const c = cell(k, want[k]), ok = heir[k] === want[k] && !runs.some(r => r.k === k); ring(g, c[0], c[1], Math.min(geo.colW, rh) * 0.44, ok); }
-        if (L.alt && G.choice === 0) L.alt.forEach((alt, ai) => { if (alt[k] !== want[k] && alt[k] >= 0) { const c = cell(k, alt[k]); g.strokeStyle = K.alpha(ART.blue, 0.6); g.setLineDash([2, 2.5]); g.lineWidth = 1.2; g.beginPath(); g.arc(c[0], c[1], Math.min(geo.colW, rh) * 0.4, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = ART.blue; g.font = '700 9px ' + SERIF; g.textAlign = 'center'; g.fillText(ai ? 'B' : 'A', c[0] + geo.colW * 0.36, c[1] - rh * 0.28); } });
+        const moving = runs.some(r => r.k === k);
+        if (L.alt && !G.choice) {                                                    // the last page: two requests, A and B
+          L.alt.forEach((alt, ai) => {
+            const c = cell(k, alt[k]), both = L.alt[0][k] === L.alt[1][k];
+            if (both && ai) return;
+            ring(g, c[0], c[1], rr, heir[k] === alt[k] && !moving, both ? null : ai ? ART.blue : ART.red);
+            if (!both && heir[k] !== alt[k]) { g.fillStyle = K.alpha(ai ? ART.blue : ART.red, 0.75); g.font = 'italic 700 ' + Math.max(12, Math.round(rr * 1.05)) + 'px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ai ? 'B' : 'A', c[0], c[1] + 1); }
+          });
+          return;
+        }
+        if (want[k] >= 0) { const c = cell(k, want[k]); ring(g, c[0], c[1], rr, heir[k] === want[k] && !moving); }
       });
       const sz = Math.min(geo.colW - 3, rh * 0.78, 26);
       L.em.forEach((e, k) => {
@@ -880,12 +904,12 @@
       for (let s = 3; s < upto; s += 5) { const p = pts[s], q = pts[s + 1] || p, ang = Math.atan2(q[1] - p[1], q[0] - p[0]) + (s % 2 ? 0.9 : -0.9); g.beginPath(); g.ellipse(p[0] + Math.cos(ang) * 2.6, p[1] + Math.sin(ang) * 2.6, 2.6, 1.1, ang, 0, 7); g.fill(); }
       if (part >= 1) { g.fillStyle = ART.vine; g.beginPath(); g.arc(ex, ey, 1.4, 0, 7); g.fill(); }
     }
-    function ring(g, x, y, r, ok) {
+    function ring(g, x, y, r, ok, color) {
       if (ok) {
         const gr = g.createRadialGradient(x, y, r * 0.2, x, y, r * 1.25); gr.addColorStop(0, 'rgba(243,215,127,.85)'); gr.addColorStop(1, 'rgba(243,215,127,0)');
         g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 1.25, 0, 7); g.fill();
         g.strokeStyle = ART.gold; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
-      } else { g.strokeStyle = ART.red; g.lineWidth = 1.4; g.setLineDash([2.6, 2.4]); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]); }
+      } else { g.strokeStyle = color || ART.red; g.lineWidth = 1.4; g.setLineDash([2.6, 2.4]); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]); }
     }
     function rowDraw(g, i, x, y, heir) {
       const L = G.L, r = L.rows[i], { pr, fs } = geo, king = i === L.king;
@@ -899,7 +923,7 @@
       g.drawImage(fc, x - pr - 1 / geo.k, y - pr - 1 / geo.k, pr * 2 + 2 / geo.k, pr * 2 + 2 / geo.k);
       // the name: an initial in vermilion or lapis by generation, the rest in ink
       const tx = x + pr + 6, dead = r.x, depth = G.d[i];
-      const fsz = i === 0 ? fs * 1.06 : fs;
+      const fsz = i === 0 ? fs * 0.9 : fs;
       g.textAlign = 'left'; g.textBaseline = 'middle';
       g.font = '700 ' + Math.round(fsz * 1.28) + 'px ' + SERIF;
       const init = r.n[0], rest = r.n.slice(1);
@@ -908,8 +932,9 @@
       const iw = g.measureText(init).width;
       g.font = (i === 0 ? 'italic 600 ' : '500 ') + Math.round(fsz) + 'px ' + SERIF;
       g.fillStyle = dead ? 'rgba(59,42,27,.5)' : ART.ink;
-      const maxW = geo.cols - tx - iw - 26;
-      let txt = rest;
+      const maxW = geo.cols - tx - iw - 22;
+      let txt = rest, fz = Math.round(fsz);
+      while (fz > 11 && g.measureText(txt).width > maxW) { fz--; g.font = (i === 0 ? 'italic 600 ' : '500 ') + fz + 'px ' + SERIF; }
       while (txt.length > 2 && g.measureText(txt).width > maxW) txt = txt.slice(0, -2) + '…';
       g.fillText(txt, tx + iw + 0.5, y + 1.5);
       let ex = tx + iw + g.measureText(txt).width + 5;
@@ -924,6 +949,7 @@
     // ---- the strip of laws and the top
     function lawsStrip() {
       const L = G.L, box = F.q('[data-v="laws"]');
+      box.classList.toggle('ik-many', L.em.length >= 4);
       box.innerHTML = L.em.map((e, k) => `<button class="ik-law" role="listitem" data-k="${k}" aria-label="${Game.KINDS[e.k].name}: ${K.esc(Game.LAWS[e.law].t)}">${embSvg(e.k)}<span><b>${Game.KINDS[e.k].name}</b><i>${K.esc(Game.LAWS[e.law].s)}</i></span></button>`).join('');
       box.onclick = ev => { const b = ev.target.closest('[data-k]'); if (b) lawSheet(); };
     }
@@ -947,7 +973,7 @@
       F.q('[data-v="realm"]').textContent = G.kind === 'daily' ? 'Today’s page · ' + new Date(G.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : G.kind === 'endless' ? 'Endless roll · page ' + G.endN : realmName(L) + ' · ' + L.no;
       F.q('[data-v="title"]').textContent = G.kind === 'level' && st ? st.t : realmName(L);
       const tot = inkOf(G), left = inkLeft();
-      F.q('[data-v="ink"]').innerHTML = Array.from({ length: tot }, (x, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('') + `<span>${left}</span>`;
+      F.q('[data-v="ink"]').innerHTML = Array.from({ length: tot }, (x, i) => `<svg class="${i < left ? 'on' : ''}" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1.2C6 1.2 1.6 7 1.6 10.2a4.4 4.4 0 0 0 8.8 0C10.4 7 6 1.2 6 1.2z"/></svg>`).join('') + `<span>${left}</span>`;
       F.q('[data-v="ink"]').setAttribute('aria-label', 'Ink: ' + left + ' of ' + tot + ' edits left');
       F.q('[data-act="undo"]').disabled = !G.past.length || G.over;
       const can = dir => sel > 0 && !G.over && !!Game.edit(L, G.d, sel, dir) && left > 0;
@@ -960,7 +986,7 @@
     }
     function select(i) {
       sel = i;
-      if (G && i >= 0) { const r = G.L.rows[i]; F.say((i + 1) + ': ' + r.n); }
+      if (G && i >= 0) { const r = G.L.rows[i]; F.say((i + 1) + ': ' + r.n); const c = B && G.kind === 'level' && B.story.levels[G.id]; if (c && c.coach2 && !G.past.length && i > 0) F.coach(c.coach2, G.id + 'b'); }
       hud(); draw();
     }
 
@@ -992,7 +1018,7 @@
       },
       up(p) {
         const dr = dragging; dragging = null;
-        if (!dr) { if (p.i != null) { if (p.i === 0) { F.flash('The founder stays where the roll begins', 1300, 0.12); select(-1); } else select(sel === p.i ? -1 : p.i); } return; }
+        if (!dr) { if (p.i != null) { if (p.i === 0) { F.flash('The founder stays where the roll begins', 1300, 0.12); select(-1); } else select(p.i); } return; }
         const n = Math.abs(dr.steps || 0), dir = dr.steps > 0 ? 1 : -1;
         if (!n) { F.play('bad'); shake(dr.i); draw(); return; }
         quill();
@@ -1060,7 +1086,7 @@
       if (!note.open) { noteEl.hidden = true; return; }
       note.open = false; noteEl.hidden = true;
       const t = note.then; note.then = null; if (t && !quiet) t();
-      if (G && G.L.ix === 0 && !G.past.length) F.coach('Tap Hob’s row, then Out', 'a');
+      coachNow();
     }
     const dropCap = t => { const s = K.esc(t); return '<span class="ik-cap">' + s.charAt(0) + '</span>' + s.slice(1); };
     // the entry this game earns: its own words for a light or heavy hand

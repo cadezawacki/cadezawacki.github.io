@@ -58,8 +58,10 @@
   // vein: 'x'|'y'|'z', hang, balance, limit, tools } → everything the game needs
   // =========================================================================
   function make(spec, seed) {
-    const n = spec.n, n3 = n * n * n, kinds = [spec.top, spec.front, spec.side];
-    const drawn = kinds.map((s, p) => (s == null || s === '*' ? null : toCells(p, pic(s, n), n)));
+    // broken data (an old save, a hand-edited link) never stops the game: a bad size is 5, a bad picture is free
+    const n = Math.floor(spec.n) >= 4 && Math.floor(spec.n) <= 12 ? Math.floor(spec.n) : 5, n3 = n * n * n, kinds = [spec.top, spec.front, spec.side];
+    const safePic = s => { try { return pic(s, n); } catch (e) { return null; } };
+    const drawn = kinds.map((s, p) => { const r = s == null || s === '*' ? null : safePic(s); return r ? toCells(p, r, n) : null; });
     const types = new Uint8Array(n3).fill(CODE[spec.base || 'S'] || STONE);
     if (spec.layers) for (let i = 0; i < n3; i++) { const y = xyz(n, i)[1], ch = spec.layers[y]; if (ch && CODE[ch]) types[i] = CODE[ch]; }
     if (spec.cells) Object.keys(spec.cells).forEach(k => { const v = k.split(',').map(Number); types[idx(n, v[0], v[1], v[2])] = CODE[spec.cells[k]] || STONE; });
@@ -371,24 +373,32 @@
   // =========================================================================
   function flipRows(rows) { return rows.map(r => r.slice().reverse()); }
   function turnRows(rows) { const n = rows.length; return rows.map((r, i) => r.map((v, j) => rows[n - 1 - j][i])); }
-  function invent(lib, seed, n, extra) {
-    const r = K.rng('shadowcarver-invent:' + seed), pool = lib.filter(p => p.n === n);
+  // a picture drawn at size m, at size n >= m (nearest cell: stays in one piece)
+  function scaleRows(rows, n) { const m = rows.length; return Array.from({ length: n }, (x, r) => Array.from({ length: n }, (y, c) => rows[Math.floor(r * m / n)][Math.floor(c * m / n)])); }
+  function* invent(lib, seed, n, extra) {
+    const r = K.rng('shadowcarver-invent:' + seed), pool = lib.filter(p => p.n <= n && p.n >= n - 3);
     if (pool.length < 3) return null;
+    const get = p => (p.n === n ? pic(p.p, n) : scaleRows(pic(p.p, p.n), n));
     let best = null;
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 60; k++) {
       const a = r.pick(pool), b = r.pick(pool), c = r.pick(pool);
       if (a === b || b === c || a === c) continue;
-      let f = pic(a.p, n), s = pic(b.p, n), t = pic(c.p, n);
+      let f = get(a), s = get(b), t = get(c);
       if (!a.word && r() < 0.5) f = flipRows(f);
       if (!b.word && r() < 0.5) s = flipRows(s);
-      if (!c.word) { const q = r.int(4); for (let m = 0; m < q; m++) t = turnRows(t); }
-      const spec = Object.assign({ n, front: rowsText(f), side: rowsText(s), top: rowsText(t) }, extra || {});
-      let L;
-      try { L = make(spec, seed); } catch (e) { continue; }
-      const kept = L.tgt.reduce((x, a2) => x + a2.reduce((y, v) => y + v, 0), 0);
-      const score = L.loss * 3 - kept * 0.05 + (L.badGold ? 99 : 0);
-      if (!best || score < best.score) best = { score, spec, names: [c.name, a.name, b.name], loss: L.loss };
-      if (L.loss === 0) break;
+      { const q = r.int(4); for (let m = 0; m < q; m++) t = turnRows(t); }
+      // three pictures if they agree; else the floor is left free
+      for (const top of [rowsText(t), null]) {
+        const spec = Object.assign({ n, front: rowsText(f), side: rowsText(s), top }, extra || {});
+        let L;
+        try { L = make(spec, seed); } catch (e) { continue; }
+        yield;
+        const kept = L.tgt.reduce((x, a2) => x + a2.reduce((y, v) => y + v, 0), 0);
+        const score = L.loss * 3 - kept * 0.05 + (L.badGold ? 99 : 0) + (top ? 0 : 6) + (L.anchor < 0 && spec.hang ? 99 : 0);
+        if (!best || score < best.score) best = { score, spec, names: top ? [c.name, a.name, b.name] : [a.name, b.name], loss: L.loss };
+        if (L.loss === 0) break;
+      }
+      if (best && best.loss === 0 && best.spec.top && k > 8) break;
     }
     return best;
   }
@@ -399,10 +409,11 @@
     const roll = r.int(6);
     if (k > 3 && roll === 1) { ex.base = 'M'; ex.vein = r.pick(['x', 'y', 'z']); }
     if (k > 5 && roll === 2) ex.gold = 1 + r.int(3);
-    if (k > 8 && roll === 3) ex.layers = Array.from({ length: n }, (x, i) => 'Sbgy'[(i + r.int(2)) % 4]).join('');
+    if (k > 8 && roll === 3) ex.limit = 1;
     if (k > 10 && roll === 4) ex.hang = 1;
     return invent(lib, 'q' + k, n, ex);
   }
+  // generators: drain with run() in node, in slices on the page
   const dailySpec = (lib, day) => invent(lib, 'day:' + day, 8, K.rng('shadowcarver-dex:' + day).int(3) === 0 ? { base: 'M', vein: 'y' } : {});
 
   // =========================================================================
@@ -1087,18 +1098,33 @@ void main(){
       F.later(slice, 0);
       if (o.kind === 'story' && o.n === 1 && !G.st.past.length) F.coach(F.touch ? 'Tap a cube that sticks out of the chalk lines' : 'Click a cube that sticks out of the chalk lines', 'carve');
     }
+    let inventToken = 0;
     function freshCam() { return { yaw: 0.68, pitch: 0.42, zoom: 1, look: 0, lamp: -1 }; }
     function storySpec(no) { const lv = LEVELS[no - 1]; return lv; }
     function startStory(no, past, quiet) {
+      inventToken++;
       no = K.clamp(no, 1, LEVELS.length);
       setUp({ kind: 'story', n: no, spec: storySpec(no), seed: 'L' + no }, past);
       const lv = LEVELS[no - 1];
       note(lv);
       if (!quiet) { const first = !lv.k && DATA.chapters[lv.ch].intro && !D.state.seen['c' + lv.ch]; if (first) chapterPages(lv.ch, 'intro', () => letter(lv)); else if (!D.state.seen['l' + no]) letter(lv); }
     }
-    function startDaily(past) { const d = dailySpec(LIB, today); if (!d) return; setUp({ kind: 'daily', day: today, spec: d.spec, seed: today, names: d.names }, past); note(null); }
-    function startQuarry(past) { const k = D.state.q, d = quarrySpec(LIB, k); if (!d) return; setUp({ kind: 'quarry', k, spec: d.spec, seed: 'q' + k, names: d.names }, past); note(null); }
+    // the daily and the quarry are worked out in slices, so the page never stalls
+    function inSlices(gen, done) {
+      const token = ++inventToken;
+      const slice = () => {
+        if (token !== inventToken || !F.open) return;
+        const t0 = performance.now(); let r;
+        do { r = gen.next(); } while (!r.done && performance.now() - t0 < 8);
+        if (!r.done) { F.later(slice, 0); return; }
+        done(r.value);
+      };
+      F.later(slice, 0);
+    }
+    function startDaily(past) { inSlices(dailySpec(LIB, today), d => { if (!d) return; setUp({ kind: 'daily', day: today, spec: d.spec, seed: today, names: d.names }, past); note(null); }); }
+    function startQuarry(past) { const k = D.state.q; inSlices(quarrySpec(LIB, k), d => { if (!d) return; setUp({ kind: 'quarry', k, spec: d.spec, seed: 'q' + k, names: d.names }, past); note(null); }); }
     function startShop(code, past) {
+      inventToken++;
       const d = decodeDesign(code); if (!d) { K.toast('That code is not a block', 'error'); return; }
       const spec = { n: d.n, top: rowsText(d.three[0]), front: rowsText(d.three[1]), side: rowsText(d.three[2]) };
       setUp({ kind: 'shop', code, spec, seed: code }, past); note(null);
@@ -1156,8 +1182,8 @@ void main(){
       meshUp(); shadowsUp(); hud(); save();
       const j = judge(G.st);
       if (G.st.lostGold) F.flash('The gold fell — undo', 1800, 0.2);
-      else if (j.ok && !wasOk) { F.flash('The shadows are true', 1500, 0.18); F.play('star'); F.coach('All three match. Sign it, or keep carving for a lighter piece', 'sign'); }
-      else if (j.match && !j.balanced) F.flash('It hangs crooked', 1400, 0.18);
+      else if (j.ok && !wasOk) { F.flash('The shadows are true', 1500, 0.55); F.play('star'); F.coach('All three match. Sign it, or keep carving for a lighter piece', 'sign'); }
+      else if (j.match && !j.balanced) F.flash('It hangs crooked', 1400, 0.55);
       wasOk = j.ok;
       F.say(r.take.length + r.fell.length + ' cubes off');
     }
@@ -1521,8 +1547,32 @@ void main(){
     }
     function scene(pg) {
       if (pg.who === 'letter' || pg.letter) return paper(pg.text, pg.sign || '', 0);
+      if (pg.wall) { F.later(walls, 30); return `<div class="sc-scene"><canvas class="sc-wall" width="10" height="10" role="img" aria-label="${K.esc(LEVELS.filter(l => l.patron).map(l => l.name.replace(/, for the Lamp$/, '')).join(', '))}"></canvas>${String(pg.text).split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div>`; }
       const who = pg.who && DATA.people[pg.who] ? whoShort(pg.who) : '';
       return `<div class="sc-scene">${who ? '<b class="sc-who">' + K.esc(who) + '</b>' : ''}${String(pg.text).split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div>`;
+    }
+    // the end: the patron's stones in a row on the plinth, their back-wall shadows side by side
+    function walls() {
+      F.qa('.sc-wall').forEach(cv => {
+        if (cv.dataset.done) return;
+        const w = cv.clientWidth || 300; if (w < 20) return;
+        const pieces = LEVELS.filter(l => l.patron), dpr = Math.min(2, window.devicePixelRatio || 1), h = Math.round(w * 0.34);
+        cv.dataset.done = 1; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
+        const c = cv.getContext('2d'); c.scale(dpr, dpr);
+        const g = c.createRadialGradient(w / 2, h * 0.2, 10, w / 2, h * 0.4, w * 0.7);
+        g.addColorStop(0, '#efe4cc'); g.addColorStop(1, '#a99a7e');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+        const gap = w * 0.012, cell = (w - gap * (pieces.length + 3)) / pieces.reduce((a, l) => a + l.n, 0) * 0.98;
+        let x = gap * 2;
+        pieces.forEach((l, k) => {
+          const rows = pic(l.front, l.n), y0 = h * 0.82 - l.n * cell;
+          if (k === pieces.length - 1) x += gap * 1.5;
+          c.fillStyle = 'rgba(28,22,16,.84)';
+          rows.forEach((r, i) => r.forEach((v, j) => { if (v) c.fillRect(x + j * cell, y0 + i * cell, cell + 0.4, cell + 0.4); }));
+          x += l.n * cell + gap;
+        });
+        c.fillStyle = 'rgba(60,48,34,.45)'; c.fillRect(0, h * 0.82, w, h * 0.18);
+      });
     }
     function journal() {
       const parts = [];
@@ -1692,7 +1742,10 @@ void main(){
       // the point on the screen of a cube's face, for tests
       at(i, f) { const n = G.L.n, v = xyz(n, i), d = DIRS[f], c = [v[0] + 0.5 + d[0] * 0.5, v[1] + 0.5 + d[1] * 0.5, v[2] + 0.5 + d[2] * 0.5]; const q = V.projectLocal(c), r = glc.getBoundingClientRect(); return q ? [r.left + q[0], r.top + q[1]] : null; },
       pick(x, y) { const r = glc.getBoundingClientRect(); return V.pick(x - r.left, y - r.top, G.st.t); },
-      view(yaw, pitch) { G.cam.yaw = yaw; G.cam.pitch = pitch; G.cam.look = 0; drawNow(); } });
+      view(yaw, pitch) { G.cam.yaw = yaw; G.cam.pitch = pitch; G.cam.look = 0; drawNow(); },
+      // for pictures: open a commission (k strokes of its plan done), its letter, the ending
+      go(no, k) { D.state.at = Math.max(D.state.at, no); startStory(no, null, true); if (k) { const L1 = G.L, info = run(study(L1)); info.plan.slice(0, k).forEach(s1 => doStrike(s1)); } },
+      letter(no) { letter(LEVELS[no - 1]); }, pages(c, part) { chapterPages(c, part); }, end() { ending(); }, signNow() { sign(); } });
 
     K.load(LEVELS_URL).then(() => { if (F.open) boot(window.__shadowcarverLevels); }, () => K.toast('Could not load the commissions', 'error'));
   }

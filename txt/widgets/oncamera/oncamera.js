@@ -67,7 +67,9 @@
     H.crowd = o => {
       const out = [], n = o.n || 20;
       for (let i = 0; i < n; i++) {
-        const d = o.d0 + (o.d1 - o.d0) * (o.rows ? (i % o.rows) / Math.max(1, o.rows - 1) : r()), x = o.x0 + (o.x1 - o.x0) * ((i + 0.2 + r() * 0.6) / n);
+        const d = o.d0 + (o.d1 - o.d0) * (o.rows ? (i % o.rows) / Math.max(1, o.rows - 1) : r());
+        let x = o.x0 + (o.x1 - o.x0) * ((i + 0.2 + r() * 0.6) / n);
+        (o.gap ? (typeof o.gap[0] === 'number' ? [o.gap] : o.gap) : []).forEach(gp => { if (x > gp[0] && x < gp[1]) x = x < (gp[0] + gp[1]) / 2 ? gp[0] - r() * 12 : gp[1] + r() * 12; });
         const kid = r() < (o.kids || 0.12), look = H.look({ hats: o.hats, shirts: o.shirts });
         const acts = [[0, o.seat ? 'sit' : o.act || 'stand']], faces = [[0, o.face || 'a']];
         (o.cheer || []).forEach(w => { const late = r() * 0.5; acts.push([w[0] + late, w[2] || (r() < 0.7 ? 'cheer' : 'clap')], [w[1] + r() * 0.6, o.seat ? 'sit' : o.act || 'stand']); });
@@ -135,6 +137,7 @@
     burst: { w: 30, h: 30 }, roof: { w: 9, h: 3 }, bridge: { w: 40, h: 14 }, stool: { w: 0.5, h: 0.7 }, horse: { w: 2.3, h: 2.3, head: [1.1, 2.1, 0.25] }, gantry: { w: 9, h: 70 }, flare: { w: 0.4, h: 0.4 }
   };
   const PEOPLE = { person: 1, kid: 1 };
+  const THIN = { tape: 1, ribbon: 1, hurdle: 1, goalnet: 1, kite: 1, flare: 1, burst: 1, chute: 1 };   // things you see through
 
   // the angles of a pose: a1 from straight down (forward / outward), a2 the bend at the elbow or knee
   function angles(A, s, t) {
@@ -239,8 +242,9 @@
   // =========================================================================
   // Exposure, focus, motion: what a frame with these settings records
   // =========================================================================
+  const lvAt = (S, t) => { if (!S.lvT || t == null) return S.lv; const sg = seg(S.lvT, t); return sg[0][1] + (sg[1][1] - sg[0][1]) * sg[2]; };
   function exposure(S, sh) {
-    const lens = LENS[sh.L] || LENS.kit, tt = 1 / SPEEDS[sh.s], need = Math.sqrt(tt * Math.pow(2, S.lv + (sh.iso || 0)));
+    const lens = LENS[sh.L] || LENS.kit, tt = 1 / SPEEDS[sh.s], need = Math.sqrt(tt * Math.pow(2, lvAt(S, sh.t) + (sh.iso || 0)));
     const N = clamp(need, lens.n, 22), ev = need < lens.n ? -2 * Math.log2(lens.n / need) : need > 22 ? 2 * Math.log2(need / 22) : 0;
     return { N, ev, tt, tol: 0.0106 * N / (sh.z * sh.z) * S.D.dof, shake: lens.shake ? 0.2 * tt * sh.z * lens.shake : 0 };
   }
@@ -273,7 +277,7 @@
     list.forEach(o => {
       const a = area(o.b) || 1e-6, hb = o.b.hx0 != null ? { x0: o.b.hx0, y0: o.b.hy0, x1: o.b.hx1, y1: o.b.hy1 } : null, ha = hb ? area(hb) : 1;
       let hid = 0, hh = 0;
-      list.forEach(n => { if (n === o || n.s.d >= o.s.d - 0.25 || n.A.part === o.A.id || o.A.part === n.A.id) return; const nb = shrink(n.b, PEOPLE[n.A.k] ? 0.78 : 0.92); hid += area(cut(o.b, nb)) / a; if (hb) hh += area(cut(hb, nb)) / ha; });
+      list.forEach(n => { if (n === o || n.s.d >= o.s.d - 0.25 || THIN[n.A.k] || n.A.thin || n.A.part === o.A.id || o.A.part === n.A.id) return; const nb = shrink(n.b, PEOPLE[n.A.k] ? 0.78 : 0.92); hid += area(cut(o.b, nb)) / a; if (hb) hh += area(cut(hb, nb)) / ha; });
       o.hidden = clamp(hid, 0, 1); o.headHidden = clamp(hh, 0, 1);
     });
     return { F, ex, seen, list, fw, fh };
@@ -321,7 +325,7 @@
 
   // The desk's verdict on a frame: marks, the story bonus, Dot, and the words a headline can use
   function judge(S, sh) {
-    const L = look(S, sh), w = marks(S, sh, L, S.want) || { subj: 0, sharp: 0, mom: 0, comp: 0, clear: 0, light: 0, total: 0, met: false, bad: [] };
+    const L = look(S, sh, S.ladder), w = marks(S, sh, L, S.want) || { subj: 0, sharp: 0, mom: 0, comp: 0, clear: 0, light: 0, total: 0, met: false, bad: [] };
     const sc = S.scoop ? marks(S, sh, L, S.scoop) : null, story = !!(sc && sc.mom >= 0.5 && sc.subj >= 0.55 && sc.sharp >= 0.45);
     let total = Math.min(100, w.total + (story ? 10 : 0)), verdict = w.met && total >= 70 ? 'front' : total >= 45 && (w.mom >= 0.5 || w.subj >= 0.6) ? 'inside' : 'spike', why = 'want';
     if (story && sc.total + 10 >= 75 && verdict !== 'front') { verdict = 'front'; why = 'scoop'; total = Math.max(total, Math.min(100, sc.total + 10)); }
@@ -332,6 +336,7 @@
     const tok = {};
     Object.keys(L.seen).forEach(i => { const o = L.seen[i]; if (o.inF > 0.5 && o.hidden < 0.6) tok['in:' + i] = 1; if (o.sharp > 0.5) tok['sharp:' + i] = 1; if (o.s.face === 'c' && o.b.hy0 != null && o.headHidden < 0.5) tok['face:' + i] = 1; if (o.hidden > 0.5) tok['block:' + i] = 1; if (o.b.hy0 != null && o.b.hy0 < L.F.y0 && o.b.hy1 > L.F.y0) tok['cut:' + i] = 1; });
     S.moments.forEach(m => { if (momentAt(S, m.id, sh.t) >= 0.5) tok['m:' + m.id] = 1; });
+    Object.assign(tok, S.extra || {});
     if (story) tok.scoop = 1; if (clue) tok.clue = 1; if (dot) tok.dot = 1; if (sh.fl) tok.flash = 1; if (w.sharp < 0.4) tok.soft = 1; if (L.ex.ev < -1.5) tok.dark = 1; if (w.bad.length) tok.not = 1; if (w.walk) tok.walk = 1; if (verdict === 'front') tok.front = 1;
     const stars = verdict === 'front' ? (total >= 88 ? 3 : 2) : verdict === 'inside' ? 1 : 0;
     return { marks: w, scoop: sc, story, total, verdict, why, stars, clue, dot, tok, ev: L.ex.ev, N: L.ex.N };
@@ -346,7 +351,7 @@
   // =========================================================================
   // The robot photographer: what a perfect frame of the wanted moment would be
   // =========================================================================
-  function aim(S, want, t, lensId) {
+  function aim(S, want, t, lensId, off) {
     const lens = LENS[lensId], boxes = want.in.map(i => { const A = S.byId[i]; return A && boxOf(S, A, state(S, A, t), t); }).filter(Boolean);
     if (!boxes.length) return null;
     const u = boxes.reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }), { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
@@ -354,20 +359,28 @@
     const cx = (u.x0 + u.x1) / 2, cy = (u.y0 + u.y1) / 2 - fh * 0.04;
     const f = want.in.reduce((a, i) => a + 1 / state(S, S.byId[i], t).d, 0) / want.in.length;
     const v = want.in.map(i => state(S, S.byId[i], t)).reduce((a, s) => [a[0] + s.vx / want.in.length, a[1] + s.vy / want.in.length], [0, 0]);
-    return { x: clamp(cx + fw * 0.06, fw / 2, S.W - fw / 2), y: clamp(cy, S.cy[0], S.cy[1]), z, f, vx: v[0], vy: v[1] };
+    const ox = w < fw * 0.5 ? (off || 0) * fw / 6 : 0;
+    return { x: clamp(cx + ox, fw / 2, S.W - fw / 2), y: clamp(cy, S.cy[0], S.cy[1]), z, f, vx: v[0], vy: v[1] };
   }
   // → { shot, j } the best frame the robot finds near the wanted moment, with every lens and speed the event allows
+  // the same scene seen from the stepladder
+  function lift(S) { if (!S._lad) { S._lad = Object.assign({}, S, { hc: S.hc + 1.3, _keys: null, _lad: null }); } S._lad.fl = S.fl; S._lad.allFl = S.allFl; return S._lad; }
   function robot(S, opt) {
     opt = opt || {};
-    const want = opt.scoop ? S.scoop : S.want, m = S.mo[want.m], lenses = S.lens.concat(S.gear.includes('long') ? ['long'] : []).concat(S.gear.includes('wide') ? ['wide'] : []).concat(S.gear.includes('fastlens') ? ['fast'] : []);
+    const want = opt.scoop ? S.scoop : opt.clue ? { m: S.clue.m, in: [S.clue.who] } : S.want, m = S.mo[want.m], lenses = S.lens.concat(S.gear.includes('long') ? ['long'] : []).concat(S.gear.includes('wide') ? ['wide'] : []).concat(S.gear.includes('fastlens') ? ['fast'] : []);
     let best = null;
-    const times = m ? [m.t, m.t - m.w * 0.2, m.t + m.w * 0.2] : [S.len / 2];
+    const times = m ? [m.t, m.t - m.w * 0.2, m.t + m.w * 0.2, m.t - m.w * 0.4, m.t + m.w * 0.4] : [S.len / 2];
     const isos = [S.iso].concat(S.gear.includes('fast') ? [4] : []);
-    for (const t of times) for (const L of lenses) for (const iso of isos) for (const fl of (S.gear.includes('flash') && !S.quiet ? [0, 1] : [0])) for (let s = 0; s < SPEEDS.length; s++) for (const pan of [1, 0]) {
-      const a = aim(S, want, t, L); if (!a) continue;
+    const ups = S.gear.includes('ladder') ? [0, 1] : [0];
+    for (const up of ups) for (const t of times) for (const L of lenses) for (const iso of isos) for (const fl of (S.gear.includes('flash') && !S.quiet ? [0, 1] : [0])) for (let s = 0; s < SPEEDS.length; s++) for (const pan of [1, 0]) for (const off of [0, 1, -1]) {
+      const sS = up ? lift(S) : S, a = aim(sS, want, t, L, off); if (!a) continue;
       const shot = { t, x: a.x, y: a.y, z: a.z, f: a.f, s, L, iso, fl, vx: pan ? a.vx : 0, vy: 0 };
-      const j = judge(S, shot);
-      if (!best || j.total > best.j.total) best = { shot, j };
+      if (up) shot.hc = 1;
+      sS.fl = fl ? [{ t, x: a.x }] : [];
+      const j = judge(sS, shot);
+      const v = opt.clue ? (j.clue ? 1000 : 0) + marks(sS, shot, look(sS, shot), want).total : opt.scoop ? (j.story ? 1000 : 0) + j.total : j.total;
+      sS.fl = [];
+      if (!best || v > best.v) best = { shot, j, v };
     }
     return best;
   }
@@ -393,7 +406,7 @@
     Object.keys(raw.done || {}).forEach(id => {
       const d = raw.done[id]; if (!/^[a-z0-9]{2,16}$/.test(id) || !d || typeof d !== 'object') return;
       const roll = (Array.isArray(d.roll) ? d.roll : []).slice(0, 40).map(cleanShot).filter(Boolean);
-      o.done[id] = { st: num(d.st | 0, 0, 3, 0), v: ['front', 'inside', 'spike'].includes(d.v) ? d.v : 'spike', sc: num(d.sc, 0, 100, 0), pick: num(d.pick | 0, 0, Math.max(0, roll.length - 1), 0), seed: num(d.seed | 0, 0, 1e6, 0), diff: num(d.diff | 0, 0, 2, 1), roll, fl: (Array.isArray(d.fl) ? d.fl : []).slice(0, 40).map(f => ({ t: num(f && f.t, 0, 600, 0), x: num(f && f.x, -2000, 20000, 0) })), when: num(d.when, 0, 1e13, 0) };
+      o.done[id] = { st: num(d.st | 0, 0, 3, 0), v: ['front', 'inside', 'spike'].includes(d.v) ? d.v : 'spike', sc: num(d.sc, 0, 100, 0), pick: num(d.pick | 0, 0, Math.max(0, roll.length - 1), 0), seed: num(d.seed | 0, 0, 1e6, 0), diff: num(d.diff | 0, 0, 2, 1), roll, fl: (Array.isArray(d.fl) ? d.fl : []).slice(0, 40).map(f => ({ t: num(f && f.t, 0, 600, 0), x: num(f && f.x, -2000, 20000, 0) })), when: num(d.when, 0, 1e13, 0), tk: typeof d.tk === 'string' ? d.tk.split(' ').filter(w => /^(clue|dot|scoop|flash)$/.test(w)).join(' ') : '' };
     });
     ['clues', 'letters', 'seen'].forEach(k => Object.keys(raw[k] || {}).forEach(id => { if (/^[a-z0-9_]{2,24}$/.test(id) && raw[k][id]) o[k][id] = num(raw[k][id], 0, 1e13, 1); }));
     return o;
@@ -407,7 +420,7 @@
     return o;
   }
 
-  const Game = { U, FW, FH, SPEEDS, LENS, GEAR, DIFF, PAN, DIMS, helpers, build, state, place, skeleton, angles, boxOf, exposure, momentAt, look, marks, judge, headline, aim, robot, reach, clean, merge, cleanShot, sgnOf, PEOPLE };
+  const Game = { U, FW, FH, SPEEDS, LENS, GEAR, DIFF, PAN, DIMS, helpers, build, state, place, skeleton, angles, boxOf, exposure, lvAt, momentAt, look, marks, judge, headline, aim, robot, reach, lift, clean, merge, cleanShot, sgnOf, PEOPLE };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
   window.__OnCameraRules = Game;
@@ -764,7 +777,7 @@
       G.vx += (rawx / sp - G.vx) * k; G.vy += (rawy / sp - G.vy) * k; G.px = c.x; G.py = c.y;
       if (blackout > 0) blackout -= dt;
       if (G.phase === 'live') {
-        const de = dt * sp; G.t += de;
+        const de = G.freeze ? 0 : dt * sp; G.t += de;
         G.wind = Math.max(0, G.wind - de); G.swap = Math.max(0, G.swap - de);
         if (G.climb > 0) { G.climb = Math.max(0, G.climb - de); }
         if (G.burstQ && G.t >= G.burstQ.at) { const n = G.burstQ.n; G.burstQ = null; shoot(n); }
@@ -799,7 +812,7 @@
     function judgeAll(S, shots) {
       return shots.map(sh => { S.fl = S.allFl.filter(f => f.t <= sh.t + 1e-6); const sS = sh.hc ? withLadder(S) : S, j = judge(sS, sh); S.fl = S.allFl.slice(); return j; });
     }
-    function withLadder(S) { if (!S._lad) { S._lad = Object.assign(Object.create(Object.getPrototypeOf(S)), S, { hc: S.hc + 1.3, _keys: null }); S._lad.allFl = S.allFl; } S._lad.fl = S.fl; return S._lad; }
+    const withLadder = S => lift(S);
     const VERD = { front: 'Front page', inside: 'Inside page', spike: 'Spiked' };
     const bar = v => '<i class="oc-m"><i style="width:' + Math.round(clamp(v, 0, 1) * 100) + '%"></i></i>';
     function contact(pre) {
@@ -829,7 +842,7 @@
     function desk(j, sh, pick, js) {
       const E = G.E, id = E.id, S = G.S, part = LIB.EV.parts[E.part - 1];
       const clueHere = S.clue && js.some(x => x.clue);
-      const rec = { st: j.stars, v: j.verdict, sc: j.total, pick, seed: G.seed, diff: S.diff, roll: G.shots.slice(), fl: S.allFl.slice(), when: Date.now() };
+      const rec = { st: j.stars, v: j.verdict, sc: j.total, pick, seed: G.seed, diff: S.diff, roll: G.shots.slice(), fl: S.allFl.slice(), when: Date.now(), tk: ['clue', 'dot', 'scoop', 'flash'].filter(k => j.tok[k]).join(' ') };
       let newBest = false, unlocked = false;
       if (G.daily) {
         const prev = P.daily && P.daily.day === G.daily ? P.daily.sc : -1;
@@ -840,6 +853,7 @@
         if (!old || j.stars > old.st || (j.stars === old.st && j.total > old.sc)) { D.state.done[id] = rec; newBest = !!old; }
         if (j.verdict !== 'spike' && D.state.at <= G.i) { D.state.at = G.i + 1; unlocked = true; }
         if (clueHere) D.state.clues[id] = Date.now();
+        if (E.final && j.verdict !== 'spike') D.state.choice = j.tok.clue ? 'expose' : 'print';
         D.state.u = Date.now();
       }
       const mail = G.daily ? [] : LIB.ST.mail(D.state, LIB.EV, id, j);
@@ -1118,7 +1132,7 @@
     }
     F.onTheme(() => draw());
 
-    F.peek = () => ({ G, lay, D: D.state, P, judge: sh => judge(G.S, sh), robot: () => robot(G.S), go, shoot, finish, begin, lib: () => !!LIB,
+    F.peek = () => ({ G, lay, D: D.state, P, judge: sh => judge(G.S, sh), robot: md => robot(G.S, md === 'scoop' ? { scoop: true } : md === 'clue' ? { clue: true } : {}), go, shoot, finish, begin, lib: () => !!LIB,
       at: (x, y) => { const r = C.el.getBoundingClientRect(); return [r.left + x, r.top + y]; } });
   }
 

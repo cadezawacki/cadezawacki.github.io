@@ -64,7 +64,7 @@
     ['brvase', 'Bud vase, one rose', 'vase', 'white', 'china', 'small pocket', 1, 1950, 'v1 flower', 'For one flower. A big decision every time.'],
     ['decan', 'Cut-glass decanter', 'decanter', 'white', 'glass', '', 3, 1905, 'v0', 'The stopper fits. That alone is worth something.'],
     ['ginger', 'Ginger jar', 'jar', 'blue', 'china', '-water', 2, 1880, 'v1 flower fake', 'From China, the sticker says. The sticker is from Ohio.'],
-    ['hobnail', 'Hobnail perfume bottle', 'bottle', 'white', 'glass', 'small pocket', 1, 1940, 'v2 dots', 'Smells faintly of a dance in 1946.'],
+    ['hobnail', 'Hobnail perfume bottle', 'bottle', 'white', 'glass', 'small pocket', 1, 1940, 'v0 dots', 'Smells faintly of a dance in 1946.'],
     ['seltz', 'Seltzer bottle', 'bottle', 'blue', 'glass', 'noise handle', 2, 1920, 'v3', 'For soda water, and for comedy.'],
     ['toby', 'Toby jug', 'jug', 'brown', 'china', 'face', 2, 1890, 'v4', 'A fat man in a tricorn hat who is always about to say something.'],
     // music, time, noise
@@ -171,7 +171,7 @@
     ['ledgerw', 'Wire spectacles, two pair', 'spectacles', 'silver', 'iron', '', 1, 1935, 'v0', 'One for near, one for far. Neither for people.'],
     ['umbH', 'Gray umbrella, bamboo handle', 'umbrella', 'white', 'cloth', '', 1, 1950, 'v2', 'Never left at a restaurant. Not once in fifty years.'],
     ['seltH', 'Soda-fountain glasses', 'cup', 'white', 'glass', 'pair -handle', 1, 1940, 'v2', 'From the fountain he closed in 1952. A sundae was fifteen cents.'],
-    ['checkr', 'Checkers, in a cigar box', 'box', 'red', 'wood', 'round toy', 1, 1945, 'v1', 'He played Arvid every Thursday until the Thursdays stopped.'],
+    ['checkr', 'Checkers, in a cigar box', 'box', 'red', 'wood', 'round toy', 1, 1945, 'v16', 'He played Arvid every Thursday until the Thursdays stopped.'],
     ['oddfel', 'Odd Fellows fez', 'hat', 'red', 'cloth', 'words', 1, 1930, 'v2', 'Lodge 211. Nobody would explain the handshake.'],
 
     2, // Bunny Kowalczyk, piano teacher
@@ -214,7 +214,7 @@
     ['buttO', 'Pearl buttons on cards', 'box', 'white', 'paper', 'round words', 1, 1935, 'v3', 'Made from river mussels at the factory. Every one sewed by hand.'],
     ['lampO', 'Slag-glass table lamp', 'lamp', 'yellow', 'glass', 'fake', 2, 1910, 'v4', 'Tiffany, said the man who sold it. Not Tiffany, said everybody since.'],
     ['radioL', 'Console radio', 'radio', 'brown', 'wood', '', 2, 1938, 'v3', 'Lyle took it apart once to see. It never sounded the same, he said.'],
-    ['tinO', 'Button tin', 'box', 'blue', 'tin', 'round', 1, 1940, 'v4', 'Butter cookies, then buttons. The usual life of a tin.'],
+    ['tinO', 'Button tin', 'box', 'blue', 'tin', 'round words', 1, 1940, 'v4', 'Butter cookies, then buttons. The usual life of a tin.'],
     ['scissO', 'Tailor’s shears', 'tool', 'silver', 'iron', 'pair', 1, 1930, 'v4', 'Nobody else was allowed to touch these. Nobody.'],
     ['chairO', 'Rocking chair', 'chair', 'brown', 'wood', '', 2, 1910, 'v4', 'Creaks on the third rock. Every third. Count.'],
 
@@ -286,8 +286,8 @@
 
     // ---- the story things, one in every sale of the campaign (house first)
     1,
-    ['s1a', 'The druggist’s ledger', 'book', 'green', 'paper', '* words', 2, 1952, 'v4', 'Account book, 1950 to 1953. Four pages cut out with a razor.'],
-    ['s1b', 'Rubber-banded receipts', 'letters', 'yellow', 'paper', '* words pocket', 1, 1952, 'v3', 'Forty years of receipts, and one from Philadelphia.'],
+    ['s1a', 'The druggist’s ledger', 'book', 'green', 'paper', '* words', 2, 1952, 'v4', 'Account book, 1950 to 1953. Four pages cut out, close to the spine.'],
+    ['s1b', 'Rubber-banded receipts', 'letters', 'yellow', 'paper', '* words pocket', 1, 1952, 'v3', 'Forty years of receipts. One is on committee paper.'],
     ['s1c', 'Locked cash box', 'box', 'gray', 'iron', '* handle', 2, 1950, 'v11', 'Empty, they say. It rattles.'],
     ['s1d', 'Checkerboard, Thursday scores', 'box', 'red', 'wood', '* words', 1, 1951, 'v12', 'H.O. against A.L., hundreds of games, a column of tally marks.'],
     ['s1e', 'Prescription file drawer', 'box', 'brown', 'wood', '* words', 2, 1952, 'v13', 'Every prescription he filled, alphabetical. Under K, a surprise.'],
@@ -302,7 +302,7 @@
     3,
     ['s3a', 'Shipping crate label', 'ticket', 'brown', 'paper', '* words', 1, 1952, 'v1', 'HOFFMEYER & SONS, PHILADELPHIA. Clockworks. Fragile. Keep dry.'],
     ['s3b', 'The new escapement', 'gear', 'gold', 'brass', '* time', 3, 1952, 'v0', 'Bright brass, never run. Wrapped in oilcloth for twenty-nine years.'],
-    ['s3c', 'Opal’s diary', 'book', 'blue', 'paper', '* words', 2, 1952, 'v7', 'Five-year diary, lock broken. Most entries are about weather.'],
+    ['s3c', 'Opal’s diary', 'book', 'blue', 'paper', '* words', 2, 1952, 'v7', 'Five-year diary, lock broken. Most of it is about the weather.'],
     ['s3d', 'Repair tags on a nail', 'ticket', 'white', 'paper', '* words', 1, 1960, 'v2', 'A tag for every clock he fixed, and one he didn’t.'],
     ['s3e', 'Tower clock drawings', 'letters', 'blue', 'paper', '* words', 2, 1951, 'v6', 'Blueprints of the courthouse movement, in Lyle’s pencil.'],
     ['s3f', 'A cornet case, no cornet', 'box', 'black', 'leather', '* handle', 1, 1952, 'v14', 'Packed with a man’s shirts, folded, never unpacked.'],
@@ -315,16 +315,16 @@
     ['s4f', 'Quilt top, unfinished', 'quilt', 'blue', 'cloth', '*', 2, 1952, 'v5', 'A clock face pieced in the middle. The hands were never sewn on.'],
     5,
     ['s5a', 'Unsent letter to the editor', 'letters', 'white', 'paper', '* words', 3, 1953, 'v1', 'Six pages, signed, sealed, stamped. Never sent.'],
-    ['s5b', 'Cordelia’s birth certificate', 'letters', 'yellow', 'paper', '* words', 1, 1904, 'v3', 'Born Cora Ploog, Bremer County. Not Boston at all.'],
+    ['s5b', 'Cordelia’s birth certificate', 'letters', 'yellow', 'paper', '* words', 1, 1904, 'v8', 'Born Cora Ploog, Bremer County. Not Boston at all.'],
     ['s5c', 'Mayor’s desk set', 'box', 'gold', 'brass', '* words', 2, 1950, 'v15', 'Pen, blotter, and a drawer of letters he wanted kept quiet.'],
     ['s5d', 'Raffle-ticket stubs', 'ticket', 'red', 'paper', '* words pocket', 1, 1951, 'v3', 'CLOCK FUND QUILT RAFFLE. Hundreds, all sold by F. Dolan.'],
     ['s5e', 'Engraved silver tray', 'plate', 'silver', 'silver', '* words', 2, 1953, 'v2', 'TO HAROLD HUME, FOR HIS SERVICE TO HATCH BEND. Thin plate.'],
-    ['s5f', 'Newspaper, March 1952', 'letters', 'white', 'paper', '* words', 1, 1952, 'v7', 'CLOCK FUND MISSING; DRUGGIST QUESTIONED.'],
+    ['s5f', 'The Herald, August 1952', 'letters', 'white', 'paper', '* words', 1, 1952, 'v7', 'CLOCK FUND MISSING; DRUGGIST QUESTIONED.'],
     6,
     ['s6a', 'The pendulum bob', 'pendulum', 'gold', 'brass', '*', 3, 1890, 'v0', 'A brass disk the size of a dinner plate. Heavy as a promise.'],
     ['s6b', 'Clock tower log', 'book', 'black', 'paper', '* words', 2, 1981, 'v8', 'Forty-one years of the tower, one line a day.'],
     ['s6c', 'Arvid’s pocket watch', 'watch', 'silver', 'silver', '*', 2, 1930, 'v0', 'Set to the courthouse clock. Which means: 4:10.'],
-    ['s6d', 'Envelope, “For the Dolan girl”', 'letters', 'white', 'paper', '* words', 1, 1981, 'v3', 'In a shaky hand. You were the Dolan girl, once. So was Fran.'],
+    ['s6d', 'Envelope, “For the Dolan girl”', 'letters', 'white', 'paper', '* words', 1, 1981, 'v9', 'In a shaky hand. Fran was the Dolan girl, once. Now it’s you.'],
     ['s6e', 'The clock-room door', 'chair', 'brown', 'wood', '* words', 2, 1890, 'v6', 'The whole door, hinges and all. Somebody carved six initials.'],
     ['s6f', 'Courthouse bell rope', 'tool', 'brown', 'cloth', '*', 1, 1952, 'v11', 'Cut clean in 1952. Forty feet of it, coiled.']
   ];

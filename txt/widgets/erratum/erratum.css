@@ -17,16 +17,16 @@
 .erratum .er-mast b { color: var(--er-ink); font-weight: 700; letter-spacing: .1em; }
 .erratum .er-mast .er-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; font-style: italic; font-size: 14px; color: var(--er-ink); }
 .erratum .er-mast .er-when { flex: none; }
-.erratum .er-dispatch { position: relative; margin: 0 0 8px; font-size: 15px; line-height: 1.42; font-style: italic; color: #4a4036; }
+.erratum .er-dispatch { position: relative; margin: 0 0 8px; padding-right: 26px; font-size: 15px; line-height: 1.42; font-style: italic; color: #4a4036; }
 .erratum .er-dispatch.shut { max-height: 1.45em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 40px; }
-.erratum .er-dispatch button { position: absolute; right: -6px; top: -6px; width: 44px; height: 32px; border: 0; background: none; color: var(--er-faint); cursor: pointer; }
+.erratum .er-dispatch button { position: absolute; right: -12px; top: -10px; width: 40px; height: 40px; border: 0; background: none; color: var(--er-faint); cursor: pointer; }
 .erratum .er-dispatch.shut button { top: -8px; }
 .erratum .er-dispatch .er-who { font-style: normal; font-variant: small-caps; letter-spacing: .03em; color: var(--er-ink); }
 .erratum .er-ord { position: relative; margin: 0 0 9px; padding: 0 0 0 0; }
 .erratum .er-ord:last-child { margin-bottom: 0; }
 .erratum .er-no { display: block; margin-bottom: 1px; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--er-faint); }
 .erratum .er-no em { font-style: normal; color: var(--er-red); letter-spacing: .06em; }
-.erratum .er-text { margin: 0; font-size: var(--er-size); line-height: 1.55; color: var(--er-ink); }
+.erratum .er-text { margin: 0; padding-top: 3px; font-size: var(--er-size); line-height: 1.55; color: var(--er-ink); }
 .erratum .er-w {
   display: inline; padding: 0 1px; margin: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer;
   border-bottom: 1.5px dotted rgba(43, 36, 29, .45); border-radius: 2px; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
@@ -58,19 +58,18 @@
 .erratum .er-chip:disabled { opacity: .32; cursor: default; }
 .erratum .er-chip.ghost { position: fixed; z-index: 99; pointer-events: none; transform: rotate(-3deg) scale(1.08); box-shadow: 3px 6px 10px rgba(0, 0, 0, .3); }
 
-.erratum .er-scene { flex: none; height: clamp(150px, 34%, 300px); border-radius: 6px; overflow: hidden; background: var(--er-paper); box-shadow: 0 0 0 1px rgba(60, 45, 25, .18) inset; }
+.erratum .er-scene { flex: none; height: 200px; border-radius: 6px; overflow: hidden; background: var(--er-paper); box-shadow: 0 0 0 1px rgba(60, 45, 25, .18) inset; }
 .erratum .er-scene canvas { display: block; cursor: pointer; }
 .erratum .ck-bar .ck-tool.go[disabled] { opacity: .5; }
 
 /* sideways and on a desktop: the page on the left, the street on the right */
 .erratum .er-side { display: none; }
 .erratum.ck-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
-.erratum.ck-wide .er-left { grid-column: 1; grid-row: 1 / 4; max-height: none; }
+.erratum.ck-wide .er-left { grid-column: 1; grid-row: 1 / 4; max-height: none; flex: 1 1 auto; }
 .erratum.ck-wide .er-paper { flex: 1 1 auto; }
 .erratum.ck-wide .er-scene { grid-column: 2; grid-row: 1; min-height: 0; height: auto; aspect-ratio: 1.55; max-height: calc(100% - 0px); }
 .erratum.ck-wide .er-side { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .erratum.ck-wide > .ck-bar { grid-column: 2; grid-row: 3; }
-.erratum.ck-wide .er-today { display: none; }
 .erratum.ck-wide.ck-low .er-scene { aspect-ratio: auto; height: 100%; }
 .erratum.ck-wide.ck-low { grid-template-rows: minmax(0, 1fr) 0 auto; }
 .erratum.ck-wide.ck-low .er-side { display: none; }

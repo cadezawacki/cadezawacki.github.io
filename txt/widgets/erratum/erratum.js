@@ -75,6 +75,7 @@
       if (t.pos === 'WITH') {
         const [w, wi] = slot('WITH'); let c;
         if (peek().pos === 'COMP') { const [cmp, ci] = slot('COMP'); need('than'); const [n, ni] = slot('NUM'); const [part, pi] = slot('PART'); c = { k: 'cnt', cmp, n: LEX[n].v, part, t: [ci, ni, pi] }; }
+        else if (peek().pos === 'NUM') { const [n, ni] = slot('NUM'); const [part, pi] = slot('PART'); c = { k: 'cnt', cmp: 'eq', n: LEX[n].v, part, t: [ni, pi] }; }
         else { article(); const [part, pi] = slot('PART'); c = { k: 'has', part, t: [pi] }; }
         c.t.push(wi);
         return w === 'without' ? { k: 'not', x: c, t: [wi] } : c;
@@ -174,7 +175,7 @@
     switch (c.k) {
       case 'is': { const r = is(e, c.noun, law, depth || 0); return T(r.v, r.t); }
       case 'adj': return T(ADJ[c.a](e));
-      case 'cnt': return T(cmp(law, c.cmp === 'more' ? 1 : -1, e.n[c.part] || 0, c.n));
+      case 'cnt': return T(c.cmp === 'eq' ? !big(law, c.n) && (e.n[c.part] || 0) === c.n : cmp(law, c.cmp === 'more' ? 1 : -1, e.n[c.part] || 0, c.n));
       case 'has': return T((e.n[c.part] || 0) > 0);
       case 'carry': return T(e.carry.indexOf(c.item) >= 0);
       case 'meas': return T(cmp(law, c.m[1], e.m[c.m[0]] || 0, c.n));
@@ -314,17 +315,17 @@
     return t;
   }
   function residents(book, list) {
-    return list.map(([id, goal, over]) => {
-      const c = book.cast[id]; if (!c) throw new Error('nobody called ' + id);
+    return list.filter(w => w && book.cast[w[0]]).map(([id, goal, over]) => {
+      const c = book.cast[id];
       const o = over || {}, tl = o.tricks || c.tricks || [];
-      return { id, goal: goal || '', e: entity(c, o), tricks: tl.map(t => { const b = book.tricks[t]; if (!b) throw new Error('no trick ' + t); return Object.assign({ id: t }, b, (c.say || {})[t] ? { say: c.say[t] } : {}); }) };
+      return { id, goal: goal || '', e: entity(c, o), tricks: tl.filter(t => book.tricks[t]).map(t => Object.assign({ id: t }, book.tricks[t], (c.say || {})[t] ? { say: c.say[t] } : {})) };
     });
   }
   function build(book, c, hist, hard) {
     const texts = c.ords.map(id => textOf(book, id, c.n, hist));
     const at = c.at.map(a => ({ place: a[0], w: book.wardens[a[1]] || {}, warden: a[1] }));
-    const who = residents(book, c.who);
-    const star = (c.star || []).map(s => [c.who.findIndex(w => w[0] === s[0]), s[1]]);
+    const known = c.who.filter(w => w && book.cast[w[0]]), who = residents(book, known);
+    const star = (c.star || []).map(s => [known.findIndex(w => w[0] === s[0]), s[1]]).filter(s => s[0] >= 0);
     const lock = c.ords.map(id => !!book.ords[id].sealed && !c.unseal);
     let drawer = c.drawer.slice();
     if (hard) drawer = drawer.concat(decoys(texts, at, who, star, drawer, 'erratum:' + c.n, lock));
@@ -799,6 +800,11 @@
       figure(g, L, e, t, walk);
       marks(g, e, L, topOf(L, e), t);
       g.restore();
+      // how many, for a herd drawn as one: unmirrored, above
+      if ((e.group || 1) > 1 && ['band', 'clowns', 'sheep', 'children'].indexOf(L.kind) < 0) {
+        g.save(); g.translate(x + widthOf(L, e) * 0.3 * s, y + (topOf(L, e) + 4) * s); g.scale(s, s);
+        shape(g, ell(0, 0, 6.6, 5), { fill: PAPER }); txt(g, '×' + e.group, 0, 0.3, 5.4); g.restore();
+      }
     }
     return { draw, shape, lines, stroke, ell, poly, rect, seg, txt, wheel, person, hat, tag, topOf, widthOf, midOf, setS: s => { S = s; }, setNight: n => { night = n; }, VEH };
   })();
@@ -1044,7 +1050,7 @@
           D.state.res[G.n] = { w: [id, G.err.i, G.err.w], s: star || (was && was.s && was.w[0] === id && was.w[1] === G.err.i && was.w[2] === G.err.w) ? 1 : 0 };
           if (was && was.s && !D.state.res[G.n].s && !star) D.state.res[G.n].s = 0;
           D.state.at = Math.max(D.state.at, Math.min(CASES.length, G.n + 1));
-          if (G.n === CASES.length) { const end = G.c.endings && G.c.endings[G.err.w]; if (end) D.state.ends[end] = 1; }
+          if (G.n === CASES.length) { const end = G.c.endings && G.c.endings[G.err.o]; if (end) D.state.ends[end] = 1; }
           delete fails[G.n];
         } else fails[G.n] = 1;
         P.set('fails', fails);
@@ -1079,7 +1085,7 @@
         <div class="er-gerr">${G.err ? erratumLine(G.err.o, G.err.i, G.err.w) : ''}</div>
         <div class="er-gtally">${tally}</div></div>`;
       const last = G.mode === 'book' && G.n === CASES.length, next = G.mode === 'book' ? G.n + 1 : G.mode === 'arc' ? G.arc + 1 : 0;
-      const buttons = o.win ? [{ label: 'Again', icon: 'restart', run: () => { again(); } }].concat(last ? [{ label: 'Epilogue', go: true, icon: 'book', run: () => { F.later(() => ending(G.c.endings && G.c.endings[G.err.w]), 60); } }] : next ? [{ label: G.mode === 'arc' ? 'Next file' : 'Next case', go: true, icon: 'next', run: () => { F.later(() => (G.mode === 'arc' ? startArc(next) : startCase(next)), 30); } }] : [{ label: 'Done', go: true }])
+      const buttons = o.win ? [{ label: 'Again', icon: 'restart', run: () => { again(); } }].concat(last ? [{ label: 'Epilogue', go: true, icon: 'book', run: () => { F.later(() => ending(G.c.endings && G.c.endings[G.err.o]), 60); } }] : next ? [{ label: G.mode === 'arc' ? 'Next file' : 'Next case', go: true, icon: 'next', run: () => { F.later(() => (G.mode === 'arc' ? startArc(next) : startCase(next)), 30); } }] : [{ label: 'Done', go: true }])
         : [{ label: 'Try again', go: true, icon: 'restart', run: () => { again(); } }];
       const s = F.sheet({ title: o.win ? (o.star ? 'Front page ★' : 'Front page') : 'Front page', cls: 'er-sheet', html, buttons, closed: () => { if (o.win && G.phase === 'edit') again(); } });
       vignette(s.q('canvas'), r, o.win);
@@ -1105,7 +1111,7 @@
       return { head: f.head, sub: misses.length > 1 ? 'and ' + K.plural(misses.length - 1, 'other upset') : '', body: '<p>' + all.map(x => prose(x.line)).join('</p><p>') + '</p><p>' + prose('The Clerk of Errata may try again tomorrow, which in Draybridge is the same day.') + '</p>' };
     }
     const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), lower1 = s => s.charAt(0).toLowerCase() + s.slice(1);
-    const WARDEN_SIGH = ['“It says what it says,” said Warden Hobb.', '“I read it twice,” said the warden. “It was worse the second time.”', 'The council has asked for a report. The report will be late.', 'Mr. Quist was seen to bow to the ordinance.'];
+    const WARDEN_SIGH = ['“It says what it says,” said the warden.', '“I read it twice,” said the warden. “It was worse the second time.”', 'The council has asked for a report. The report will be late.', 'Mr. Quist was seen to bow to the ordinance.'];
     const NOTHING_SAID = ['The ordinance said nothing against it.', '“Nothing in here about that,” said the warden, turning the page over.', 'Nobody had written a word to stop it.'];
     const TURNED = ['The town waited for it until dark.', 'The warden apologized twice and did not budge.', 'The Mayor has been asked to comment and has declined to stop sighing.'];
     const BOTHERED = ['A letter to the editor is expected.', 'Feelings were hurt in the matter.', 'The Notice regrets the inconvenience, and the ordinance does not.'];
@@ -1117,8 +1123,8 @@
       g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
       let i = win ? b.who.findIndex(w => w.goal === 'no') : r.miss[0];
       if (i < 0 || i == null) i = 0;
-      const sc = 1.55, gy = H - 26;
-      sceneryAt(g, W, H, sc, b.at.slice(0, 1), K.clamp(nightOf(r.who[i].e.time), 0, 1), true);
+      const s0 = Math.min(H / 150, W / 270), gy = H - 20 * s0, sc = s0 * 1.5;
+      sceneryAt(g, W, H, s0, b.at.slice(0, 1), K.clamp(nightOf(r.who[i].e.time), 0, 1), true);
       const tg = r.who[i], look = (BOOK.cast[tg.id] || {}).look || { kind: 'person' };
       Art.setNight(nightOf(tg.e.time));
       const out = tg.out, x = out === 'stop' ? W * 0.17 : W * 0.66;
@@ -1132,13 +1138,14 @@
     let sceneCache = null;
     const nightOf = h => (h < 5.5 ? 1 : h < 7 ? (7 - h) / 1.5 : h < 18.5 ? 0 : h < 20 ? (h - 18.5) / 1.5 : 1);
     // where things stand: checkpoints and their places, in pixels
-    function geo(W, H, n) {
+    function geo(W, H, n, idle) {
+      if (idle) { const s = Math.min(H / 128, W / 230); return { s, gy: H - 18 * s, posts: [{ x: W * 0.84, a: W * 0.885, b: W * 1.4 }] }; }
       const s = Math.min(H / 150, W / 270), gy = H - 20 * s;
       const posts = n === 1 ? [{ x: W * 0.3, a: W * 0.34, b: W * 0.84 }] : [{ x: W * 0.2, a: W * 0.235, b: W * 0.54 }, { x: W * 0.66, a: W * 0.69, b: W * 0.9 }];
       return { s, gy, posts };
     }
-    function sceneryAt(g, W, H, s, at, night, mini) {
-      const { gy, posts } = geo(W, H, at.length), u = s;
+    function sceneryAt(g, W, H, s, at, night, mini, idle) {
+      const { gy, posts } = geo(W, H, at.length, idle), u = s;
       Art.setS(u);
       g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
       // the sky: engraved lines, closer at night
@@ -1154,7 +1161,7 @@
       // the town beyond, on the right
       town(g, W, gy, u, night, posts[posts.length - 1].b);
       // a tree and a signpost on the near bank
-      tree(g, 14 * u, gy, u); signpost(g, posts[0].x - 30 * u, gy, u);
+      if (!idle) { tree(g, 14 * u, gy, u); signpost(g, posts[0].x - 30 * u, gy, u); }
       // the ground
       g.fillStyle = PAPER; g.fillRect(0, gy, W, H - gy);
       g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke();
@@ -1295,30 +1302,33 @@
     function drawStreet() {
       if (!G || !C.w) return;
       if (G.phase === 'play' && SC) { drawPlay(); return; }
-      const W = C.w, H = C.h, g = C.clear(), b = G.b, { s, gy } = geo(W, H, b.at.length);
+      const W = C.w, H = C.h, g = C.clear(), b = G.b, { s, gy, posts } = geo(W, H, 1, true);
       const first = b.who.slice().map((w, i) => ({ w, i })).sort((x, y) => x.w.e.time - y.w.e.time);
       const tStart = first.length ? first[0].w.e.time : 9;
-      sceneryAt(g, W, H, s, b.at, nightOf(tStart));
+      sceneryAt(g, W, H, s, b.at.slice(0, 1), nightOf(tStart), false, true);
       const prev = relaxed() && G.err ? day(textsNow(), b.at, b.who, b.star) : null;
-      // fit everybody: two rows when one is too crowded
-      const ws = first.map(x => Art.widthOf(look(x.w.id), x.w.e) + 10);
-      let k = Math.min(1, (W - 16) / (ws.reduce((a, c) => a + c, 0) * s)), rows = 1;
-      if (k < 0.72 && first.length > 2) { rows = 2; const half = [0, 0]; first.forEach((x, q) => { half[q % 2] += ws[q]; }); k = Math.min(1, (W - 16) / (Math.max(half[0], half[1]) * s)); }
+      // the queue at the first gate: the earliest nearest the booth; two rows when one is too long
+      const R = posts[0].x - 20 * s - 8, ws = first.map(x => Art.widthOf(look(x.w.id), x.w.e) + 8);
+      const fit = list => Math.min(1.45, R / (list.reduce((a, c) => a + c, 0) * s));
+      let k = fit(ws), rows = 1;
+      if (k < 0.5 && first.length > 3) { rows = 2; k = Math.min(fit(ws.filter((x, q) => q % 2 === 0)), fit(ws.filter((x, q) => q % 2 === 1))); }
       lineup = [];
       for (let row = rows - 1; row >= 0; row--) {
-        const mine = first.filter((x, q) => q % rows === row), sum = mine.reduce((a, x) => a + ws[first.indexOf(x)], 0), kk = k * (row ? 0.82 : 1);
-        let x = (W - sum * s * kk) / 2;
-        const y = gy - (row ? 13 * s : 0);
+        const mine = first.filter((x, q) => q % rows === row), kk = k * (row ? 0.84 : 1);
+        let x = posts[0].x - 20 * s - (row ? 10 * s : 0);
+        const y = gy - (row ? 22 * s : 0);
         mine.forEach(it => {
-          const w = ws[first.indexOf(it)] * s * kk, L = look(it.w.id), cx = x + w / 2;
+          const w = ws[first.indexOf(it)] * s * kk, L = look(it.w.id), cx = x - w / 2;
           Art.setNight(nightOf(it.w.e.time));
+          if (row) { g.save(); g.globalAlpha = 0.72; }
           Art.draw(g, L, it.w.e, cx, y, s * kk, 1, 0.3 + it.i, false);
+          if (row) g.restore();
           const top = y + Art.topOf(L, it.w.e) * s * kk;
           const starred = b.star.some(st => st[0] === it.i), goal = starred && !it.w.goal ? b.star.find(st => st[0] === it.i)[1] : it.w.goal;
           if (goal) goalMark(g, goal, cx, Math.max(12, top - 14), starred);
           if (prev) verdictMark(g, prev.who[it.i].out, cx, Math.max(12, top - 14) + (goal ? 20 : 0));
-          lineup.push({ i: it.i, x0: x, x1: x + w, y0: top - 24, y1: y });
-          x += w;
+          lineup.push({ i: it.i, x0: x - w, x1: x, y0: top - 24, y1: y });
+          x -= w;
         });
       }
       C.el.setAttribute('aria-label', 'The street: ' + first.map(x => nameOf(x.w.id) + (x.w.goal ? ', ' + GOAL[x.w.goal].toLowerCase() : '')).join('; '));
@@ -1405,7 +1415,7 @@
       const nm = nameOf(b.who[seg2.i].id);
       g.save(); g.font = 'italic 600 13px Georgia, serif'; g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(nm, 8, 8); g.restore();
       const left = SC.segs.slice(SC.q).filter((x, q, a) => x.i !== seg2.i && a.findIndex(y => y.i === x.i) === q).length;
-      if (left) { g.save(); g.font = '600 11px Georgia, serif'; g.fillStyle = FAINT; g.textAlign = 'left'; g.fillText(K.plural(left, 'more') + ' waiting', 8, 26); g.restore(); }
+      if (left) { g.save(); g.font = '600 12px Georgia, serif'; g.fillStyle = FAINT; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(K.plural(left, 'more') + ' waiting', 8, 26); g.restore(); }
     }
     function puff(g, x, y, s, k) {
       g.save(); g.globalAlpha = 1 - k; g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1;
@@ -1416,7 +1426,10 @@
     // ---- sizes
     function layout() {
       if (!G) return;
-      const st = F.q('.er-scene'), w = st.clientWidth, h = st.clientHeight;
+      const st = F.q('.er-scene');
+      if (F.root.classList.contains('ck-wide')) st.style.height = '';
+      else { const rw = F.root.clientWidth, rh = F.root.clientHeight; st.style.height = Math.round(K.clamp(Math.min(rw * 0.62, rh * 0.42), 140, 340)) + 'px'; }
+      const w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       C.size(w, h); side(); drawStreet();
     }

@@ -447,7 +447,7 @@
 {"id":"sea_chain",
 "deck":"sea",
 "name":"Anchor Chain",
-"r":[[1,14,17,10]]},
+"r":[[1,14,20,10]]},
 {"id":"sea_scour",
 "deck":"sea",
 "name":"Bow Scour",
@@ -1155,6 +1155,6 @@
 {"deck":"sea",
 "r":[12,96,22,9],"dx":0,"dy":-1,"f":3.4}],"start":
 {"deck":"sea",
-"x":34.5,"y":9.5}};
+"x":36.5,"y":8.2}};
   (typeof module === 'object' && module.exports ? module.exports = WORLD : window.__belldiverWorld = WORLD);
 })();

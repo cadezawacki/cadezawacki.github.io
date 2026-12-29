@@ -150,10 +150,12 @@
     const chosen = fixed.slice(), avail = rshuffle(S, pool.filter(it => !fixed.includes(it.id)));
     const cover = th => chosen.filter(id => fits(th, id)).length;
     const want = Math.max(3, Math.min(5, Math.round(need * 0.42)));
-    // give every collection about `want` things, the poorest first
+    // give every collection about `want` things, the poorest first; ties in a shuffled order, so no seat comes first
+    const fair = rshuffle(S, themes.slice());
     for (let round = 0; round < 60 && chosen.length < need; round++) {
-      const poor = themes.slice().sort((a, b) => cover(a) - cover(b))[0];
-      if (cover(poor) >= want) break;
+      const need_ = th => (o.favor != null && th === themes[o.favor] ? want + 2 : want) - cover(th);
+      const poor = fair.slice().sort((a, b) => need_(b) - need_(a))[0];
+      if (need_(poor) <= 0) break;
       const k = avail.findIndex(it => TH[poor].test(it));
       if (k < 0) break;
       chosen.push(avail.splice(k, 1)[0].id);
@@ -170,7 +172,7 @@
       else lot.items.push(i === storyAt && o.story ? o.story : loose.length ? loose.pop() : fixed.filter(x => x !== o.story).pop() || o.story);
       lot.items = lot.items.filter(Boolean);
       if (p.kind === 'mystery') lot.hint = hintFor(S, lot.items[0]);
-      if (p.kind === 'reserve') { const e = est(lot.items); lot.reserve = Math.round(e[0] + (e[1] - e[0]) * (0.3 + rnd(S) * 0.5)); }
+      if (p.kind === 'reserve') { const e = est(lot.items); lot.reserve = Math.max(2, Math.round(e[0] * (0.6 + rnd(S) * 0.45))); }
       if (lot.items.includes(o.story) && (p.kind === 'mystery' || p.kind === 'three')) { lot.kind = 'single'; delete lot.hint; }
       if (!lot.items.length && p.kind !== 'notebook') lot.kind = 'notebook';
       lots.push(lot);
@@ -366,7 +368,7 @@
         if (c >= floor) {
           // later bidders still to come: bid what it takes to keep them out, not more
           let b = Math.round(c * (S.seats[k].str === 2 ? 1 : 0.85 + rnd(S) * 0.15));
-          if (S.seats[k].str >= 1) { let top = 0; for (let q = L.turn + 1; q < L.order.length; q++) top = Math.max(top, guessWorth(S, k, L.order[q], L)); if (q0(L, k) && top + 2 < b) b = Math.max(floor, Math.round(top + 2)); }
+          if (S.seats[k].str >= 1) { let top = 0; for (let q = L.turn + 1; q < L.order.length; q++) top = Math.max(top, guessWorth(S, k, L.order[q], L)); if (top + 2 < b) b = Math.max(floor, Math.round(top + 2)); }
           b = Math.max(floor, Math.min(b, c));
           ev.push(...bid(S, k, b));
         } else { L.out.push(k); ev.push({ e: 'pass', k }); seen(S, k, L.price, false); }
@@ -377,7 +379,6 @@
     }
     return ev;
   }
-  const q0 = () => true;
 
   // k bids b (open, candle, once). → events
   function bid(S, k, b) {
@@ -521,14 +522,6 @@
     return [];
   }
 
-  // A robot in a person's seat: the same mind
-  function robot(S, k) {
-    const L = S.lot; if (!L || L.done) return null;
-    const s = S.seats[k];
-    if (!s.robot) return null;
-    return null;
-  }
-
   // =========================================================================
   // The end: points of everybody
   // =========================================================================
@@ -587,9 +580,989 @@
     return o;
   }
 
+  // =========================================================================
+  // The kinds of sale: the campaign's, a free one, the daily, pass and play
+  // =========================================================================
+  let STORY = NODE ? require('./estatesale-story.js') : null;
+  const sales = () => { const l = []; STORY.HOUSES.forEach(h => h.sales.forEach(s => l.push(s))); return l; };
+  const saleById = id => { for (const h of STORY.HOUSES) for (const s of h.sales) if (s.id === id) return { house: h, sale: s }; return null; };
+  // str: the rivals' sharpness; tries: a new deal each time
+  function campaignSale(id, o) {
+    o = o || {};
+    const f = saleById(id); if (!f) return null;
+    const { house, sale } = f;
+    const seats = [{ who: 'you', human: true, theme: sale.you, robot: o.robot || null, str: 2 }].concat(sale.rivals.map(who => ({ who, str: o.str == null ? 1 : o.str })));
+    const want = {};
+    // the dealer wants every last thing of a house; a sharp player sees him not looking
+    sale.rivals.forEach((who, i) => { if (who === 'tamblyn' && /-6$/.test(id)) want[i + 1] = { id: sale.item, add: 10 + (o.str || 0) * 4 }; });
+    if (o.robot && o.wantAdd) want[0] = { id: sale.item, add: o.wantAdd };
+    return makeSale({ seed: 'c' + id + '-' + (o.tries || 0), id, seats, lots: sale.lots, formats: sale.formats, kinds: sale.kinds, house: house.n, story: sale.item, calm: !!o.calm, want, favor: sale.goal.set ? 0 : null });
+  }
+  function goalMet(S, id, k) {
+    const f = saleById(id); if (!f) return false;
+    const g = f.sale.goal, it = f.sale.item, won = S.won[k];
+    if (g.own && !won.includes(it)) return false;
+    if (g.set && points(S.seats[k].theme, won.filter(x => x !== it)).n < g.set) return false;
+    if (g.place && ranking(S)[0].k !== k) return false;
+    if (g.guess && score(S)[k].right < g.guess) return false;
+    return true;
+  }
+  const goalText = id => { const f = saleById(id); if (!f) return ''; const g = f.sale.goal, it = item(f.sale.item); return 'Win ' + (it ? it.n : 'it') + (g.set ? ', and ' + g.set + ' more for your collection' : '') + (g.place ? ', and finish first' : '') + (g.guess ? ', and guess ' + g.guess + ' collections right' : ''); };
+  // a free sale: { rivals 2-4, lots, formats: 'open' | 'mixed' | 'all', kinds: 'plain' | 'mixed', str, seed, calm }
+  function freeSale(o) {
+    const S0 = { r: seedOf(o.seed || 'free') };
+    const who = rshuffle(S0, STORY.BIDDERS.slice()).slice(0, K.clamp(o.rivals | 0 || 3, 1, 4));
+    const formats = o.formats === 'open' ? ['open'] : o.formats === 'all' ? ['open', 'sealed', 'dutch', 'once', 'candle'] : ['open', 'sealed', 'dutch'];
+    const kinds = o.kinds === 'plain' ? ['single'] : ['single', 'mystery', 'three', 'reserve', 'notebook'];
+    const seats = [{ who: 'you', human: true, robot: o.robot || null, str: 2 }].concat(who.map(w => ({ who: w, str: o.str == null ? 1 : o.str })));
+    return makeSale({ seed: o.seed || 'free', seats, lots: K.clamp(o.lots | 0 || 9, 4, 16), formats, kinds, house: 0, calm: !!o.calm, id: o.id || 'free' });
+  }
+  const dailySale = (day, o) => freeSale(Object.assign({ seed: 'day ' + day, rivals: 3, lots: 9, formats: 'all', kinds: 'mixed', str: 1, id: 'd' + day }, o || {}));
+  // pass and play: people take turns on one phone, so only the formats with turns
+  function handSale(o) {
+    const S0 = { r: seedOf(o.seed || 'hand') };
+    const n = K.clamp(o.people | 0 || 2, 2, 4), bots = K.clamp(o.bots | 0, 0, 5 - n);
+    const who = rshuffle(S0, STORY.BIDDERS.slice()).slice(0, bots);
+    const seats = [];
+    for (let i = 0; i < n; i++) seats.push({ who: 'p' + (i + 1), human: true, name: 'Player ' + (i + 1), robot: o.robot || null, str: 2 });
+    who.forEach(w => seats.push({ who: w, str: o.str == null ? 1 : o.str }));
+    return makeSale({ seed: o.seed || 'hand', seats, lots: K.clamp(o.lots | 0 || 8, 4, 16), formats: ['sealed', 'once'], kinds: ['single', 'mystery', 'three'], house: 0, id: 'hand' });
+  }
+
   const Game = { THEMES, TH, WAYS, PEOPLE, MIND, FORMATS, KINDS, GUESS, CASH_PT, points, gain, est, fits, item, makeSale, startLot, tick, act, next, settle, look, score, ranking, playOut, total, clean, merge, worth, hintText, hintTest, chanceOf,
-    use(db) { DB = db; }, get DB() { return DB; } };
+    use(db, story) { DB = db; if (story) STORY = story; }, get DB() { return DB; }, get STORY() { return STORY; },
+    sales, saleById, campaignSale, goalMet, goalText, freeSale, dailySale, handSale, seedOf };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
   window.__estatesaleGame = Game;
+
+  // =========================================================================
+  // The page
+  // =========================================================================
+  Cade.loadCSS('estatesale.css');
+  const ID = 'estatesale', DIR = './txt/widgets/estatesale/';
+  let ready = null;
+  const loadAll = () => ready || (ready = Promise.all(['items', 'art', 'story'].map(n => K.load(DIR + 'estatesale-' + n + '.js'))).then(() => { Game.use(window.__estatesaleItems, window.__estatesaleStory); }));
+  const FMT = { open: 'Open bidding', sealed: 'Sealed bids', dutch: 'Dutch clock', once: 'Once around', candle: 'By candle' };
+  const KIND = { mystery: 'Mystery box', three: 'Lot of three', reserve: 'Reserve', notebook: 'A look in a notebook' };
+  const ORD = ['1st', '2nd', '3rd', '4th', '5th'];
+  const SERIF = 'Georgia, "Times New Roman", serif', TYPE = '"Courier New", Courier, monospace';
+  const PAPER = '#f3ead5', INK = '#2c241d', RED = '#9c3b2a', FADE = '#7c6d5c';
+  const COACH = { sealed: 'Set a price and seal it. The highest envelope pays what it says', dutch: 'The price falls. Stop the clock when it’s right for you', once: 'One bid each, in turn. No second chances',
+    candle: 'Bidding ends when the candle goes out, and nobody knows when', mystery: 'Duane tells one thing about what is in the box', three: 'Three things in one lot. The third is under the cloth',
+    reserve: 'Under its secret reserve, a lot doesn’t sell', notebook: 'Win this, then read one rival’s notebook' };
+
+  function open() {
+    const today = K.dayKey();
+    let G = null;                                     // { mode: camp | free | daily | hand, id, S, me, opts }
+    const F = K.panel({
+      id: ID, title: '🕰️ Estate Sale', game: true, sound: true, size: [980, 720],
+      html: `
+        <div class="ck-stats es-stats">
+          <div class="ck-stat"><span class="ck-k">Cash</span><b class="ck-v" data-v="cash">…</b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="lot">Lot</span><b class="ck-v" data-v="lot"></b></div>
+          <div class="ck-stat"><span class="ck-k">Points</span><b class="ck-v" data-v="pts"></b></div>
+        </div>
+        <ol class="es-lots" aria-label="The lots"></ol>
+        <div class="ck-stage es-stage"><canvas class="ck-hold" role="img" aria-label="The sale"></canvas><div class="es-cover" hidden></div></div>
+        <div class="ck-bar es-bar"></div>`,
+      head: [{ id: 'book', icon: 'book', title: 'Notebook', run: () => notebook() }, { id: 'map', icon: 'home', title: 'Houses', run: () => houses() }],
+      more: () => !G ? [] : [
+        { label: 'Free sale', icon: 'dice', run: () => freeSheet() },
+        { label: D.state.d[today] ? 'Daily sale: done' : 'Daily sale', icon: 'calendar', run: () => startDaily() },
+        { label: 'Pass and play', icon: 'users', run: () => handSheet() },
+        G.mode !== 'camp' ? { label: 'Back to the houses', icon: 'left', run: () => startCamp(nextSale()) } : null,
+        '-',
+        { label: 'Journal', icon: 'list', run: () => journal() },
+        { label: 'Dolan’s shop', icon: 'tag', run: () => shop() },
+        { label: 'People', icon: 'user', run: () => people() },
+        { label: 'Settings', icon: 'sliders', run: () => settings() }],
+      help: `<p>Win the things that fit your <b>secret collection</b>. Your notebook says what it is.</p>
+        <p>The winner pays, and the price is <b>split among everybody else</b>. Pushing a rival up pays you.</p>
+        <p>Points at the end: each thing’s grade, plus 1, 2, 3… more for every next thing in your collection, a point for every $10 left, and 2 for each rival’s collection you guess right.</p>
+        <p>Watch faces. Everybody has a tell. People says what each one gives away.</p>
+        <p>Keys: 1, 5, 0 bid; P passes; arrows set a sealed bid; Enter seals, stops the clock or goes on; N opens the notebook.</p>`,
+      layout, save: () => saveNow(), pause: () => ambience(false), resume: () => ambience(true), close: () => ambience(false),
+      back: () => false,
+      keys(k) {
+        if (!G) return false;
+        const a = { 1: 'b1', 5: 'b5', 0: 'b10', p: 'pass', n: 'book', ArrowUp: 'sp1', ArrowRight: 'sp5', ArrowDown: 'sm1', ArrowLeft: 'sm5' }[k];
+        if (a === 'book') { notebook(); return true; }
+        if (k === 'Enter' || k === ' ') { const f = barKey; if (f === 'sealed') acts.seal(); else if (f === 'dutch') acts.stop(); else if (f === 'wait') acts.next(); else if (f === 'over') acts.results(); else return false; return true; }
+        if (a && acts[a]) { acts[a](); return true; }
+        return false;
+      }
+    });
+    if (!F) return;
+    const D = F.follow(K.data(ID, { clean: Game.clean, merge: Game.merge }), () => hud());
+    const P = K.prefs(ID, { game: null, str: 1, pace: 1, values: 0, big: 0, murmur: 1, free: { rivals: 3, lots: 9, formats: 'mixed', kinds: 'mixed' }, hand: { people: 2, bots: 1 } });
+    const C = F.canvas(F.q('canvas')), L = F.loop(frame, false), cover = F.q('.es-cover'), bar = F.q('.es-bar');
+    const voice = K.rng('voices ' + Date.now());
+    let ART = null, ST = null, W = 0, H = 0, lay = null, until = 0, timer = 0, saveT = 0, flow = 0;
+    let fx = { bubble: [], face: [], coins: [], hammer: 0, plate: 0, banner: null, chant: '', open: 0, up: [] };
+    let sealAmt = 0, barKey = '', looking = false;
+    const now = () => performance.now();
+    const still = () => K.still();
+
+    // ---- start: load the things, then go on where it was left
+    hudEmpty();
+    loadAll().then(() => {
+      if (!F.open) return;
+      ART = window.__estatesaleArt; ST = Game.STORY;
+      F.on(F.root, 'pointerdown', () => ambience(true), { passive: true });
+      if (!goOn()) startCamp(nextSale(), true);
+    }).catch(() => { F.q('[data-v="cash"]').textContent = '—'; F.flash('The catalog didn’t load', 3000); });
+
+    function goOn() {
+      const g = P.game;
+      try {
+        if (!g || !g.S || g.S.v !== 2 || !Array.isArray(g.S.seats) || !g.S.lots) return false;
+        if (g.mode === 'camp' && !Game.saleById(g.id)) return false;
+        if (g.mode === 'daily' && g.id !== 'd' + today) return false;
+        if (!g.S.seats.every(s => s.who === 'you' || /^p\d$/.test(s.who) || Game.WAYS[s.who])) return false;
+        if (![].concat(...g.S.lots.map(l => l.items)).every(id => Game.item(id))) return false;
+        G = { mode: g.mode, id: g.id, S: g.S, me: g.mode === 'hand' ? -1 : 0, opts: g.opts || {}, tries: g.tries | 0 };
+      } catch (e) { return false; }
+      begin(true);
+      return true;
+    }
+    function saveNow() { if (G) P.set('game', G.S.over ? null : { mode: G.mode, id: G.id, S: G.S, opts: G.opts, tries: G.tries }); }
+    function saveSoon() { F.stop(saveT); saveT = F.later(saveNow, 600); }
+
+    // ---- the kinds of sale
+    const seq = () => Game.sales().map(s => s.id);
+    function nextSale() { const l = seq(); return l.find(id => !(D.state.sales[id] && D.state.sales[id].done)) || l[l.length - 1]; }
+    const reachable = id => { const l = seq(), i = l.indexOf(id); return i >= 0 && (i === 0 || (D.state.sales[l[i - 1]] && D.state.sales[l[i - 1]].done) || (D.state.sales[id] && D.state.sales[id].done)); };
+    function startCamp(id, first) {
+      const tries = (D.state.sales[id] && D.state.sales[id].tries) | 0;
+      const S = Game.campaignSale(id, { str: P.str, tries, calm: P.pace === 0 });
+      G = { mode: 'camp', id, S, me: 0, opts: {}, tries };
+      const f = Game.saleById(id), h = f.house;
+      F.unsheet(); clearFx(); layout(); hud();
+      const pre = () => scene(f.sale.pre, { key: 'p' + id, title: f.sale.room }, () => begin());
+      if (id === h.sales[0].id && !D.state.read['i' + h.n]) scene(h.intro, { key: 'i' + h.n, title: h.name, sub: h.owner + ' · ' + h.life }, pre);
+      else if (!first || !D.state.read['p' + id]) pre(); else begin();
+      saveNow();
+    }
+    function startFree(o) { G = { mode: 'free', id: 'free', S: Game.freeSale(Object.assign({}, o, { seed: 'free ' + Date.now(), str: P.str, calm: P.pace === 0 })), me: 0, opts: o }; begin(); saveNow(); }
+    function startDaily() { G = { mode: 'daily', id: 'd' + today, S: Game.dailySale(today, { calm: P.pace === 0 }), me: 0, opts: {} }; begin(); saveNow(); }
+    function startHand(o) { G = { mode: 'hand', id: 'hand', S: Game.handSale(Object.assign({}, o, { seed: 'hand ' + Date.now(), str: P.str })), me: -1, opts: o }; begin(); saveNow(); }
+
+    function begin(resumed) {
+      F.unsheet(); clearFx(); looking = false;
+      layout(); hud();
+      if (G.mode === 'hand' && !resumed) return showHands(0, () => pump());
+      if (G.mode === 'hand' && G.S.lot && !G.S.lot.done) G.me = -1;
+      pump();
+    }
+
+    // =========================================================================
+    // The auctioneer's clock: one step at a time, at the pace the person chose
+    // =========================================================================
+    const pace = () => [1.5, 1, 0.62][P.pace] || 1;
+    function later(fn, ms) { F.stop(timer); timer = F.later(fn, Math.round(ms * pace())); }
+    function pump() {
+      F.stop(timer);
+      if (!G) return;
+      const S = G.S;
+      if (S.over) return finish();
+      if (F.busy && !looking) { timer = F.later(pump, 400); return; }
+      if (!S.lot) return handle(Game.startLot(S));
+      const L = S.lot;
+      if (L.done) {
+        if (S.peekWait != null && humanSeat(S.peekWait)) return chooseLook(S.peekWait);
+        return later(() => { handle(Game.next(S)); }, 1500);
+      }
+      if (G.mode === 'hand') return pumpHand();
+      if (L.f === 'sealed') { if (L.t === 0) return later(() => handle(Game.tick(S)), 500); return; }
+      if (L.f === 'once') { if (L.turn < L.order.length && humanSeat(L.order[L.turn])) return; return later(() => handle(Game.tick(S)), 900); }
+      if (L.f === 'dutch') return later(() => handle(Game.tick(S)), L.t === 0 ? 1300 : 430);
+      if (L.f === 'candle') return later(() => handle(Game.tick(S)), 560);
+      later(() => handle(Game.tick(S)), L.t === 0 ? 1200 : L.stage > 0 ? 1050 : 720);
+    }
+    const humanSeat = k => k >= 0 && G.S.seats[k].human && !G.S.seats[k].robot;
+    // pass and play: the phone goes round; only the person whose turn it is sees their own things
+    function pumpHand() {
+      const S = G.S, L = S.lot;
+      if (L.f === 'sealed') {
+        if (L.t === 0) return later(() => handle(Game.tick(S)), 500);
+        const k = S.seats.findIndex((s, q) => humanSeat(q) && L.bids[q] == null);
+        if (k >= 0 && G.me !== k) return passTo(k);
+        return;
+      }
+      if (L.turn < L.order.length && humanSeat(L.order[L.turn])) { const k = L.order[L.turn]; if (G.me !== k) passTo(k); return; }
+      later(() => handle(Game.tick(S)), 900);
+    }
+    function passTo(k) {
+      G.me = -1; hud(); draw();
+      showCover('<b>' + K.esc(name(k)) + '</b><span>Pass the phone</span>', 'I’m ' + name(k), () => { G.me = k; sealAmt = suggest(); hud(); draw(); });
+    }
+    function showHands(i, done) {
+      const S = G.S, hs = S.seats.map((s, k) => k).filter(humanSeat);
+      if (i >= hs.length) { G.me = -1; hideCover(); hud(); return done(); }
+      const k = hs[i];
+      showCover('<b>' + K.esc(name(k)) + '</b><span>Pass the phone</span>', 'I’m ' + name(k), () => {
+        showCover('<span>Your collection</span><b class="es-big">' + K.esc(Game.TH[S.seats[k].theme].name) + '</b>', 'Got it', () => showHands(i + 1, done));
+      });
+    }
+    function showCover(html, label, go) {
+      cover.innerHTML = '<div class="es-card">' + html + '<button type="button" class="ck-b go">' + K.esc(label) + '</button></div>';
+      cover.hidden = false;
+      cover.querySelector('button').onclick = () => { hideCover(); go(); };
+    }
+    function hideCover() { cover.hidden = true; cover.innerHTML = ''; }
+
+    // a person acts
+    function doAct(x) {
+      if (!G || G.S.over || !G.S.lot) return;
+      const k = G.me; if (k < 0) return;
+      const ev = Game.act(G.S, k, x);
+      if (!ev.length) return;
+      if (x.a === 'bid') F.coach.done();
+      handle(ev);
+      if (G.mode === 'hand' && (x.a === 'seal' || G.S.lot.f === 'once' || G.S.lot.done)) G.me = -1;
+      hud(); draw(); pump();
+    }
+    const acts = {
+      b1: () => doAct({ a: 'bid', by: 1 }), b5: () => doAct({ a: 'bid', by: 5 }), b10: () => doAct({ a: 'bid', by: 10 }),
+      pass: () => doAct({ a: 'pass' }), stop: () => doAct({ a: 'stop' }),
+      sm5: () => setSeal(sealAmt - 5), sm1: () => setSeal(sealAmt - 1), sp1: () => setSeal(sealAmt + 1), sp5: () => setSeal(sealAmt + 5),
+      seal: () => doAct({ a: 'seal', amount: sealAmt }),
+      next: () => { if (G && G.S.lot && G.S.lot.done && G.S.peekWait == null) { F.stop(timer); handle(Game.next(G.S)); pump(); } },
+      results: () => { if (G) { G.fin = 0; finish(); } }
+    };
+    F.acts(acts);
+    function setSeal(v) { if (!G || G.me < 0) return; sealAmt = K.clamp(v, 0, G.S.cash[G.me]); F.play('tick'); hud(); }
+    function suggest() {
+      const S = G.S, L = S.lot; if (!L || G.me < 0) return 0;
+      const v = Math.round(Game.worth(S, G.me, L) * 0.8);
+      return K.clamp(v > 0 ? v : Math.round(L.est[0] * 0.8), 0, S.cash[G.me]);
+    }
+
+    // =========================================================================
+    // What happened: faces, words, coins and the hammer
+    // =========================================================================
+    function handle(ev) {
+      if (!G) return;
+      const S = G.S, t = now();
+      ev.forEach(e => {
+        if (e.e === 'lot') {
+          clearFx(); fx.plate = t; sealAmt = suggest();
+          fx.chant = S.lot.f === 'open' ? pick(ST.CHANT.open(S.lot.open)) : pick(ST.CHANT[S.lot.f === 'once' ? 'once1' : S.lot.f]);
+          F.play('card'); tells();
+          if (G.mode === 'camp' && G.id === '1-1' && S.i === 0) F.coach('Tap +1 to raise your paddle. Win what fits your collection', 'bid');
+          else if (G.mode === 'camp' && G.id === '1-1' && S.i === 2) F.coach('Losers split the price. Push a rival up, then pass', 'split');
+          else if (G.mode === 'camp' && G.id === '1-1' && S.i === 4) F.coach('The book at the top is your notebook: guess who collects what', 'book');
+          else if (COACH[S.lot.kind]) F.coach(COACH[S.lot.kind], S.lot.kind);
+          else if (COACH[S.lot.f]) F.coach(COACH[S.lot.f], S.lot.f);
+        } else if (e.e === 'bid') {
+          fx.up[e.k] = t; fx.chant = S.lot.f === 'once' || S.lot.f === 'candle' ? say(e.k) + ', ' + ST.say(e.price) + '.' : pick(ST.CHANT.have(e.price, e.price + (e.price < 20 ? 1 : e.price < 60 ? 2 : 5)));
+          if (humanSeat(e.k)) F.play('pick'); else { F.play('tap'); setFace(e.k, faceFor(e.k, 'bid'), 1400); const w = Game.WAYS[S.seats[e.k].who] || {}; if (w.twin && S.lot.bidders.some(q => S.seats[q].who === w.twin)) talk(e.k, 'twin', 0.5); else talk(e.k, 'bid', 0.3); }
+        } else if (e.e === 'pass') { if (!humanSeat(e.k)) { setFace(e.k, 'bored', 1600); talk(e.k, 'pass', 0.2); } }
+        else if (e.e === 'stage') { fx.chant = pick(ST.CHANT[e.n === 1 ? 'once' : 'twice']); F.play('tock'); }
+        else if (e.e === 'clock') { if (S.lot.t % 2) F.play('tick'); }
+        else if (e.e === 'stop') { F.play('ring'); fx.chant = say(e.k) + ' stops the clock at ' + ST.say(e.price) + '!'; }
+        else if (e.e === 'seal') { F.play('card'); }
+        else if (e.e === 'open') { fx.open = t; F.play('flip'); }
+        else if (e.e === 'turn') { if (humanSeat(e.k) && G.mode !== 'hand') F.flash('Your turn', 900, 0.62); }
+        else if (e.e === 'sold') sold(e, t);
+        else if (e.e === 'none') { fx.banner = { text: e.reserve ? 'Reserve not met' : 'No sale', sub: e.reserve ? 'It needed $' + e.reserve : '', t }; fx.chant = pick(ST.CHANT.none); F.play('bad'); }
+        else if (e.e === 'look') { if (e.j === G.me && G.mode !== 'hand') F.snack(name(e.k) + ' read your notebook'); }
+        else if (e.e === 'end') { }
+      });
+      hud(); draw(); kick(400); saveSoon();
+    }
+    function sold(e, t) {
+      const S = G.S;
+      fx.hammer = t; fx.banner = { text: 'Sold', sub: name(e.k) + ', $' + e.price, t };
+      fx.chant = pick(ST.CHANT.sold);
+      F.play('hit'); F.later(() => F.play('coin'), 380);
+      e.shares.forEach((v, j) => { if (v > 0) fx.coins.push({ from: e.k, to: j, v, t: t + 260 + fx.coins.length * 60 }); });
+      S.seats.forEach((s, j) => {
+        if (humanSeat(j)) return;
+        if (j === e.k) { setFace(j, S.lot.lim[j] && S.lot.lim[j].own >= e.price ? 'happy' : 'smug', 2200); talk(j, 'win', 0.45); }
+        else if (S.lot.lim[j] && S.lot.lim[j].own > e.price * 0.9) { setFace(j, S.mood[j] < -0.2 ? 'cross' : 'sad', 2200); talk(j, 'lose', 0.5); }
+      });
+      if (humanSeat(e.k) && G.mode !== 'hand') { const th = S.seats[e.k].theme; if (S.lot.items.some(id => Game.fits(th, id))) F.later(() => F.play('star'), 600); }
+      if (G.mode === 'camp' && G.id === '1-1') F.coach.done();
+    }
+    // tells: what a face gives away at the start of a lot, for those who watch
+    function tells() {
+      const S = G.S, L = S.lot, sharp = P.str === 2;
+      S.seats.forEach((s, k) => {
+        if (humanSeat(k) || !L.lim[k]) return;
+        const l = L.lim[k], wants = l.own >= Math.max(3, L.open + 2), w = s.who;
+        if (sharp && voice() < 0.35) return;
+        let f = null;
+        if (w === 'tamblyn' || w === 'arvid') f = wants ? 'away' : 'bored';
+        else if (w === 'gosk') f = l.push > l.own + 3 ? 'grin' : wants ? 'calm' : null;
+        else if (w === 'toby') f = wants ? 'shock' : null;
+        else if (w === 'ines' || w === 'kenji' || w === 'brisbois') f = wants ? 'think' : null;
+        else if (w === 'penny') f = l.bluff ? 'sly' : wants ? 'calm' : 'sly';
+        else if (w === 'gus') f = S.mood[k] < -0.2 ? 'cross' : wants ? 'happy' : null;
+        else if (w === 'lorraine') f = wants && (L.kind === 'mystery' || L.kind === 'three') ? 'smug' : null;
+        else if (w === 'wanda') f = wants ? 'eager' : null;
+        else if (w === 'clyde') f = 'grin';
+        else if (w === 'bud') f = wants ? 'smug' : null;
+        else if (w === 'agnes') f = S.big[k] ? 'think' : null;
+        else if (w === 'merle' || w === 'earl') f = wants ? 'eager' : null;
+        if (f) setFace(k, f, 5200);
+      });
+    }
+    function faceFor(k, what) { const w = G.S.seats[k].who; return w === 'clyde' || w === 'gosk' ? 'grin' : w === 'tamblyn' ? 'away' : w === 'penny' ? 'sly' : 'eager'; }
+    function setFace(k, f, ms) { fx.face[k] = { f, until: now() + ms }; F.later(draw, ms + 20); }
+    function talk(k, kind, p) {
+      const who = G.S.seats[k].who, P_ = ST.PEOPLE[who]; if (!P_ || !P_.lines) return;
+      const l = P_.lines[kind]; if (!l || voice() > p) return;
+      fx.bubble[k] = { text: l[Math.floor(voice() * l.length)].replace(/^[MH]: /, ''), until: now() + 2600 };
+      F.later(draw, 2620);
+    }
+    const pick = l => l[Math.floor(voice() * l.length)];
+    function clearFx() { fx = { bubble: [], face: [], coins: [], hammer: 0, plate: now(), banner: null, chant: fx.chant || '', open: 0, up: [] }; }
+    const name = k => { const s = G.S.seats[k]; if (s.who === 'you') return 'You'; if (s.name) return s.name; return (ST.PEOPLE[s.who] || {}).short || s.who; };
+    const say = k => (G.S.seats[k].who === 'you' ? 'The young lady' : name(k));
+    function kick(ms) { until = Math.max(until, now() + (still() ? 0 : ms)); L.start(); }
+    function frame() {
+      const t = now();
+      let busy = t < until;
+      if (fx.coins.some(c => t < c.t + 700)) busy = true;
+      if (fx.hammer && t < fx.hammer + 600) busy = true;
+      if (t < fx.plate + 320) busy = true;
+      if (G && G.S.lot && !G.S.lot.done && G.S.lot.f === 'candle' && !still()) busy = true;
+      draw();
+      if (!busy) L.stop();
+    }
+
+    // =========================================================================
+    // The numbers and the buttons
+    // =========================================================================
+    function hudEmpty() { bar.innerHTML = '<div class="es-watch"></div>'; }
+    function hud() {
+      if (!G) return;
+      const S = G.S, me = G.me, L = S.lot;
+      const v = (k, t) => { const n = F.q('[data-v="' + k + '"]'); if (n.textContent !== t) n.textContent = t; };
+      v('cash', me >= 0 ? '$' + S.cash[me] : '—');
+      v('lot', Math.min(S.i + 1, S.lots.length) + '/' + S.lots.length);
+      v('pts', me >= 0 ? String(mine(me)) : '—');
+      F.q('[data-k="lot"]').textContent = G.mode === 'camp' ? 'Sale ' + G.id + ' · Lot' : G.mode === 'daily' ? 'Daily · Lot' : 'Lot';
+      // the bar
+      let key = 'none';
+      if (S.over) key = 'over';
+      else if (L && L.done) key = 'wait';
+      else if (L && me >= 0) key = L.f === 'candle' || L.f === 'open' || L.f === 'once' ? 'bid' : L.f;
+      else if (L) key = 'watch';
+      if (key !== barKey) { barKey = key; bar.innerHTML = BARS[key] || ''; bar.dataset.k = key; const st = F.q('.es-stage'); if (Math.floor(st.clientWidth) !== W || Math.floor(st.clientHeight) !== H) layout(); }
+      const set = (act, on, label, sub) => { const b = bar.querySelector('[data-act="' + act + '"]'); if (!b) return; b.disabled = !on; if (label != null) { const x = b.querySelector('b'); if (x && x.textContent !== label) x.textContent = label; } if (sub != null) { const x = b.querySelector('small'); if (x && x.textContent !== sub) x.textContent = sub; } };
+      if (key === 'bid') {
+        const turn = L.f !== 'once' || L.order[L.turn] === me, high = L.high === me, base = L.high < 0 ? L.open - 1 : L.price;
+        [1, 5, 10].forEach(n => set('b' + n, turn && !high && base + n <= S.cash[me], null, '$' + (base + n)));
+        set('pass', turn && !high && !L.out.includes(me), high ? 'High' : L.out.includes(me) ? 'Out' : 'Pass');
+      } else if (key === 'sealed') {
+        const done = L.bids[me] != null;
+        set('sm5', !done && sealAmt > 0); set('sm1', !done && sealAmt > 0); set('sp1', !done && sealAmt < S.cash[me]); set('sp5', !done && sealAmt < S.cash[me]);
+        set('seal', !done, done ? 'Sealed' : 'Seal', '$' + (done ? L.bids[me] : sealAmt));
+      } else if (key === 'dutch') {
+        set('stop', L.price >= 1 && L.price <= S.cash[me] && !L.out.includes(me), 'Stop the clock', '$' + L.price);
+        set('pass', !L.out.includes(me), L.out.includes(me) ? 'Out' : 'Pass');
+      } else if (key === 'wait') set('next', S.peekWait == null, S.i + 1 >= S.lots.length ? 'Results' : 'Next lot');
+      lots();
+    }
+    // beside the room on a wide screen: the whole catalog of the sale, what went to whom
+    function lots() {
+      const box = F.q('.es-lots'); if (!F.root.classList.contains('ck-wide') || F.root.classList.contains('ck-low')) { if (box.innerHTML) box.innerHTML = ''; return; }
+      const S = G.S, html = S.lots.map((l, i) => {
+        const r = S.log.find(x => x.i === i), cur = i === S.i && !S.over;
+        const nm = l.kind === 'notebook' ? 'A look in a notebook' : l.kind === 'mystery' ? 'Mystery box' : l.kind === 'three' ? 'Lot of three' : Game.item(l.items[0]).n;
+        const sub = r ? (r.k >= 0 ? name(r.k) + ', $' + r.price : 'not sold') : FMT[l.f];
+        return '<li' + (cur ? ' aria-current="true"' : '') + (r ? ' class="done"' : '') + '><b>' + (i + 1) + '</b><span>' + K.esc(nm) + '<small>' + K.esc(sub) + '</small></span></li>';
+      }).join('');
+      if (box.innerHTML !== html) box.innerHTML = html;
+    }
+    const tool = (act, label, sub, cls) => '<button type="button" class="ck-tool es-t' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"><b>' + label + '</b>' + (sub != null ? '<small>' + sub + '</small>' : '') + '</button>';
+    const BARS = {
+      bid: tool('b1', '+1', '') + tool('b5', '+5', '') + tool('b10', '+10', '') + tool('pass', 'Pass', null, 'es-pass'),
+      sealed: tool('sm5', '−5') + tool('sm1', '−1') + tool('sp1', '+1') + tool('sp5', '+5') + tool('seal', 'Seal', '', 'go es-wide'),
+      dutch: tool('stop', 'Stop the clock', '', 'go es-wide') + tool('pass', 'Pass', null, 'es-pass'),
+      wait: tool('next', 'Next lot', null, 'es-wide'),
+      over: tool('results', 'Results', null, 'go es-wide'),
+      watch: '<div class="es-watch">' + K.icon('eye') + '<span>Everybody watches</span></div>',
+      none: '<div class="es-watch"></div>'
+    };
+    function mine(k) { const S = G.S; return Game.points(S.seats[k].theme, S.won[k]).pts + Math.floor(S.cash[k] / Game.CASH_PT); }
+
+    // =========================================================================
+    // The picture: a room of the house, the bidders, the catalog plate, the money
+    // =========================================================================
+    function layout() {
+      const st = F.q('.es-stage');
+      W = Math.max(200, Math.floor(st.clientWidth)); H = Math.max(200, Math.floor(st.clientHeight));
+      C.size(W, H);
+      if (!G || !ART) return;
+      const S = G.S, top = rivals(), n = Math.max(1, top.length), big = P.big ? 1.12 : 1;
+      const wide = W > H * 1.2;
+      const capH = 22, shelfH = G.me >= 0 && G.mode !== 'hand' ? K.clamp(Math.round(H * 0.11), 50, 68) : (G.mode === 'hand' ? 30 : 0);
+      const headsH = K.clamp(Math.round(H * (wide ? 0.3 : 0.22)), 96, 150);
+      const sw = Math.min(W / n, 170), hs = Math.round(Math.min(sw * 0.56, headsH - 44));
+      const seats = top.map((k, i) => ({ k, x: W / 2 + (i - (n - 1) / 2) * sw, y: capH + 6 + hs * 0.5, s: hs, w: sw }));
+      const statusH = Math.round(54 * big);
+      const py = capH + headsH, ph = H - py - statusH - shelfH - 8;
+      const pw = Math.min(W - 20, wide ? Math.max(ph * 2.1, W * 0.62) : 560);
+      lay = { capH, shelfH, headsH, seats, statusH, plate: { x: (W - pw) / 2, y: py, w: pw, h: Math.max(120, ph) }, wide, big, status: py + Math.max(120, ph) + 4 };
+      draw();
+    }
+    const rivals = () => G.S.seats.map((s, k) => k).filter(k => G.mode === 'hand' ? true : k !== G.me);
+    const cache = new Map();
+    function cached(key, w, h, paint) {
+      let c = cache.get(key);
+      if (!c) {
+        const d = Math.min(2, window.devicePixelRatio || 1);
+        c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * d)); c.height = Math.max(1, Math.ceil(h * d));
+        const x = c.getContext('2d'); x.scale(d, d); paint(x); cache.set(key, c);
+        if (cache.size > 140) cache.delete(cache.keys().next().value);
+      }
+      return c;
+    }
+    const thingImg = (id, s) => cached('i' + id + '@' + s, s, s, x => ART.draw(x, Game.item(id), 0, 0, s));
+    const headImg = (who, face, s) => cached('h' + who + face + '@' + s, s, s * 1.06, x => ART.head(x, (ST.PEOPLE[who] || {}).look, s / 2, s / 2, s, face, 0));
+
+    function draw() {
+      if (!G || !ART || !lay) return;
+      const g = C.clear(), S = G.S, t = now(), Lt = S.lot || null;
+      g.drawImage(cached('room' + S.house + (G.id || '') + W + 'x' + H, W, H, x => ART.room(x, W, H, S.house || ((K.hash(G.id || 'x') % 6) + 1), lay.capH + lay.headsH + 4)), 0, 0, W, H);
+      // caption
+      g.fillStyle = 'rgba(30,22,14,.72)'; g.fillRect(0, 0, W, lay.capH);
+      g.fillStyle = '#efe4cc'; g.font = '600 12px ' + SERIF; g.textBaseline = 'middle'; g.textAlign = 'left';
+      g.fillText(fit(g, caption(), W - 16), 8, lay.capH / 2 + 1);
+      lay.seats.forEach(p => seat(g, p, t));
+      plate(g, lay.plate, t);
+      status(g, t);
+      if (lay.shelfH && G.me >= 0) shelf(g, t);
+      if (G.mode === 'hand' && G.me < 0) { g.fillStyle = 'rgba(30,22,14,.6)'; g.fillRect(0, H - 30, W, 30); g.fillStyle = '#efe4cc'; g.font = '600 12px ' + SERIF; g.textAlign = 'center'; g.fillText('Collections are hidden until it’s your turn', W / 2, H - 15); }
+      coins(g, t);
+      lay.seats.forEach(p => bubble(g, p, t));
+      banner(g, t);
+      F.q('canvas').setAttribute('aria-label', Lt ? 'Lot ' + (S.i + 1) + ': ' + Lt.items.map(id => Game.item(id).n).join(', ') + '. ' + (Lt.high >= 0 ? name(Lt.high) + ' high at $' + Lt.price : '') : 'The sale');
+    }
+    function caption() {
+      if (G.mode === 'camp') { const f = Game.saleById(G.id); return f.house.name + ' · ' + f.sale.room; }
+      return G.mode === 'daily' ? 'The daily sale · ' + today : G.mode === 'hand' ? 'Pass and play' : 'A free sale';
+    }
+    function fit(g, s, w) { if (g.measureText(s).width <= w) return s; while (s.length > 3 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+    function wrap(g, s, w, max) {
+      const out = []; let line = '';
+      s.split(' ').forEach(word => { const tryL = line ? line + ' ' + word : word; if (g.measureText(tryL).width > w && line) { out.push(line); line = word; } else line = tryL; });
+      if (line) out.push(line);
+      if (out.length > max) { out.length = max; out[max - 1] = fit(g, out[max - 1] + '…', w); }
+      return out;
+    }
+    function rr(g, x, y, w, h, r) { K.rr(g, x, y, w, h, r); }
+
+    // a bidder: face, paddle, name, cash, and what they are doing
+    function seat(g, p, t) {
+      const S = G.S, k = p.k, s = S.seats[k], L = S.lot, hk = humanSeat(k);
+      const out = L && !L.done && L.out.includes(k), high = L && L.high === k && !L.done;
+      g.save();
+      if (out) g.globalAlpha = 0.55;
+      if (hk) {
+        ART.paddle(g, p.x, p.y + p.s * 0.3, k + 1, high, p.s * 0.8, high ? '#f7e7b0' : PAPER);
+      } else {
+        const f = fx.face[k] && fx.face[k].until > t ? fx.face[k].f : S.mood[k] < -0.35 ? 'cross' : 'calm';
+        const img = headImg(s.who, f, p.s), bob = still() ? 0 : Math.sin(t / 900 + k) * 0.8;
+        g.drawImage(img, p.x - p.s / 2, p.y - p.s / 2 + bob, p.s, p.s * 1.06);
+        // the paddle goes up with a bid
+        const up = fx.up[k] && t - fx.up[k] < 900;
+        if (high || up) { const a = still() ? 1 : Math.min(1, (t - (fx.up[k] || 0)) / 160); ART.paddle(g, p.x + p.s * 0.48, p.y + p.s * 0.15 - a * p.s * 0.18, k + 1, true, p.s * 0.42, high ? '#f7e7b0' : PAPER); if (up) kick(60); }
+      }
+      g.restore();
+      // labels: never color alone
+      const ly = p.y + p.s * 0.56 + 3, fs = Math.round(12 * lay.big);
+      g.textAlign = 'center'; g.textBaseline = 'top';
+      rr(g, p.x - p.w / 2 + 4, ly, p.w - 8, fs * 2 + 10, 6); g.fillStyle = high ? 'rgba(247,231,176,.95)' : 'rgba(243,234,213,.9)'; g.fill();
+      if (high) { g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
+      g.fillStyle = INK; g.font = '700 ' + fs + 'px ' + SERIF;
+      g.fillText(fit(g, name(k), p.w - 14), p.x, ly + 3);
+      g.font = '600 ' + fs + 'px ' + SERIF; g.fillStyle = FADE;
+      let line2 = '$' + S.cash[k];
+      if (L && !L.done) {
+        if (high) line2 = 'High · $' + L.price;
+        else if (out) line2 = 'Out · $' + S.cash[k];
+        else if (L.f === 'sealed' && L.bids[k] != null) line2 = 'Sealed · $' + S.cash[k];
+        else if (L.f === 'once' && L.order[L.turn] === k) line2 = 'Thinking…';
+      }
+      if (L && L.f === 'sealed' && L.done && fx.open && L.bids[k] != null) line2 = 'Bid $' + L.bids[k];
+      if (high) g.fillStyle = INK;
+      g.fillText(fit(g, line2, p.w - 14), p.x, ly + fs + 6);
+      if (L && L.f === 'sealed' && !L.done && L.bids[k] != null) envelope(g, p.x - p.s * 0.5, p.y - p.s * 0.1, p.s * 0.3);
+    }
+    function envelope(g, x, y, s) {
+      g.save(); g.translate(x, y); rr(g, -s / 2, -s * 0.33, s, s * 0.66, 2); g.fillStyle = '#efe6cf'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+      g.beginPath(); g.moveTo(-s / 2, -s * 0.33); g.lineTo(0, s * 0.08); g.lineTo(s / 2, -s * 0.33); g.stroke();
+      g.beginPath(); g.arc(0, s * 0.05, s * 0.09, 0, 7); g.fillStyle = RED; g.fill(); g.restore();
+    }
+    function bubble(g, p, t) {
+      const b = fx.bubble[p.k]; if (!b || b.until < t) return;
+      const fs = Math.round(12.5 * lay.big); g.font = 'italic 600 ' + fs + 'px ' + SERIF;
+      const maxW = Math.min(W - 16, Math.max(150, p.w * 1.5)), lines = wrap(g, b.text, maxW - 18, 3);
+      const bw = Math.min(maxW, Math.max(...lines.map(l => g.measureText(l).width)) + 18), bh = lines.length * (fs + 3) + 12;
+      const bx = K.clamp(p.x - bw / 2, 6, W - bw - 6), by = p.y + p.s * 0.56 + fs * 2 + 16;
+      g.save(); g.globalAlpha = Math.min(1, (b.until - t) / 300);
+      g.beginPath(); g.moveTo(p.x - 7, by + 1); g.lineTo(p.x, by - 8); g.lineTo(p.x + 7, by + 1); g.closePath(); g.fillStyle = '#fffaf0'; g.fill();
+      rr(g, bx, by, bw, bh, 9); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top';
+      lines.forEach((l, i) => g.fillText(l, bx + 9, by + 6 + i * (fs + 3)));
+      g.restore();
+    }
+
+    // the catalog plate: the lot, numbered, drawn, named
+    function plate(g, r, t) {
+      const S = G.S, Lt = S.lot || (S.over ? null : null);
+      const k0 = still() ? 1 : Math.min(1, (t - fx.plate) / 300), ease = 1 - Math.pow(1 - k0, 3);
+      g.save(); g.translate(0, (1 - ease) * 26); g.globalAlpha = ease;
+      // the card
+      g.fillStyle = 'rgba(40,24,10,.25)'; rr(g, r.x + 3, r.y + 5, r.w, r.h, 6); g.fill();
+      g.fillStyle = PAPER; rr(g, r.x, r.y, r.w, r.h, 6); g.fill();
+      g.strokeStyle = 'rgba(44,36,29,.55)'; g.lineWidth = 1; rr(g, r.x + 5, r.y + 5, r.w - 10, r.h - 10, 3); g.stroke();
+      g.strokeStyle = 'rgba(44,36,29,.25)'; rr(g, r.x + 8, r.y + 8, r.w - 16, r.h - 16, 2); g.stroke();
+      if (!Lt) { overPlate(g, r); g.restore(); return; }
+      const fs = Math.round(12 * lay.big);
+      // number and kind of sale
+      g.textBaseline = 'top'; g.fillStyle = RED; g.font = '700 ' + Math.round(fs * 1.05) + 'px ' + SERIF; g.textAlign = 'left';
+      g.fillText('LOT ' + (S.i + 1), r.x + 16, r.y + 14);
+      g.textAlign = 'right'; g.fillStyle = FADE; g.font = '600 ' + fs + 'px ' + SERIF;
+      g.fillText(fit(g, (KIND[Lt.kind] ? KIND[Lt.kind] + ' · ' : '') + FMT[Lt.f], r.w * 0.66), r.x + r.w - 16, r.y + 14);
+      const items = Lt.items.map(Game.item), horiz = r.w / r.h > 1.3;
+      const top = r.y + 14 + fs + 8, room = r.h - (top - r.y) - 12;
+      let artX, artY, artS, tx, tw, ty;
+      if (horiz) { artS = Math.min(room, r.w * 0.42); artX = r.x + 18; artY = top + (room - artS) / 2; tx = artX + artS + 14; tw = r.x + r.w - 18 - tx; ty = top + 6; }
+      else { const textH = fs * 5.6; artS = Math.max(60, Math.min(room - textH, r.w - 40)); artX = r.x + (r.w - artS) / 2; artY = top; tx = r.x + 18; tw = r.w - 36; ty = artY + artS + 4; }
+      // the drawing
+      if (Lt.kind === 'notebook') ART.notebook(g, artX, artY, artS);
+      else if (Lt.kind === 'mystery') ART.mystery(g, artX, artY, artS);
+      else if (Lt.kind === 'three') {
+        const s3 = artS * 0.56;
+        g.drawImage(thingImg(items[0].id, Math.round(s3)), artX, artY + artS * 0.04, s3, s3);
+        g.drawImage(thingImg(items[1].id, Math.round(s3)), artX + artS - s3, artY + artS * 0.04, s3, s3);
+        ART.cloth(g, artX + (artS - s3) / 2, artY + artS - s3 * 1.02, s3);
+      } else g.drawImage(thingImg(items[0].id, Math.round(artS)), artX, artY, artS, artS);
+      // the words
+      g.textAlign = horiz ? 'left' : 'center'; const cx = horiz ? tx : r.x + r.w / 2;
+      let y = ty, nm, sub, line;
+      const e = Lt.est;
+      if (Lt.kind === 'notebook') { nm = 'A look in a notebook'; sub = 'Read one rival’s collection'; line = 'Duane: “Win this and you may read any one notebook in the room. Just one.”'; }
+      else if (Lt.kind === 'mystery') { nm = 'Mystery box'; sub = 'Est. $' + e[0] + '–' + e[1]; line = 'Duane: “All I’ll tell you is, it’s ' + Game.hintText(Lt.hint) + '.”'; }
+      else if (Lt.kind === 'three') { nm = items[0].n + ', ' + items[1].n + ', and one more'; sub = 'Est. $' + e[0] + '–' + e[1]; line = 'The third is under the cloth.'; }
+      else { const it = items[0]; nm = it.n; sub = 'Est. $' + e[0] + '–' + e[1] + ' · c. ' + it.y + (Lt.kind === 'reserve' ? ' · reserve' : ''); line = it.l || ''; }
+      g.fillStyle = INK; g.font = '700 ' + Math.round(fs * 1.3) + 'px ' + SERIF;
+      wrap(g, nm, tw, 2).forEach(l => { g.fillText(l, cx, y); y += fs * 1.3 + 3; });
+      g.font = '600 ' + fs + 'px ' + SERIF; g.fillStyle = FADE; g.fillText(fit(g, sub, tw), cx, y); y += fs + 5;
+      g.font = 'italic ' + Math.round(fs * 1.05) + 'px ' + SERIF; g.fillStyle = INK;
+      wrap(g, line, tw, horiz ? 4 : 2).forEach(l => { g.fillText(l, cx, y); y += fs * 1.05 + 3; });
+      if (P.values && G.me >= 0 && Lt.kind !== 'notebook') { g.font = '700 ' + fs + 'px ' + SERIF; g.fillStyle = RED; g.fillText('Worth to you: about $' + Math.round(Game.worth(S, G.me, Lt)), cx, y + 2); }
+      // the stamp: it fits your collection
+      if (G.me >= 0 && Lt.kind !== 'notebook') {
+        const th = S.seats[G.me].theme, n = Lt.items.filter(id => Game.fits(th, id)).length;
+        const maybe = Lt.kind === 'mystery' || Lt.kind === 'three';
+        if (n || maybe) stamp(g, horiz ? artX + artS - 18 : artX + artS + 4, artY + 22, n ? (Lt.kind === 'mystery' ? 'YOURS?' : 'YOURS') : 'MAYBE', n ? '+' + Game.gain(th, S.won[G.me], Lt.kind === 'three' ? Lt.items.slice(0, 2) : Lt.items) + ' pts' : '?', n > 0 && Lt.kind !== 'mystery');
+      }
+      // the hammer
+      if (fx.hammer && Lt.done) { const a = still() ? 0 : Math.max(0, 1 - (t - fx.hammer) / 220); ART.gavel(g, r.x + r.w - 52, r.y + r.h - 42, 44, -0.9 * a); }
+      g.restore();
+    }
+    function stamp(g, x, y, a, b, solid) {
+      g.save(); g.translate(x, y); g.rotate(-0.18);
+      g.strokeStyle = RED; g.fillStyle = solid ? 'rgba(156,59,42,.12)' : 'rgba(243,234,213,.6)'; g.lineWidth = 2; if (!solid) g.setLineDash([4, 3]);
+      g.beginPath(); g.arc(0, 0, 25, 0, 7); g.fill(); g.stroke(); g.setLineDash([]);
+      g.fillStyle = RED; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 11px ' + SERIF; g.fillText(a, 0, -6); g.font = '700 12px ' + SERIF; g.fillText(b, 0, 8);
+      g.restore();
+    }
+    function overPlate(g, r) {
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = INK; g.font = '700 ' + Math.round(20 * lay.big) + 'px ' + SERIF;
+      g.fillText('All sold', r.x + r.w / 2, r.y + r.h / 2 - 12);
+      g.font = 'italic 13px ' + SERIF; g.fillStyle = FADE; g.fillText('Duane counts the money', r.x + r.w / 2, r.y + r.h / 2 + 14);
+    }
+
+    // under the plate: the price, the going, the clock, the candle
+    function status(g, t) {
+      const S = G.S, Lt = S.lot; if (!Lt) return;
+      const y = lay.status, h = lay.statusH - 8, x0 = lay.plate.x, w = lay.plate.w, cy = y + h / 2, fs = Math.round(12 * lay.big);
+      rr(g, x0, y, w, h, 8); g.fillStyle = 'rgba(30,22,14,.78)'; g.fill();
+      g.textBaseline = 'middle'; g.fillStyle = '#f7ecd2';
+      // left: the price
+      let price = '', who = '';
+      if (Lt.f === 'dutch') { price = '$' + Lt.price; who = Lt.done ? (Lt.high >= 0 ? name(Lt.high) : 'nobody') : 'and falling'; }
+      else if (Lt.f === 'sealed') { price = Lt.done && Lt.high >= 0 ? '$' + Lt.price : '✉ ' + Lt.bids.filter(b => b != null).length + '/' + S.seats.length; who = Lt.done ? '' : 'envelopes in'; }
+      else { price = Lt.high >= 0 ? '$' + Lt.price : '$' + Lt.open; who = Lt.high >= 0 ? name(Lt.high) : 'to start'; }
+      if (Lt.done) { const last = S.log[S.log.length - 1]; if (last) { price = last.k >= 0 ? '$' + last.price : '—'; who = last.k >= 0 ? name(last.k) : 'not sold'; } }
+      g.textAlign = 'left'; g.font = '700 ' + Math.round(fs * 1.9) + 'px ' + SERIF; g.fillText(price, x0 + 12, cy);
+      const pw = g.measureText(price).width;
+      g.font = '600 ' + fs + 'px ' + SERIF; g.fillStyle = '#d8c9a8'; g.fillText(fit(g, who, w * 0.36), x0 + 20 + pw, cy + 1);
+      // right: going pips, the clock, the candle
+      const rx = x0 + w - 14;
+      if (Lt.f === 'open' && !Lt.done) {
+        const lbl = ['', 'once', 'twice', 'gone'];
+        for (let i = 0; i < 3; i++) { const px = rx - (2 - i) * 22 - 8; g.beginPath(); g.arc(px, cy - 5, 7, 0, 7); g.strokeStyle = '#f7ecd2'; g.lineWidth = 1.6; g.stroke(); if (Lt.stage > i) { g.fillStyle = '#f7ecd2'; g.fill(); } }
+        g.fillStyle = '#d8c9a8'; g.font = '600 ' + fs + 'px ' + SERIF; g.textAlign = 'right'; g.fillText(Lt.stage ? 'going ' + lbl[Lt.stage] : 'bidding', rx, cy + 13);
+      } else if (Lt.f === 'dutch' && !Lt.done) {
+        const R = h * 0.4, cx = rx - R, a = -Math.PI / 2 + Math.PI * 2 * (Lt.price / Math.max(1, Math.round(Lt.est[1] * 1.7 + 6)));
+        g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#f7ecd2'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
+        g.strokeStyle = RED; g.lineWidth = 2.4; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * R * 0.82, cy + Math.sin(a) * R * 0.82); g.stroke();
+        g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, 2.2, 0, 7); g.fill();
+      } else if (Lt.f === 'candle' && !Lt.done) {
+        const left = Math.max(0.08, 1 - Lt.t / (Lt.end + 1)), ch = h * 0.7 * left + 4, cx = rx - 10, by = cy + h * 0.4;
+        g.fillStyle = '#f1e6c4'; g.fillRect(cx - 5, by - ch, 10, ch); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(cx - 5, by - ch, 10, ch);
+        const fl = still() ? 0 : Math.sin(t / 70) * 1.2;
+        g.beginPath(); g.ellipse(cx + fl * 0.4, by - ch - 7, 3.4, 7 + fl, 0, 0, 7); g.fillStyle = '#f4b03a'; g.fill();
+        g.beginPath(); g.ellipse(cx, by - ch - 5, 1.6, 3.4, 0, 0, 7); g.fillStyle = '#fff3c2'; g.fill();
+        g.fillStyle = '#d8c9a8'; g.font = '600 ' + fs + 'px ' + SERIF; g.textAlign = 'right'; g.fillText('candle', cx - 12, cy);
+      } else if (Lt.f === 'once' && !Lt.done) {
+        g.fillStyle = '#d8c9a8'; g.font = '600 ' + fs + 'px ' + SERIF; g.textAlign = 'right';
+        const k = Lt.order[Lt.turn]; g.fillText(k == null ? '' : (humanSeat(k) && G.mode !== 'hand' ? 'your turn' : name(k) + '’s turn') + ' · ' + (Lt.turn + 1) + ' of ' + Lt.order.length, rx, cy);
+      }
+      // the chant, small, over the bar
+      if (fx.chant) {
+        g.font = 'italic 600 ' + fs + 'px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'bottom';
+        const tw = Math.min(W - 16, g.measureText(fx.chant).width + 18), y1 = y - 3;
+        rr(g, W / 2 - tw / 2, y1 - fs - 8, tw, fs + 8, 6); g.fillStyle = 'rgba(243,234,213,.92)'; g.fill();
+        g.fillStyle = INK; g.fillText(fit(g, fx.chant, tw - 12), W / 2, y1 - 3);
+      }
+    }
+    // your shelf: what you have won, the ones that fit marked
+    function shelf(g) {
+      const S = G.S, me = G.me, y = H - lay.shelfH, th = S.seats[me].theme, fs = Math.round(12 * lay.big);
+      g.fillStyle = '#5e4330'; g.fillRect(0, y, W, lay.shelfH); g.fillStyle = 'rgba(255,240,210,.18)'; g.fillRect(0, y, W, 2);
+      g.fillStyle = '#3e2c1f'; g.fillRect(0, H - 8, W, 8);
+      g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#f3e7cc'; g.font = '700 ' + fs + 'px ' + SERIF;
+      const label = 'Yours: ' + Game.TH[th].short;
+      g.fillText(label, 10, y + 6);
+      const lw = Math.max(g.measureText(label).width + 18, 0);
+      const won = S.won[me], s = lay.shelfH - 16, room = W - 10 - (lay.wide ? lw : 0);
+      const x0 = lay.wide || W > 520 ? lw : 10, y0 = lay.wide || W > 520 ? y + 4 : y + fs + 6, ss = lay.wide || W > 520 ? s : Math.max(22, lay.shelfH - fs - 12);
+      const per = Math.max(1, Math.floor((W - x0 - 8) / (ss + 4)));
+      const show = won.slice(-per);
+      if (!won.length) { g.fillStyle = '#cdb994'; g.font = 'italic ' + fs + 'px ' + SERIF; g.fillText('nothing yet', x0, y0 + ss / 2 - fs / 2); }
+      show.forEach((id, i) => {
+        const x = x0 + i * (ss + 4);
+        g.drawImage(thingImg(id, Math.round(ss)), x, y0, ss, ss);
+        if (Game.fits(th, id)) { g.beginPath(); g.arc(x + ss - 5, y0 + 6, 6, 0, 7); g.fillStyle = '#f3e7cc'; g.fill(); g.strokeStyle = RED; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x + ss - 8, y0 + 6); g.lineTo(x + ss - 5.5, y0 + 8.5); g.lineTo(x + ss - 1.5, y0 + 3); g.stroke(); }
+      });
+      void room;
+    }
+    function where(k) {
+      const p = lay.seats.find(q => q.k === k);
+      if (p) return [p.x, p.y + p.s * 0.2];
+      return [W / 2, H - (lay.shelfH || 30) / 2];
+    }
+    function coins(g, t) {
+      fx.coins.forEach(c => {
+        const k = (t - c.t) / 650; if (k < 0 || k > 1.15) return;
+        const a = where(c.from), b = where(c.to), e = Math.min(1, k), q = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+        const x = a[0] + (b[0] - a[0]) * q, y = a[1] + (b[1] - a[1]) * q - Math.sin(q * Math.PI) * 50;
+        g.save(); g.globalAlpha = k > 1 ? Math.max(0, (1.15 - k) / 0.15) : 1;
+        g.beginPath(); g.arc(x, y, 9, 0, 7); g.fillStyle = '#d9b650'; g.fill(); g.strokeStyle = '#7a5a20'; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = INK; g.font = '700 11px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', x, y + 0.5);
+        if (k > 0.85) { g.font = '700 12px ' + SERIF; g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 3; g.strokeText('+$' + c.v, b[0], b[1] - 22); g.fillText('+$' + c.v, b[0], b[1] - 22); }
+        g.restore();
+      });
+    }
+    function banner(g, t) {
+      const b = fx.banner; if (!b || t - b.t > 1900) return;
+      const r = lay.plate, k = still() ? 1 : Math.min(1, (t - b.t) / 180), sc = 1.4 - 0.4 * k;
+      g.save(); g.translate(r.x + r.w / 2, r.y + r.h * 0.42); g.rotate(-0.12); g.scale(sc, sc); g.globalAlpha = Math.min(1, k * 1.4) * Math.min(1, (1900 - (t - b.t)) / 300);
+      g.font = '800 34px ' + SERIF; const tw = Math.max(g.measureText(b.text.toUpperCase()).width, 120) + 28;
+      g.strokeStyle = RED; g.lineWidth = 3.5; rr(g, -tw / 2, -30, tw, b.sub ? 66 : 50, 6); g.fillStyle = 'rgba(243,234,213,.88)'; g.fill(); g.stroke();
+      g.fillStyle = RED; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.text.toUpperCase(), 0, -6);
+      if (b.sub) { g.font = '700 14px ' + SERIF; g.fillText(b.sub, 0, 22); }
+      g.restore(); kick(80);
+    }
+
+    // =========================================================================
+    // The notebook: your collection, and what you think of everybody else's
+    // =========================================================================
+    function notebook(final, done) {
+      if (!G || !ST) return;
+      F.coach.done();
+      const S = G.S, me = G.mode === 'hand' ? G.me : 0;
+      if (me < 0) { F.flash('Wait for your turn', 1200); return; }
+      const th = S.seats[me].theme, mineP = Game.points(th, S.won[me]);
+      const mineList = S.won[me].map(id => { const it = Game.item(id), ok = Game.fits(th, id); return '<li class="' + (ok ? 'fit' : '') + '">' + (ok ? K.icon('check') : '<i></i>') + K.esc(it.n) + '</li>'; }).join('') || '<li class="none">Nothing yet</li>';
+      const rows = S.seats.map((s, j) => {
+        if (j === me) return '';
+        const P_ = ST.PEOPLE[s.who] || {}, bought = S.won[j].map(id => Game.item(id).n), bids = Object.keys(S.seen[j]).map(i => [+i, S.seen[j][i]]).filter(x => !S.log[x[0]] || S.log[x[0]].k !== j).slice(-4);
+        const looked = S.peek[me].includes(j), choice = S.guess[me][j];
+        const chips = S.cands.filter(c => c !== th).map(c => '<button type="button" class="ck-chip" data-j="' + j + '" data-th="' + c + '" aria-pressed="' + (choice === c) + '">' + K.esc(Game.TH[c].short) + '</button>').join('');
+        return '<div class="es-rival"><canvas class="es-face" data-who="' + K.esc(s.who) + '" width="56" height="60"></canvas><div class="es-rmain">' +
+          '<b>' + K.esc(name(j)) + '</b>' + (P_.role ? '<span class="es-role">' + K.esc(P_.role) + '</span>' : '') +
+          (looked ? '<p class="es-looked">' + K.icon('eye') + 'You read it: ' + K.esc(Game.TH[s.theme].name) + '</p>' : '') +
+          '<p><span class="ck-k">Bought</span> ' + (bought.length ? K.esc(bought.join(', ')) : '—') + '</p>' +
+          (bids.length ? '<p><span class="ck-k">Bid on</span> ' + bids.map(x => K.esc(lotName(x[0])) + ' $' + x[1]).join(', ') + '</p>' : '') +
+          (P.values && P_.tell ? '<p class="es-tell">' + K.esc(P_.tell) + '</p>' : '') +
+          '<div class="ck-chips">' + chips + '</div></div></div>';
+      }).join('');
+      const sh = F.sheet({
+        title: final ? 'Who collects what?' : 'Notebook', cls: 'es-sheet', live: !final,
+        html: '<div class="es-nb"><div class="es-mine"><span class="ck-k">Your collection</span><b>' + K.esc(Game.TH[th].name) + '</b><span class="es-pts">' + mineP.pts + ' points so far · ' + mineP.n + ' thing' + (mineP.n === 1 ? '' : 's') + '</span><ul>' + mineList + '</ul></div>' +
+          (G.mode === 'camp' ? '<p class="es-goal">' + K.icon('target') + K.esc(Game.goalText(G.id)) + '</p>' : '') +
+          '<span class="ck-k es-guess-k">Guess each rival’s collection: 2 points for each one right</span>' + rows + '</div>',
+        buttons: final ? [{ label: 'Show the results', go: true }] : null,
+        closed: () => { if (done) done(); else pump(); }
+      });
+      sh.qa('.es-face').forEach(c => { const x = c.getContext('2d'), d = Math.min(2, window.devicePixelRatio || 1); c.width = 56 * d; c.height = 60 * d; c.style.width = '56px'; c.style.height = '60px'; x.scale(d, d); ART.head(x, (ST.PEOPLE[c.dataset.who] || {}).look, 28, 28, 54, 'calm', 0); });
+      sh.qa('.ck-chip').forEach(b => b.addEventListener('click', () => {
+        const j = +b.dataset.j, on = b.getAttribute('aria-pressed') === 'true';
+        Game.act(S, me, { a: 'guess', j, th: on ? null : b.dataset.th });
+        sh.qa('.ck-chip[data-j="' + j + '"]').forEach(x => x.setAttribute('aria-pressed', !on && x === b));
+        F.play('pop'); saveSoon();
+      }));
+    }
+    const lotName = i => { const l = G.S.lots[i]; if (!l) return '?'; return l.kind === 'mystery' ? 'the mystery box' : l.kind === 'notebook' ? 'the notebook' : Game.item(l.items[0]).n.toLowerCase(); };
+    function chooseLook(k) {
+      if (looking) return; looking = true;
+      const S = G.S;
+      const go = () => {
+        const sh = F.sheet({ title: 'Whose notebook?', stay: true, html: '<div class="ck-list">' + S.seats.map((s, j) => j === k ? '' : '<button type="button" class="ck-row" data-j="' + j + '"><span class="main"><b>' + K.esc(name(j)) + '</b><span class="sub">' + (S.peek[k].includes(j) ? 'Read already' : K.esc((ST.PEOPLE[s.who] || {}).role || '')) + '</span></span>' + K.icon('eye') + '</button>').join('') + '</div>' });
+        sh.qa('[data-j]').forEach(b => b.addEventListener('click', () => {
+          const j = +b.dataset.j; Game.act(S, k, { a: 'look', j }); F.play('flip'); looking = false; sh.close();
+          F.result({ title: name(j) + '’s notebook', html: '<p class="es-reveal">' + K.esc(Game.TH[S.seats[j].theme].name) + '</p>', buttons: [{ label: 'Go on', go: true }], closed: () => { if (G.mode === 'hand') G.me = -1; hud(); pump(); } });
+        }));
+      };
+      if (G.mode === 'hand') { G.me = -1; showCover('<b>' + K.esc(name(k)) + '</b><span>You won a look</span>', 'I’m ' + name(k), () => { G.me = k; go(); }); } else go();
+    }
+
+    // =========================================================================
+    // The end of a sale: the guesses, the reveal, the story goes on
+    // =========================================================================
+    function finish() {
+      F.stop(timer);
+      if (G.fin) return; G.fin = 1;
+      const S = G.S;
+      if (G.mode === 'hand') { S.seats.forEach((s, k) => { S.guess[k] = {}; }); return reveal(); }
+      if (S.seats.some((s, j) => j !== 0 && !S.guess[0][j])) return notebook(true, reveal);
+      reveal();
+    }
+    function reveal() {
+      const S = G.S, rk = Game.ranking(S), sc = Game.score(S), me = 0;
+      const place = rk.findIndex(x => x.k === me) + 1, mineS = sc[me];
+      const table = '<table class="es-table"><tr><th></th><th>Collection</th><th>Pts</th></tr>' + rk.map((r, i) => '<tr class="' + (humanSeat(r.k) ? 'me' : '') + '"><td><b>' + ORD[i] + '</b> ' + K.esc(name(r.k)) + '</td><td>' + K.esc(Game.TH[r.theme].short) + ' · ' + r.n + (G.mode !== 'hand' && r.k !== me ? (S.guess[me][r.k] === r.theme ? ' ' + K.icon('check') : S.guess[me][r.k] ? ' ✗' : '') : '') + '</td><td><b>' + r.total + '</b></td></tr>').join('') + '</table>';
+      if (G.mode === 'hand') {
+        F.play('win');
+        return F.result({ title: name(rk[0].k) + ' wins', html: table, party: true, buttons: [{ label: 'Again', go: true, run: () => { startHand(G.opts); } }, { label: 'Done', run: () => startCamp(nextSale()) }] });
+      }
+      const rows = [['Place', ORD[place - 1] + ' of ' + S.seats.length], ['Collection', String(mineS.set)], ['Cash', String(mineS.cash)], ['Guesses', mineS.right + ' right'], ['Total', String(mineS.total)]];
+      if (G.mode === 'daily') {
+        const old = D.state.d[today], better = !old || mineS.total > old.pts;
+        if (better) { D.state.d[today] = { pts: mineS.total, place }; D.save(); }
+        K.daily(ID, ORD[place - 1] + ', ' + mineS.total + ' pts', { day: today });
+        F.play(place === 1 ? 'win' : 'goal');
+        return F.result({ title: 'Daily sale: ' + ORD[place - 1], stars: Math.max(0, 4 - place), html: table, rows: [['Points', String(mineS.total), better && !!old], ['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]], party: place === 1, buttons: [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Estate Sale ' + today + ': ' + ORD[place - 1] + ' of 4, ' + mineS.total + ' points' }); return false; } }, { label: 'Houses', go: true, run: () => startCamp(nextSale()) }] });
+      }
+      if (G.mode === 'free') {
+        const f = D.state.free; f.played++; if (place === 1) f.won++; const better = mineS.total > f.best; if (better) f.best = mineS.total; D.save();
+        F.play(place === 1 ? 'win' : 'goal');
+        return F.result({ title: place === 1 ? 'You win the sale' : ORD[place - 1] + ' place', html: table, rows: [['Points', String(mineS.total), better], ['Won', f.won + ' of ' + f.played]], party: place === 1, buttons: [{ label: 'Houses', run: () => startCamp(nextSale()) }, { label: 'Again', go: true, run: () => startFree(G.opts) }] });
+      }
+      // the campaign
+      const id = G.id, f = Game.saleById(id), met = Game.goalMet(S, id, me), allRight = mineS.right === S.seats.length - 1;
+      const stars = met ? 1 + (place === 1 ? 1 : 0) + (allRight ? 1 : 0) : 0;
+      const rec = D.state.sales[id] || { done: 0, goal: 0, tries: 0, best: 0, place: 0 };
+      rec.done = 1; rec.tries++; rec.goal = rec.goal || (met ? 1 : 0); rec.best = Math.max(rec.best, stars); rec.place = rec.place ? Math.min(rec.place, place) : place;
+      D.state.sales[id] = rec;
+      S.won[me].forEach(x => { if (x === f.sale.item && !rec.goal) return; if (!D.state.shop.includes(x) && D.state.shop.length < 600) D.state.shop.push(x); });
+      D.save(); G.tries = rec.tries;
+      F.play(met ? 'win' : 'lose');
+      const it = Game.item(f.sale.item);
+      F.result({ title: met ? 'Found: ' + it.n : S.won[me].includes(it.id) ? 'Not quite' : winnerOf(it.id) >= 0 ? 'Gone to ' + name(winnerOf(it.id)) : 'It didn’t sell', stars, html: '<p class="es-goalline">' + (met ? K.icon('check') : K.icon('x')) + K.esc(Game.goalText(id)) + '</p>' + table, rows: rows.slice(0, 1).concat([rows[4]]), party: met,
+        buttons: met ? [{ label: 'Again', run: () => startCamp(id) }, { label: 'Go on', go: true, run: () => after(id, true) }] : [{ label: 'Go on', run: () => after(id, false) }, { label: 'Try again', go: true, run: () => startCamp(id) }] });
+    }
+    const winnerOf = id => { const r = G.S.log.find(l => l.items.includes(id)); return r && r.k >= 0 ? r.k : -1; };
+
+    // the story after a sale: what was found, a postcard, the end of a house, a visitor, the next house
+    function after(id, met) {
+      const f = Game.saleById(id), s = f.sale, h = f.house, steps = [];
+      if (met) steps.push(done => scene([['doc', s.got.text, s.got.title]].concat(s.got.after || []), { key: 'f' + id, title: s.got.title }, done));
+      else steps.push(done => scene(s.miss, { key: 'm' + id, title: s.room }, done));
+      if (ST.POSTCARDS[id]) steps.push(done => scene([['fran', ST.POSTCARDS[id]]], { key: 'c' + id, title: 'The mail' }, done));
+      if (id === h.sales[5].id) {
+        if (h.outro.length) steps.push(done => scene(h.outro, { key: 'o' + h.n, title: h.name }, done));
+        const v = ST.VISITS.find(x => x.after === h.n);
+        if (v) steps.push(done => visit(v, done));
+        if (h.n === 6) steps.push(done => finale(done));
+      }
+      const run = i => { if (!F.open) return; if (i >= steps.length) return startCamp(nextAfter(id)); steps[i](() => run(i + 1)); };
+      run(0);
+    }
+    function nextAfter(id) { const l = seq(), i = l.indexOf(id), n = l.slice(i + 1).find(x => !(D.state.sales[x] && D.state.sales[x].done)); return n || nextSale(); }
+
+    // ---- a scene: one line at a time, a face or a paper; skippable; kept in the journal
+    function scene(lines, o, done) {
+      const parts = [];
+      lines.forEach(l => { if (l[1].split(' ').length <= 62) return parts.push(l); splitLong(l[1]).forEach(p => parts.push([l[0], p, l[2]])); });
+      let i = 0, fin = false;
+      const end = () => { if (fin) return; fin = true; if (o.key) { D.state.read[o.key] = 1; D.save(); } done && done(); };
+      const sh = F.sheet({ title: o.title || '', cls: 'es-scene', html: '<div class="es-line"></div>', buttons: [{ label: 'Skip', run: () => true }, { label: 'Next', go: true, run: () => { i++; if (i >= parts.length) return true; paint(); F.play('flip'); return false; } }], closed: end });
+      function paint() {
+        const l = parts[i], who = l[0], P_ = ST.PEOPLE[who];
+        const box = sh.q('.es-line');
+        if (who === 'doc') box.innerHTML = '<div class="es-doc">' + (l[2] ? '<b>' + K.esc(l[2]) + '</b>' : '') + '<p>' + K.esc(l[1]) + '</p></div>';
+        else if (!who) box.innerHTML = '<p class="es-narr">' + K.esc(l[1]) + '</p>';
+        else box.innerHTML = '<div class="es-say">' + (who === 'you' ? '<div class="es-you">' + K.icon('user') + '</div>' : '<canvas class="es-face"></canvas>') + '<div><b>' + K.esc(P_ ? P_.name : who) + '</b>' + (P_ && P_.role && who !== 'you' ? '<span class="es-role">' + K.esc(P_.role) + '</span>' : '') + '<p class="' + (who === 'you' ? 'es-thought' : '') + '">' + K.esc(l[1]) + '</p></div></div>';
+        const c = box.querySelector('canvas');
+        if (c && P_) { const d = Math.min(2, window.devicePixelRatio || 1); c.width = 64 * d; c.height = 68 * d; c.style.width = '64px'; c.style.height = '68px'; const x = c.getContext('2d'); x.scale(d, d); ART.head(x, P_.look, 32, 32, 62, faceOf(l[1], who), 0); }
+        if (sh.go) sh.go.querySelector('span').textContent = i === parts.length - 1 ? 'Go on' : 'Next';
+        if (o.sub && i === 0) box.insertAdjacentHTML('afterbegin', '<p class="es-sub">' + K.esc(o.sub) + '</p>');
+      }
+      paint();
+    }
+    function splitLong(t) {
+      const out = []; let cur = '';
+      t.split('. ').forEach((x, i, a) => { const s = x + (i < a.length - 1 ? '.' : ''); if ((cur + ' ' + s).split(' ').length > 58 && cur) { out.push(cur.trim()); cur = s; } else cur = cur ? cur + ' ' + s : s; });
+      if (cur) out.push(cur.trim());
+      return out;
+    }
+    function faceOf(text, who) { if (/!/.test(text)) return who === 'arvid' ? 'happy' : 'grin'; if (/\?/.test(text)) return 'think'; if (/sorry|can’t|gone|died|dead|buried|ashamed/i.test(text)) return 'sad'; if (who === 'tamblyn') return 'smug'; if (who === 'penny') return 'sly'; return 'calm'; }
+    function visit(v, done) {
+      scene(v.lines, { key: 'v' + v.after, title: v.title }, () => {
+        let picked = null;
+        const sh = F.sheet({ title: v.title, stay: true, html: '<div class="ck-list">' + v.choices.map((c, i) => '<button type="button" class="ck-row" data-i="' + i + '"><span class="main"><b>' + K.esc(c[0]) + '</b></span>' + K.icon('right') + '</button>').join('') + '</div>' });
+        sh.qa('[data-i]').forEach(b => b.addEventListener('click', () => {
+          picked = v.choices[+b.dataset.i][1];
+          D.state.choice['v' + v.after] = picked; D.state.flags[picked] = 1;
+          if (picked === 'tamblyn_yes') ['s3b', 's4b'].forEach(x => { const i = D.state.shop.indexOf(x); if (i >= 0) D.state.shop.splice(i, 1); });
+          if (picked === 'penny_yes') D.state.shop = D.state.shop.filter(x => Game.item(x).h !== 2);
+          D.save(); sh.close();
+          scene(v.reply[picked], { key: 'v' + v.after + picked }, done);
+        }));
+      });
+    }
+    // the end: what the pieces make possible, and what the player does with them
+    function finale(done) {
+      const has = {}; ['s1a', 's1b', 's1c', 's1d', 's1e', 's1f', 's2a', 's2b', 's2c', 's2d', 's2e', 's2f', 's3a', 's3b', 's3c', 's3d', 's3e', 's3f', 's4a', 's4b', 's4c', 's4d', 's4e', 's4f', 's5a', 's5b', 's5c', 's5d', 's5e', 's5f', 's6a', 's6b', 's6c', 's6d', 's6e', 's6f'].forEach(x => { if (D.state.shop.includes(x)) has[x] = 1; });
+      const parts = ST.PARTS.every(x => has[x]) && D.state.choice.v5 !== 'tamblyn_yes', truth = ST.TRUTH.every(x => has[x]);
+      const ch = { tamblyn: D.state.choice.v5 === 'tamblyn_yes' };
+      const ask = (title, text, a, b, k, next) => { let v = null; F.sheet({ title, stay: true, html: '<p class="es-narr">' + K.esc(text) + '</p>', buttons: [{ label: b[0], run: () => { v = b[1]; } }, { label: a[0], go: true, run: () => { v = a[1]; } }], closed: () => { ch[k] = v; next(); } }); };
+      const tell = () => truth ? ask('The papers', 'The ledger stubs, the receipt, the crate label, Cordelia’s letter. Bev Kruse at the Herald would print every word.', ['Take them to the Herald', 'tell'], ['Keep them', 'keep'], 'paper', end) : end();
+      const end = () => {
+        const key = ST.ending(has, ch); D.state.ends[key] = 1; D.save();
+        const E = ST.ENDINGS[key];
+        scene(E.lines, { key: 'e' + key, title: E.title }, () => {
+          F.play('win');
+          F.result({ title: E.title, html: '<p class="es-reveal">Ending ' + Object.keys(D.state.ends).length + ' of 5 found</p><p class="es-narr">' + Object.keys(has).length + ' of 36 pieces of the story in your shop</p>', party: true, buttons: [{ label: 'Go on', go: true }], closed: done });
+        });
+      };
+      if (parts) ask('The tower', 'The escapement, the key, the bob. Kenji has his screwdrivers. Arvid has the clock-room key.', ['Climb the tower', 'yes'], ['Leave it stopped', 'no'], 'wind', tell); else tell();
+    }
+
+    // =========================================================================
+    // The sheets: houses, journal, shop, people, a free sale, pass and play, settings
+    // =========================================================================
+    function houses() {
+      if (!ST) return;
+      const html = ST.HOUSES.map(h => '<div class="es-house"><div class="es-hname"><b>' + K.esc(h.name) + '</b><span>' + K.esc(h.where + ' · ' + h.when) + '</span></div><div class="ck-cells es-cells">' + h.sales.map((s, i) => {
+        const r = D.state.sales[s.id] || {}, ok = reachable(s.id), cur = G && G.mode === 'camp' && G.id === s.id;
+        return '<button type="button" class="ck-cell' + (r.done ? ' done' : '') + '" data-id="' + s.id + '"' + (ok ? '' : ' disabled') + (cur ? ' aria-current="true"' : '') + ' aria-label="' + K.esc(s.room) + '"><b>' + (i + 1) + '</b><small>' + (r.done ? '★'.repeat(r.best) + '☆'.repeat(3 - r.best) : ok ? 'next' : '') + '</small></button>';
+      }).join('') + '</div></div>').join('');
+      const stars = Object.keys(D.state.sales).reduce((a, k) => a + D.state.sales[k].best, 0);
+      const sh = F.sheet({ title: 'Houses · ★ ' + stars + ' of 108', cls: 'es-sheet', html: '<div class="es-houses">' + html + '</div>' });
+      sh.qa('[data-id]').forEach(b => b.addEventListener('click', () => { sh.close(); startCamp(b.dataset.id); }));
+    }
+    function journal() {
+      if (!ST) return;
+      const R = D.state.read, rows = [];
+      const add = (key, title, sub, lines, o) => { if (R[key]) rows.push({ title, sub, lines, o }); };
+      ST.HOUSES.forEach(h => {
+        add('i' + h.n, h.name, h.owner + ', ' + h.life, h.intro, { title: h.name });
+        h.sales.forEach(s => {
+          add('f' + s.id, s.got.title, 'Found at ' + h.name, [['doc', s.got.text, s.got.title]].concat(s.got.after || []), { title: s.got.title });
+          if (ST.POSTCARDS[s.id]) add('c' + s.id, 'A postcard from Fran', '', [['fran', ST.POSTCARDS[s.id]]], { title: 'The mail' });
+        });
+        add('o' + h.n, 'After ' + h.name, '', h.outro, { title: h.name });
+        const v = ST.VISITS.find(x => x.after === h.n); if (v) add('v' + h.n, v.title, 'At the shop', v.lines.concat(D.state.choice['v' + h.n] ? v.reply[D.state.choice['v' + h.n]] : []), { title: v.title });
+      });
+      Object.keys(ST.ENDINGS).forEach(k => add('e' + k, ST.ENDINGS[k].title, 'An ending', ST.ENDINGS[k].lines, { title: ST.ENDINGS[k].title }));
+      const found = Object.keys(D.state.sales).filter(k => D.state.sales[k].goal).length;
+      const sh = F.sheet({ title: 'Journal · ' + found + ' of 36 found', cls: 'es-sheet', html: rows.length ? '<div class="ck-list">' + rows.map((r, i) => '<button type="button" class="ck-row" data-i="' + i + '"><span class="main"><b>' + K.esc(r.title) + '</b>' + (r.sub ? '<span class="sub">' + K.esc(r.sub) + '</span>' : '') + '</span>' + K.icon('book') + '</button>').join('') + '</div>' : '<div class="ck-empty">Nothing yet</div>' });
+      sh.qa('[data-i]').forEach(b => b.addEventListener('click', () => { const r = rows[+b.dataset.i]; sh.close(); scene(r.lines, r.o, () => {}); }));
+    }
+    function shop() {
+      const list = D.state.shop.filter(id => Game.item(id)), story = list.filter(id => Game.item(id).story);
+      const sh = F.sheet({ title: 'Dolan’s · ' + list.length + ' of ' + Game.DB.items.length, cls: 'es-sheet', full: true, html: list.length ? '<p class="es-shopk">' + story.length + ' of 36 pieces of the story</p><div class="es-shop"></div><div class="es-pick"></div>' : '<div class="ck-empty">The shelves are empty. Win something.</div>' });
+      const box = sh.q('.es-shop'); if (!box) return;
+      const order = story.concat(list.filter(id => !Game.item(id).story));
+      order.forEach(id => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'es-item' + (Game.item(id).story ? ' story' : ''); b.setAttribute('aria-label', Game.item(id).n);
+        const c = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1); c.width = 64 * d; c.height = 64 * d; const x = c.getContext('2d'); x.scale(d, d); ART.draw(x, Game.item(id), 0, 0, 64);
+        b.append(c); box.append(b);
+        b.addEventListener('click', () => { const it = Game.item(id); sh.q('.es-pick').innerHTML = '<b>' + K.esc(it.n) + '</b><span>c. ' + it.y + ' · grade ' + it.q + '</span><p>' + K.esc(it.l || '') + '</p>'; F.play('pop'); });
+      });
+    }
+    function people() {
+      if (!ST) return;
+      const met = {}; ST.HOUSES.forEach(h => h.sales.forEach(s => { if (D.state.sales[s.id] && D.state.sales[s.id].done) s.rivals.forEach(w => { met[w] = 1; }); }));
+      if (G) G.S.seats.forEach(s => { met[s.who] = 1; });
+      const sh = F.sheet({ title: 'People', cls: 'es-sheet', html: ST.BIDDERS.map(w => { const p = ST.PEOPLE[w], m = met[w]; return '<div class="es-rival' + (m ? '' : ' unmet') + '"><canvas class="es-face" data-who="' + w + '"></canvas><div class="es-rmain"><b>' + K.esc(m ? p.name : '?') + '</b><span class="es-role">' + K.esc(m ? p.role : 'Not met yet') + '</span>' + (m ? '<p>' + K.esc(p.about) + '</p><p class="es-tell">' + K.icon('eye') + K.esc(p.tell) + '</p>' : '') + '</div></div>'; }).join('') });
+      sh.qa('.es-face').forEach(c => { const d = Math.min(2, window.devicePixelRatio || 1); c.width = 56 * d; c.height = 60 * d; c.style.width = '56px'; c.style.height = '60px'; const x = c.getContext('2d'); x.scale(d, d); if (met[c.dataset.who]) ART.head(x, ST.PEOPLE[c.dataset.who].look, 28, 28, 54, 'calm', 0); else { x.fillStyle = 'rgba(128,128,128,.25)'; x.beginPath(); x.arc(28, 26, 18, 0, 7); x.fill(); x.fillRect(12, 44, 32, 14); } });
+    }
+    function field(label, node) { const f = K.el('div', { class: 'ck-field es-field' }); f.append(K.el('span', { class: 'ck-k' }, label), node); return f; }
+    function freeSheet() {
+      const o = Object.assign({ rivals: 3, lots: 9, formats: 'mixed', kinds: 'mixed' }, P.free);
+      const node = K.el('div', { class: 'es-form' });
+      node.append(field('Rivals', K.seg({ options: [[2, '2'], [3, '3'], [4, '4']], value: o.rivals, onChange: v => { o.rivals = v; } })),
+        field('Lots', K.seg({ options: [[6, '6'], [9, '9'], [12, '12']], value: o.lots, onChange: v => { o.lots = v; } })),
+        field('Ways to sell', K.seg({ options: [['open', 'Open'], ['mixed', 'Three'], ['all', 'All five']], value: o.formats, onChange: v => { o.formats = v; } })),
+        field('Lots', K.seg({ options: [['plain', 'Plain'], ['mixed', 'With surprises']], value: o.kinds, onChange: v => { o.kinds = v; } })));
+      F.sheet({ title: 'Free sale', node, buttons: [{ label: 'Start', go: true, run: () => { P.set('free', o); startFree(o); } }] });
+    }
+    function handSheet() {
+      const o = Object.assign({ people: 2, bots: 1 }, P.hand);
+      const node = K.el('div', { class: 'es-form' });
+      node.append(field('People', K.seg({ options: [[2, '2'], [3, '3'], [4, '4']], value: o.people, onChange: v => { o.people = v; } })),
+        field('Bidders from town', K.seg({ options: [[0, 'None'], [1, '1'], [2, '2']], value: o.bots, onChange: v => { o.bots = v; } })));
+      F.sheet({ title: 'Pass and play', node, buttons: [{ label: 'Start', go: true, run: () => { P.set('hand', o); startHand(o); } }] });
+    }
+    function settings() {
+      const node = K.el('div', { class: 'es-form' });
+      node.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); ambience(v); } }),
+        K.toggle({ label: 'Room murmur', value: !!P.murmur, onChange: v => { P.set('murmur', v ? 1 : 0); ambience(!!v); } }),
+        field('Rivals', K.seg({ options: [[0, 'Easygoing'], [1, 'Fair'], [2, 'Sharp']], value: P.str, onChange: v => { P.set('str', v); if (G) G.S.seats.forEach(s => { if (!s.human) s.str = v; }); } })),
+        field('Pace', K.seg({ options: [[0, 'Calm'], [1, 'Normal'], [2, 'Brisk']], value: P.pace, onChange: v => { P.set('pace', v); if (G) G.S.calm = v === 0; } })),
+        K.toggle({ label: 'Show what things are worth to you, and tells', value: !!P.values, onChange: v => { P.set('values', v ? 1 : 0); draw(); } }),
+        K.toggle({ label: 'Larger text', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('es-big', !!v); layout(); } }),
+        K.el('button', { type: 'button', class: 'ck-b no es-over', onclick: () => F.confirm({ title: 'Start over?', text: 'Every house, the shop, the journal and the endings go back to nothing.', ok: 'Start over', no: true }).then(y => { if (!y) return; const d = D.state; Object.assign(d, Game.clean({})); D.save(); P.set('game', null); startCamp('1-1'); }) }, 'Start over'));
+      F.sheet({ title: 'Settings', node, closed: () => pump() });
+    }
+    F.root.classList.toggle('es-big', !!P.big);
+
+    // =========================================================================
+    // The room murmurs: a few voices, made of noise, while a sale is on
+    // =========================================================================
+    let amb = null;
+    function ambience(on) {
+      if (on && (!F.soundOn || !P.murmur || !G || G.S.over || F.min || !F.open)) on = false;
+      if (on && !amb) {
+        let a; try { a = K.audio(); } catch (e) { a = null; }
+        if (!a || a.state === 'closed') return;
+        const len = a.sampleRate * 3, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0), r = K.rng('murmur');
+        let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (r() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
+        const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
+        const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.8;
+        const gain = a.createGain(); gain.gain.value = 0;
+        const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.23; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(gain.gain);
+        src.connect(bp); bp.connect(gain); gain.connect(a.destination);
+        src.start(); lfo.start(); gain.gain.setTargetAtTime(0.03, a.currentTime, 0.6);
+        amb = { a, src, lfo, gain };
+      } else if (!on && amb) {
+        const m = amb; amb = null;
+        try { m.gain.gain.setTargetAtTime(0, m.a.currentTime, 0.15); setTimeout(() => { try { m.src.stop(); m.lfo.stop(); m.gain.disconnect(); } catch (e) {} }, 500); } catch (e) {}
+      }
+    }
+
+    F.peek = () => ({ G, barKey, lay, busy: F.busy, cover: !cover.hidden, plate: lay && lay.plate, at: act => { const b = bar.querySelector('[data-act="' + act + '"]'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; } });
+  }
+
+  Cade.registerWidget({
+    name: 'Estate Sale',
+    description: "Bid on a dead town's junk for a secret collection: every winning bid is split among the losers. Six houses, 36 sales, a stopped courthouse clock, five endings",
+    icon: '🕰️',
+    tags: 'game,auction,bluff,collecting,economy,ai,story,bidding,antiques,junk,mystery,campaign,daily,pass and play,board',
+    open
+  });
 })();

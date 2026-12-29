@@ -22,8 +22,7 @@
   const S = 132;
   function paint(g, name) {
     const P = PAT[name], r = rng('sx-' + name);
-    const gr = g.createLinearGradient(0, 0, S, S); gr.addColorStop(0, P.base); gr.addColorStop(1, P.base2);
-    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.fillStyle = P.base; g.fillRect(0, 0, S, S);
     const nine = fn => { for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { g.save(); g.translate(dx, dy); fn(); g.restore(); } };
     const put = (n, fn) => { for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, a = r() * Math.PI * 2, s = r(), c = r(); nine(() => { g.save(); g.translate(x, y); g.rotate(a); fn(s, c); g.restore(); }); } };
     g.lineCap = 'round'; g.lineJoin = 'round';
@@ -201,10 +200,10 @@
       g.restore();
       // the tag on its string
       if (o.label && !ribbon) {
-        const tx = bx + R.w * 0.26, ty = by + 28;
-        g.save(); g.strokeStyle = 'rgba(60,40,20,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx + 6, by + 4); g.quadraticCurveTo(tx - 20, ty + 30, tx - 2, ty + 8); g.stroke();
+        g.save(); g.font = '600 15px Georgia, "Times New Roman", serif';
+        const tw = Math.max(64, g.measureText(o.label).width + 34), tx = Math.min(bx + R.w * 0.2, W - tw - 10), ty = by + 34 + (tx < bx + 30 ? 30 : 0);
+        g.strokeStyle = 'rgba(60,40,20,.55)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(bx + 6, by + 4); g.quadraticCurveTo(tx - 20, ty + 30, tx - 2, ty + 8); g.stroke();
         g.translate(tx, ty); g.rotate(0.12 + sway);
-        g.font = '600 15px Georgia, "Times New Roman", serif'; const tw = Math.max(64, g.measureText(o.label).width + 34);
         g.beginPath(); g.moveTo(0, 0); g.lineTo(14, -14); g.lineTo(tw, -14); g.lineTo(tw, 14); g.lineTo(14, 14); g.closePath();
         g.fillStyle = '#fbf3e1'; g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fill(); g.shadowColor = 'transparent';
         g.strokeStyle = 'rgba(120,90,50,.45)'; g.lineWidth = 1; g.stroke();
@@ -228,7 +227,7 @@
     // ---- moving: returns true while something still moves
     U.step = function (dt) {
       let moving = false;
-      if (ribbon) { ribbon.t += dt; if (ribbon.t > 0.75) { ribbon = false; U.phase = 'paper'; if (o.ribbonOff) o.ribbonOff(); } else moving = true; }
+      if (ribbon) { ribbon.t += dt; if (ribbon.t > 0.75) ribbon = false; else moving = true; }
       else if (ribbon == null && !U.busy && (bow.dx || bow.dy)) { bow.dx *= Math.pow(0.0005, dt); bow.dy *= Math.pow(0.0005, dt); if (Math.hypot(bow.dx, bow.dy) < 0.4) bow.dx = bow.dy = 0; moving = true; }
       scraps = scraps.filter(s => { s.t += dt; s.vy += 1500 * dt; s.vx *= Math.pow(0.5, dt); s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.va * dt; s.f += s.vf * dt; return s.y < H + 260 && s.t < 2.4; });
       spark = spark.filter(s => { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 400 * dt; return s.t < 0.4; });
@@ -241,12 +240,13 @@
       if (ribbon) return;
       ribbon = { t: 0, vx: K_clamp(vx * 0.25, -500, 500), vy: K_clamp(vy * 0.25 - 220, -700, 100) };
       if (o.sound) o.sound('ribbon');
-      if (o.still) { ribbon = false; U.phase = 'paper'; if (o.ribbonOff) o.ribbonOff(); }
+      U.phase = 'paper'; if (o.ribbonOff) o.ribbonOff();
+      if (o.still) ribbon = false;
     }
     const K_clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     // a strip of paper comes off where the finger went: the cells on the way, as one scrap that flies on with the finger
     function rip(x0, y0, x1, y1, vx2, vy2) {
-      const reach = cell * 0.78, got = [], len = Math.hypot(x1 - x0, y1 - y0);
+      const reach = cell * 0.9, got = [], len = Math.hypot(x1 - x0, y1 - y0);
       for (let c = 0; c < total; c++) {
         if (!alive[c]) continue;
         const [cx, cy] = center(c), t = len ? Math.max(0, Math.min(1, ((cx - x0) * (x1 - x0) + (cy - y0) * (y1 - y0)) / (len * len))) : 0;
@@ -260,7 +260,7 @@
         for (let i = 0; i < 3; i++) spark.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 220, t: 0 });
       }
       const now = Date.now(); if (o.sound && now - lastSound > 70) { lastSound = now; o.sound('tear', got.length); }
-      if (left / total < 0.45) fallAway();
+      if (left / total < 0.5) fallAway();
     }
     function fallAway() {
       if (U.phase === 'open') return;

@@ -1,0 +1,417 @@
+/* DnD Encyclopedia 5e: the app's calm surfaces; entries set like a book, the dark red only in stat blocks */
+.ck.dnd {
+  --dn-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --dn-red: #9a3b30; --dn-redline: color-mix(in srgb, #9a3b30 70%, transparent); --dn-paper: var(--surface);
+  --dn-fs: 14.5px;
+  padding: 0; gap: 0;
+}
+[data-theme="light"] .ck.dnd { --dn-red: #7b1f17; --dn-redline: color-mix(in srgb, #7b1f17 75%, transparent); }
+.ck.dnd.dn-big { --dn-fs: 17px; }
+.dnd .dn-page { position: relative; padding: 0 10px 14px; }
+.dnd .dn-page.dn-pad { padding-top: 10px; }
+.dnd .dn-tabs { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: var(--ck-line); background: var(--surface); }
+.dnd .dn-tabs .ck-tool { border-color: transparent; background: transparent; }
+.dnd .dn-tabs .ck-tool[aria-pressed="true"] { background: var(--ck-soft); border-color: var(--ck-soft-line); color: var(--accent); }
+.dnd .dn-wait { min-height: 60%; }
+.dnd .ck-k { font-size: 12px; }
+
+/* ---- two panes on a wide panel ---- */
+.dnd .dn-page.dn-two { display: flex; padding: 0; overflow: hidden; }
+.dnd .dn-two > .dn-list-pane { flex: 0 0 min(380px, 40%); min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px 14px; border-right: var(--ck-line); scrollbar-width: thin; }
+.dnd .dn-two > .dn-entry-pane { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 0 22px 24px; scrollbar-width: thin; }
+.dnd .dn-two .dn-nt, .dnd .dn-two .dn-chars { padding-top: 10px; }
+
+/* ---- the search ---- */
+.dnd .dn-look-top { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; align-items: center; padding: 10px 0 6px; background: var(--bg); }
+.dnd .dn-list-pane .dn-look-top { background: var(--bg); }
+.dnd .dn-search { position: relative; flex: 1 1 auto; min-width: 0; }
+.dnd .dn-search > .ck-i { position: absolute; left: 10px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--text-faint); pointer-events: none; }
+.dnd .dn-search .ck-in { padding-left: 34px; }
+.dnd .dn-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.dnd .dn-fb { position: relative; }
+.dnd .dn-fb sup { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; line-height: 15px; }
+.dnd .dn-edb { padding: 0 10px; font-variant-numeric: tabular-nums; }
+.dnd .dn-kinds { position: sticky; top: 54px; z-index: 3; padding-bottom: 8px; background: var(--bg); }
+.ck-touch .dnd .dn-kinds { top: 62px; }
+.dnd .dn-count { margin: 2px 2px 4px; font-size: 12px; color: var(--text-muted); }
+.dnd .dn-hit .dn-n, .dnd .dn-crow .dn-n, .dnd .dn-nrow .dn-n { font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 1px); font-weight: 600; letter-spacing: .005em; }
+.dnd .dn-hit.on { background: var(--ck-soft); border-radius: 6px; }
+.dnd .dn-hit .dn-kind { flex: none; font-size: 12px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.dnd .dn-tag { display: inline-block; padding: 0 6px; border: 1px solid var(--border); border-radius: 99px; font: 600 12px/16px var(--font-body); color: var(--text-muted); vertical-align: 2px; }
+.dnd .dn-tag.now { border-color: var(--accent); color: var(--accent); }
+.dnd .dn-sec { display: flex; align-items: center; gap: 7px; margin: 16px 2px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.dnd .dn-sec .ck-i { width: 15px; height: 15px; }
+.dnd .dn-secb { margin-left: auto; text-transform: none; letter-spacing: 0; }
+.dnd .dn-browse { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.dnd .dn-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 76px; padding: 11px 12px; border: var(--ck-line); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.dnd .dn-card .ck-i { width: 18px; height: 18px; color: var(--text-muted); }
+.dnd .dn-card b { font-family: var(--dn-serif); font-size: 16px; font-weight: 600; }
+.dnd .dn-card span { font-size: 12px; color: var(--text-muted); }
+@media (hover: hover) { .dnd .dn-card:hover { border-color: var(--ck-soft-line); } }
+.dnd .dn-newown .ck-b { min-width: 0; }
+.dnd .dn-more { margin-top: 8px; }
+
+/* ---- an entry: a page of a book ---- */
+.dnd .dn-ebar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-height: 48px; margin: 0 -2px; padding: 4px 0; background: var(--bg); border-bottom: var(--ck-line); }
+.dnd .dn-ek { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
+.dnd .dn-back { padding: 0 10px 0 4px; }
+.dnd .dn-book { max-width: 680px; margin: 0 auto; padding: 14px 2px 10px; font-family: var(--dn-serif); font-size: var(--dn-fs); line-height: 1.55; color: var(--text); }
+.dnd .dn-book h2 { margin: 2px 0 0; font-family: var(--dn-serif); font-size: calc(var(--dn-fs) * 1.75); font-weight: 600; line-height: 1.15; letter-spacing: .005em; font-variant: small-caps; }
+.dnd .dn-book h3 { margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--border); font-family: var(--dn-serif); font-size: calc(var(--dn-fs) * 1.2); font-weight: 600; font-variant: small-caps; letter-spacing: .02em; }
+.dnd .dn-book h4 { margin: 14px 0 4px; font-size: calc(var(--dn-fs) * 1.05); font-weight: 700; }
+.dnd .dn-book p { margin: 0 0 8px; }
+.dnd .dn-book ul { margin: 0 0 8px; padding-left: 20px; }
+.dnd .dn-book li { margin: 2px 0; }
+.dnd .dn-book b { font-weight: 700; }
+.dnd .dn-meta { margin: 2px 0 6px !important; color: var(--text-muted); }
+.dnd .dn-rule { height: 0; margin: 10px 0; border: 0; border-top: 1px solid var(--border); }
+.dnd .dn-props { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 10px 0 0; }
+.dnd .dn-props > div { min-width: 0; }
+.dnd .dn-props dt { font: 700 12px/1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.dnd .dn-props dd { margin: 1px 0 0; }
+.dnd .dn-foot { margin-top: 14px !important; font-size: calc(var(--dn-fs) - 1.5px); color: var(--text-muted); font-style: italic; }
+.dnd .dn-lv { font: 600 12px var(--font-body); font-variant: normal; letter-spacing: 0; color: var(--text-muted); margin-left: 6px; }
+.dnd .dn-cap { font-weight: 700; margin-top: 10px !important; }
+.dnd .dn-tw { max-width: 100%; overflow-x: auto; margin: 6px 0 12px; }
+.dnd .dn-book table { border-collapse: collapse; font-family: var(--font-body); font-size: calc(var(--dn-fs) - 1.5px); line-height: 1.35; }
+.dnd .dn-book .dn-tw table { min-width: 100%; }
+.dnd .dn-book th, .dnd .dn-book td { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.dnd .dn-book thead th { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); border-bottom-color: var(--text-faint); }
+.dnd .dn-book tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.dnd .dn-ctab td, .dnd .dn-ctab th { white-space: nowrap; }
+
+/* ---- the stat block: the only place with the dark red ---- */
+.dnd .dn-stat h2, .dnd .dn-stat h3 { color: var(--dn-red); }
+.dnd .dn-stat h3 { border-bottom-color: var(--dn-redline); }
+.dnd .dn-stat .dn-rule { border-top: 2px solid var(--dn-redline); }
+.dnd .dn-stat .dn-l1 { margin: 0 0 3px; }
+.dnd .dn-stat .dn-l1 > b:first-child, .dnd .dn-stat .dn-l1 > b { color: var(--dn-red); }
+.dnd .dn-gap { display: inline-block; width: 16px; }
+.dnd .dn-abil { width: 100%; margin: 2px 0; text-align: center; table-layout: fixed; }
+.dnd .dn-abil th, .dnd .dn-abil td { padding: 3px 2px; border: 0; text-align: center; background: none !important; }
+.dnd .dn-abil thead th { color: var(--dn-red); font-weight: 700; letter-spacing: .06em; border: 0; }
+.dnd .dn-abil.w tbody th { text-align: left; font: 700 12px var(--font-body); letter-spacing: .04em; color: var(--dn-red); }
+.dnd .dn-abil.w td:nth-child(2), .dnd .dn-abil.w td:nth-child(6) { font-weight: 700; }
+.dnd .dn-abil.w th:nth-child(5) { padding-left: 10px; }
+.dnd .dn-act { margin: 0 0 6px; }
+.dnd .dn-act p { margin: 0 0 6px; }
+.dnd .dn-act > p:first-child > b:first-child, .dnd .dn-act > p:first-child > b:first-child i { font-style: italic; }
+.dnd .dn-pre { font-style: italic; color: var(--text-muted); }
+
+/* ---- what rolls and what links ---- */
+.dnd .dn-r { display: inline; padding: 0 2px; margin: 0 -2px; border: 0; border-bottom: 1.5px dotted color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 9%, transparent); color: inherit; font: inherit; font-weight: 600; line-height: inherit; cursor: pointer; white-space: nowrap; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.dnd .dn-stat .dn-r { border-bottom-color: color-mix(in srgb, var(--dn-red) 60%, transparent); background: color-mix(in srgb, var(--dn-red) 8%, transparent); }
+.dnd .dn-r:active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+@media (hover: hover) { .dnd .dn-r:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); } }
+.ck-touch .dnd .dn-r { padding: 2px 3px; margin: 0 -3px; }
+.dnd .dn-l { display: inline; padding: 0; margin: 0; border: 0; background: none; color: var(--accent); font: inherit; line-height: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; cursor: pointer; text-align: inherit; }
+.dnd .dn-l.dn-c { color: inherit; text-decoration-style: dotted; text-decoration-color: var(--text-muted); }
+.dnd .dn-l2 { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.dnd .dn-l2 b { font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 0.5px); font-weight: 600; }
+
+/* ---- the dice ---- */
+.dnd .dn-roll { position: absolute; z-index: 45; left: 50%; bottom: 76px; width: min(420px, calc(100% - 20px)); transform: translateX(-50%); padding: 8px 12px 10px; border: var(--ck-line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-lg, 0 10px 30px rgba(0, 0, 0, .3)); animation: ck-up .2s var(--ck-ease); }
+.ck-touch .dnd .dn-roll { bottom: 84px; }
+.dnd .dn-roll.out { opacity: 0; transition: opacity .15s; }
+.dnd .dn-rhead { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.dnd .dn-rw { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--dn-serif); font-size: 15px; }
+.dnd .dn-rtag { flex: none; padding: 1px 7px; border: 1px solid var(--ck-soft-line); border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--accent); }
+.dnd .dn-rx { flex: none; margin-left: auto; width: 36px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; }
+.dnd .dn-rx .ck-i { width: 17px; height: 17px; }
+.dnd .dn-rc { display: block; margin: 2px 0; }
+.dnd .dn-rline { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.dnd .dn-rf { font-size: 15px; color: var(--text-muted); }
+.dnd .dn-req { color: var(--text-faint); }
+.dnd .dn-rt { font-size: 30px; line-height: 1.1; letter-spacing: -.02em; }
+.dnd .dn-roll.rolling .dn-rt, .dnd .dn-roll.rolling .dn-rd, .dnd .dn-roll.rolling .dn-rv { opacity: 0; }
+.dnd .dn-roll.done .dn-rt { animation: dn-pop .22s var(--ck-ease); }
+@keyframes dn-pop { from { transform: scale(.7); opacity: 0; } }
+.dnd .dn-rd { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.dnd .dn-rv { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; font-size: 13px; font-weight: 700; }
+.dnd .dn-rv span { display: inline-flex; align-items: center; gap: 4px; }
+.dnd .dn-rv .ck-i { width: 15px; height: 15px; }
+.dnd .dn-crit, .dnd .dn-ok { color: var(--success); }
+.dnd .dn-fum, .dnd .dn-bad { color: var(--error); }
+.dnd .dn-racts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dnd .dn-racts .ck-b { flex: 1 1 auto; }
+.dnd .dn-dice { display: flex; flex-direction: column; gap: 10px; }
+.dnd .dn-dq { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.dnd .dn-dq .ck-b { padding: 0; min-width: 0; font-variant-numeric: tabular-nums; }
+.dnd .dn-df { display: flex; gap: 6px; }
+.dnd .dn-hrow .main > span:first-child { font-variant-numeric: tabular-nums; }
+.dnd .dn-ht { flex: none; font-size: 18px; min-width: 36px; text-align: right; }
+
+/* ---- sheets ---- */
+.dnd .dn-set { display: flex; flex-direction: column; gap: 12px; }
+.dnd .dn-set .ck-seg button { padding: 0 6px; }
+.dnd .dn-lic { font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.dnd .dn-filters { display: flex; flex-direction: column; gap: 12px; }
+.dnd .dn-fcount { font-size: 12.5px; color: var(--text-muted); }
+.dnd .dn-form { display: flex; flex-wrap: wrap; gap: 10px; }
+.dnd .dn-form > * { flex: 1 1 100%; min-width: 0; }
+.dnd .dn-form > .half { flex: 1 1 calc(50% - 5px); }
+.dnd .dn-ab6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.dnd .dn-ab6 .ck-in { padding: 6px 4px; text-align: center; }
+.dnd .dn-esheet { max-width: 640px; }
+.dnd .dn-insheet .dn-book { padding-top: 0; }
+.dnd .dn-pickl { max-height: none; }
+.dnd .dn-chosen { font-weight: 700; min-height: 1em; }
+.dnd .dn-addm { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---- characters ---- */
+.dnd .dn-chars { display: flex; flex-direction: column; gap: 12px; }
+.dnd .dn-pic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--h) 24%, var(--surface)); border: 2px solid var(--h); color: var(--text); font: 700 14px/1 var(--dn-serif); letter-spacing: .02em; }
+.dnd .dn-pic.big { width: 56px; height: 56px; font-size: 20px; }
+.dnd .dn-crow.on { background: var(--ck-soft); border-radius: 6px; }
+.dnd .dn-crt { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; width: 64px; }
+.dnd .dn-hpn { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dnd .dn-hpm { position: relative; display: block; width: 100%; height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.dnd .dn-hpm i { position: absolute; inset: 0 auto 0 0; background: var(--success); border-radius: 3px; }
+.dnd .low .dn-hpm i, .dnd .dn-hpm.over i { background: var(--ck-3); }
+.dnd .down .dn-hpm i { background: var(--error); }
+.dnd .dn-card2 { max-width: 720px; margin: 0 auto; }
+.dnd .dn-chead { display: flex; align-items: center; gap: 12px; padding: 12px 0 8px; }
+.dnd .dn-cname { flex: 1 1 auto; min-width: 0; }
+.dnd .dn-cname h2 { margin: 0; font-family: var(--dn-serif); font-size: calc(var(--dn-fs) * 1.55); font-weight: 600; line-height: 1.15; font-variant: small-caps; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dnd .dn-cname span { display: block; font-size: 12.5px; color: var(--text-muted); }
+.dnd .dn-insp[aria-pressed="true"] { color: var(--ck-3); }
+.dnd .dn-cstats { display: grid; grid-template-columns: 1.8fr repeat(5, minmax(0, 1fr)); gap: 6px; }
+.dnd .dn-cst, .dnd .dn-hpbox { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 2px; border: var(--ck-line); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.dnd .dn-cst b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.dnd .dn-cst .ck-k { font-size: 12px; letter-spacing: .06em; }
+.dnd .dn-hpbox { align-items: stretch; padding: 6px 10px; }
+.dnd .dn-hpbox b { font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dnd .dn-hpbox small { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.dnd .dn-hpbox em { margin-left: 6px; font-size: 13px; font-style: normal; color: var(--ck-4); }
+.dnd .dn-hpbox.down { border-color: var(--error); }
+.dnd .dn-ds { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--error); border-radius: 10px; }
+.dnd .dn-pips { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.dnd .dn-pips > i, .dnd .dn-pips > button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--text-muted); border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+.ck-touch .dnd .dn-pips > button { width: 34px; height: 34px; }
+.dnd .dn-pips .ck-i { width: 14px; height: 14px; }
+.dnd .dn-pips > .ok { border-color: var(--success); color: var(--success); }
+.dnd .dn-pips > .no { border-color: var(--error); color: var(--error); }
+.dnd .dn-pips > button.used { background: var(--surface-2); border-style: dashed; color: var(--text-muted); }
+.dnd .dn-pips > button:not(.used) { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+.dnd .dn-conds { margin-top: 8px; }
+.dnd .dn-conc .ck-i { width: 14px; height: 14px; }
+.dnd .dn-csub { margin-top: 10px; }
+.dnd .dn-subtabs.ck-seg.tabs { margin: 0; padding: 0; }
+.dnd .dn-cbody { padding-top: 2px; }
+.dnd .dn-abs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.dnd .dn-ab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; border: var(--ck-line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.dnd .dn-ab .ck-k { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; letter-spacing: .04em; }
+.dnd .dn-ab > b { font-size: 12px; color: var(--text-muted); }
+.dnd .dn-ab .dn-r.big { font-size: 20px; padding: 1px 6px; }
+.dnd .dn-ab .dn-r.sv { font-size: 12px; font-weight: 600; }
+.dnd .dn-sks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 14px; }
+.dnd .dn-sk { display: flex; align-items: center; gap: 6px; min-height: 34px; border-bottom: var(--ck-line); font-size: 13.5px; }
+.ck-touch .dnd .dn-sk { min-height: 44px; }
+.dnd .dn-pm { width: 14px; color: var(--accent); text-align: center; font-size: 12px; }
+.dnd .dn-skn { flex: 1 1 auto; min-width: 0; }
+.dnd .dn-skn small { font-size: 12px; color: var(--text-faint); letter-spacing: .05em; }
+.dnd .dn-sk .dn-r { min-width: 34px; text-align: center; }
+.dnd .dn-atks .ck-row { gap: 8px; }
+.dnd .dn-atks .dn-r { flex: none; }
+.dnd .dn-atks .main b { font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 0.5px); font-weight: 600; }
+.dnd .dn-flat { flex: none; font-weight: 600; }
+.dnd .dn-small { margin: 6px 2px; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+.dnd .dn-cast { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 10px 0 0; padding: 10px 12px; border: var(--ck-line); border-radius: 10px; background: var(--surface); font-size: 13px; }
+.dnd .dn-cast > b { font-family: var(--dn-serif); font-size: 16px; }
+.dnd .dn-slots { display: flex; flex-direction: column; gap: 6px; }
+.dnd .dn-slot { display: flex; align-items: center; gap: 10px; }
+.dnd .dn-slot .ck-k { width: 74px; flex: none; }
+.dnd .dn-lvh { margin: 10px 2px 0; font-family: var(--dn-serif); font-variant: small-caps; font-size: 15px; font-weight: 600; color: var(--text-muted); }
+.dnd .dn-sprow { gap: 8px; }
+.dnd .dn-sprow .main { flex: 1 1 auto; }
+.dnd .dn-inv .dn-q, .dnd .dn-res .dn-q { min-width: 40px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.dnd .dn-q small { font-size: 12px; color: var(--text-muted); }
+.dnd .dn-coins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.dnd .dn-coins .ck-in { padding: 6px; text-align: center; }
+.dnd .dn-carry { display: flex; flex-direction: column; gap: 5px; margin: 12px 2px; font-size: 12.5px; color: var(--text-muted); }
+.dnd .dn-res { gap: 8px; }
+.dnd .dn-res .dn-r { flex: none; }
+.dnd .dn-feat { border-bottom: var(--ck-line); }
+.dnd .dn-feat > summary { display: flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 10px 2px; cursor: pointer; list-style: none; }
+.dnd .dn-feat > summary::-webkit-details-marker { display: none; }
+.dnd .dn-feat > summary::before { content: '›'; flex: none; width: 10px; color: var(--text-faint); transition: transform .15s; }
+.dnd .dn-feat[open] > summary::before { transform: rotate(90deg); }
+.dnd .dn-feat > summary b { font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 0.5px); font-weight: 600; }
+.dnd .dn-feat > summary span { margin-left: auto; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.dnd .dn-feat > :not(summary) { margin: 0 2px 8px 18px; font-family: var(--dn-serif); font-size: var(--dn-fs); line-height: 1.5; }
+.dnd .dn-cfoot { margin-top: 16px; }
+.dnd .dn-cfoot .ck-b { padding: 0 6px; }
+.dnd .dn-hdl { margin: 6px 2px 0; font-size: 12px; color: var(--text-muted); text-align: center; }
+.dnd .dn-hps { display: flex; flex-direction: column; gap: 10px; }
+.dnd .dn-hpbig { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.dnd .dn-hpbig b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.dnd .dn-hpbig span { color: var(--text-muted); }
+.dnd .dn-hpin { font-size: 20px !important; text-align: center; }
+.dnd .dn-quick { display: flex; justify-content: center; gap: 6px; }
+.dnd .dn-condp { display: flex; flex-direction: column; gap: 10px; }
+.dnd .dn-condtx { font-family: var(--dn-serif); font-size: 14px; line-height: 1.5; }
+.dnd .dn-condtx h4 { margin: 8px 0 2px; }
+.dnd .dn-condtx p { margin: 0 0 6px; }
+.dnd .dn-sr { display: flex; flex-direction: column; gap: 10px; }
+.dnd .dn-hues { display: flex; flex-wrap: wrap; gap: 6px; }
+.dnd .dn-hue { width: 36px; height: 36px; display: grid; place-items: center; border: 2px solid transparent; border-radius: 50%; background: var(--h); color: #fff; cursor: pointer; }
+.ck-touch .dnd .dn-hue { width: 44px; height: 44px; }
+.dnd .dn-hue[aria-pressed="true"] { border-color: var(--text); }
+.dnd .dn-hue .ck-i { width: 16px; height: 16px; }
+.dnd .dn-lvl { display: flex; flex-direction: column; gap: 12px; }
+.dnd .dn-lvto { margin: 0; font-family: var(--dn-serif); font-size: 18px; }
+.dnd .dn-spk { display: flex; flex-direction: column; gap: 8px; }
+.dnd .dn-spcount { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-muted); }
+.dnd .dn-spcount b { color: var(--text); }
+
+/* the creator */
+.dnd .dn-mk { max-width: 640px; margin: 0 auto; padding-bottom: 6px; }
+.dnd .dn-steps { display: flex; gap: 4px; margin: 10px 0 4px; }
+.dnd .dn-steps i { flex: 1 1 0; height: 4px; border-radius: 2px; background: var(--border); }
+.dnd .dn-steps i.done { background: var(--ck-soft-line); }
+.dnd .dn-steps i.now { background: var(--accent); }
+.dnd .dn-mkh { margin: 10px 0 8px; font-family: var(--dn-serif); font-size: 24px; font-weight: 600; font-variant: small-caps; }
+.dnd .dn-mkb { display: flex; flex-direction: column; gap: 12px; }
+.dnd .dn-mkf { position: sticky; bottom: 0; z-index: 2; margin-top: 16px; padding: 8px 0; background: var(--bg); }
+.dnd .dn-pick { gap: 4px; padding: 0; }
+.dnd .dn-pick .dn-pk { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 6px 8px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.dnd .dn-pick .dn-pk b { display: flex; align-items: center; gap: 6px; font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 1px); font-weight: 600; }
+.dnd .dn-pick .dn-pk b .ck-i { width: 16px; height: 16px; color: var(--accent); }
+.dnd .dn-pick .dn-pk .sub { font-size: 12px; color: var(--text-muted); }
+.dnd .dn-pick.on { background: var(--ck-soft); border-radius: 8px; }
+.dnd .dn-budget { font-size: 14px; }
+.dnd .dn-abset { display: flex; flex-direction: column; }
+.dnd .dn-abr { display: flex; align-items: center; gap: 10px; min-height: 52px; border-bottom: var(--ck-line); }
+.dnd .dn-abn { flex: 1 1 auto; display: flex; flex-direction: column; }
+.dnd .dn-abn small { font-size: 12px; color: var(--accent); }
+.dnd .dn-abr select.ck-in { width: 86px; flex: none; }
+.dnd .dn-abf { flex: none; display: flex; align-items: baseline; gap: 6px; width: 92px; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.dnd .dn-abf b { font-size: 18px; }
+.dnd .dn-abf small { font-size: 12px; color: var(--accent); }
+.dnd .dn-abf span { width: 28px; text-align: right; color: var(--text-muted); }
+.dnd .dn-preview { display: flex; align-items: center; gap: 12px; padding: 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); }
+.dnd .dn-preview > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dnd .dn-preview b { font-family: var(--dn-serif); font-size: 18px; }
+.dnd .dn-preview span { font-size: 12.5px; color: var(--text-muted); }
+
+/* ---- notes ---- */
+.dnd .dn-nt { display: flex; flex-direction: column; gap: 8px; }
+.dnd .dn-nthead { display: flex; gap: 6px; }
+.dnd .dn-camp { flex: 1 1 auto; min-width: 0; justify-content: flex-start; font-family: var(--dn-serif); font-size: 16px; }
+.dnd .dn-camp .ck-i:last-child { margin-left: auto; width: 15px; height: 15px; color: var(--text-muted); }
+.dnd .dn-nic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
+.dnd .dn-nic .ck-i { width: 17px; height: 17px; }
+.dnd .dn-nrow.on { background: var(--ck-soft); border-radius: 6px; }
+.dnd .dn-note { max-width: 680px; margin: 0 auto; }
+.dnd .dn-note .dn-form { padding-top: 12px; }
+.dnd .dn-ntt { font-family: var(--dn-serif); font-size: 19px !important; font-weight: 600; }
+.dnd .dn-ntx { min-height: 220px; font-family: var(--dn-serif); font-size: 15.5px !important; line-height: 1.5; }
+.ck-touch .dnd .dn-ntx { font-size: 16px !important; }
+.dnd .dn-at { font-weight: 600; text-decoration-style: solid; }
+
+/* ---- the Dungeon Master ---- */
+.dnd .dn-dmtop { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: 8px 10px; background: var(--bg); border-bottom: var(--ck-line); }
+.dnd .dn-dmtop > [data-dmseg] { flex: 1 1 auto; min-width: 0; }
+.dnd .dn-timer { flex: none; font-variant-numeric: tabular-nums; }
+.dnd .dn-timer[aria-pressed="true"] { color: var(--accent); border-color: var(--ck-soft-line); }
+.dnd .dn-fhead { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.dnd .dn-round { display: flex; flex-direction: column; align-items: center; width: 54px; flex: none; }
+.dnd .dn-round b { font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.dnd .dn-fnow { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.dnd .dn-fnow b { font-family: var(--dn-serif); font-size: 17px; }
+.dnd .dn-next { flex: none; }
+.dnd .dn-fl { display: flex; flex-direction: column; gap: 5px; }
+.dnd .dn-fr { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 6px 4px 0; border: var(--ck-line); border-radius: 10px; background: var(--surface); }
+.dnd .dn-fr.now { border-color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
+.dnd .dn-fr.down { opacity: .62; }
+.dnd .dn-fr.down .dn-fn { text-decoration: line-through; text-decoration-thickness: 1px; }
+.dnd .dn-fi { position: relative; flex: none; width: 46px; align-self: stretch; display: grid; place-items: center; border: 0; border-right: var(--ck-line); background: none; color: var(--text); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.dnd .dn-now { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--accent); }
+.dnd .dn-fm { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.dnd .dn-fn { align-self: flex-start; max-width: 100%; padding: 2px 0; border: 0; background: none; color: var(--text); font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 1px); font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dnd .dn-fc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.dnd .dn-fc .ck-chip { min-height: 24px; padding: 0 8px; font-size: 12px; }
+.ck-touch .dnd .dn-fc .ck-chip { min-height: 32px; }
+.dnd .dn-fc .ck-chip .ck-i { width: 12px; height: 12px; }
+.dnd .dn-tag.conc { display: inline-flex; align-items: center; gap: 3px; }
+.dnd .dn-tag.conc .ck-i { width: 11px; height: 11px; }
+.dnd .dn-st { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.dnd .dn-la { display: inline-flex; gap: 3px; }
+.dnd .dn-la button { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--dn-red); border-radius: 50%; background: none; color: var(--dn-red); font-size: 12px; font-weight: 700; cursor: pointer; }
+.ck-touch .dnd .dn-la button { width: 32px; height: 32px; }
+.dnd .dn-la button.used { border-style: dashed; color: var(--text-muted); border-color: var(--text-muted); }
+.dnd .dn-la .ck-i { width: 11px; height: 11px; }
+.dnd .dn-fh { flex: none; width: 74px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 1px; padding: 4px; border: var(--ck-line); border-radius: 8px; background: var(--bg); color: var(--text); cursor: pointer; font: inherit; }
+.dnd .dn-fh b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.dnd .dn-fh em { font-size: 12px; font-style: normal; color: var(--ck-4); }
+.dnd .dn-fh > span:not(.dn-hpm) { font-size: 12px; color: var(--text-muted); }
+.dnd .dn-fh .dn-hpm { margin-top: 3px; }
+.dnd .dn-fr.down .dn-hpm i { background: var(--error); }
+.dnd .dn-fac { font-size: 12px; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.dnd .dn-fadd { margin-top: 10px; }
+.dnd .dn-fadd .ck-b { padding: 0 6px; }
+.dnd .dn-enc { display: flex; flex-direction: column; gap: 4px; }
+.dnd .dn-party { display: flex; flex-wrap: wrap; gap: 8px; }
+.dnd .dn-pl { display: flex; flex-direction: column; gap: 3px; }
+.dnd .dn-pl.add { flex-direction: row; align-items: flex-end; gap: 6px; }
+.dnd .dn-weigh { margin: 14px 0 10px; padding: 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); }
+.dnd .dn-wt { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dnd .dn-wt b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.dnd .dn-rate { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--border); font-weight: 700; }
+.dnd .dn-rate .ck-i { width: 15px; height: 15px; }
+.dnd .dn-rate.r2 { border-color: var(--ck-3); }
+.dnd .dn-rate.r3, .dnd .dn-rate.r4 { border-color: var(--error); color: var(--error); }
+.dnd .dn-bar { position: relative; height: 12px; margin: 14px 0 34px; border-radius: 6px; background: var(--border); }
+.dnd .dn-bf { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--success); }
+.dnd .dn-bf.r2 { background: var(--ck-3); }
+.dnd .dn-bf.r3, .dnd .dn-bf.r4 { background: var(--error); }
+.dnd .dn-bm { position: absolute; top: -3px; width: 0; }
+.dnd .dn-bm i { position: absolute; left: -1px; top: 0; width: 2px; height: 18px; background: var(--text); }
+.dnd .dn-bm small { position: absolute; top: 20px; left: 0; transform: translateX(-50%); font-size: 12px; line-height: 1.2; color: var(--text-muted); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dnd .dn-bm:last-child small { transform: translateX(-80%); }
+.dnd .dn-cnt { min-width: 18px; font-weight: 700; color: var(--accent); text-align: right; }
+.dnd .dn-tbl { display: flex; flex-direction: column; gap: 10px; }
+.dnd .dn-tres { padding: 14px 14px 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); animation: ck-in .2s var(--ck-ease); }
+.dnd .dn-tres p { margin: 4px 0 10px; font-family: var(--dn-serif); font-size: calc(var(--dn-fs) * 1.2); line-height: 1.45; }
+.dnd .dn-tres .ck-btns { flex-wrap: wrap; }
+.dnd .dn-tres .ck-btns .ck-b { flex: 1 1 auto; }
+.dnd .dn-tlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.dnd .dn-tb { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 10px; border: var(--ck-line); border-radius: 10px; background: var(--surface); color: var(--text); font: 600 13.5px var(--font-body); text-align: left; cursor: pointer; }
+.dnd .dn-tb .ck-i { width: 17px; height: 17px; color: var(--text-muted); }
+@media (hover: hover) { .dnd .dn-tb:hover { border-color: var(--ck-soft-line); } }
+.dnd .dn-told .main > span:last-child { font-family: var(--dn-serif); font-size: 14px; }
+.dnd .dn-screen { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.dnd .dn-sc { padding: 10px 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); }
+.dnd .dn-sc h3 { margin: 0 0 8px; font-family: var(--dn-serif); font-size: 17px; font-weight: 600; font-variant: small-caps; }
+.dnd .dn-sc h3 .dn-l { color: var(--text); text-decoration-color: var(--text-faint); }
+.dnd .dn-sc p { margin: 6px 0 0; font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
+.dnd .dn-st2 { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dnd .dn-st2 th, .dnd .dn-st2 td { padding: 4px 4px; border-bottom: var(--ck-line); text-align: left; font-variant-numeric: tabular-nums; }
+.dnd .dn-st2 th { font-weight: 600; }
+.dnd .dn-st2 tr:last-child th, .dnd .dn-st2 tr:last-child td { border-bottom: 0; }
+
+/* small and low */
+@media (max-width: 340px) { .dnd .dn-cstats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .dnd .dn-hpbox { grid-column: span 3 !important; } .dnd .dn-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dnd .dn-props { grid-template-columns: minmax(0, 1fr); } }
+.dnd:not(.ck-wide) .dn-cstats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dnd:not(.ck-wide) .dn-cst .ck-k { letter-spacing: 0; }
+.dnd:not(.ck-wide) .dn-hpbox { grid-column: span 5; flex-direction: row; align-items: center; gap: 10px; min-height: 52px; }
+.dnd:not(.ck-wide) .dn-hpbox .dn-hpm { flex: 1 1 auto; width: auto; }
+.dnd.ck-low .dn-tabs .ck-tool { min-height: 40px; flex-direction: row; gap: 6px; }
+.dnd.ck-low .dn-roll { bottom: 58px; }
+.dnd .dn-timer.idle .dn-tt { display: none; }
+.dnd .dn-timer.idle { width: var(--ck-hit, 36px); padding: 0; }
+.dnd .dn-fhead { margin-top: 4px; }
+.dnd .dn-mkf { bottom: -14px; padding-bottom: 14px; }
+.dnd .dn-mkb .ck-field > .ck-k { white-space: normal; line-height: 1.35; }
+
+.dnd .dn-card2 { container-type: inline-size; }
+@container (max-width: 520px) { .dnd .dn-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dnd .dn-fcount { padding-bottom: 8px; }
+.dnd[data-tab]:not([data-tab="look"]) .ck-coach { display: none; }
+.dnd .ck-field > .ck-k { white-space: normal; line-height: 1.35; }
+@media (max-width: 360px) { .dnd .dn-fnow { display: none; } .dnd .dn-round { flex-direction: row; gap: 6px; width: auto; margin-right: auto; padding-left: 4px; } }
+.dnd .dn-dadv .ck-seg button, .dnd .dn-set .ck-seg button { padding: 0 3px; font-size: 12.5px; letter-spacing: 0; }
+.dnd.ck-low .dn-tabs { padding: 3px 8px; }
+.dnd.ck-low .dn-tabs .ck-tool { min-height: 36px; height: 36px; }
+.dnd.ck-low .dn-look-top { padding: 6px 0 4px; }
+.dnd.ck-low .dn-kinds { top: 46px; padding-bottom: 4px; }

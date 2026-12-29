@@ -213,7 +213,7 @@
         if (ent) hits.push({ i, t: ent.t, x: x + dx * ent.t, y: y + dy * ent.t, m: ent.e.mat, e: ent.e.kind });
         else if (hit) { const mat = MAT[hit.ch]; hits.push({ i, t: hit.t, x: x + dx * hit.t, y: y + dy * hit.t, m: mat, door: hit.ch === '+' || hit.ch === 'W', late: mat === 'hollow' ? 0.9 : 0 }); if (!o.ghost) known[d][hit.k] = 1; }
       }
-      if (!o.ghost) { marks.forEach(h => { if (!s.seen[h.m.id]) { s.seen[h.m.id] = 1; if (h.m.t === 'press') trigger('seen'); } }); R.chartRev++; }
+      if (!o.ghost) { marks.forEach(h => { if (!s.seen[h.m.id]) { s.seen[h.m.id] = 1; if (h.m.t === 'press' || h.m.t === 'lock' || h.m.t === 'cut') trigger('seen:' + h.m.id); } }); R.chartRev++; }
       return { hits, marks };
     }
     R.cast = cast;
@@ -257,7 +257,9 @@
       if (R.tide() && (d === 'sea' || d === 'wx')) k *= 0.5;
       loud *= k;
       if (d === s.deck && Math.hypot(x - s.x, y - s.y) < 2) emit({ e: 'noise', loud });
-      const a = areaAt(d, x, y); if (a && kind !== 'bell' && kind !== 'answer') s.learn[a.i] = Math.min(1e5, (s.learn[a.i] || 0) + loud);
+      // it learns where you are loud: fully from what it hears, a little from loud things anywhere in the hull
+      const a = areaAt(d, x, y), learn = f => { if (a && kind !== 'bell' && kind !== 'answer') s.learn[a.i] = Math.min(1e5, (s.learn[a.i] || 0) + loud * f); };
+      if (loud >= 8) learn(0.25);
       if (kind === 'ping' || kind === 'flare') calfHears(kind, x, y, d, loud);
       if (L.mode === 'off' || L.gone || kind === 'answer' || kind === 'bell' || L.mode === 'ring') return;
       const reach = loud * H().k;
@@ -272,12 +274,13 @@
           const f2 = field(L.deck, m.at[0], m.at[1], Math.ceil(reach - d1), pass), d2 = f2[Math.floor(L.y) * W.decks[L.deck].w + Math.floor(L.x)];
           if (d2 >= 0 && d1 + d2 + 5 <= reach && (dist < 0 || d1 + d2 + 5 < dist)) { dist = d1 + d2 + 5; L.plan = { deck: d, x, y, via: m }; }
         }
-        if (dist >= 0) { L.mode = 'go'; L.goal = L.plan.via.at; L.fld = null; L.why = why ? why.replace('%m', Math.round(dist * TILE_M)) : ''; L.t = 0; emit({ e: 'stir', x: L.x, y: L.y, d: L.deck }); return; }
+        if (dist >= 0) { L.mode = 'go'; L.goal = L.plan.via.at; L.fld = null; L.why = why ? why.replace('%m', Math.round(dist * TILE_M) + ' m') : ''; L.t = 0; emit({ e: 'stir', x: L.x, y: L.y, d: L.deck }); return; }
       }
       if (dist < 0 || dist > reach) return;
-      L.why = why ? why.replace('%m', Math.max(2, Math.round(dist * TILE_M))) : 'It heard you.';
+      L.why = why ? why.replace('%m', Math.max(2, Math.round(dist * TILE_M)) + ' m') : 'It heard you.';
       const hunt = dist < 7 + loud * 0.3;
       L.mode = 'seek'; L.tx = x; L.ty = y; L.fld = null; L.hunt = hunt; L.t = 0;
+      learn(loud >= 8 ? 0.75 : 1);
       if (kind === 'ping' && !L.answerAt && !has('answered')) L.answerAt = s.time + 11;
       if (!s.f.heard1) { s.f.heard1 = 1; trigger('ev:heard'); }
       emit({ e: 'stir', x: L.x, y: L.y, d: L.deck, hunt });
@@ -553,7 +556,7 @@
       switch (m.t) {
         case 'item': return s.taken[m.id] ? null : { kind: 'take', label: 'Take the ' + itemName(m.item).toLowerCase(), ok: true, pri: 0.3 };
         case 'doc': { const d = ST.docs[m.id]; return { kind: 'read', label: (meta.docs[m.id] ? 'Read again: ' : 'Read: ') + d.t.toLowerCase(), ok: true, pri: meta.docs[m.id] ? 0 : 0.3 }; }
-        case 'link': if (m.need && !has(m.need)) { if (m.need === 'collapsed') return null; return { kind: 'link', label: m.need === 'cut:breach' ? 'A net is fouled across it' : 'A grate, far above', ok: false }; } return { kind: 'link', label: m.label, ok: true };
+        case 'link': if (m.need && !has(m.need)) { if (m.need === 'collapsed') return null; if (deck(m.deck).list.some(k => k.t === 'cut' && 'cut:' + k.id === m.need && Math.hypot(k.x - m.x, k.y - m.y) < 3)) return null; return { kind: 'link', label: m.need === 'cut:breach' ? 'A net is fouled across it' : 'A grate, far above', ok: false }; } return { kind: 'link', label: m.label, ok: true };
         case 'lock': if (has('open:' + m.id)) return null; return s.inv[m.key] ? { kind: 'unlock', label: 'Unlock the ' + m.name.toLowerCase(), ok: true } : { kind: 'lock', label: m.name + ': locked', ok: false };
         case 'press': if (has('open:' + m.id)) return null; return s.inv.pump ? { kind: 'pump', label: 'Pump the door', ok: true } : { kind: 'press', label: 'The door is held shut by air', ok: false };
         case 'cut': if (has('cut:' + m.id)) return null; return s.inv.cutter ? { kind: 'cut', label: 'Cut the ' + m.name.toLowerCase().replace('fouled ', ''), ok: true } : { kind: 'cut', label: m.name + ': it needs a blade', ok: false };
@@ -704,7 +707,7 @@
       stepLodger(dt); stepCalf(dt); stepHags(dt);
       // caught
       if (!R.inAir) {
-        if (L.deck === s.deck && !L.hidden && L.mode !== 'off' && !L.gone) { L.near = Math.hypot(L.x - s.x, L.y - s.y); if (L.near < 0.85) die(L.why || 'It found you.'); } else L.near = 99;
+        if (L.deck === s.deck && !L.hidden && L.mode !== 'off' && !L.gone) { L.near = Math.hypot(L.x - s.x, L.y - s.y); if (L.near < 0.85) die((L.mode === 'seek' || L.mode === 'wait' || L.mode === 'go') && L.why ? L.why : L.mode === 'circle' || L.mode === 'wait' ? 'It was still circling where it last heard you.' : 'It was only passing. You were in its way.'); } else L.near = 99;
         if (s.deck === 'lo' && !L.gone && Math.hypot(C.x - s.x, C.y - s.y) < 0.65) die(C.why || 'The young one found you.');
       } else L.near = L.deck === s.deck ? Math.hypot(L.x - s.x, L.y - s.y) : 99;
       if (C.mode === 'seek' && R.flareAt && R.flareAt.d === 'lo' && calfHome(R.flareAt.x, R.flareAt.y)) { C.tx = R.flareAt.x; C.ty = R.flareAt.y; }
@@ -759,5 +762,865 @@
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
   window.__belldiverGame = Game;
-  /* @@WIDGET@@ */
+    // =========================================================================
+  // The widget
+  // =========================================================================
+  Cade.loadCSS('belldiver.css');
+  const ID = 'belldiver';
+  const SVG = p => '<svg class="ck-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const IC = {
+    ping: SVG('<circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>'),
+    breath: SVG('<circle cx="9" cy="15" r="3.2"/><circle cx="15.5" cy="9" r="2.2"/><circle cx="12.5" cy="4.2" r="1.2"/><path d="M4 20h16" stroke-dasharray="2 3"/>'),
+    use: SVG('<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L4.4 15a1.6 1.6 0 0 1 2.4-2.1L8 14"/>'),
+    toss: SVG('<path d="M4 18c3-9 9-12 15-11"/><path d="m16 4 3 3-3 3"/><rect x="2.5" y="17" width="4" height="4" rx="1"/>'),
+    tools: SVG('<path d="M9 3v7a3 3 0 0 0 6 0V3M12 13v8"/><path d="M5 6.5c-1 1.6-1 3.4 0 5M19 6.5c1 1.6 1 3.4 0 5"/>'),
+    chart: SVG('<path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/>'),
+    log: SVG('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/>')
+  };
+  // where something is, from you: words for captions
+  const DIRW = (dx, dy) => { const a = Math.atan2(dy, dx) * 180 / Math.PI; return a > -135 && a < -45 ? 'forward' : a >= -45 && a <= 45 ? 'to starboard' : a > 45 && a < 135 ? 'aft' : 'to port'; };
+  const DECK_ORDER = ['br', 'wx', 'mn', 'lo', 'sea'];
+  const LEVEL = { br: 0, wx: 1, mn: 2, lo: 3, sea: 4 };
+
+  function open() {
+    const F = K.panel({
+      id: ID, title: '🤿 Bell Diver', game: true, sound: true, size: [980, 720],
+      html: `
+        <div class="ck-stage bd-stage">
+          <canvas class="ck-hold bd-cv" role="img" aria-label="Sonar"></canvas>
+          <div class="bd-line" hidden role="status"><b class="bd-who"></b><span class="bd-say"></span><i class="bd-next" aria-hidden="true"></i></div>
+          <div class="bd-place" aria-hidden="true"></div>
+          <div class="bd-caps" aria-live="polite"></div>
+          <div class="bd-prompt" aria-hidden="true"></div>
+          <div class="bd-pause" hidden><b>Paused</b><span>Tap to dive on</span></div>
+        </div>
+        <button type="button" class="bd-mini" aria-label="Open the chart"><canvas aria-hidden="true"></canvas><span class="bd-minik"></span></button>
+        <div class="ck-bar bd-bar">
+          <button class="ck-tool" data-act="tools" type="button">${IC.tools}<span>Tools</span></button>
+          <button class="ck-tool" data-act="toss" type="button">${IC.toss}<span>Throw</span><sup hidden></sup></button>
+          <button class="ck-tool bd-use" data-act="use" type="button" disabled>${IC.use}<span>Use</span></button>
+          <button class="ck-tool bd-breath" data-act="breath" type="button" aria-pressed="false">${IC.breath}<span>Breath</span></button>
+          <button class="ck-tool go bd-ping" type="button">${IC.ping}<span>Ping</span><i class="bd-charge"></i></button>
+        </div>`,
+      head: [{ id: 'chart', icon: 'compass', title: 'Chart (M)', run: () => chart() }, { id: 'log', icon: 'book', title: 'Journal (J)', run: () => journal() }],
+      more: () => [
+        { label: 'Settings', icon: 'sliders', run: () => settings() },
+        { label: 'Journal', icon: 'book', run: () => journal() },
+        { label: 'Chart', icon: 'compass', run: () => chart() }],
+      help: `<p><b>Drag</b> anywhere to swim; a short drag is slow and silent, a long one fast and heard.</p>
+        <p><b>Tap</b> the water for a small click. Hold <b>Ping</b> and let go for a long look; the longer you hold, the farther and louder.</p>
+        <p>Every sound you make is heard. It goes to where the sound <b>was</b>. Hold your <b>Breath</b> to stop the bubbles.</p>
+        <p>Air runs out. Pockets of air and the bell refill it, and you come back to the last one.</p>
+        <p><b>Use</b> what is in reach. <b>Tools</b>: flares, the fork, the horn. <b>Throw</b> a tin of shot to lead it away.</p>
+        <p>Keys: <kbd>WASD</kbd> swim, <kbd>Shift</kbd> slow, <kbd>C</kbd> click, hold <kbd>Space</kbd> ping, <kbd>B</kbd> breath, <kbd>E</kbd> use, <kbd>T</kbd> throw, <kbd>F</kbd> flare, <kbd>G</kbd> fork, <kbd>H</kbd> horn, <kbd>M</kbd> chart, <kbd>J</kbd> journal.</p>`,
+      layout: () => layout(), save: () => save(true), pause: () => { held = {}; joy = null; if (A) A.hush(); }, resume: () => { last = 0; },
+      close: () => { save(true); if (A) A.end(); },
+      back: () => (paused ? (unpause(), true) : false),
+      keys(k) { return key(k, true); }
+    });
+    if (!F) return;
+    const P = K.prefs(ID, { air: 'normal', hear: 'keen', save: 'air', bright: 3, caps: 1, amb: 1, left: 0, big: 0, memory: 1, jtab: 'log' });
+    const C = F.canvas(F.q('canvas')), stage = F.q('.bd-stage');
+    let LP = null, W = null, ST = null, D = null, R = null, A = null, Z = 18, cam = { x: 0, y: 0 }, last = 0, joy = null, held = {}, charge = 0, charging = false, idle = 0, paused = false;
+    let fx = { bubs: [], blips: [], dark: 0, flash: 0, beat: 0, rumble: 0, noise: 0, sink: 0 }, prompt = null, area = null, saveT = 0;
+    const lineEl = F.q('.bd-line'), capsEl = F.q('.bd-caps'), placeEl = F.q('.bd-place'), promptEl = F.q('.bd-prompt');
+    const miniEl = F.q('.bd-mini'), MC = F.canvas(miniEl.querySelector('canvas')); let miniT = 0;
+    F.on(miniEl, 'click', () => chart());
+    // the small chart in the side column, when there is a side column with room for it
+    function mini() {
+      if (!R || !F.root.classList.contains('ck-wide')) return;
+      const w = miniEl.clientWidth, h = miniEl.clientHeight;
+      miniEl.classList.toggle('bd-tiny', h < 110);
+      if (w < 60 || h < 110) return;
+      MC.size(w, h); const g = MC.clear(), d = R.s.deck, sc = Math.max(4, Math.min(9, w / 26));
+      paintChart(g, w, h, d, sc, { x: w / 2 - R.s.x * sc, y: h / 2 - R.s.y * sc }, true);
+    }
+    function applyPrefs() { F.root.classList.toggle('bd-left', !!P.left); F.root.classList.toggle('bd-big', !!P.big); }
+    applyPrefs();
+
+    // ---- the world and the words come in their own files
+    const need = [];
+    if (!window.__belldiverWorld) need.push(K.load('./txt/widgets/belldiver/belldiver-world.js'));
+    if (!window.__belldiverStory) need.push(K.load('./txt/widgets/belldiver/belldiver-story.js'));
+    Promise.all(need).then(() => { if (!F.open) return; start(); }, () => { if (F.open) F.root.querySelector('.bd-place').textContent = 'The wreck could not be loaded.'; });
+
+    function start() {
+      W = Game.World(window.__belldiverWorld); ST = window.__belldiverStory;
+      D = F.follow(K.data(ID, { clean: raw => Game.cleanAll(raw, W, ST), merge: Game.mergeAll }), () => { if (!F.busy && D.state.run !== (R && R.s)) begin(); });
+      A = Sound(F, P); A.cap = (t, x, y) => cap(t, x, y, false, R && R.s.deck);
+      begin();
+      LP = F.loop(frame, true);
+      F.on(F.panel.ownerDocument, 'keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; key(k, false); });
+      F.on(F.panel.ownerDocument.defaultView || window, 'blur', () => { held = {}; if (charging) releasePing(); });
+    }
+    function begin() {
+      R = Game.newRun(W, ST, D.state.run, D.state.meta, { air: P.air, hear: P.hear, save: P.save });
+      cam.x = R.s.x; cam.y = R.s.y; area = null; fx.bubs = []; fx.blips = [];
+      R.begin(); layout(); drain(); hud();
+      { const a = R.areaAt(R.s.deck, R.s.x, R.s.y); miniEl.querySelector('.bd-minik').textContent = W.decks[R.s.deck].name + (a ? ' · ' + a.name : ''); }
+      if (!R.s.calls.hello) F.coach('Drag to swim. Tap for a click. Hold Ping to see far.', 'swim');
+    }
+    function save(now) {
+      if (!R) return;
+      R.packChart(); R.s.u = Date.now();
+      if (now) D.save(); else D.saveSoon(2500);
+    }
+
+    // ---- input: a thumb that swims, a tap that clicks
+    F.off(K.drag(C.el, {
+      down(p) { if (paused) { unpause(); return false; } joy = { x0: p.x, y0: p.y, x: p.x, y: p.y }; nudge(); return true; },
+      move(p) { if (joy) { joy.x = p.x; joy.y = p.y; } },
+      up(p) { const j = joy; joy = null; if (!p.moved && j) tapBoard(p.x, p.y); },
+      cancel() { joy = null; }
+    }));
+    function tapBoard(x, y) {
+      if (!R || R.dead) return;
+      // a tap on what is in reach uses it; elsewhere, a click
+      if (prompt && prompt.ok) { const sx = (prompt.x + 0.5 - cam.x) * Z + C.w / 2, sy = (prompt.y + 0.5 - cam.y) * Z + C.h / 2 + top(); if (Math.hypot(x - sx, y - sy) < Math.max(26, Z * 1.2)) { doUse(); return; } }
+      R.click(); F.coach.done(); drain();
+    }
+    const nudge = () => { idle = 0; if (A) A.up(); };
+    function key(k, down) {
+      if (!R) return false;
+      const moveK = { w: 'u', arrowup: 'u', ArrowUp: 'u', s: 'd', ArrowDown: 'd', a: 'l', ArrowLeft: 'l', d: 'r', ArrowRight: 'r', Shift: 'slow' }[k];
+      if (moveK) { held[moveK] = down; if (down) nudge(); return true; }
+      if (k === ' ') { if (down && !charging && !F.busy) startPing(); else if (!down && charging) releasePing(); return true; }
+      if (!down) return false;
+      nudge();
+      if (paused) { unpause(); return true; }
+      const map = { c: () => { R.click(); drain(); }, e: doUse, Enter: doUse, b: () => breath(!R.holding), t: () => acts.toss(), f: () => tool('flare'), g: () => tool('fork'), h: () => tool('horn'), m: chart, j: journal };
+      if (map[k]) { map[k](); return true; }
+      return false;
+    }
+    // Ping: press to charge, let go to send
+    const pingB = F.q('.bd-ping');
+    F.on(pingB, 'pointerdown', e => { e.preventDefault(); nudge(); if (paused) unpause(); startPing(); try { pingB.setPointerCapture(e.pointerId); } catch (x) {} });
+    F.on(pingB, 'pointerup pointercancel lostpointercapture', () => { if (charging) releasePing(); });
+    F.on(pingB, 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!charging) startPing(); } });
+    F.on(pingB, 'keyup', e => { if (e.key === 'Enter' && charging) releasePing(); });
+    function startPing() { if (!R || R.dead) return; charging = true; charge = 0; pingB.classList.add('on'); }
+    function releasePing() { charging = false; pingB.classList.remove('on'); pingB.style.setProperty('--c', 0); if (!R || R.dead) return; R.ping(0.15 + Math.min(1, charge / 1.1) * 0.85); F.coach.done(); drain(); }
+    function breath(on) { if (!R) return; R.breath(on); F.q('.bd-breath').setAttribute('aria-pressed', R.holding ? 'true' : 'false'); }
+    const acts = {
+      use: () => doUse(),
+      breath: () => breath(!R.holding),
+      toss: () => { if (!R) return; if (!R.toss()) F.flash('No shot left', 1100, 0.3); drain(); },
+      tools: b => { if (!R) return; F.menu(b, [
+        { label: 'Light a flare' + (R.s.inv.flare ? ' (' + R.s.inv.flare + ')' : ''), icon: 'flame', off: !R.s.inv.flare, run: () => tool('flare') },
+        { label: 'Strike the fork', icon: 'bell', off: !R.s.inv.fork, run: () => tool('fork') },
+        { label: 'Listen with the horn', icon: 'sound', off: !R.s.inv.horn, run: () => tool('horn') },
+        '-', { label: 'Chart', icon: 'compass', run: chart }, { label: 'Journal', icon: 'book', run: journal }]); }
+    };
+    F.acts(acts);
+    function tool(t) {
+      if (!R || R.dead) return;
+      if (t === 'flare' && !R.flare()) F.flash('No flares', 1100, 0.3);
+      if (t === 'fork' && !R.strike()) F.flash('You have no fork', 1100, 0.3);
+      if (t === 'horn') { const got = R.listen(); if (!got) F.flash('You have no horn', 1100, 0.3); else heardHorn(got); }
+      drain();
+    }
+    function heardHorn(got) {
+      if (!got.length) { cap('only the hull, ticking', 0, 0, true); return; }
+      got.forEach(g => {
+        if (g.deck === R.s.deck && !g.hidden) { fx.blips.push({ x: g.x, y: g.y, t: 0, kind: g.kind }); const dx = g.x - R.s.x, dy = g.y - R.s.y; cap((g.kind === 'calf' ? 'something small' : 'it') + ', ' + Math.round(Math.hypot(dx, dy) * 1.5) + ' m ' + DIRW(dx, dy), 0, 0, true); }
+        else { const up = LEVEL[g.deck] < LEVEL[R.s.deck]; cap(g.kind === 'calf' ? 'something small, elsewhere' : g.hidden ? 'it is moving between decks' : 'it is ' + (up ? 'above you' : 'below you') + ', on the ' + W.decks[g.deck].name.toLowerCase(), 0, 0, true); }
+      });
+    }
+    function doUse() {
+      if (!R || R.dead) return;
+      if (R.act) { R.cancelAct(); return; }
+      const n = R.use();
+      if (n && !n.ok) { F.flash(n.label, 1600, 0.3); F.play('bad'); }
+      drain();
+    }
+    function unpause() { paused = false; F.q('.bd-pause').hidden = true; idle = 0; last = 0; if (LP) LP.start(); if (A) A.up(); }
+
+    // ---- what happened, for the eyes and ears
+    function drain() {
+      if (!R) return;
+      const out = R.out.splice(0);
+      for (const o of out) {
+        switch (o.e) {
+          case 'snd': if (A) A.play(o.n, o, R); soundCap(o); break;
+          case 'pulse': if (A && o.p.k === 'ping') A.echoes(o.p, R); break;
+          case 'cap': cap(o.text, o.x, o.y, false, o.d); break;
+          case 'call': if (!lineOn) nextCall(); break;
+          case 'take': { const it = ST.items[o.item]; F.flash((o.n > 1 ? o.n + ' × ' : '') + it.name, 1600, 0.32); F.play('coin'); if (!D.state.meta.calls['kit:' + o.item]) {} break; }
+          case 'read': if (!o.quiet || o.first) readDoc(o.id); if (o.first) F.later(() => answered(), 50); break;
+          case 'area': place(o.a, o.first); break;
+          case 'deck': fx.sink = 0; place(R.areaAt(R.s.deck, R.s.x, R.s.y) || { name: W.decks[o.d].name }, false, W.decks[o.d].name); cam.x = R.s.x; cam.y = R.s.y; break;
+          case 'death': dying(o.why); break;
+          case 'saved': F.flash('Air · you will come back here', 1500, 0.3); F.play('go'); save(true); break;
+          case 'air': break;
+          case 'flash': F.flash(o.text, 1700, 0.32); break;
+          case 'noise': fx.noise = Math.max(fx.noise, Math.min(1, o.loud / 24)); break;
+          case 'bub': fx.bubs.push({ x: R.s.x, y: R.s.y, t: 0, k: Math.random() }); break;
+          case 'stir': if (A) A.play(o.calf ? 'chitter' : 'stir', o, R); if (!o.calf && o.d === R.s.deck) cap('something turns toward the sound', o.x, o.y, false, o.d); break;
+          case 'sink': fx.sink = 0.01; if (A) A.play('sink', {}, R); break;
+          case 'act': actOn(o.kind); break;
+          case 'actoff': actOn(null); break;
+          case 'actdone': actOn(null); save(); break;
+          case 'rhythm': rhythm(); break;
+          case 'basket': basket(); break;
+        }
+      }
+    }
+    function actOn(kind) { promptEl.classList.toggle('busy', !!kind); }
+    const CAPS = { click: '', ping: '', bubbles: '', swim: '', bell: 'the ship’s bell', answer: 'your ping, answered', door: 'a door', shut: 'a door slams', hatch: 'a hatch, somewhere', bang: 'something strikes iron', rattle: '', fork: 'the fork sings', clang: 'the panel falls', engine: '', collapse: '', whoosh: '', hags: '', nip: '' };
+    function soundCap(o) {
+      if (!P.caps || o.n === 'cut' || o.n === 'pump' || o.n === 'safe') return;
+      const t = CAPS[o.n]; if (!t) return;
+      if (o.n === 'door' && !o.far) return;
+      cap(t, o.x, o.y, false, o.d);
+    }
+    // captions: the sound, and where it came from
+    function cap(text, x, y, plain, d) {
+      if (!text || (!P.caps && !plain)) return;
+      let where = '';
+      if (!plain && R) {
+        if (d && d !== R.s.deck) where = LEVEL[d] < LEVEL[R.s.deck] ? ', above' : ', below';
+        else if (x != null && Math.hypot(x - R.s.x, y - R.s.y) > 2.5) where = ', ' + DIRW(x - R.s.x, y - R.s.y);
+      }
+      const el = K.el('div', { class: 'bd-cap' }, '[' + text + where + ']');
+      capsEl.append(el); while (capsEl.children.length > 3) capsEl.firstChild.remove();
+      F.later(() => { el.classList.add('out'); F.later(() => el.remove(), 400); }, 3600);
+    }
+    function place(a, first, deckName) {
+      miniEl.querySelector('.bd-minik').textContent = (W.decks[R.s.deck].name) + (a && a.name && a.id ? ' · ' + a.name : '');
+      placeBelow();
+      placeEl.innerHTML = (deckName && deckName !== a.name ? '<i>' + K.esc(deckName) + '</i>' : '') + '<b>' + K.esc(a.name) + '</b>' + (first && a.id ? '<i>new</i>' : '');
+      placeEl.classList.remove('on'); void placeEl.offsetWidth; placeEl.classList.add('on');
+      hud();
+    }
+
+    // the place title sits under the line's box whenever the box is open
+    function placeBelow() { placeEl.style.top = lineEl.hidden ? '' : (lineEl.offsetTop + lineEl.offsetHeight + 10) + 'px'; }
+    // ---- the telephone line
+    let lineOn = null, lineI = 0, lineT = 0;
+    function nextCall() {
+      lineOn = null;
+      const id = R.s.callq[0]; if (!id) { lineEl.hidden = true; placeBelow(); return; }
+      const c = ST.calls.find(x => x.id === id); if (!c) { R.s.callq.shift(); nextCall(); return; }
+      lineOn = c; lineI = 0; showLine(); if (A) A.play('phone', {}, R);
+    }
+    function showLine() {
+      const c = lineOn, text = c.l[lineI];
+      lineEl.hidden = false; lineEl.className = 'bd-line who-' + c.who;
+      F.q('.bd-who').textContent = ST.who[c.who];
+      F.q('.bd-say').textContent = text;
+      F.q('.bd-next').textContent = lineI < c.l.length - 1 ? '›' : '×';
+      lineT = 2.6 + text.split(' ').length * 0.42;
+      F.say(ST.who[c.who] + ': ' + text);
+      placeBelow();
+    }
+    function lineNext() {
+      if (!lineOn) return;
+      if (lineI < lineOn.l.length - 1) { lineI++; showLine(); return; }
+      const id = lineOn.id; D.state.meta.calls[id] = D.state.meta.calls[id] || Date.now(); R.heard(id); lineOn = null; lineEl.hidden = true; placeBelow(); save();
+      F.later(() => { if (!lineOn) nextCall(); }, 600);
+    }
+    F.on(lineEl, 'click', e => { e.stopPropagation(); lineNext(); });
+    F.on(lineEl, 'pointerdown', e => e.stopPropagation());
+
+    // ---- papers: worn paper by lamp light
+    const KIND = { tag: 'Brass tag', slate: 'Slate', log: 'Log', letter: 'Letter', telegram: 'Telegram', note: 'Note', plate: 'Engraved', chalk: 'Chalk', report: 'Typed', chart: 'Chart' };
+    function paper(d, i) {
+      return '<div class="bd-paper k-' + d.k + '"><div class="bd-kind">' + K.esc(KIND[d.k] || '') + (d.by ? ' · ' + K.esc(d.by) : '') + '</div><div class="bd-text">' + K.esc(d.p[i]).replace(/\n/g, '<br>') + '</div>' + (d.p.length > 1 ? '<div class="bd-pg">' + (i + 1) + ' / ' + d.p.length + '</div>' : '') + '</div>';
+    }
+    function readDoc(id, page) {
+      const d = ST.docs[id]; if (!d) return;
+      let i = page || 0;
+      const sh = F.sheet({ title: d.t, cls: 'bd-docsheet', html: paper(d, i), buttons: d.p.length > 1 ? [{ label: 'Back', icon: 'prev', run: s => { i = Math.max(0, i - 1); s.body.innerHTML = paper(d, i); return false; } }, { label: 'Next', icon: 'next', go: true, run: s => { if (i >= d.p.length - 1) return true; i++; s.body.innerHTML = paper(d, i); return false; } }] : [{ label: 'Done', go: true }] });
+      F.play('card');
+      return sh;
+    }
+    // the log book: once enough papers bear on a question, it is answered
+    function qState(q) { const pcs = R.pieces(q.id), got = pcs.filter(p => D.state.meta.docs[p]); return { pcs, got, done: got.length >= q.need }; }
+    function answered() {
+      ST.questions.forEach(q => { const k = 'q:' + q.id; if (!D.state.meta.calls[k] && qState(q).done) { D.state.meta.calls[k] = Date.now(); F.flash('In the log: ' + q.q, 2200, 0.24); F.play('star'); } });
+    }
+
+    // ---- dying, and coming back
+    function dying(why) {
+      fx.dark = 0.01; if (A) A.play('taken', {}, R); F.buzz(40); save(true);
+      F.later(() => {
+        F.result({ title: 'Taken', html: '<p class="bd-why">' + K.esc(why) + '</p>', rows: [['Times taken', R.s.deaths]], buttons: [{ label: 'Back to the air', go: true }], closed: () => { R.respawn(); fx.dark = 0; drain(); cam.x = R.s.x; cam.y = R.s.y; save(true); } });
+      }, K.still() ? 50 : 1100);
+    }
+
+    // ---- the Shelf, the basket, the endings
+    function rhythm() {
+      const pick = K.rng('rh' + R.s.deaths).shuffle(R.rhythms.slice());
+      F.sheet({ title: 'Strike the fork', html: '<p class="ck-p bd-rh">How do you strike it?</p>', mid: true, buttons: pick.map(r => ({ label: r[1], run: () => { const ok = R.answer(r[0]); drain(); if (ok) { F.flash('Eleven seconds…', 3000, 0.3); save(true); } } })) });
+    }
+    function basket() {
+      const o = R.basket();
+      const btns = o.map(x => ({ label: x.label, go: x.end === 'answer', run: () => { endIt(x); } }));
+      F.sheet({ title: 'The bell', html: '<p class="ck-p">' + (o.length ? 'The basket hangs under the bell. What goes up?' : 'Air, and the basket on its line. Nothing to send up yet.') + '</p>', mid: true, buttons: btns.concat([{ label: 'Stay down' }]) });
+    }
+    function endIt(x) {
+      F.confirm({ title: 'End the dive?', text: x.end === 'answer' ? 'Augie will winch you up.' : 'Augie will winch you up with it.', ok: 'Go up' }).then(yes => {
+        if (!yes) return;
+        const end = R.finish(x.end); save(true);
+        let pages = ST.endings[end].p.slice();
+        if (end === 'answer' && D.state.meta.ends.tags) pages.splice(3, 0, ST.endings.tags.p[0]);
+        let i = 0;
+        const show = s => { s.body.innerHTML = '<div class="bd-paper k-end"><div class="bd-kind">Ending · ' + K.esc(ST.endings[end].t) + '</div><div class="bd-text">' + K.esc(pages[i]) + '</div><div class="bd-pg">' + (i + 1) + ' / ' + pages.length + '</div></div>'; };
+        const sh = F.sheet({ title: ST.endings[end].t, cls: 'bd-docsheet', stay: true, html: '', buttons: [{ label: 'Next', go: true, icon: 'next', run: s => { if (i < pages.length - 1) { i++; show(s); return false; } F.later(after, 60); return true; } }] });
+        show(sh); if (A) A.play('surface', {}, R);
+        function after() {
+          const found = ['salvage', 'recording', 'deadline', 'answer'].filter(k => D.state.meta.ends[k]).length;
+          F.result({ title: ST.endings[end].t, stars: found >= 4 ? 3 : found >= 2 ? 2 : 1, rows: [['Endings found', found + ' of 4'], ['Papers', Object.keys(D.state.meta.docs).length + ' of ' + Object.keys(ST.docs).length], ['Times taken', R.s.deaths]], party: end === 'answer', buttons: [{ label: 'Go back down', icon: 'down' }, { label: 'Dive again', go: true, icon: 'restart', run: () => { newDive(); } }] });
+        }
+      });
+    }
+    function newDive() { D.state.run = Game.freshRun(W); D.state.meta.dives++; D.save(); begin(); }
+
+    // ---- the journal
+    function journal() {
+      if (!R) return;
+      const tabs = [['log', 'Log'], ['papers', 'Papers'], ['line', 'Line'], ['places', 'Places'], ['kit', 'Kit']];
+      const body = K.el('div', { class: 'bd-journal' }), list = K.el('div', { class: 'bd-jlist' });
+      let tab = P.jtab;
+      const seg = K.seg({ options: tabs, value: tab, onChange: v => { tab = v; P.set('jtab', v); fill(); } });
+      seg.classList.add('tabs'); body.append(seg, list);
+      const meta = D.state.meta;
+      function fill() {
+        let h = '';
+        if (tab === 'log') {
+          h = ST.questions.map(q => {
+            const st = qState(q);
+            return '<div class="bd-q' + (st.done ? ' done' : '') + '"><div class="bd-qh"><b>' + K.esc(q.q) + '</b><span>' + st.got.length + ' / ' + st.pcs.length + '</span></div>' +
+              (st.got.length ? '<ul>' + st.got.map(p => '<li><button type="button" data-doc="' + p + '">' + K.esc(ST.docs[p].n) + '</button></li>').join('') + '</ul>' : '<p class="bd-none">Nothing yet.</p>') +
+              (st.done ? '<p class="bd-a">' + K.esc(q.a) + '</p>' : '') + '</div>';
+          }).join('');
+          const ends = ['salvage', 'recording', 'deadline', 'answer'];
+          h += '<div class="bd-q"><div class="bd-qh"><b>Endings</b><span>' + ends.filter(e => meta.ends[e]).length + ' / 4</span></div><ul>' + ends.map(e => '<li>' + (meta.ends[e] ? K.esc(ST.endings[e].t) : '<span class="bd-none">—</span>') + '</li>').join('') + '</ul></div>';
+        } else if (tab === 'papers') {
+          const by = {}; W.marks.forEach(m => { if (m.t === 'doc') by[m.id] = W.decks[m.deck].name; }); by.strongbox_ledger = W.decks.mn.name;
+          const ids = Object.keys(ST.docs).filter(i => meta.docs[i]).sort((a, b) => meta.docs[a] - meta.docs[b]);
+          h = ids.length ? '<div class="ck-list">' + ids.map(i => '<button type="button" class="ck-row" data-doc="' + i + '"><span class="main">' + K.esc(ST.docs[i].t) + '<span class="sub">' + K.esc(by[i] || '') + ' · ' + K.esc(KIND[ST.docs[i].k]) + '</span></span></button>').join('') + '</div>' : '<p class="bd-none">No papers yet.</p>';
+          h += '<p class="bd-count">' + ids.length + ' of ' + Object.keys(ST.docs).length + '</p>';
+        } else if (tab === 'line') {
+          const ids = ST.calls.filter(c => meta.calls[c.id]).sort((a, b) => meta.calls[a.id] - meta.calls[b.id]);
+          h = ids.length ? ids.map(c => '<div class="bd-call who-' + c.who + '"><b>' + K.esc(ST.who[c.who]) + '</b>' + c.l.map(x => '<p>' + K.esc(x) + '</p>').join('') + '</div>').join('') : '<p class="bd-none">Nothing on the line yet.</p>';
+        } else if (tab === 'places') {
+          h = DECK_ORDER.map(d => { const as = W.areas.filter(a => a.deck === d), got = as.filter(a => R.s.areas[a.id]); return '<div class="bd-q"><div class="bd-qh"><b>' + K.esc(W.decks[d].name) + '</b><span>' + got.length + ' / ' + as.length + '</span></div><p class="bd-places">' + as.map(a => R.s.areas[a.id] ? K.esc(a.name) : '<span class="bd-none">?</span>').join(' · ') + '</p></div>'; }).join('');
+        } else {
+          const inv = R.s.inv, ids = Object.keys(inv).filter(k => ST.items[k]);
+          h = ids.length ? '<div class="ck-list">' + ids.map(k => '<div class="ck-row"><span class="main">' + K.esc(ST.items[k].name) + (inv[k] > 1 ? ' × ' + inv[k] : '') + '<span class="sub">' + K.esc(ST.items[k].text) + '</span></span></div>').join('') + '</div>' : '<p class="bd-none">Nothing.</p>';
+        }
+        list.innerHTML = h;
+      }
+      fill();
+      list.addEventListener('click', e => { const b = e.target.closest('[data-doc]'); if (b) readDoc(b.dataset.doc); });
+      F.sheet({ title: 'Journal', node: body, full: true });
+    }
+
+    // ---- the chart: what you have heard, drawn by your own ears
+    // the chart on paper: grid, the heard outline, things heard, names; small: for the side column
+    function paintChart(g, w, h, d, s, off, small) {
+      const D2 = W.decks[d];
+      g.fillStyle = '#e9dfc4'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(120,90,50,.13)'; g.lineWidth = 1;
+      for (let x = 0; x <= D2.w; x += 5) { g.beginPath(); g.moveTo(off.x + x * s, off.y); g.lineTo(off.x + x * s, off.y + D2.h * s); g.stroke(); }
+      for (let y = 0; y <= D2.h; y += 5) { g.beginPath(); g.moveTo(off.x, off.y + y * s); g.lineTo(off.x + D2.w * s, off.y + y * s); g.stroke(); }
+      // walls you heard: the same outline the sonar draws, in ink
+      g.strokeStyle = '#3b2a17'; g.lineWidth = Math.max(1, s * 0.16); g.lineCap = 'round';
+      heardPath(g, d, x => off.x + x * s, y => off.y + y * s); g.stroke();
+      // things heard
+      W.marks.forEach(m => {
+        if (m.deck !== d || !R.s.seen[m.id]) return;
+        const X = off.x + (m.x + 0.5) * s, Y = off.y + (m.y + 0.5) * s, r = Math.max(3, s * 0.42);
+        g.fillStyle = g.strokeStyle = '#7a2e12'; g.lineWidth = 1.4;
+        if (m.t === 'air' || m.t === 'bell') { g.beginPath(); g.arc(X, Y, r * 1.2, 0, 7); g.stroke(); g.beginPath(); g.moveTo(X - r * 0.7, Y); g.quadraticCurveTo(X - r * 0.35, Y - r * 0.5, X, Y); g.quadraticCurveTo(X + r * 0.35, Y + r * 0.5, X + r * 0.7, Y); g.stroke(); }
+        else if (m.t === 'link') { const up = LEVEL[m.to] < LEVEL[m.deck]; g.beginPath(); g.moveTo(X - r, Y + (up ? r * 0.5 : -r * 0.5)); g.lineTo(X, Y + (up ? -r * 0.5 : r * 0.5)); g.lineTo(X + r, Y + (up ? r * 0.5 : -r * 0.5)); g.stroke(); }
+        else if (m.t === 'item' && !R.s.taken[m.id]) { g.beginPath(); g.moveTo(X, Y - r); g.lineTo(X + r, Y); g.lineTo(X, Y + r); g.lineTo(X - r, Y); g.closePath(); g.stroke(); }
+        else if (m.t === 'doc' && !D.state.meta.docs[m.id]) { g.strokeRect(X - r * 0.7, Y - r * 0.9, r * 1.4, r * 1.8); }
+        else if (m.t === 'shipbell') { g.beginPath(); g.arc(X, Y, r, Math.PI, 0); g.lineTo(X + r, Y + r * 0.6); g.lineTo(X - r, Y + r * 0.6); g.closePath(); g.stroke(); }
+      });
+      // names of the places you have been
+      if (small) { if (d === R.s.deck) { const X = off.x + R.s.x * s, Y = off.y + R.s.y * s; g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X, Y, 4, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); } return; }
+      g.font = '600 ' + Math.max(11, Math.min(14, s * 0.9)) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      W.areas.forEach(a => { if (a.deck !== d || !R.s.areas[a.id]) return; const r = a.r[0], tw = g.measureText(a.name).width, X = K.clamp(off.x + (r[0] + r[2] / 2) * s, tw / 2 + 6, w - tw / 2 - 6), Y = K.clamp(off.y + (r[1] + r[3] / 2) * s, 12, h - 12); g.fillStyle = 'rgba(233,223,196,.75)'; g.fillRect(X - tw / 2 - 3, Y - 8, tw + 6, 16); g.fillStyle = '#5a3d1e'; g.fillText(a.name, X, Y); });
+      if (d === R.s.deck) { const X = off.x + R.s.x * s, Y = off.y + R.s.y * s; g.fillStyle = '#b3261e'; g.beginPath(); g.arc(X, Y, Math.max(4, s * 0.5), 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
+        }
+    function chart() {
+      if (!R) return;
+      const decks = DECK_ORDER.filter(d => d === R.s.deck || R.known[d].some(Boolean));
+      let d = R.s.deck, zoom = 1, pan = null, fit = 1;
+      const body = K.el('div', { class: 'bd-chart' }), cv = K.el('canvas', { class: 'ck-hold', role: 'img', 'aria-label': 'Your chart' });
+      const seg = K.seg({ options: decks.map(x => [x, W.decks[x].name.replace(' Deck', '').replace('The ', '')]), value: d, onChange: v => { d = v; pan = null; zoom = 1; draw2(); } });
+      seg.classList.add('tabs');
+      const wrap = K.el('div', { class: 'bd-chartwrap' }, cv);
+      body.append(seg, wrap);
+      const sh = F.sheet({ title: 'Chart', node: body, full: true });
+      const CC = F.canvas(cv);
+      let off = { x: 0, y: 0 };
+      function draw2() {
+        const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+        CC.size(w, h); const g = CC.clear(), D2 = W.decks[d], kn = R.known[d];
+        let s = Math.min(w / (D2.w + 2), h / (D2.h + 2)) * fit * zoom;
+        if (!pan) {
+          // fit what has been heard (and where you are), not the whole deck
+          let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+          for (let k = 0; k < kn.length; k++) if (kn[k]) { const x = k % D2.w, y = (k / D2.w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          if (d === R.s.deck) { x0 = Math.min(x0, R.s.x - 3); x1 = Math.max(x1, R.s.x + 3); y0 = Math.min(y0, R.s.y - 3); y1 = Math.max(y1, R.s.y + 3); }
+          if (x1 < 0) { x0 = 0; y0 = 0; x1 = D2.w; y1 = D2.h; }
+          const bw = Math.max(18, x1 - x0 + 4), bh = Math.max(18, y1 - y0 + 4);
+          fit = Math.max(1, Math.min(w / bw, h / bh) / Math.min(w / (D2.w + 2), h / (D2.h + 2)));
+          s = Math.min(w / (D2.w + 2), h / (D2.h + 2)) * fit * zoom;
+          off.x = w / 2 - (x0 + x1 + 1) / 2 * s; off.y = h / 2 - (y0 + y1 + 1) / 2 * s; pan = 1;
+        }
+        paintChart(g, w, h, d, s, off, false);
+      }
+      const zb = K.el('div', { class: 'bd-zoom' }, [K.el('button', { type: 'button', class: 'ck-b sq', 'aria-label': 'Zoom in', html: K.icon('zoomin'), onclick: () => { zoom = Math.min(4, zoom * 1.5); pan = null; draw2(); } }), K.el('button', { type: 'button', class: 'ck-b sq', 'aria-label': 'Zoom out', html: K.icon('zoomout'), onclick: () => { zoom = Math.max(1 / fit, zoom / 1.5); pan = null; draw2(); } })]);
+      wrap.append(zb);
+      let st = null;
+      const offD = K.drag(cv, { down(p) { st = { x: off.x, y: off.y }; return true; }, move(p) { if (st) { off.x = st.x + p.dx; off.y = st.y + p.dy; pan = 1; draw2(); } }, up() { st = null; } });
+      F.later(draw2, 30);
+      const ro = new ResizeObserver(() => draw2()); ro.observe(wrap);
+      const was = sh.close; sh.close = h => { ro.disconnect(); offD(); was(h); };
+    }
+
+    // ---- settings
+    function settings() {
+      const body = K.el('div', { class: 'bd-set' });
+      const row = (label, node) => { const r = K.el('div', { class: 'bd-srow' }, [K.el('span', { class: 'bd-sk' }, label), node]); body.append(r); };
+      const head = t => body.append(K.el('div', { class: 'ck-k bd-shead' }, t));
+      const reRun = () => { if (R) { R.opt.air = P.air; R.opt.hear = P.hear; R.opt.save = P.save; } };
+      head('Sound and sight');
+      body.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); if (A) { if (v) A.up(); else A.hush(); } } }));
+      body.append(K.toggle({ label: 'Ambience', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); if (A) A.ambience(); } }));
+      body.append(K.toggle({ label: 'Captions for sounds', value: !!P.caps, onChange: v => P.set('caps', v ? 1 : 0) }));
+      row('Brightness', K.stepper({ value: P.bright, min: 1, max: 5, step: 1, show: v => ['Dim', 'Low', 'Normal', 'Bright', 'Daylight'][v - 1], onChange: v => P.set('bright', v) }));
+      body.append(K.toggle({ label: 'Show your chart under the sonar', value: !!P.memory, onChange: v => P.set('memory', v ? 1 : 0) }));
+      head('How hard');
+      row('Air', K.seg({ options: [['plenty', 'Plenty'], ['normal', 'Normal'], ['tight', 'Tight']], value: P.air, onChange: v => { P.set('air', v); reRun(); } }));
+      row('Its hearing', K.seg({ options: [['dull', 'Dull'], ['keen', 'Keen'], ['sharp', 'Sharp']], value: P.hear, onChange: v => { P.set('hear', v); reRun(); } }));
+      row('Come back at', K.seg({ options: [['air', 'Any air'], ['bell', 'The bell only']], value: P.save, onChange: v => { P.set('save', v); reRun(); } }));
+      head('Hands and eyes');
+      body.append(K.toggle({ label: 'Left hand', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); applyPrefs(); } }));
+      body.append(K.toggle({ label: 'Larger text', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); applyPrefs(); } }));
+      const again = K.el('button', { type: 'button', class: 'ck-b no full', html: K.icon('restart') + '<span>Start over</span>' });
+      again.onclick = () => F.confirm({ title: 'Start over?', text: 'A fresh dive from the bell: the chart, the kit and every door start new. Papers and endings stay in the journal.', ok: 'Start over', no: true }).then(y => { if (y) { F.unsheet(); newDive(); } });
+      body.append(again);
+      F.sheet({ title: 'Settings', node: body });
+    }
+
+    // ---- size
+    const top = () => 0;
+    function layout() {
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      C.size(w, h); F.root.classList.toggle('bd-short', h < 380);
+      Z = K.clamp(Math.min(w, h * 0.85) / 23, 13, 30);
+      if (R) { draw(); mini(); placeBelow(); }
+    }
+
+    // ---- the frame
+    function frame(dt) {
+      if (!R) return;
+      if (paused) return;
+      idle += dt;
+      if (idle > 150 && !joy && !charging) { paused = true; F.q('.bd-pause').hidden = false; save(true); draw(); if (A) A.hush(); LP.stop(); return; }
+      if (charging) { charge += dt; pingB.style.setProperty('--c', Math.min(1, charge / 1.1)); }
+      let mx = 0, my = 0;
+      if (joy) { const dx = joy.x - joy.x0, dy = joy.y - joy.y0, l = Math.hypot(dx, dy), m = Math.min(1, Math.max(0, l - 6) / 64); if (l > 1) { mx = dx / l * m; my = dy / l * m; } }
+      if (held.u) my -= 1; if (held.d) my += 1; if (held.l) mx -= 1; if (held.r) mx += 1;
+      if (held.slow && (mx || my)) { const l = Math.hypot(mx, my); mx = mx / l * 0.5; my = my / l * 0.5; }
+      R.step(dt, { mx, my });
+      drain();
+      // the camera glides after you
+      const k = Math.min(1, dt * 5); cam.x += (R.s.x - cam.x) * k; cam.y += (R.s.y - cam.y) * k;
+      if (A) A.tick(dt, R);
+      if (lineOn && (lineT -= dt) <= 0) lineNext();
+      if ((saveT += dt) > 6) { saveT = 0; save(); }
+      if ((miniT += dt) > 0.25) { miniT = 0; mini(); }
+      fx.noise = Math.max(0, fx.noise - dt * 0.6);
+      fx.bubs = fx.bubs.filter(b => (b.t += dt) < 2.2);
+      fx.blips = fx.blips.filter(b => (b.t += dt) < 4);
+      if (fx.dark) fx.dark = Math.min(1, fx.dark + dt * 1.2);
+      if (fx.sink) fx.sink = Math.min(1, fx.sink + dt * 1.6);
+      hud(); draw();
+    }
+
+    // ---- the HUD in the bar and on the board
+    let hudKey = '';
+    function hud() {
+      if (!R) return;
+      const n = R.near(), s = R.s;
+      prompt = n && n.x != null ? n : n && n.m ? Object.assign({}, n, { x: n.m.x, y: n.m.y }) : null;
+      const use = F.q('.bd-use');
+      const verb = !n ? 'Use' : { take: 'Take', read: 'Read', link: 'Go', door: n.label.startsWith('Open') ? 'Open' : 'Close', unlock: 'Unlock', pump: 'Pump', cut: 'Cut', push: 'Push', bell: 'Bell', ring: 'Ring', safe: 'Listen', valve: 'Turn', cablehead: 'Cut', shelf: 'Strike' }[n.kind] || 'Use';
+      const key = (n ? n.kind + n.label + n.ok : '') + '|' + (R.act ? 1 : 0) + '|' + (s.inv.shot || 0) + R.holding;
+      if (key !== hudKey) {
+        hudKey = key;
+        use.disabled = !n; use.querySelector('span').textContent = R.act ? 'Stop' : verb; use.classList.toggle('hot', !!(n && n.ok));
+        promptEl.textContent = R.act ? '…' : n ? n.label : ''; promptEl.classList.toggle('off', !!(n && !n.ok)); promptEl.hidden = !n && !R.act;
+        const sup = F.q('[data-act="toss"] sup'); sup.hidden = !s.inv.shot; sup.textContent = s.inv.shot || '';
+        F.q('[data-act="toss"]').disabled = !s.inv.shot;
+        F.q('.bd-breath').setAttribute('aria-pressed', R.holding ? 'true' : 'false');
+      }
+    }
+
+    // ---- drawing: only what sound shows
+    const COL = { iron: [176, 255, 222], stone: [150, 228, 204], wood: [242, 200, 128], soft: [178, 176, 255], hollow: [255, 226, 150], lodger: [255, 120, 104], calf: [220, 150, 255], hag: [200, 220, 255] };
+    const KCOL = { answer: [255, 168, 84], bell: [255, 206, 120], flare: [255, 238, 205], fork: [255, 236, 170] };
+    const KB = { click: 0.85, ping: 1, answer: 0.85, bell: 0.85, fork: 0.9, flare: 1.15, shot: 0.85 };
+    const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')';
+    // ---- outlines: marching squares over the tiles, for the eyes only (walking, hearing and the solver stay on the tiles).
+    // A square joins four cell centers; its line runs between edge midpoints, so steps become slopes and plating stays straight.
+    // Rock and sand shiver a little, the same way every time (by position).
+    const CONT = {}, JIT = { stone: 0.17, soft: 0.09 };
+    const hh = (x, y, k) => { let n = Math.imul(Math.round(x * 2) + 7919 * k, 73856093) ^ Math.imul(Math.round(y * 2) + 104729, 19349663); n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n & 0xffff) / 32767.5 - 1; };
+    function contour(d) {
+      const key = R.rev || 0;
+      if (CONT[d] && CONT[d].key === key && CONT[d].R === R) return CONT[d];
+      const D = W.decks[d], w = D.w, h = D.h, SW = w + 1, segs = new Array(SW * (h + 1)), list = [];
+      const sol = (x, y) => Game.solid(R.tile(d, x, y)) ? 1 : 0;
+      const matAt = (x, y) => { const c = R.tile(d, x, y); return Game.MAT[c] || (c === 'X' ? (d === 'sea' ? 'stone' : 'iron') : null); };
+      const pt = (x, y, amp, out) => { out.push(amp ? x + hh(x, y, 1) * amp : x, amp ? y + hh(x, y, 2) * amp : y); };
+      // edges of the square at (i, j): T R B L, and its middle
+      const E = [[1, 0.5], [1.5, 1], [1, 1.5], [0.5, 1], [1, 1]];
+      const CASES = [[], [3, 2], [2, 1], [3, 1], [0, 1], [0, 1, 3, 2], [0, 2], [0, 3], [0, 3], [0, 2], [3, 0, 2, 1], [0, 1], [3, 1], [1, 2], [3, 2], []];
+      const kind = new Uint8Array(SW * (h + 1)), n4 = [[0, -1], [1, 0], [0, 1], [-1, 0]], ones = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
+      for (let j = -1; j < h; j++) for (let i = -1; i < w; i++) kind[(i + 1) + (j + 1) * SW] = sol(i, j) * 8 + sol(i + 1, j) * 4 + sol(i + 1, j + 1) * 2 + sol(i, j + 1);
+      for (let j = -1; j < h; j++) for (let i = -1; i < w; i++) {
+        const c = kind[(i + 1) + (j + 1) * SW], tl = c & 8, tr = c & 4, br = c & 2, bl = c & 1;
+        if (!c || c === 15) continue;
+        let m = null; [[i, j, tl], [i + 1, j, tr], [i + 1, j + 1, br], [i, j + 1, bl]].forEach(q => { if (q[2] && !m) m = matAt(q[0], q[1]); });
+        const amp = JIT[m] || 0, ls = CASES[c], out = [];
+        // what was built has square corners, except where one step follows another: that is a slope
+        const step = amp || ls.length !== 2 || ones[c] === 2 || ls.some(e => { const x = i + 1 + n4[e][0], y = j + 1 + n4[e][1]; return x >= 0 && y >= 0 && x < SW && y <= h && ones[kind[x + y * SW]] === 4 - ones[c]; });
+        const way = step ? ls : [ls[0], 4, 4, ls[1]];
+        for (let k = 0; k < way.length; k++) pt(i + E[way[k]][0], j + E[way[k]][1], amp, out);
+        const idx = (i + 1) + (j + 1) * SW; segs[idx] = out; list.push(idx);
+      }
+      const at = (x, y) => { const i = Math.floor(x - 0.5), j = Math.floor(y - 0.5); if (i < -1 || j < -1 || i >= w || j >= h) return -1; const idx = (i + 1) + (j + 1) * SW; return segs[idx] ? idx : -1; };
+      return (CONT[d] = { key, R, segs, list, SW, at });
+    }
+    // the outline of what has been heard, as one path (the chart, the memory under the sonar, the small chart)
+    function heardPath(g, d, X, Y) {
+      const CT = contour(d), kn = R.known[d], D = W.decks[d], w = D.w, h = D.h;
+      const k = (x, y) => x >= 0 && y >= 0 && x < w && y < h && kn[y * w + x];
+      g.beginPath();
+      for (const idx of CT.list) {
+        const i = idx % CT.SW - 1, j = Math.floor(idx / CT.SW) - 1;
+        if (!(k(i, j) || k(i + 1, j) || k(i, j + 1) || k(i + 1, j + 1))) continue;
+        const sg = CT.segs[idx]; for (let q = 0; q < sg.length; q += 4) { g.moveTo(X(sg[q]), Y(sg[q + 1])); g.lineTo(X(sg[q + 2]), Y(sg[q + 3])); }
+      }
+    }
+    let memo = null;
+    function memory(d) {
+      // the chart, very faint, under the sonar: a cached picture per deck, remade when it grows
+      const rev = R.chartRev + ':' + d + ':' + (R.rev || 0);
+      if (memo && memo.rev === rev) return memo;
+      if (memo && memo.d === d && memo.t > performance.now() - 900) return memo;
+      const D2 = W.decks[d], S = 6, cv = memo && memo.d === d ? memo.cv : document.createElement('canvas');
+      cv.width = D2.w * S; cv.height = D2.h * S;
+      const g = cv.getContext('2d');
+      g.clearRect(0, 0, cv.width, cv.height); g.strokeStyle = 'rgba(120,230,200,1)'; g.lineWidth = 1.2; g.lineCap = 'round';
+      heardPath(g, d, x => x * S, y => y * S); g.stroke();
+      memo = { rev, d, cv, S, t: performance.now() };
+      return memo;
+    }
+    function draw() {
+      if (!R || !C.w) return;
+      const g = C.clear(), w = C.w, h = C.h, s = R.s, now = s.time, br = [0.55, 0.75, 1, 1.25, 1.55][P.bright - 1] || 1, life = 4 + P.bright * 1.4;
+      const X = x => (x - cam.x) * Z + w / 2, Y = y => (y - cam.y) * Z + h / 2;
+      g.fillStyle = '#010706'; g.fillRect(0, 0, w, h);
+      // faint grain of the water near you
+      const grd = g.createRadialGradient(X(s.x), Y(s.y), 0, X(s.x), Y(s.y), Z * 6);
+      grd.addColorStop(0, 'rgba(30,70,64,.22)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+      if (P.memory) { const M = memory(s.deck); g.globalAlpha = 0.11 + P.bright * 0.035; g.imageSmoothingEnabled = true; g.drawImage(M.cv, X(0), Y(0), W.decks[s.deck].w * Z, W.decks[s.deck].h * Z); g.globalAlpha = 1; }
+      // the flare: warm light where it burns
+      if (R.flareAt && R.flareAt.d === s.deck) { const a = 1 - (now - R.flareAt.t) / 8, fl = 0.85 + Math.sin(now * 23) * 0.08 + Math.sin(now * 7) * 0.07; const rg = g.createRadialGradient(X(R.flareAt.x), Y(R.flareAt.y), 0, X(R.flareAt.x), Y(R.flareAt.y), Z * 8); rg.addColorStop(0, 'rgba(255,214,160,' + (0.34 * a * fl).toFixed(3) + ')'); rg.addColorStop(1, 'rgba(255,160,80,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
+      // echoes
+      g.lineCap = 'round';
+      const buckets = {};
+      const add = (key, col, a, fn) => { const b = buckets[key] || (buckets[key] = { col, a, p: [] }); b.p.push(fn); };
+      for (const p of R.pulses) {
+        if (p.d !== s.deck) continue;
+        const kc = KCOL[p.k], kb = (KB[p.k] || 1) * br, pl = p.k === 'flare' ? 10 : life;
+        const CT = contour(p.d), lit = new Map();
+        for (const hp of p.hits) {
+          const at = p.t0 + hp.t / p.sp + (hp.late || 0), age = now - at;
+          if (age < 0 || age > pl) continue;
+          let a = (age < 0.1 ? 1 : 0.32 + 0.68 * Math.exp(-(age - 0.1) * 2.6)) * (1 - age / pl) * kb * (1 - 0.5 * hp.t / p.rg) * (hp.e ? 0.6 : 1) * ((hp.m && { soft: 0.42, wood: 0.82, stone: 0.9, iron: 1, hollow: 1.1 }[hp.m]) || 1);
+          if (hp.e === 'lodger') { if (hp.i % 6) continue; a *= 0.7; }
+          a = Math.min(1, a);
+          if (a < 0.02) continue;
+          const col = hp.e ? COL[hp.e] : kc && p.k !== 'fork' ? kc : COL[hp.m] || COL.iron;
+          // a wall lights the outline that runs through it; things that move stay points
+          const sq = hp.e ? -1 : CT.at(hp.x, hp.y);
+          if (sq >= 0) { const o = lit.get(sq); if (!o || o.a < a) lit.set(sq, { a, col, m: hp.m || 'iron', door: hp.door, x: hp.x, y: hp.y }); continue; }
+          const q = Math.min(7, Math.floor(a * 8)), x1 = X(hp.x), y1 = Y(hp.y);
+          add((hp.e || hp.m) + (kc ? p.k : '') + q, col, (q + 1) / 8, b => { b.moveTo(x1 + 0.01, y1); b.lineTo(x1, y1); });
+        }
+        lit.forEach((o, sq) => {
+          const q = Math.min(7, Math.floor(o.a * 8)), sg = CT.segs[sq];
+          add(o.m + (kc ? p.k : '') + q, o.col, (q + 1) / 8, b => { for (let k = 0; k < sg.length; k += 4) { b.moveTo(X(sg[k]), Y(sg[k + 1])); b.lineTo(X(sg[k + 2]), Y(sg[k + 3])); } });
+          if (o.door) { const x1 = X(o.x), y1 = Y(o.y); add('door' + q, o.col, (q + 1) / 8, b => { b.moveTo(x1 - 2, y1 - 2); b.lineTo(x1 + 2, y1 + 2); b.moveTo(x1 + 2, y1 - 2); b.lineTo(x1 - 2, y1 + 2); }); }
+        });
+        // the wave front, where it hasn't met anything yet
+        const age = now - p.t0, r = age * p.sp;
+        if (r < p.rg && p.k !== 'flare') {
+          const fa = (0.32 * (1 - r / p.rg) * br).toFixed(3), col = kc || [150, 255, 225];
+          g.fillStyle = rgba(col, +fa);
+          const hit = new Float32Array(p.n).fill(1e9); p.hits.forEach(hp => { hit[hp.i] = hp.t; });
+          const step = p.n > 200 ? 2 : 1, dash = p.k === 'answer' || p.k === 'bell';
+          for (let i = 0; i < p.n; i += step) { if (hit[i] < r || (dash && (i >> 2) % 2)) continue; const a2 = (p.a0 || 0) + Math.PI * 2 * i / p.n; g.fillRect(X(p.x + Math.cos(a2) * r) - 0.7, Y(p.y + Math.sin(a2) * r) - 0.7, 1.4, 1.4); }
+        }
+      }
+      Object.keys(buckets).forEach(k => {
+        const b = buckets[k]; g.beginPath(); b.p.forEach(f => f(g));
+        g.strokeStyle = rgba(b.col, b.a * 0.22); g.lineWidth = 4.2; g.stroke();
+        g.strokeStyle = rgba(b.col, b.a); g.lineWidth = k.indexOf('soft') === 0 ? 1.6 : 1.5;
+        if (k.indexOf('wood') === 0) g.setLineDash([4, 3]); else if (k.indexOf('soft') === 0) g.setLineDash([1.5, 3.5]);
+        g.stroke(); g.setLineDash([]);
+      });
+      // things echoes found: drawn small, in their own shapes
+      for (const p of R.pulses) {
+        if (p.d !== s.deck) continue;
+        for (const mh of p.marks) { const age = now - (p.t0 + mh.t / p.sp); if (age < 0 || age > life + 2) continue; glyph(g, mh.m, X(mh.m.x + 0.5), Y(mh.m.y + 0.5), Math.min(1, (age < 0.12 ? 1 : 0.4 + 0.6 * Math.exp(-age * 1.4)) * (1 - age / (life + 2)) * br)); }
+      }
+      // within arm's reach you can feel what is there
+      const Dk = W.decks[s.deck];
+      for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const ms = Dk.marks.get((Math.floor(s.y) + j) * Dk.w + Math.floor(s.x) + i); if (ms) ms.forEach(m => { const d = Math.hypot(m.x + 0.5 - s.x, m.y + 0.5 - s.y); if (d < 2.2) glyph(g, m, X(m.x + 0.5), Y(m.y + 0.5), 0.55 * (1 - d / 2.2) + 0.2); }); }
+      // the horn: where it is, for a moment
+      fx.blips.forEach(b => { const a = Math.max(0, 1 - b.t / 4); g.strokeStyle = rgba(b.kind === 'calf' ? COL.calf : [255, 150, 90], a * 0.8); g.lineWidth = 1.5; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(X(b.x), Y(b.y), Z * (0.6 + k * 0.5 + b.t * 0.3), 0, 7); g.stroke(); } });
+      // the thrown shot, in the air
+      if (R.thrown && R.thrown.d === s.deck) { const t = R.thrown, k = K.clamp((now - t.t) / (t.land - t.t), 0, 1); g.fillStyle = 'rgba(255,230,180,.9)'; g.beginPath(); g.arc(X(t.x0 + (t.x - t.x0) * k), Y(t.y0 + (t.y - t.y0) * k) - Math.sin(k * Math.PI) * Z * 0.8, 2.5, 0, 7); g.fill(); }
+      // bubbles, rising past you
+      fx.bubs.forEach(b => { const a = 1 - b.t / 2.2; g.strokeStyle = 'rgba(210,245,255,' + (a * 0.7).toFixed(3) + ')'; g.lineWidth = 1; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(X(b.x) + Math.sin(b.t * 5 + k * 2 + b.k * 6) * 4 + (k - 1) * 3, Y(b.y) - b.t * Z * 1.6 - k * 5, 1.5 + k * 0.8, 0, 7); g.stroke(); } });
+      // you: the helmet, its window toward where you swim
+      const px = X(s.x), py = Y(s.y), hr = Math.max(5, Z * 0.32), ha = Math.atan2(s.hy || 0, s.hx || -1);
+      g.fillStyle = 'rgba(255,236,200,.12)'; g.beginPath(); g.arc(px, py, hr * 2.2, 0, 7); g.fill();
+      g.strokeStyle = '#ffe9c4'; g.lineWidth = 1.8; if (R.holding) g.setLineDash([3, 3]);
+      g.beginPath(); g.arc(px, py, hr, 0, 7); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#ffe9c4'; g.beginPath(); g.arc(px + Math.cos(ha) * hr * 0.45, py + Math.sin(ha) * hr * 0.45, hr * 0.34, 0, 7); g.fill();
+      if (joy) { g.strokeStyle = 'rgba(255,236,200,.18)'; g.lineWidth = 1.5; g.beginPath(); g.arc(joy.x0, joy.y0, 70, 0, 7); g.stroke(); g.beginPath(); g.arc(joy.x0 + K.clamp(joy.x - joy.x0, -70, 70), joy.y0 + K.clamp(joy.y - joy.y0, -70, 70), 9, 0, 7); g.stroke(); }
+      // what is in reach: a ring
+      if (prompt && Math.hypot(prompt.x + 0.5 - s.x, prompt.y + 0.5 - s.y) < 2) { const a = 0.55 + 0.25 * Math.sin(performance.now() / 260); g.strokeStyle = prompt.ok ? 'rgba(255,214,150,' + a.toFixed(2) + ')' : 'rgba(200,200,200,.35)'; g.lineWidth = 1.4; g.setLineDash([4, 4]); g.beginPath(); g.arc(X(prompt.x + 0.5), Y(prompt.y + 0.5), Z * 0.7, 0, 7); g.stroke(); g.setLineDash([]); }
+      // a timed job: a ring that fills
+      if (R.act) { g.strokeStyle = 'rgba(255,214,150,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(px, py, hr * 2.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * R.act.t / R.act.dur); g.stroke(); }
+      // it is near: the dark closes in, in time with your heart
+      const L = R.lod, near = L.near;
+      if (near < 11 && !R.dead) {
+        const k2 = 1 - near / 11, beat = 0.5 + 0.5 * Math.max(0, Math.sin(performance.now() / (160 + near * 30)));
+        const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * (0.25 + 0.25 * (1 - k2)), w / 2, h / 2, Math.max(w, h) * 0.75);
+        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(60,4,6,' + (k2 * (0.55 + 0.3 * beat)).toFixed(3) + ')');
+        g.fillStyle = vg; g.fillRect(0, 0, w, h);
+      }
+      gauges(g, w, h);
+      if (fx.sink) { g.fillStyle = 'rgba(0,0,0,' + (Math.sin(fx.sink * Math.PI) * 0.8).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
+      if (fx.dark) { g.fillStyle = 'rgba(0,0,0,' + fx.dark.toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
+      C.el.setAttribute('aria-label', 'Sonar. ' + (area ? area.name + '. ' : '') + 'Air ' + Math.ceil(s.air) + ' seconds.');
+    }
+    // small shapes for what the echoes found
+    function glyph(g, m, x, y, a) {
+      if (a <= 0.02) return;
+      const r = Math.max(4, Z * 0.32);
+      g.lineWidth = 1.5; g.strokeStyle = g.fillStyle = 'rgba(255,224,170,' + Math.min(1, a).toFixed(3) + ')';
+      switch (m.t) {
+        case 'item': if (R.s.taken[m.id]) return; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.stroke(); g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); break;
+        case 'doc': g.strokeRect(x - r * 0.65, y - r * 0.85, r * 1.3, r * 1.7); g.beginPath(); for (let k = 0; k < 3; k++) { g.moveTo(x - r * 0.4, y - r * 0.4 + k * r * 0.4); g.lineTo(x + r * 0.4, y - r * 0.4 + k * r * 0.4); } g.stroke(); if (!D.state.meta.docs[m.id]) { g.beginPath(); g.arc(x + r * 0.9, y - r * 0.9, 2, 0, 7); g.fill(); } break;
+        case 'air': if (m.need && !R.has(m.need)) return; // fall through
+        case 'bell': g.beginPath(); g.arc(x, y, r * 1.25, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - r * 0.8, y); g.quadraticCurveTo(x - r * 0.4, y - r * 0.55, x, y); g.quadraticCurveTo(x + r * 0.4, y + r * 0.55, x + r * 0.8, y); g.stroke(); if (m.t === 'bell') { g.beginPath(); g.arc(x, y, r * 1.8, 0, 7); g.stroke(); } break;
+        case 'link': { if (m.need && !R.has(m.need)) { g.setLineDash([2, 3]); } const up = LEVEL[m.to] < LEVEL[m.deck]; for (let k = 0; k < 2; k++) { const o = (k - 0.5) * r * 0.8 * (up ? -1 : 1); g.beginPath(); g.moveTo(x - r, y + o + (up ? r * 0.45 : -r * 0.45)); g.lineTo(x, y + o + (up ? -r * 0.45 : r * 0.45)); g.lineTo(x + r, y + o + (up ? r * 0.45 : -r * 0.45)); g.stroke(); } g.setLineDash([]); break; }
+        case 'shipbell': g.beginPath(); g.moveTo(x - r, y + r * 0.7); g.quadraticCurveTo(x - r * 0.8, y - r, x, y - r); g.quadraticCurveTo(x + r * 0.8, y - r, x + r, y + r * 0.7); g.closePath(); g.stroke(); g.beginPath(); g.arc(x, y + r, 2, 0, 7); g.fill(); break;
+        case 'lock': if (R.has('open:' + m.id)) return; g.strokeRect(x - r * 0.55, y - r * 0.1, r * 1.1, r * 0.9); g.beginPath(); g.arc(x, y - r * 0.1, r * 0.38, Math.PI, 0); g.stroke(); break;
+        case 'press': if (R.has('open:' + m.id)) return; g.beginPath(); g.arc(x, y, r * 0.8, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x - r * 0.8, y); g.lineTo(x + r * 0.8, y); g.moveTo(x, y - r * 0.8); g.lineTo(x, y + r * 0.8); g.stroke(); break;
+        case 'cut': if (R.has('cut:' + m.id)) return; g.beginPath(); for (let k = -1; k <= 1; k++) { g.moveTo(x - r, y + k * r * 0.5); g.lineTo(x + r, y + k * r * 0.5); g.moveTo(x + k * r * 0.5, y - r); g.lineTo(x + k * r * 0.5, y + r); } g.stroke(); break;
+        case 'hollow': if (!R.has('heard:' + m.id) || R.has('open:' + m.id)) return; g.beginPath(); g.arc(x + Z * 0.5, y, r * 1.1, 0, 7); g.stroke(); break;
+        case 'safe': case 'valve': case 'cablehead': case 'shelf': g.beginPath(); g.arc(x, y, r * 0.9, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + r * 0.6, y - r * 0.5); g.stroke(); break;
+      }
+    }
+    // brass gauges along the top: depth, air, your own noise
+    function gauges(g, w) {
+      const s = R.s, hH = P.big ? 50 : 44, big = P.big ? 1.15 : 1;
+      const lg = g.createLinearGradient(0, 0, 0, hH); lg.addColorStop(0, '#2a2114'); lg.addColorStop(1, '#16110a');
+      g.fillStyle = lg; g.fillRect(0, 0, w, hH);
+      g.fillStyle = '#8a6a3c'; g.fillRect(0, hH - 1.5, w, 1.5);
+      const dial = (cx, label, v, txt, warn) => {
+        const r = 15 * big, cy = hH / 2;
+        const bg = g.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, r + 3); bg.addColorStop(0, '#e9d6a3'); bg.addColorStop(1, '#8c6a36');
+        g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, r + 2.5, 0, 7); g.fill();
+        g.fillStyle = '#efe5cc'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+        g.strokeStyle = '#3a2c18'; g.lineWidth = 1; for (let k = 0; k <= 8; k++) { const a = Math.PI * 0.75 + Math.PI * 1.5 * k / 8; g.beginPath(); g.moveTo(cx + Math.cos(a) * r * 0.78, cy + Math.sin(a) * r * 0.78); g.lineTo(cx + Math.cos(a) * r * 0.95, cy + Math.sin(a) * r * 0.95); g.stroke(); }
+        if (warn) { g.strokeStyle = '#b3261e'; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, r * 0.86, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 1.5 * 0.22); g.stroke(); }
+        const a = Math.PI * 0.75 + Math.PI * 1.5 * K.clamp(v, 0, 1);
+        g.strokeStyle = '#1b130a'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82); g.stroke();
+        g.fillStyle = '#1b130a'; g.beginPath(); g.arc(cx, cy, 2, 0, 7); g.fill();
+        g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#c9a66b'; g.font = '700 ' + Math.round(12 * big) + 'px ' + (K.colors().font || 'sans-serif'); g.fillText(label, cx + r + 7, cy - 7 * big);
+        g.fillStyle = '#f3e6c4'; g.font = '700 ' + Math.round(13 * big) + 'px ' + (K.colors().mono || 'monospace'); g.fillText(txt, cx + r + 7, cy + 6 * big);
+      };
+      const depth = W.depth(s.deck, s.x, s.y), am = R.airMax(), col = Math.max(84, Math.min(116, w / 3.6));
+      dial(20 * big, 'DEPTH', depth / 80, Math.round(depth) + ' m', false);
+      dial(20 * big + col, 'AIR', s.air / am, K.clock(Math.ceil(s.air) * 1000), s.air < am * 0.22);
+      // noise: a row of lamps; held breath: a thin band under them
+      const nx = 20 * big + col * 2 - 8, nw = Math.max(44, w - nx - 12);
+      g.fillStyle = '#c9a66b'; g.font = '700 ' + Math.round(12 * big) + 'px ' + (K.colors().font || 'sans-serif'); g.textAlign = 'left'; g.fillText(R.holding ? 'BREATH HELD' : R.inAir ? 'IN AIR' : 'NOISE', nx, hH / 2 - 8 * big);
+      const lamps = 8, lw = Math.min(14, (nw - 4) / lamps - 3);
+      for (let k = 0; k < lamps; k++) { const on = fx.noise * lamps > k; g.fillStyle = on ? (k > 5 ? '#ff6a4d' : k > 2 ? '#ffc35c' : '#9be8b0') : '#3a2f1c'; g.fillRect(nx + k * (lw + 3), hH / 2 + 1, lw, 7 * big); }
+      if (R.holding) { g.fillStyle = '#9fd8ff'; g.fillRect(nx, hH / 2 + 10 * big, (lamps * (lw + 3) - 3) * (1 - R.held / R.holdMax()), 2.5); }
+      if (R.tide() && (s.deck === 'sea' || s.deck === 'wx')) { g.fillStyle = '#9fd8ff'; g.font = '700 ' + Math.round(12 * big) + 'px ' + (K.colors().font || 'sans-serif'); g.textAlign = 'right'; g.fillText('TIDE', w - 8, hH / 2 - 8 * big); }
+      if (s.engine > 0 && s.deck === 'lo') { g.fillStyle = '#ffc35c'; g.font = '700 ' + Math.round(12 * big) + 'px ' + (K.colors().font || 'sans-serif'); g.textAlign = 'right'; g.fillText('ENGINE ' + Math.ceil(s.engine), w - 8, hH / 2 - 8 * big); }
+    }
+
+    F.peek = () => ({ R, s: R && R.s, W, ST, ready: !!R, line: lineOn && lineOn.id, Z, cam, near: R && R.near(), toScreen: (x, y) => { const r = C.el.getBoundingClientRect(); return [r.left + (x - cam.x) * Z + C.w / 2, r.top + (y - cam.y) * Z + C.h / 2]; } });
+  }
+
+  // =========================================================================
+  // Sound: every voice made here with WebAudio, placed left or right, with the room's reverb
+  // =========================================================================
+  function Sound(F, P) {
+    let ctx = null, out = null, dry = null, wet = null, verb = null, noiseB = null, amb = null, room = 0.4, creakT = 6, dragT = 0, beatT = 0, ok = false;
+    const S = {};
+    S.up = () => {
+      if (!F.soundOn) return null;
+      ctx = ctx || K.audio(); if (!ctx) return null;
+      if (!out) {
+        try {
+          out = ctx.createGain(); out.gain.value = 0.85;
+          const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; out.connect(comp); comp.connect(ctx.destination);
+          dry = ctx.createGain(); dry.connect(out);
+          verb = ctx.createConvolver(); verb.buffer = impulse(3.4); wet = ctx.createGain(); wet.gain.value = 0.3; verb.connect(wet); wet.connect(out);
+          noiseB = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+          ok = true;
+        } catch (e) { ok = false; }
+      }
+      S.ambience();
+      return ok ? ctx : null;
+    };
+    function impulse(sec) { const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.6) * (i < 300 ? i / 300 : 1); } return b; }
+    // one voice. o: { w: wave | 'noise', f, f2, q, ft (filter type), at (s from now), a, d, g, pan, rev }
+    function voice(o) {
+      if (!ok || !F.soundOn) return;
+      try {
+        const t = ctx.currentTime + 0.005 + (o.at || 0), end = t + (o.a || 0.005) + o.d;
+        let src;
+        if (o.w === 'noise') { src = ctx.createBufferSource(); src.buffer = noiseB; src.loop = true; src.playbackRate.value = o.rate || 1; }
+        else { src = ctx.createOscillator(); src.type = o.w || 'sine'; src.frequency.setValueAtTime(o.f, t); if (o.f2) src.frequency.exponentialRampToValueAtTime(o.f2, end); }
+        let node = src;
+        if (o.ft || o.w === 'noise') { const fl = ctx.createBiquadFilter(); fl.type = o.ft || 'bandpass'; fl.frequency.setValueAtTime(o.ff || o.f || 800, t); if (o.ff2) fl.frequency.exponentialRampToValueAtTime(o.ff2, end); fl.Q.value = o.q || 1; node.connect(fl); node = fl; }
+        const gn = ctx.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.g), t + (o.a || 0.005)); gn.gain.exponentialRampToValueAtTime(0.0001, end);
+        node.connect(gn); node = gn;
+        if (ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = K.clamp(o.pan || 0, -1, 1); node.connect(pn); node = pn; }
+        node.connect(dry);
+        if (o.rev !== 0) { const sg = ctx.createGain(); sg.gain.value = o.rev == null ? 0.5 : o.rev; node.connect(sg); sg.connect(verb); }
+        src.start(t, o.w === 'noise' ? Math.random() : undefined); src.stop(end + 0.05);
+      } catch (e) {}
+    }
+    // where a sound sits: left or right, near or far, through decks
+    function place(o, R) {
+      if (!R || o.x == null) return { pan: 0, k: 1, far: false };
+      const s = R.s, other = o.d && o.d !== s.deck, dx = o.x - s.x, dy = o.y - s.y, dist = Math.hypot(dx, dy);
+      return { pan: K.clamp(dx / 9, -0.95, 0.95), k: (other ? 0.3 : 1) / (1 + dist * 0.09), far: other || dist > 14, dist };
+    }
+    S.play = (n, o, R) => {
+      if (!S.up()) return;
+      const p = place(o, R), pan = p.pan, k = p.k;
+      switch (n) {
+        case 'click': voice({ w: 'noise', ff: 4200, q: 3, d: 0.02, g: 0.16, rev: 0.25 }); voice({ f: 2900, d: 0.03, g: 0.05, rev: 0.3 }); break;
+        case 'ping': { const pw = o.power || 0.5; voice({ f: 1480, f2: 1420, a: 0.004, d: 0.32 + pw * 0.4, g: 0.12 + pw * 0.1, rev: 0.7 }); voice({ f: 2960, d: 0.12, g: 0.02 }); break; }
+        case 'answer': voice({ f: 1410, f2: 1385, a: 0.18, d: 1.4, g: 0.1 * k + 0.02, pan, rev: 0.9 }); voice({ f: 705, a: 0.3, d: 1.6, g: 0.03 * k, pan, rev: 1 }); break;
+        case 'bell': { const base = 330, kk = p.far ? 0.35 : 1; [[1, 4.5, 0.12], [2, 3.2, 0.06], [2.76, 2.6, 0.05], [3.0, 3, 0.03], [4.07, 1.8, 0.03], [5.43, 1.2, 0.02], [0.5, 5, 0.05]].forEach(([m, d, g]) => voice({ f: base * m, d, g: g * k * kk + 0.004, pan, rev: 0.9, ft: p.far ? 'lowpass' : null, ff: 900 })); break; }
+        case 'bubbles': for (let i = 0; i < 4; i++) voice({ at: i * 0.07 + Math.random() * 0.05, f: 300 + Math.random() * 300, f2: 700 + Math.random() * 500, d: 0.06, g: 0.035, rev: 0.3 }); break;
+        case 'gasp': voice({ w: 'noise', ff: 700, ff2: 1800, q: 1.2, a: 0.05, d: 0.5, g: 0.12 }); for (let i = 0; i < 8; i++) voice({ at: 0.3 + i * 0.05, f: 250 + Math.random() * 400, f2: 900, d: 0.06, g: 0.05 }); break;
+        case 'swim': voice({ w: 'noise', ff: 500, ff2: 300, q: 0.8, a: 0.08, d: 0.3, g: 0.03, rev: 0.2 }); break;
+        case 'bump': voice(o.mat === 'iron' ? { f: 180, f2: 120, d: 0.5, g: 0.14, rev: 0.8, w: 'triangle' } : { w: 'noise', ff: 300, q: 2, d: 0.12, g: 0.15 }); break;
+        case 'door': case 'shut': voice({ w: 'noise', ff: 260, ff2: 180, q: 6, a: 0.1, d: 0.6, g: 0.08 * k + 0.005, pan, rev: 0.6 }); voice({ at: 0.55, f: 90, f2: 60, d: 0.3, g: (n === 'shut' ? 0.2 : 0.1) * k, pan, w: 'triangle' }); break;
+        case 'hatch': voice({ f: 70, f2: 50, d: 0.6, g: 0.1 * k + 0.01, pan, ft: 'lowpass', ff: 300, rev: 0.8 }); break;
+        case 'bang': for (let i = 0; i < 3; i++) voice({ at: i * 0.35, f: 110, f2: 70, d: 0.4, g: 0.2 * k + 0.02, pan, w: 'triangle', rev: 0.9 }); break;
+        case 'climb': for (let i = 0; i < 3; i++) voice({ at: i * 0.18, f: 420, f2: 380, d: 0.05, g: 0.04, w: 'triangle' }); break;
+        case 'take': voice({ f: 880, d: 0.08, g: 0.04, w: 'triangle' }); voice({ at: 0.07, f: 1320, d: 0.12, g: 0.03, w: 'triangle' }); break;
+        case 'flare': voice({ w: 'noise', ff: 2500, q: 0.6, a: 0.02, d: 0.25, g: 0.14 }); voice({ w: 'noise', ff: 1500, q: 0.4, at: 0.2, a: 0.3, d: 7.5, g: 0.035, rev: 0.3 }); break;
+        case 'throw': voice({ w: 'noise', ff: 900, ff2: 2000, q: 1, d: 0.2, g: 0.05 }); break;
+        case 'rattle': for (let i = 0; i < 9; i++) voice({ at: i * 0.05 + Math.random() * 0.03, w: 'noise', ff: 2600 + Math.random() * 1500, q: 4, d: 0.03, g: 0.12 * k + 0.01, pan, rev: 0.6 }); break;
+        case 'fork': voice({ f: 440, a: 0.01, d: 4, g: 0.1, rev: 0.7 }); voice({ f: 880, d: 1.2, g: 0.015 }); break;
+        case 'evensong': [0, 1.6, 1.8, 3.4].forEach(t => { voice({ at: t, f: 440, a: 0.01, d: 3.5, g: 0.09, rev: 0.9 }); voice({ at: t, f: 880, d: 1, g: 0.012 }); }); break;
+        case 'going': voice({ f: 55, f2: 30, a: 2, d: 9, g: 0.12, ft: 'lowpass', ff: 200, rev: 1 }); voice({ w: 'noise', ff: 200, ff2: 60, q: 2, a: 2, d: 8, g: 0.05, rev: 1 }); break;
+        case 'cut': case 'cablehead': for (let i = 0; i < 4; i++) voice({ at: i * 0.22, w: 'noise', ff: 1800, ff2: 900, q: 5, d: 0.16, g: 0.09, rev: 0.6 }); break;
+        case 'snap': voice({ w: 'noise', ff: 3000, q: 2, d: 0.08, g: 0.18 }); voice({ f: 200, f2: 90, d: 0.4, g: 0.12, w: 'triangle', rev: 0.8 }); break;
+        case 'pump': voice({ w: 'noise', ff: 400, ff2: 900, q: 3, a: 0.2, d: 0.6, g: 0.05 }); break;
+        case 'safe': for (let i = 0; i < 4; i++) voice({ at: i * 0.21, f: 2400, d: 0.015, g: 0.05 }); voice({ at: 0.6, f: 1600, d: 0.02, g: 0.06 }); break;
+        case 'unlock': voice({ f: 1200, d: 0.03, g: 0.05 }); voice({ at: 0.25, f: 700, d: 0.05, g: 0.06, w: 'triangle' }); break;
+        case 'whoosh': voice({ w: 'noise', ff: 300, ff2: 1600, q: 0.8, a: 0.2, d: 1.6, g: 0.15, rev: 0.8 }); for (let i = 0; i < 14; i++) voice({ at: 0.2 + i * 0.06, f: 200 + Math.random() * 300, f2: 900, d: 0.08, g: 0.04 }); break;
+        case 'clang': voice({ f: 140, d: 1.6, g: 0.2, w: 'triangle', rev: 1 }); voice({ f: 377, d: 1.1, g: 0.06, rev: 1 }); break;
+        case 'collapse': for (let i = 0; i < 6; i++) voice({ at: i * 0.12, f: 90 + Math.random() * 60, f2: 45, d: 0.7, g: 0.18, w: 'triangle', rev: 1 }); voice({ w: 'noise', ff: 400, q: 0.7, d: 1.4, g: 0.12, rev: 1 }); break;
+        case 'engine': voice({ f: 38, d: 6, a: 0.8, g: 0.14, w: 'sawtooth', ft: 'lowpass', ff: 160 }); break;
+        case 'hags': for (let i = 0; i < 12; i++) voice({ at: i * 0.04, w: 'noise', ff: 1400 + Math.random() * 1200, q: 6, d: 0.05, g: 0.06 * k + 0.01, pan }); break;
+        case 'nip': voice({ w: 'noise', ff: 3500, q: 4, d: 0.05, g: 0.08 }); break;
+        case 'stir': voice({ f: 62, f2: 44, a: 0.4, d: 1.8, g: 0.12 * k + 0.02, pan, ft: 'lowpass', ff: 220, rev: 1 }); break;
+        case 'chitter': for (let i = 0; i < 6; i++) voice({ at: i * 0.07, f: 3000 + Math.random() * 900, d: 0.02, g: 0.025 * k + 0.004, pan }); break;
+        case 'phone': voice({ f: 1100, d: 0.05, g: 0.025, rev: 0 }); voice({ at: 0.09, f: 1100, d: 0.05, g: 0.025, rev: 0 }); break;
+        case 'sink': voice({ w: 'noise', ff: 600, ff2: 200, q: 0.7, a: 0.2, d: 0.8, g: 0.06 }); break;
+        case 'land': voice({ f: 80, f2: 50, d: 0.3, g: 0.08, ft: 'lowpass', ff: 300 }); break;
+        case 'taken': voice({ f: 50, f2: 30, a: 0.05, d: 2, g: 0.3, ft: 'lowpass', ff: 200, rev: 1 }); voice({ w: 'noise', ff: 300, ff2: 80, q: 1, a: 0.05, d: 1.4, g: 0.2, rev: 1 }); break;
+        case 'surface': voice({ w: 'noise', ff: 500, ff2: 3000, q: 0.5, a: 0.8, d: 2.5, g: 0.06 }); break;
+        case 'horn': voice({ w: 'noise', ff: 200, q: 3, a: 0.3, d: 1.6, g: 0.03 }); break;
+        case 'valve': voice({ w: 'noise', ff: 600, q: 4, d: 0.3, g: 0.05 }); break;
+      }
+    };
+    // echoes of a ping: each direction answers in its own time, and its material says what it is
+    S.echoes = (p, R) => {
+      if (!S.up()) return;
+      const secs = 20, best = [];
+      let sum = 0, n = 0;
+      p.hits.forEach(h => { if (h.e === 'lodger') return; sum += h.t; n++; const sct = Math.floor(h.i / p.n * secs); if (!best[sct] || h.t < best[sct].t) best[sct] = h; });
+      room = n ? K.clamp(sum / n / 18, 0, 1) : 1;
+      if (wet) wet.gain.setTargetAtTime(0.18 + room * 0.45, ctx.currentTime, 0.3);
+      const s = R.s;
+      best.forEach(h => {
+        if (!h) return;
+        const at = h.t / p.sp + (h.late || 0), g = 0.05 * (1 - h.t / p.rg) * ({ soft: 0.25, wood: 0.7, stone: 0.8, iron: 1, hollow: 1 }[h.m] || 0.5), pan = K.clamp((h.x - s.x) / 8, -0.95, 0.95);
+        if (g < 0.003) return;
+        if (h.m === 'iron') { voice({ at, f: 1450, d: 0.28, g, pan, rev: 0.7 }); voice({ at, f: 3915, d: 0.5, g: g * 0.2, pan }); }
+        else if (h.m === 'wood') voice({ at, w: 'noise', ff: 900, q: 3, d: 0.07, g: g * 1.4, pan, rev: 0.3 });
+        else if (h.m === 'stone') voice({ at, f: 1300, d: 0.12, g, pan, rev: 0.5 });
+        else if (h.m === 'hollow') { voice({ at, f: 880, d: 1, g: g * 1.2, pan, rev: 0.8 }); voice({ at: at + 0.2, f: 440, d: 1.3, g: g * 0.6, pan }); }
+        else voice({ at, w: 'noise', ff: 500, q: 1, d: 0.06, g: g * 0.8, pan, ft: 'lowpass' });
+      });
+    };
+    // the wreck itself: creaks, its drag when it is near, your heart
+    S.tick = (dt, R) => {
+      if (!ok || !F.soundOn || !R) return;
+      const s = R.s, L = R.lod;
+      if ((creakT -= dt) <= 0) { creakT = 8 + Math.random() * 14; const pan = Math.random() * 1.6 - 0.8; voice({ w: 'noise', ff: 190, ff2: 95, q: 9, a: 0.3, d: 1.4 + Math.random(), g: 0.07, pan, rev: 0.9 }); voice({ f: 44, f2: 38, a: 0.4, d: 1.6, g: 0.05, pan, rev: 0.9 }); if (S.cap && Math.random() < 0.5) S.cap('the hull creaks', s.x + pan * 8, s.y); }
+      if (L.deck === s.deck && !L.hidden && L.mode !== 'off' && !L.gone) {
+        const d = Math.hypot(L.x - s.x, L.y - s.y);
+        if (d < 20 && L.sp > 0.2 && (dragT -= dt) <= 0) { dragT = 1.8 + Math.random(); const pan = K.clamp((L.x - s.x) / 9, -0.95, 0.95); voice({ w: 'noise', ff: 240, ff2: 120, q: 2, a: 0.3, d: 1.1, g: 0.09 / (1 + d * 0.15), pan, rev: 0.8 }); if (S.cap && d < 14) S.cap('something drags', L.x, L.y); }
+        if (d < 11 && (beatT -= dt) <= 0) { beatT = 0.38 + d * 0.06; voice({ f: 62, f2: 44, d: 0.11, g: 0.16 * (1 - d / 11) + 0.02, rev: 0 }); voice({ at: 0.17, f: 58, f2: 42, d: 0.1, g: 0.1 * (1 - d / 11) + 0.01, rev: 0 }); }
+      }
+    };
+    S.ambience = () => {
+      if (!ok) return;
+      const want = F.soundOn && P.amb;
+      if (want && !amb) {
+        try {
+          const g = ctx.createGain(); g.gain.value = 0; g.connect(out);
+          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.connect(g);
+          const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(); o1.frequency.value = 49; o2.frequency.value = 49.7; o1.connect(lp); o2.connect(lp);
+          const ns = ctx.createBufferSource(); ns.buffer = noiseB; ns.loop = true; const nl = ctx.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 180; const ng = ctx.createGain(); ng.gain.value = 0.5; ns.connect(nl); nl.connect(ng); ng.connect(lp);
+          const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain);
+          [o1, o2, ns, lfo].forEach(x => x.start());
+          g.gain.setTargetAtTime(0.03, ctx.currentTime, 1.5);
+          amb = { g, nodes: [o1, o2, ns, lfo] };
+        } catch (e) {}
+      } else if (!want && amb) { const a = amb; amb = null; try { a.g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); setTimeout(() => a.nodes.forEach(x => { try { x.stop(); } catch (e) {} }), 1200); } catch (e) {} }
+    };
+    S.hush = () => { if (amb) { const a = amb; amb = null; try { a.g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => a.nodes.forEach(x => { try { x.stop(); } catch (e) {} }), 900); } catch (e) {} } };
+    S.end = () => { S.hush(); try { if (out) out.disconnect(); } catch (e) {} out = null; ok = false; };
+    return S;
+  }
+
+  Cade.registerWidget({
+    name: 'Bell Diver',
+    description: 'Sound is sight: dive a black wreck by sonar while something listens — a long mystery with a chart you draw by ear, four endings',
+    icon: '🤿',
+    tags: 'game,adventure,horror,mystery,sonar,underwater,story,exploration,stealth,wreck,diving,echo,lore,endings',
+    open
+  });
+
 })();

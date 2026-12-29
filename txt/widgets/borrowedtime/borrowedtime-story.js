@@ -376,6 +376,9 @@
     ] }
   ];
 
-  const STORY = { chars, regions, exps, finds, tools, endings };
+  // which variant of each site is dealt (chosen so that a strong player can win it; the test checks)
+  const salts = {"q1":0,"q2":2,"q3":2,"q4":1,"q5":7,"q6":9,"q7":2,"b1":0,"b2":12,"b3":2,"b4":0,"b5":17,"b6":14,"b7":7,"t1":13,"t2":2,"t3":0,"t4":1,"t5":0,"t6":43,"t7":2,"m1":1,"m2":18,"m3":17,"m4":5,"m5":1,"m6":4,"m7":7,"u1":17,"u2":5,"u3":0,"u4":5,"u5":21,"u6":7,"u7":6,"c1":0,"c2":0,"c3":5,"c4":21,"c5":1,"c6":17,"c7":11};
+
+  const STORY = { chars, regions, exps, finds, tools, endings, salts };
   if (typeof module === 'object' && module.exports) module.exports = STORY; else window.__borrowedtimeStory = STORY;
 })();

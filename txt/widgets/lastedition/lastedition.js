@@ -174,6 +174,10 @@
 
   // The best honest state that fits (most news, then most color) → { cut: [ids], ch, news, charm, obj } | null
   function solve(M, cap) {
+    if (!cap && M.best !== undefined) return M.best;
+    const r = solveNow(M, cap); if (!cap) M.best = r; return r;
+  }
+  function solveNow(M, cap) {
     const ids = M.order, n = ids.length, best = { obj: -1, cut: null, ch: null };
     let left = cap || 4e6;
     const totalObj = M.total.n * 10 + M.total.c;
@@ -207,7 +211,10 @@
     let sets = [{}];
     Object.keys(M.groups).forEach(g => {
       const ok = M.groups[g].map((o, i) => i).filter(i => (g === 'o' || M.groups[g][i].fits) && !M.rules.some(r => !r.cut.length && r.keep.length === 1 && r.keep[0] === g + '.' + i));
-      const next = []; sets.forEach(s => ok.forEach(i => next.push(Object.assign({}, s, { [g]: i })))); sets = next;
+      // a headline or caption that no rule ties to a cut cannot change the body's answer: one is enough
+      const tied = g === 'o' || M.rules.some(r => r.cut.length && r.keep.concat(r.cut).some(k => k.indexOf(g + '.') === 0));
+      const use = tied ? ok : ok.slice(0, 1);
+      const next = []; sets.forEach(s => use.forEach(i => next.push(Object.assign({}, s, { [g]: i })))); sets = next;
     });
     return sets;
   }
@@ -258,6 +265,8 @@
   // stars: one for no correction, one for news close to the best honest cut, one for matching it
   function stars(j, best) {
     if (!j.honest) return 0;
+    // the press cut whole pieces from the bottom: honest, but the editor didn't choose them
+    if (j.lost && j.lost.length) return 1;
     const b = best ? best.obj : j.obj;
     return 1 + (j.obj >= b * 0.85 ? 1 : 0) + (j.obj >= b - 1 ? 1 : 0);
   }
@@ -275,7 +284,7 @@
     });
     return { trust, readers, clues, printed: printedN, fixes };
   }
-  const CLUE_GOAL = 8, TRUST_GOAL = 60;
+  const CLUE_GOAL = 10, TRUST_GOAL = 60;
   function ending(t) {
     const many = Object.keys(t.clues).length >= CLUE_GOAL, trusted = t.trust >= TRUST_GOAL;
     return many && trusted ? 'front' : many ? 'tribune' : trusted ? 'record' : 'newsprint';
@@ -329,7 +338,11 @@
     K.load(DATA_URL).then(() => start(window.__lasteditionStories)).catch(() => K.toast('Last Edition could not load its stories', 'error'));
   }
 
-  function start(S) {
+  // straight quotes in the data become printer's quotes on the page
+  function curl(t) { return t.replace(/(^|[\s(\[{|~—])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(\[{|~—])'/g, '$1‘').replace(/'/g, '’'); }
+  function curlAll(x) { if (typeof x === 'string') return curl(x); if (Array.isArray(x)) return x.map(curlAll); if (x && typeof x === 'object') { const o = {}; Object.keys(x).forEach(k => { o[k] = /^(p|id|pic|date|part|over|time|at|after)$/.test(k) ? x[k] : curlAll(x[k]); }); return o; } return x; }
+  function start(S0) {
+    const S = curlAll(S0);
     const LIST = S.stories, BY = {}; LIST.forEach((s, i) => { s.n = i; BY[s.id] = s; });
     let G = null, view = 'desk', note = null, cursor = -1;
     const F = K.panel({
@@ -427,7 +440,7 @@
       F.play(was ? 'put' : 'card'); F.buzz(5);
       if (!was) { F.coach.done(); if (G.s.n === 0 && G.cut.size === 1) F.coach('Keep cutting until the red rule is gone', 'fit'); }
       F.say((was ? 'Restored. ' : 'Cut. ') + (j.over > 0 ? j.over + ' lines over' : 'Fits'));
-      if (d && !K.still()) F.flash((d > 0 ? '−' : '+') + K.plural(Math.abs(d), 'line'), 700, 0.18);
+      if (d && !K.still()) { const v = F.q('[data-v="b"]'); if (v) { v.classList.remove('le-pulse'); void v.offsetWidth; v.classList.add('le-pulse'); } }
       if (j.over <= 0 && before > G.M.room) { F.play('clear'); if (G.s.n === 0) F.coach('It fits. Now the headline', 'fit2'); }
       renderCol(target); hud(); save();
       maybeCall();
@@ -842,7 +855,7 @@
     // =========================================================================
     function pictures(root) {
       (root || page).querySelectorAll('canvas.le-pic').forEach(cv => {
-        const w = Math.round(cv.parentNode.clientWidth || 300), h = Math.round(w * (cv.dataset.pic === 'portrait' ? 0.8 : 0.62));
+        const w = Math.round(cv.parentNode.clientWidth || 300), h = Math.round(w * (cv.dataset.pic === 'portrait' ? (F.w >= 760 ? 0.8 : 0.56) : F.w >= 760 ? 0.62 : 0.48));
         if (!w) return;
         const C = F.canvas(cv); C.size(w, h); halftone(C.g, w, h, cv.dataset.pic, cv.dataset.seed);
       });
@@ -921,7 +934,10 @@
   const SCENES = {
     fire(s, w, h, r) {
       sky(s, w, h, 0.72, 0.9);
-      for (let i = 0; i < 9; i++) blob(s, w * (0.35 + i * 0.05) + r() * 8, h * (0.42 - i * 0.07), w * (0.12 + i * 0.03), h * (0.12 + i * 0.03), 0.18 + i * 0.05);
+      // a column of smoke, dark at the roof and paler as it climbs and drifts left
+      for (let i = 13; i >= 0; i--) { const t = i / 13; blob(s, w * (0.42 - t * 0.3) + Math.sin(t * 7) * w * 0.04 + r() * 5, h * (0.34 - t * 0.42), w * (0.07 + t * 0.16), h * (0.08 + t * 0.12), 0.2 + t * 0.45, 0.35); }
+      // flame light at the roofline
+      for (let i = 0; i < 4; i++) blob(s, w * (0.27 + i * 0.08) + r() * 4, h * 0.38, w * 0.05, h * 0.06, 0.97, 0.3);
       rect(s, w * 0.2, h * 0.38, w * 0.38, h * 0.62, 0.3);
       for (let fx = 0; fx < 4; fx++) for (let fy = 0; fy < 3; fy++) rect(s, w * (0.24 + fx * 0.085), h * (0.45 + fy * 0.15), w * 0.04, h * 0.08, fy === 0 && fx > 1 ? 0.95 : 0.1);
       rect(s, w * 0.58, h * 0.55, w * 0.3, h * 0.45, 0.55); rect(s, w * 0.58, h * 0.55, w * 0.3, h * 0.03, 0.2);

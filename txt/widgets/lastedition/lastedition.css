@@ -19,13 +19,13 @@
 .le-mast { text-align: center; margin-bottom: 10px; }
 .le-ears { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 1.25; color: var(--ink2); }
 .le-ear { max-width: 48%; text-align: left; font-style: italic; }
-.le-ear.r { text-align: right; font-style: normal; text-transform: uppercase; letter-spacing: .08em; font-size: 11.5px; }
+.le-ear.r { text-align: right; font-style: normal; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
 .le-ear b { font-weight: 700; color: var(--red); letter-spacing: .04em; }
 .le-name { font-weight: 700; font-size: clamp(24px, 8.6cqi, 54px); line-height: 1.05; letter-spacing: -.015em; margin: 4px 0 6px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: .12em; }
 .le-name small { font-size: .42em; font-style: italic; font-weight: 400; align-self: flex-start; margin-top: .28em; margin-right: .08em; }
 .le-seal { display: inline-flex; font-size: .78em; margin: 0 .04em; }
 .le-seal svg { display: block; }
-.le-dateline { display: flex; justify-content: space-between; gap: 6px; border-top: 3px double var(--ink); border-bottom: 1px solid var(--ink); padding: 3px 0; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; }
+.le-dateline { display: flex; justify-content: space-between; gap: 6px; border-top: 3px double var(--ink); border-bottom: 1px solid var(--ink); padding: 3px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .le-dateline span:nth-child(2) { font-weight: 700; }
 @container (max-width: 340px) { .le-dateline span:first-child { display: none; } }
 
@@ -36,6 +36,8 @@
 .le-mid .le-grid { grid-template-columns: minmax(0, 1fr) 170px; grid-template-areas: "heads side" "by side" "fig side" "col side"; align-items: start; }
 .le-big .le-grid { grid-template-columns: minmax(180px, 1fr) minmax(320px, 410px) minmax(150px, 210px); grid-template-areas: "fig main side"; align-items: start; }
 .le-big .le-main { display: block; grid-area: main; border-left: 1px solid var(--faint); border-right: 1px solid var(--faint); padding: 0 14px; }
+.le-big .le-grid:not(:has(.le-fig)) { grid-template-columns: minmax(320px, 440px) minmax(150px, 230px); grid-template-areas: "main side"; justify-content: center; }
+.le-big .le-grid:not(:has(.le-fig)) .le-main { border-left: 0; padding-left: 0; }
 .le-mid .le-side, .le-big .le-side { margin-top: 0; }
 .le-big .le-fig { position: sticky; top: 0; }
 
@@ -101,7 +103,7 @@ button.le-cap.empty { border: 1.5px dashed #9c9383; padding: 8px; text-align: ce
 .le-stars .ck-stars, .le-stars svg { margin: 0 auto; }
 .le-meters { display: grid; gap: 7px; margin: 8px 0; }
 .le-meter { display: grid; grid-template-columns: 62px 1fr; grid-template-rows: auto 6px; column-gap: 8px; font: 13px/1.2 system-ui, -apple-system, sans-serif; }
-.le-meter span { grid-row: span 2; align-self: center; text-transform: uppercase; letter-spacing: .08em; font-size: 11.5px; }
+.le-meter span { grid-row: span 2; align-self: center; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
 .le-meter b { font-weight: 700; }
 .le-meter i { display: block; height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--ink) calc(var(--x) * 100%), rgba(29, 27, 24, .14) 0); }
 .le-season { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--faint); padding-top: 7px; font: 13px system-ui, -apple-system, sans-serif; }
@@ -180,3 +182,14 @@ button.le-cap.empty { border: 1.5px dashed #9c9383; padding: 8px; text-align: ce
 .le-sheet h4 { font: 700 12px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .1em; margin: 14px 0 8px; color: var(--accent); }
 .le-threads { margin: 0; padding-left: 18px; font: 15px/1.45 Georgia, 'Times New Roman', serif; }
 .le-threads li { margin-bottom: 6px; }
+
+/* pencil insertions: shown only when the phrase above them is struck */
+.le-alt { display: none; text-decoration: none; }
+.le-p.cut > .le-alt { display: inline; color: var(--pen); font: italic 600 1.25em/1 var(--serif); background: var(--paper); padding: 0 .1em; opacity: 1; }
+.le-pulse { animation: le-pulse .28s ease-out; }
+@keyframes le-pulse { 0% { transform: scale(1.18); } 100% { transform: none; } }
+/* short screens (a phone held sideways): a smaller masthead, notes kept low */
+.lastedition.ck-low .le-name { font-size: 28px; margin: 2px 0 3px; }
+.lastedition.ck-low .le-ears { display: none; }
+.lastedition.ck-low .le-note { bottom: 60px; padding-top: 8px; padding-bottom: 8px; }
+.lastedition.ck-low .le-note.card p { font-size: 18px; margin: 2px 0 6px; }

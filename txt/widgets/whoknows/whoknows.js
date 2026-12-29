@@ -18,6 +18,8 @@
   const PRONOUNS = ['he', 'she', 'they', 'it', ''];
   const SAY = 'said say says saying asked asks ask asking replied replies answered answers whispered whispers shouted shouts yelled yells called calls cried cries muttered mutters murmured murmurs snapped snaps added adds told tells explained explains began continued insisted insists admitted admits agreed agrees warned warns offered offers demanded demands protested sighed sighs laughed laughs breathed hissed growled groaned grumbled mumbled repeated repeats suggested wondered announced declared observed remarked conceded countered pressed prompted interrupted objected lied teased joked barked roared sang exclaimed stammered stuttered blurted ventured mused noted pleaded begged promised read reads recited corrected confessed shrugged smiled grinned whimpered sobbed screamed spat chuckled scoffed retorted responded responds went';
   const SAYS = new Set(SAY.split(' '));
+  const SAYALT = SAY.split(' ').join('|');
+  const DASH_TAG = new RegExp('[,?!.…](?=\\s+(?:(?:' + SAYALT + ')\\b|(?:[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?|he|she|they|I)\\s+(?:' + SAYALT + ')\\b))');
   const AUX = new Set('was were is had has kept finally just then also only still quickly quietly softly slowly suddenly'.split(' '));
   const NEG = new Set('not no never nobody nothing without none nor neither cannot'.split(' '));
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -81,11 +83,18 @@
   // =========================================================================
   const HEAD = /^\s{0,3}#{1,6}\s+(\S.*?)\s*#*\s*$/, CHAPTER = /^\s*(?:chapter|part|book|prologue|epilogue|interlude|act)\b[^\n]{0,50}$/i;
   const RULE = /^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,}|(?:=\s*){3,}|(?:~\s*){3,}|(?:•\s*){3,}|#|§|\[scene\])\s*$/i;
+  const WCH = new Uint8Array(592); for (let c = 0; c < 592; c++) WCH[c] = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c >= 192 ? 1 : 0;
+  // words between a and b, without making arrays (a long book counts fast)
+  function countWords(t, a, b) {
+    let n = 0, inW = 0;
+    for (let i = a; i < b; i++) { const c = t.charCodeAt(i), w = c < 592 ? WCH[c] : 0; if (w > inW) n++; inW = w; }
+    return n;
+  }
   function lineList(text) { const out = []; let at = 0; for (const l of text.split('\n')) { out.push({ from: at, to: at + l.length, t: l }); at += l.length + 1; } return out; }
   function scenesOf(text, mode, cuts) {
     mode = mode || 'auto';
     const lines = lineList(text), marks = [];
-    const add = (cut, j) => lines.find(l => cut >= l.from && cut <= l.to + 1);
+    const add = cut => lines.find(l => cut >= l.from && cut < l.to) || lines.find(l => cut >= l.from && cut <= l.to + 1);
     const forced = new Set(), joined = new Set();
     (cuts || []).forEach(c => { const l = add(c.pos); if (l) (c.j ? joined : forced).add(l.from); });
     lines.forEach((l, i) => {
@@ -98,7 +107,7 @@
       if (kind && joined.has(l.from)) kind = '';
       if (kind) marks.push({ at: l.from, body: kind === 'cut' ? l.from : l.to + 1, title, kind });
     });
-    const out = [], wordsIn = (a, b) => { const s = text.slice(a, b); return (s.match(/[A-Za-z0-9]+/g) || []).length; };
+    const out = [], wordsIn = (a, b) => countWords(text, a, b);
     let pending = null;
     const first = marks.length ? marks[0].at : text.length;
     if (wordsIn(0, first) > 0) out.push({ from: 0, body: 0, to: first, title: '', kind: 'open' });
@@ -106,13 +115,13 @@
       const end = i + 1 < marks.length ? marks[i + 1].at : text.length;
       const w = wordsIn(m.body, end);
       if (!w) { if (!pending || m.title) pending = Object.assign({}, m, pending && !m.title ? { title: pending.title } : null); if (pending && !pending.at0) pending.at0 = (pending.at0 != null ? pending.at0 : m.at); return; }
-      const s = { from: pending ? Math.min(pending.at0 != null ? pending.at0 : pending.at, m.at) : m.at, body: m.body, to: end, title: m.title || (pending && pending.title) || '', kind: m.kind };
+      const s = { from: pending ? Math.min(pending.at0 != null ? pending.at0 : pending.at, m.at) : m.at, body: m.body, to: end, title: m.title || (pending && pending.title) || '', kind: m.kind, words: w };
       pending = null; out.push(s);
     });
     if (!out.length) out.push({ from: 0, body: 0, to: text.length, title: '', kind: 'open' });
     out.forEach((s, i) => {
-      s.i = i; s.words = wordsIn(s.body, s.to);
-      if (!s.title) { const l = text.slice(s.body, s.to).split('\n').find(x => x.trim()) || ''; s.snip = l.trim().replace(/^[>#*\s]+/, '').slice(0, 48); }
+      s.i = i; if (s.words == null) s.words = wordsIn(s.body, s.to);
+      if (!s.title) { const l = text.slice(s.body, s.to).split('\n').find(x => x.trim()) || ''; s.snip = l.trim().replace(/^[>#*\s]+/, '').replace(/[*_`]+/g, '').slice(0, 48); }
     });
     return out;
   }
@@ -127,8 +136,8 @@
     const dbl = (s.match(/[“”"]/g) || []).length;
     const sgl = (s.match(/(^|[\s(\u2014])['‘](?=[A-Za-z])/gm) || []).length - (s.match(/(^|\s)['‘](?:em|tis|twas|cause|til|n|round)\b/gim) || []).length;
     const dash = (s.match(/^\s*(?:\u2014|\u2013|--)\s*\S/gm) || []).length;
-    if (dash >= 3 && dash * 2 > Math.max(dbl / 2, sgl)) return 'dash';
-    if (sgl > dbl * 0.75 + 2) return 'single';
+    if (dash && (dash >= 3 || !dbl) && dash * 2 > Math.max(dbl / 2, sgl)) return 'dash';
+    if (sgl > dbl * 0.75 + 2 || (sgl && !dbl)) return 'single';
     return 'double';
   }
   function speechIn(p, style) {                                      // p: the paragraph's text → { spans, open, starts }
@@ -139,7 +148,11 @@
       if (!m) return { spans, open: false, starts: false };
       let i = m[0].length, speech = true; const re = /\s*(?:\u2014|\u2013|--)\s*/g; re.lastIndex = i; let x;
       while ((x = re.exec(p))) { if (speech) spans.push([i, x.index]); i = x.index + x[0].length; speech = !speech; }
-      if (speech && i < p.length) spans.push([i, p.length]);
+      if (speech && i < p.length) {
+        // "— Come in, said Anna." : the tag after the line has no dash of its own
+        const t = DASH_TAG.exec(p.slice(i));
+        spans.push([i, t ? i + t.index + 1 : p.length]);
+      }
       return { spans: spans.filter(s => s[1] > s[0]), open: false, starts: true };
     }
     const single = style === 'single';
@@ -197,7 +210,7 @@
     Q.reNames = [];
     if (caps.length) Q.reNames.push([new RegExp('(?:^|[^A-Za-z\u00C0-\u024F])(' + alt(caps) + ')(?![A-Za-z\u00C0-\u024F])', 'g'), 0]);
     if (lows.length) Q.reNames.push([new RegExp('(?:^|[^A-Za-z\u00C0-\u024F])(' + alt(lows) + ')(?![A-Za-z\u00C0-\u024F])', 'gi'), 1]);
-    const nm = '(' + [caps.length ? alt(caps) : null, lows.length ? alt(lows) : null].filter(Boolean).concat(['[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?', 'he', 'she', 'they', 'I', 'we', 'He', 'She', 'They', 'We']).join('|') + ')';
+    const nm = '(' + [caps.length ? alt(caps) : null, lows.length ? alt(lows) : null].filter(Boolean).concat(['(?!(?:' + [...NOT_NAME].join('|') + ')\\b)[A-Z][a-z]+(?:\\s+(?!(?:' + [...NOT_NAME].join('|') + ')\\b)[A-Z][a-z]+)?', 'he', 'she', 'they', 'I', 'we', 'He', 'She', 'They', 'We']).join('|') + ')';
     const v = '(' + SAY.split(' ').join('|') + ')';
     const aux = '(?:(?:was|were|is|had|has|kept|finally|just|then|also|only|still|\\w+ly)\\s+){0,2}';
     // after the quote: "…," Tom said / said Tom / he asked / Tom was saying
@@ -220,9 +233,10 @@
     text = String(text || '').replace(/\r\n?/g, '\n');
     const Q = prepare(P); compileNames(Q);
     const style = !opts.quotes || opts.quotes === 'auto' ? quoteStyle(text) : opts.quotes;
-    const scenes = scenesOf(text, opts.breaks, opts.cuts);
-    const lines = [], narr = [], unknown = {}, said = {};
     let clock = Date.now(), slices = 0;
+    const scenes = scenesOf(text, opts.breaks, opts.cuts);
+    yield ++slices; clock = Date.now();
+    const lines = [], narr = [], unknown = {}, said = {};
     for (const sc of scenes) {
       const body = text.slice(sc.body, sc.to), pars = lineList(body).filter(l => l.t.trim());
       let lastMentions = [], conv = [], quiet = 0, prevQuoteOpen = false, prevSp = null, prevLead = null;
@@ -249,7 +263,7 @@
         }
         // who says it
         let who = null, conf = 0, via = '', name = '';
-        const take = (c, k, how, nm) => { if (k > conf) { who = c; conf = k; via = how; name = nm || ''; } };
+        const take = (c, k, how, nm) => { if (k > conf) { if (c && c[0] === '?') { nm = c.slice(1); c = null; } who = c; conf = k; via = how; name = nm || ''; } };
         sp.spans.forEach((s, si) => {
           const after = raw.slice(s[1] + (style === 'dash' ? 0 : 1), si + 1 < sp.spans.length ? sp.spans[si + 1][0] : raw.length);
           const before = raw.slice(si ? sp.spans[si - 1][1] + (style === 'dash' ? 0 : 1) : 0, style === 'dash' ? s[0] : s[0] - 1);
@@ -294,27 +308,31 @@
     }
     // what each line touches
     const touches = [];
-    lines.forEach(l => l.spans.forEach(s => touch(Q, text, s[0], s[1], opts.strict === 'thorough').forEach(t => { t.line = l; touches.push(t); })));
-    if (Date.now() - clock > 8) { yield ++slices; clock = Date.now(); }
+    for (const l of lines) {
+      l.spans.forEach(s => touch(Q, text, s[0], s[1], opts.strict === 'thorough').forEach(t => { t.line = l; touches.push(t); }));
+      if (Date.now() - clock > 8) { yield ++slices; clock = Date.now(); }
+    }
     const thoughts = [];
     if (opts.thoughts) {
-      narr.forEach(n => {
+      for (const n of narr) {
+        if (Date.now() - clock > 8) { yield ++slices; clock = Date.now(); }
         const s = text.slice(n.from, n.to), re = /(^|[^*_\w])([*_])(?!\s)([^*_\n]{2,300}?)\2(?![*_\w])/g; let m;
         const it = [];
         while ((m = re.exec(s))) it.push([n.from + m.index + m[1].length + 1, n.from + m.index + m[1].length + 1 + m[3].length]);
         it.forEach(x => touch(Q, text, x[0], x[1], opts.strict === 'thorough').forEach(t => { t.thought = 1; t.sc = n.sc; thoughts.push(t); }));
         touch(Q, text, n.from, n.to, opts.strict === 'thorough').forEach(t => { if (!it.some(x => t.from >= x[0] && t.from < x[1])) { t.sc = n.sc; thoughts.push(t); } });
-      });
+      }
     }
     return { text, style, scenes, lines, touches, thoughts, unknown, said, Q, ms: 0 };
   }
   // sentences, kept whole (no lookbehind: older iPhones)
-  function sentences(s) { const out = []; let a = 0; const re = /[.!?]+["”'’)]*\s+/g; let m; while ((m = re.exec(s))) { out.push(s.slice(a, m.index + m[0].length - (m[0].length - m[0].trimEnd().length))); a = m.index + m[0].length; } out.push(s.slice(a)); return out.filter((x, i) => x.trim() || (i === 0 && out.length === 1)); }
+  const ABBR = /(?:^|[^A-Za-z])(?:Mr|Mrs|Ms|Dr|St|Prof|Mt|Sr|Jr|Capt|Col|Gen|Lt|Sgt|Rev)\.$/;
+  function sentences(s) { const out = []; let a = 0; const re = /[.!?]+["”'’)]*\s+/g; let m; while ((m = re.exec(s))) { if (m[0].trim() === '.' && ABBR.test(s.slice(Math.max(0, m.index - 6), m.index + 1))) continue; out.push(s.slice(a, m.index + m[0].length - (m[0].length - m[0].trimEnd().length))); a = m.index + m[0].length; } out.push(s.slice(a)); return out.filter((x, i) => x.trim() || (i === 0 && out.length === 1)); }
   function lookup(Q, nm) { nm = nm.replace(/\s+/g, ' '); return Q.who[nm] || Q.who[nm.toLowerCase()] || Q.who[nm.replace(/\.$/, '')] || null; }
   // "Tom set down his cup" → Tom; "He went back up" → the last he
   function subjectOf(Q, s, at, seen, prevSp) {
-    s = (s || '').replace(/^[\s"“”'‘’]+/, '');
-    const m = /^((?:[A-Z][\w.'’-]*)(?:\s+[A-Z][\w'’-]*)?|he|she|they|He|She|They|I)\s+([a-z]+)/.exec(s) || /^(?:At|In|On|By|From|Near|Under|Inside|Outside|Behind|After|Before|Then|Later|Now)\s+(?:the\s+|a\s+|his\s+|her\s+)?[a-z]+,?\s+(he|she|they|[A-Z][a-z]+)\s+([a-z]+)/.exec(s);
+    s = (s || '').replace(/^[\s"“”'‘’]+/, '').replace(/^(?:Then|And|But|So|Now|Still|Finally|Suddenly|Later|Slowly|Quietly),?\s+(?=[A-Za-z])/, '');
+    const m = /^(?:At|In|On|By|From|Near|Under|Inside|Outside|Behind|After|Before|Across|Through|Along|Beside)\s+(?:the\s+|a\s+|his\s+|her\s+|their\s+)?[a-z]+,?\s+(he|she|they|[A-Z][a-z]+)\s+([a-z]+)/.exec(s) || /^((?:[A-Z][\w.'’-]*)(?:\s+[A-Z][\w'’-]*)?|he|she|they|He|She|They|I)\s+([a-z]+)/.exec(s);
     if (!m) return null;
     const verb = m[2]; if (/^(and|or|of|the|a|an)$/.test(verb)) return null;
     const pr = PRON_OF[m[1].toLowerCase()];
@@ -429,7 +447,7 @@
       const l = t.line; if (!l.c || !chars[l.c] || !facts[t.f]) return;
       const dup = l.from + '|' + t.f; if (seenLine.has(dup)) return;
       if (t.near && !thorough) return;
-      const s = T.at(l.c, t.f, l.sc, l.from);
+      const s = T.at(l.c, t.f, l.sc, t.from);
       if (knowing(s.st)) return;
       let k = l.conf * t.conf;
       if (s.amb) { if (!thorough) return; k *= 0.5; }
@@ -662,7 +680,7 @@
     wrong: '<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7.4 7.4 5.2 5.2m0-5.2-5.2 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
     forgets: '<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1 2.4" stroke-linecap="round"/>',
     unknown: '<circle cx="10" cy="10" r="1.7" fill="currentColor"/>',
-    slip: '<path d="M10 3.6 17 15.8H3z" fill="currentColor"/><path d="M10 8v3.6" stroke="var(--wk-paper)" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="13.7" r=".95" fill="var(--wk-paper)"/>'
+    slip: '<path d="M10 3.6 17 15.8H3z" fill="currentColor"/><path d="M10 8v3.6" style="stroke:var(--wk-paper)" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="13.7" r=".95" style="fill:var(--wk-paper)"/>'
   };
   const glyph = (st, cls) => '<svg class="wk-g' + (cls ? ' ' + cls : '') + '" viewBox="0 0 20 20" aria-hidden="true">' + (G[st] || G.unknown) + '</svg>';
   const IC = {
@@ -683,7 +701,7 @@
       more: () => [
         { label: 'Projects', icon: 'layers', run: projects },
         { label: 'New project from this note', icon: 'plus', run: () => newProject() },
-        { label: 'Check the selection', icon: 'search', off: !cur() || cur().room !== activeRoom(), run: checkSelection },
+        { label: 'Check the selection', icon: 'search', off: !isOpen(cur()), run: checkSelection },
         '-',
         { label: 'Report into the note', icon: 'file', off: !cur(), run: report },
         { label: 'Save as a file', icon: 'upload', off: !cur(), run: saveFile },
@@ -708,6 +726,9 @@
     const now = () => Date.now();
     const activeRoom = () => { try { return Cade.roomsApi.activeRoom(); } catch (e) { return null; } };
     const cur = () => D.state.projects.find(p => p.id === P.pid) || null;
+    // the story is in the note that is open now ('*': whatever note is open)
+    const isOpen = p => !!(p && p.room && (p.room === '*' || p.room === activeRoom()) && Cade.editor);
+    const srcName = p => (p.room === '*' ? 'The open note' : p.room ? p.room : p.sample ? 'The sample story' : 'None');
     const proj = () => (cur() ? M.project(D.state, P.pid) : null);
     const touch = r => { r.u = Math.max(now(), (r.u || 0) + 1); };
     const nextO = t => D.state[t].reduce((m, r) => Math.max(m, r.o || 0), 0) + 1;
@@ -735,7 +756,7 @@
     const page = F.q('.wk-page'), scrub = F.q('.wk-scrub'), scrolls = {};
     F.on(F.q('.wk-tabs'), 'click', e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); });
     F.acts({ proj: projects });
-    function go(t) { if (t === tab) { page.scrollTop = 0; return; } scrolls[tab] = page.scrollTop; tab = t; P.set('tab', t); sel = null; F.play('tap'); draw(); page.scrollTop = scrolls[t] || 0; if (t === 'check') F.coach('Jump selects the line in your note', 'jump'); }
+    function go(t) { if (t === tab) { page.scrollTop = 0; return; } if (tab === 'check' || tab === 'cast') F.coach.done(); scrolls[tab] = page.scrollTop; tab = t; P.set('tab', t); sel = null; F.play('tap'); draw(); page.scrollTop = scrolls[t] || 0; if (t === 'check') F.coach('Jump selects the line in your note', 'jump'); }
     function look() { F.root.classList.toggle('wk-big', !!P.big); F.root.dataset.colors = P.colors; }
 
     // ---- the story's text
@@ -743,7 +764,7 @@
       if (!p) return Promise.resolve(null);
       if (p.sample && !p.room) return loadSample().then(S => S.text);
       if (!p.room) return Promise.resolve(null);
-      if (p.room === activeRoom()) return Promise.resolve(Cade.editor.state.doc.toString());
+      if (isOpen(p)) return Promise.resolve(Cade.editor.state.doc.toString());
       try { return Cade.roomsApi.read(p.room).then(t => t, () => null); } catch (e) { return Promise.resolve(null); }
     }
     function loadSample() { if (sample) return Promise.resolve(sample); return K.load(SAMPLE_URL).then(() => (sample = window.__whoknowsSample)); }
@@ -788,7 +809,7 @@
       const P2 = proj(), rows = m.rows.map(id => P2.scenes.find(r => r.id === id) || { id, t: null });
       const C = M.check(R, P2, rows, { strict: P.strict, thoughts: P.thoughts });
       const t1 = performance.now(); spent += performance.now() - t1;
-      Object.assign(A, { pid: p.id, text, R, rows, flags: C.flags, T: C.T, ms: Math.round(wall), dirty: false, words: (text.match(/[A-Za-z0-9’']+/g) || []).length });
+      Object.assign(A, { pid: p.id, text, R, rows, flags: C.flags, T: C.T, ms: Math.round(wall), dirty: false, words: R.scenes.reduce((n, s) => n + s.words, 0) });
       busy = false; draw();
     }
     // the scenes as they are now: read from the text, or as last kept
@@ -838,15 +859,27 @@
       const rows = sceneRows(), n = rows.length, i = sceneAt(n), fl = flagsFor().filter(f => !f.later && f.sc >= 0);
       const back = i >= 0 && rows[i] && rows[i].t != null && rows[i].t < i + 1 - 0.01;
       const pips = {}; fl.forEach(f => { if (f.kind === 'slip' || f.kind === 'pov') pips[f.sc] = (pips[f.sc] || 0) + 1; });
-      const pct = k => (n ? ((k + 1) / n) * 100 : 0);
-      scrub.innerHTML = `<div class="wk-sl"><b>${i < 0 ? '0' : i + 1}</b><span class="ck-dim">/ ${n}</span><span class="ck-cut wk-st">${K.esc(title(rows, i))}</span>${back ? '<i class="wk-fb">earlier</i>' : ''}</div>
-        <div class="wk-sr"><button class="ck-b bare sq" data-s="-1" aria-label="Scene before"${i < 0 ? ' disabled' : ''}>${K.icon('prev')}</button>
-        <div class="wk-track ck-hold" role="slider" tabindex="0" aria-label="Scene" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${i + 1}"><s></s>${rows.map((r, k) => `<i class="${r.t != null && r.t < k + 1 - 0.01 ? 'fb' : ''}${k <= i ? ' on' : ''}" style="left:${pct(k)}%">${pips[k] ? '<u></u>' : ''}</i>`).join('')}<b style="left:${pct(i)}%"></b></div>
-        <button class="ck-b bare sq" data-s="1" aria-label="Scene after"${i >= n - 1 ? ' disabled' : ''}>${K.icon('next')}</button></div>`;
-      scrub.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => setScene(sceneAt(n) + +b.dataset.s); });
+      const pct = k => (n ? ((k + 1) / n) * 100 : 0), sig = n + '|' + rows.map((r, k) => (r.t != null && r.t < k + 1 - 0.01 ? 'b' : '') + (pips[k] || '')).join(',');
+      if (scrub.dataset.sig !== sig || !scrub.querySelector('.wk-track')) {
+        scrub.dataset.sig = sig;
+        scrub.innerHTML = `<div class="wk-sl"><b></b><span class="ck-dim">/ ${n}</span><span class="ck-cut wk-st"></span><i class="wk-fb">earlier</i></div>
+          <div class="wk-sr"><button class="ck-b bare sq" data-s="-1" aria-label="Scene before">${K.icon('prev')}</button>
+          <div class="wk-track ck-hold" role="slider" tabindex="0" aria-label="Scene" aria-valuemin="0" aria-valuemax="${n}"><s></s>${rows.map((r, k) => `<i class="${r.t != null && r.t < k + 1 - 0.01 ? 'fb' : ''}" style="left:${pct(k)}%">${pips[k] ? '<u></u>' : ''}</i>`).join('')}<b></b></div>
+          <button class="ck-b bare sq" data-s="1" aria-label="Scene after">${K.icon('next')}</button></div>`;
+        scrub.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => setScene(sceneAt(sceneRows().length) + +b.dataset.s); });
+        const tr = scrub.querySelector('.wk-track');
+        const at = p => { const m = sceneRows().length; return Math.round(K.clamp(p.x / (tr.offsetWidth || 1), 0, 1) * m) - 1; };
+        F.off(K.drag(tr, { down: p => { setScene(at(p)); }, move: p => setScene(at(p)), up: p => setScene(at(p)) }));
+      }
+      scrub.querySelector('.wk-sl > b').textContent = i < 0 ? '0' : i + 1;
+      scrub.querySelector('.wk-st').textContent = title(rows, i);
+      scrub.querySelector('.wk-fb').hidden = !back;
+      scrub.querySelector('[data-s="-1"]').disabled = i < 0;
+      scrub.querySelector('[data-s="1"]').disabled = i >= n - 1;
       const tr = scrub.querySelector('.wk-track');
-      const at = p => { const r = tr.getBoundingClientRect(); return Math.round(K.clamp((p.x - r.left) / r.width, 0, 1) * n) - 1; };
-      F.off(K.drag(tr, { down: p => { setScene(at(p)); }, move: p => setScene(at(p)), up: p => setScene(at(p)) }));
+      tr.setAttribute('aria-valuenow', i + 1); tr.setAttribute('aria-valuetext', (i < 0 ? 'Before the story' : 'Scene ' + (i + 1) + ', ' + title(rows, i)));
+      tr.querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', k <= i));
+      tr.querySelector('b').style.left = pct(i) + '%';
     }
 
     // ---- the matrix
@@ -857,7 +890,9 @@
       const slips = {}; fl.forEach(f => { const k = f.c + '|' + f.f; slips[k] = (slips[k] || 0) + 1; });
       const was = i >= 0 ? (k, f) => T.after(k, f, i - 1).st : () => 'unknown';
       const rk = reader ? new Set(p.facts.filter(f => M.knowing(T.after(reader.id, f.id, i).st)).map(f => f.id)) : new Set();
-      let html = '<div class="wk-card"><table class="wk-mx"><thead><tr><th class="wk-corner"><span class="ck-k">' + (i < 0 ? 'Before' : 'Scene ' + (i + 1)) + '</span></th>';
+      const cw = Math.round(K.clamp((F.w - 150) / p.facts.length, 46, F.touch ? 60 : 72)), short = page.clientHeight < 420;
+      const chh = Math.round(K.clamp((page.clientHeight - 170) / p.chars.length, F.root.classList.contains('ck-low') ? 38 : 44, 58));
+      let html = '<div class="wk-card' + (short ? ' wk-short' : '') + '" style="--cw:' + cw + 'px;--ch:' + chh + 'px"><table class="wk-mx"><thead><tr><th class="wk-corner"><span class="ck-k">' + (i < 0 ? 'Before' : 'Scene ' + (i + 1)) + '</span></th>';
       p.facts.forEach((f, j) => { html += `<th class="wk-fh"><button data-fact="${K.esc(f.id)}" aria-label="Fact ${M.letter(j)}: ${K.esc(f.text)}" title="${K.esc(f.text)}"><span class="wk-ft">${K.esc(f.text)}</span><span class="wk-let">${M.letter(j)}</span></button></th>`; });
       html += '</tr></thead><tbody>';
       p.chars.forEach(c => {
@@ -865,7 +900,7 @@
         const cells = p.facts.map((f, j) => {
           const s = T.after(c.id, f.id, i), w = was(c.id, f.id), ch = s.st !== w, irony = !c.reader && rk.has(f.id) && !M.knowing(s.st), sl = slips[c.id + '|' + f.id] || 0;
           if (irony) ahead++;
-          return `<td><button class="wk-cell st-${s.st}${ch ? ' new' : ''}${irony ? ' irony' : ''}${s.late ? ' late' : ''}" data-c="${K.esc(c.id)}" data-f="${K.esc(f.id)}" aria-label="${K.esc(c.name)}, ${M.letter(j)}: ${M.WORDS[s.st]}${sl ? ', ' + K.plural(sl, 'slip') : ''}">${glyph(s.st)}${sl ? '<em class="wk-notch" aria-hidden="true">' + (sl > 1 ? sl : '') + '</em>' : ''}${s.late ? '<span class="wk-late" aria-hidden="true">↶</span>' : ''}</button></td>`;
+          return `<td><button class="wk-cell st-${s.st}${ch ? ' new' : ''}${irony ? ' irony' : ''}${s.late ? ' late' : ''}" data-c="${K.esc(c.id)}" data-f="${K.esc(f.id)}" aria-label="${K.esc(c.name)}, ${M.letter(j)}: ${M.WORDS[s.st]}${sl ? ', ' + K.plural(sl, 'slip') : ''}">${glyph(s.st)}${sl ? '<em class="wk-notch" aria-hidden="true"></em>' : ''}${s.late ? '<span class="wk-late" aria-hidden="true">↶</span>' : ''}</button></td>`;
         }).join('');
         html += `<tr class="${c.reader ? 'wk-reader' : ''}"><th><button class="wk-name" data-char="${K.esc(c.id)}" style="--h:${K.hues[c.hue]}">${c.reader ? IC.eye : '<i></i>'}<span class="ck-cut">${K.esc(c.name)}</span>${ahead && !c.reader ? `<small title="The reader knows ${ahead} that ${K.esc(c.name)} doesn’t">−${ahead}</small>` : ''}</button></th>${cells}</tr>`;
       });
@@ -898,7 +933,7 @@
     function drawLanes() {
       const { p, rows, T } = timelineNow(), n = rows.length, i = sceneAt(n);
       if (!p.facts.length || p.chars.length < 2) { page.innerHTML = emptyCase(p); wireEmpty(); return; }
-      const W = Math.max(34, Math.min(64, Math.floor((F.w - 130) / (n + 1)))), cols = n + 1, letterOf = {};
+      const W = Math.max(44, Math.min(72, Math.floor((F.w - 130) / (n + 1)))), cols = n + 1, letterOf = {}, clusters = {};
       p.facts.forEach((f, j) => { letterOf[f.id] = M.letter(j); });
       const slips = flagsFor().filter(f => !f.later && (f.kind === 'slip' || f.kind === 'pov'));
       let head = `<div class="wk-lrow wk-lhead"><div class="wk-lname"></div><div class="wk-lane" style="width:${cols * W}px">`;
@@ -909,13 +944,13 @@
         const marks = {};
         p.facts.forEach(f => T.events(c.id, f.id).forEach(e => { const k = e.s ? T.idx[e.s] : -1; if (k == null) return; (marks[k] = marks[k] || []).push({ e, st: e.st, f: f.id }); }));
         slips.filter(s => s.c === c.id).forEach(s => { (marks[s.sc] = marks[s.sc] || []).push({ slip: s, st: 'slip', f: s.f }); });
-        const depth = Math.max(1, ...Object.values(marks).map(l => l.length)), H = 16 + depth * 34;
+        const depth = Math.max(1, ...Object.values(marks).map(l => l.length)), H = Math.max(44, 18 + depth * 20);
         let lane = `<div class="wk-lrow${c.reader ? ' wk-reader' : ''}"><button class="wk-lname" data-char="${K.esc(c.id)}" style="--h:${K.hues[c.hue]}">${c.reader ? IC.eye : '<i></i>'}<span class="ck-cut">${K.esc(c.name)}</span></button><div class="wk-lane" style="width:${cols * W}px;height:${H}px"><span class="wk-band" style="left:${(i + 1) * W}px;width:${W}px"></span><s style="left:${W / 2}px;right:${W / 2}px"></s>`;
-        Object.keys(marks).forEach(k => marks[k].forEach((m, d) => {
-          const x = (+k + 1) * W + W / 2, y = 8 + d * 34 + 17;
-          if (m.slip) lane += `<button class="wk-mark slip" style="left:${x}px;top:${y}px" data-slip="${flagsFor().indexOf(m.slip)}" aria-label="Slip: ${K.esc(c.name)}, ${letterOf[m.f]}, scene ${+k + 1}">${glyph('slip')}<b>${letterOf[m.f]}</b></button>`;
-          else lane += `<button class="wk-mark st-${m.st}${+k > i ? ' ahead' : ''}" style="left:${x}px;top:${y}px" data-c="${K.esc(c.id)}" data-f="${K.esc(m.f)}" data-e="${K.esc(m.e.id)}" aria-label="${K.esc(c.name)} ${M.VERB[m.st]} ${letterOf[m.f]}${+k >= 0 ? ', scene ' + (+k + 1) : ', before the story'}">${glyph(m.st)}<b>${letterOf[m.f]}</b></button>`;
-        }));
+        Object.keys(marks).forEach(k => {
+          const l = marks[k], x = (+k + 1) * W + W / 2;
+          clusters[c.id + '|' + k] = l;
+          lane += `<button class="wk-mark${+k > i ? ' ahead' : ''}" style="left:${x}px;height:${Math.max(36, l.length * 20 + 10)}px" data-cl="${K.esc(c.id)}|${k}" aria-label="${K.esc(c.name)}, ${+k >= 0 ? 'scene ' + (+k + 1) : 'before the story'}: ${l.map(m => (m.slip ? 'slip ' : M.VERB[m.st] + ' ') + letterOf[m.f]).join(', ')}">${l.map(m => `<span class="st-${m.slip ? 'slip' : m.st}">${glyph(m.slip ? 'slip' : m.st)}<b>${letterOf[m.f]}</b></span>`).join('')}</button>`;
+        });
         body += lane + '</div></div>';
       });
       const keyRow = `<div class="wk-lkey">${p.facts.map((f, j) => `<button class="wk-lfact" data-fact="${K.esc(f.id)}"><b>${M.letter(j)}</b><span class="ck-cut">${K.esc(f.text)}</span></button>`).join('')}</div>`;
@@ -926,8 +961,11 @@
       page.onclick = e => {
         const b = e.target.closest('button, .wk-lcol'); if (!b) return;
         if (b.dataset.k != null) setScene(+b.dataset.k);
-        else if (b.dataset.slip) openFlag(flagsFor()[+b.dataset.slip]);
-        else if (b.dataset.e) cell(b.dataset.c, b.dataset.f, b.dataset.e);
+        else if (b.dataset.cl) {
+          const l = clusters[b.dataset.cl], c = b.dataset.cl.split('|')[0], openOne = m => (m.slip ? openFlag(m.slip) : cell(c, m.f, m.e.id));
+          if (l.length === 1) openOne(l[0]);
+          else F.menu(b, l.map(m => ({ label: letterOf[m.f] + ' · ' + (m.slip ? 'slip' : M.VERB[m.st] + (m.e.how ? ' (' + M.HOWW[m.e.how] + ')' : '')), icon: m.slip ? 'flag' : 'edit', run: () => openOne(m) })));
+        }
         else if (b.dataset.fact) editFact(b.dataset.fact);
         else if (b.dataset.char) editChar(b.dataset.char);
       };
@@ -974,6 +1012,7 @@
     }
     function answer(x, a) {
       const p = cur(); if (!p) return;
+      F.coach.done();
       if (a === 'jump') return jump(x.hit ? x.hit[0] : x.from, x.hit ? x.hit[1] : x.to);
       if (a === 'open') { if (x.kind === 'nobody') return editFact(x.f); return cell(x.c, x.f, x.ev); }
       const name = (D.state.chars.find(c => c.id === x.c) || {}).name || 'They';
@@ -1016,17 +1055,21 @@
         try { e.dispatch({ selection: { anchor: r.from, head: r.to }, effects: Cade.CM.EditorView.scrollIntoView(r.from, { y: 'center' }) }); } catch (er) { e.dispatch({ selection: { anchor: r.from, head: r.to }, scrollIntoView: true }); }
         if (F.touch) { try { Cade.minimizePanel(F.panel); } catch (er) {} } else e.focus();
       };
-      if (p.room === activeRoom()) place();
+      if (isOpen(p)) place();
       else Promise.resolve(Cade.roomsApi.switchRoom(p.room)).then(() => F.later(place, 250), () => K.toast(ERR_ROOM, 'error'));
     }
     function putSample(from, to) {
       const p = cur(); if (!p || !sample) return;
-      let name = 'The Regulator (sample)', k = 2; const have = new Set(Cade.roomsApi.list());
-      while (have.has(name)) name = 'The Regulator (sample ' + k++ + ')';
-      Cade.roomsApi.write(name, sample.text, { create: true, reason: 'whoknows' }).then(() => {
+      const R = Cade.roomsApi, have = new Set(R.list().map(x => x.toLowerCase()));
+      let name = 'the regulator', k = 2;
+      while (have.has(name)) name = 'the regulator ' + k++;
+      Promise.resolve(R.write(name, sample.text, { create: true, reason: 'whoknows' })).then(() => {
+        const real = R.list().find(x => x.toLowerCase() === name) || name;
+        return Promise.resolve(R.switchRoom(real)).then(() => real);
+      }).then(real => {
         const q = D.state.projects.find(x => x.id === p.id); if (!q) return;
-        q.room = name; touch(q); save();
-        return Promise.resolve(Cade.roomsApi.switchRoom(name)).then(() => F.later(() => { A.text = sample.text; jump(from, to); soon(400); }, 300));
+        q.room = real; touch(q); save();
+        F.later(() => { A.text = sample.text; jump(from, to); soon(400); }, 200);
       }).catch(e => K.toast('Could not make the note: ' + (e && e.message || e), 'error'));
     }
 
@@ -1034,7 +1077,7 @@
     function drawCast() {
       const p = proj(), rows = sceneRows(), R = A.R && A.pid === p.id ? A.R : null, sug = R ? M.suggest(R, p) : [];
       const said = R ? R.said : {}, hits = {}; if (R) R.touches.forEach(t => { hits[t.f] = (hits[t.f] || 0) + 1; });
-      const src = p.room ? K.esc(p.room) : p.sample ? 'The sample story' : 'None';
+      const src = K.esc(srcName(p));
       const chars = p.chars.map(c => `<button class="ck-row" data-char="${K.esc(c.id)}"><i class="wk-dot" style="--h:${K.hues[c.hue]}">${c.reader ? IC.eye : ''}</i><span class="main"><span class="ck-cut wk-rn">${K.esc(c.name)}${c.narr ? ' <small class="wk-tag">I</small>' : ''}</span><span class="sub ck-cut">${c.reader ? 'Learns in reading order' : [c.pr, (c.al || []).join(', ')].filter(Boolean).map(K.esc).join(' · ') || '–'}</span></span>${R && !c.reader ? `<span class="wk-n">${K.num(said[c.id] || 0)}<small>lines</small></span>` : ''}</button>`).join('');
       const facts = p.facts.map((f, j) => `<button class="ck-row" data-fact="${K.esc(f.id)}"><b class="wk-let">${M.letter(j)}</b><span class="main"><span class="ck-cut">${K.esc(f.text)}</span><span class="sub ck-cut">${f.keys.length ? f.keys.map(K.esc).join(', ') : 'No key words yet'}</span></span>${R ? `<span class="wk-n">${K.num(hits[f.id] || 0)}<small>hits</small></span>` : ''}</button>`).join('');
       const scenes = rows.map((r, i) => { const fb = r.t != null && r.t < i + 1 - 0.01, pov = r.pov && p.chars.find(c => c.id === r.pov); return `<button class="ck-row" data-scene="${i}"><b class="wk-sn">${i + 1}</b><span class="main"><span class="ck-cut">${K.esc(title(rows, i))}</span><span class="sub ck-cut">${[fb ? '↶ ' + storyWhen(r.t, rows) : '', pov ? 'View: ' + K.esc(pov.name) : '', R && R.scenes[i] ? K.plural(R.scenes[i].words, 'word') : ''].filter(Boolean).join(' · ')}</span></span></button>`; }).join('');
@@ -1043,8 +1086,8 @@
         <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Characters</span><button class="ck-b sm" data-x="char">${K.icon('plus')}Add</button></div>
           ${sug.length ? '<div class="ck-chips wk-sug">' + sug.map(s => `<button class="ck-chip" data-sug="${K.esc(s[0])}">${K.icon('plus')}${K.esc(s[0])}<small>${s[1]}</small></button>`).join('') + '</div>' : ''}
           <div class="ck-list">${chars}</div></section>
-        <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Facts</span><button class="ck-b sm" data-x="tpl">Template</button><button class="ck-b sm" data-x="selfact"${p.room === activeRoom() ? '' : ' hidden'}>From selection</button><button class="ck-b sm" data-x="fact">${K.icon('plus')}Add</button></div><div class="ck-list">${facts || '<p class="ck-p wk-none">–</p>'}</div></section>
-        <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Scenes</span>${p.room === activeRoom() ? `<button class="ck-b sm" data-x="cut">Split at the cursor</button>` : ''}</div><div class="ck-list">${scenes || '<p class="ck-p wk-none">–</p>'}</div></section>
+        <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Facts</span><button class="ck-b sm" data-x="tpl">Template</button><button class="ck-b sm" data-x="selfact"${isOpen(p) ? '' : ' hidden'}>From selection</button><button class="ck-b sm" data-x="fact">${K.icon('plus')}Add</button></div><div class="ck-list">${facts || '<p class="ck-p wk-none">–</p>'}</div></section>
+        <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Scenes</span>${isOpen(p) ? `<button class="ck-b sm" data-x="cut">Split at the cursor</button>` : ''}</div><div class="ck-list">${scenes || '<p class="ck-p wk-none">–</p>'}</div></section>
         <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Notes</span></div><textarea class="ck-in wk-notes" rows="4" aria-label="Notes">${K.esc(p.notes)}</textarea></section>`;
       const notes = page.querySelector('.wk-notes');
       notes.addEventListener('input', () => { const q = D.state.projects.find(x => x.id === p.id); if (!q) return; q.notes = notes.value.slice(0, 4000); touch(q); D.saveSoon(800); });
@@ -1123,14 +1166,18 @@
     }
     function addChar(name) {
       const p = proj(); if (!p) return;
+      F.coach.done();
       const R = A.R, guess = R ? pronounGuess(R, name) : '';
       D.state.chars.push({ id: K.uid(), u: now(), o: nextO('chars'), p: p.id, name, al: [], pr: guess, narr: 0, reader: 0, hue: (p.chars.length * 5) % 11 });
       save(); F.play('pop'); F.flash(name + ' added', 900, 0.3); soon(0); draw();
     }
     // he or she: what the text says of them most often after their name
     function pronounGuess(R, name) {
-      const t = R.text, re = new RegExp(escRe(name) + '\\b[^.!?"“”]{0,80}?\\b(he|she|his|her|him)\\b', 'g'); let m, he = 0, she = 0, k = 0;
-      while ((m = re.exec(t)) && k++ < 200) { if (/^(he|his|him)$/.test(m[1])) he++; else she++; }
+      const t = R.text, re = new RegExp(escRe(name) + '\\b[^"“”\\n]{0,70}?\\b([Hh]e|[Ss]he|[Hh]is|[Hh]er|[Hh]im)\\b', 'g'); let m, he = 0, she = 0, k = 0;
+      while ((m = re.exec(t)) && k++ < 200) { if (/^(he|his|him)$/i.test(m[1])) he++; else she++; }
+      // "Jonah answered. He set down his bag": the next sentence's subject counts most
+      const re2 = new RegExp(escRe(name) + '\\b[^"“”\\n.!?]{0,60}[.!?]\\s+(He|She)\\b', 'g'); k = 0;
+      while ((m = re2.exec(t)) && k++ < 200) { if (m[1] === 'He') he += 2; else she += 2; }
       return he > she * 1.5 && he > 0 ? 'he' : she > he * 1.5 && she > 0 ? 'she' : '';
     }
     function editFact(id, pre) {
@@ -1171,7 +1218,7 @@
       const node = K.el('div', { class: 'wk-form', html: `<label class="ck-field"><span class="ck-k">Title</span><input class="ck-in" data-k="name" maxlength="80" placeholder="${K.esc(title(rows, i))}" value="${K.esc(r.name || '')}"></label>
         <label class="ck-field"><span class="ck-k">Happens</span><select class="ck-in" data-k="t">${opts.map(o => `<option value="${o[0]}"${(t == null ? '' : String(t)) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></label>
         <label class="ck-field"><span class="ck-k">Point of view</span><select class="ck-in" data-k="pov"><option value="">–</option>${p.chars.filter(c => !c.reader).map(c => `<option value="${K.esc(c.id)}"${c.id === pov ? ' selected' : ''}>${K.esc(c.name)}</option>`).join('')}</select></label>` });
-      const canJoin = p.room === activeRoom() && i > 0 && A.R && A.pid === p.id;
+      const canJoin = isOpen(p) && i > 0 && A.R && A.pid === p.id;
       F.sheet({ title: 'Scene ' + (i + 1), node, buttons: (canJoin ? [{ label: 'Join with the one before', run: () => joinScene(i) }] : []).concat([{ label: 'Save', go: true, run: () => {
         const x = D.state.scenes.find(y => y.id === r.id); if (!x) return;
         const tv = node.querySelector('[data-k="t"]').value;
@@ -1194,7 +1241,7 @@
       const p = cur(); if (!p) return;
       let rooms = []; try { rooms = Cade.roomsApi.orderRooms(Cade.roomsApi.list()); } catch (e) {}
       const act = activeRoom();
-      const sh = F.sheet({ title: 'The story', full: rooms.length > 8, html: `<div class="ck-list">${p.sample ? `<button class="ck-row" data-r="__sample"><span class="main"><span>The sample story</span></span>${!p.room ? K.icon('check') : ''}</button>` : ''}${rooms.map(r => `<button class="ck-row" data-r="${K.esc(r)}"><span class="main"><span class="ck-cut">${K.esc(r)}</span>${r === act ? '<span class="sub">Open now</span>' : ''}</span>${r === p.room ? K.icon('check') : ''}</button>`).join('')}</div>` });
+      const sh = F.sheet({ title: 'The story', full: rooms.length > 8, html: `<div class="ck-list"><button class="ck-row" data-r="*"><span class="main"><span>The open note</span><span class="sub">Whichever it is</span></span>${p.room === '*' ? K.icon('check') : ''}</button>${p.sample ? `<button class="ck-row" data-r="__sample"><span class="main"><span>The sample story</span></span>${!p.room ? K.icon('check') : ''}</button>` : ''}${rooms.map(r => `<button class="ck-row" data-r="${K.esc(r)}"><span class="main"><span class="ck-cut">${K.esc(r)}</span>${r === act ? '<span class="sub">Open now</span>' : ''}</span>${r === p.room ? K.icon('check') : ''}</button>`).join('')}</div>` });
       sh.qa('[data-r]').forEach(b => { b.onclick = () => { const q = D.state.projects.find(x => x.id === p.id); if (!q) return; q.room = b.dataset.r === '__sample' ? null : b.dataset.r; touch(q); save(); sh.close(); A.R = null; draw(); soon(0); }; });
     }
     function checkSelection() {
@@ -1206,7 +1253,7 @@
     // ---- projects
     function projects() {
       const list = D.state.projects.slice().sort((a, b) => a.o - b.o);
-      const html = `<div class="ck-list">${list.map(p => { const n = D.state.facts.filter(f => f.p === p.id).length, c = D.state.chars.filter(x => x.p === p.id && !x.reader).length; return `<div class="wk-prow"><button class="ck-row" data-p="${K.esc(p.id)}"><span class="main"><span class="ck-cut">${K.esc(p.name)}</span><span class="sub ck-cut">${K.plural(c, 'character')} · ${K.plural(n, 'fact')}${p.room ? ' · ' + K.esc(p.room) : p.sample ? ' · sample' : ''}</span></span>${p.id === P.pid ? K.icon('check') : ''}</button><button class="ck-b bare sq" data-ren="${K.esc(p.id)}" aria-label="Rename">${K.icon('edit')}</button></div>`; }).join('')}</div>
+      const html = `<div class="ck-list">${list.map(p => { const n = D.state.facts.filter(f => f.p === p.id).length, c = D.state.chars.filter(x => x.p === p.id && !x.reader).length; return `<div class="wk-prow"><button class="ck-row" data-p="${K.esc(p.id)}"><span class="main"><span class="ck-cut">${K.esc(p.name)}</span><span class="sub ck-cut">${K.plural(c, 'character')} · ${K.plural(n, 'fact')}${p.room ? ' · ' + K.esc(srcName(p)) : p.sample ? ' · sample' : ''}</span></span>${p.id === P.pid ? K.icon('check') : ''}</button><button class="ck-b bare sq" data-ren="${K.esc(p.id)}" aria-label="Rename">${K.icon('edit')}</button></div>`; }).join('')}</div>
         <div class="ck-btns"><button class="ck-b" data-x="new">${K.icon('plus')}From this note</button>${D.state.projects.some(p => p.sample) ? '' : '<button class="ck-b bare" data-x="sample">The sample</button>'}</div>`;
       const sh = F.sheet({ title: 'Projects', html });
       sh.qa('[data-p]').forEach(b => { b.onclick = () => { pick(b.dataset.p); sh.close(); }; });
@@ -1222,22 +1269,30 @@
       const room = activeRoom(), text = Cade.editor ? Cade.editor.state.doc.toString() : '';
       const name = ((/^\s*#\s+(.+)$/m.exec(text) || [])[1] || room || 'Story').trim().slice(0, 80);
       const id = K.uid(), t = now();
-      D.state.projects.push({ id, u: t, o: nextO('projects'), name, room: room || null, sample: 0, breaks: 'auto', quotes: 'auto', notes: '', pov: '', cuts: [] });
+      D.state.projects.push({ id, u: t, o: nextO('projects'), name, room: room || '*', sample: 0, breaks: 'auto', quotes: 'auto', notes: '', pov: '', cuts: [] });
       D.state.chars.push({ id: id + '-reader', u: t, o: -1, p: id, name: 'Reader', al: [], pr: '', narr: 0, reader: 1, hue: 11 });
       save(); P.set('pid', id); tab = 'cast'; P.set('tab', 'cast'); A.R = null; draw(); soon(0);
       F.coach('Tap the names found in the text to add them', 'sug');
     }
     function removeProject() {
       const p = cur(); if (!p) return;
-      F.confirm({ title: 'Remove “' + p.name + '”?', text: 'Its characters, facts and marks go with it. The story itself stays where it is.', ok: 'Remove', no: true }).then(y => {
-        if (!y) return;
-        const t = now(), ids = new Set([p.id]);
-        ['chars', 'facts', 'scenes', 'events', 'marks'].forEach(k => { D.state[k].forEach(r => { if (r.p === p.id) ids.add(r.id); }); D.state[k] = D.state[k].filter(r => r.p !== p.id); });
+      const drop = () => {
+        const t = now(), ids = new Set([p.id]), kept = {};
+        ['chars', 'facts', 'scenes', 'events', 'marks'].forEach(k => { kept[k] = D.state[k].filter(r => r.p === p.id); kept[k].forEach(r => ids.add(r.id)); D.state[k] = D.state[k].filter(r => r.p !== p.id); });
+        kept.projects = D.state.projects.filter(x => x.id === p.id);
         D.state.projects = D.state.projects.filter(x => x.id !== p.id);
         ids.forEach(id => { D.state.gone[id] = t; });
         if (p.sample) P.set('noSample', true);
         save(); const next = D.state.projects[0]; P.set('pid', next ? next.id : ''); A.R = null; draw(); soon(0);
-      });
+        F.snack((p.sample ? 'The sample' : '“' + p.name + '”') + ' removed', 'Undo', () => {
+          Object.keys(kept).forEach(k => kept[k].forEach(r => { delete D.state.gone[r.id]; r.u = now(); D.state[k].push(r); }));
+          if (p.sample) P.set('noSample', false);
+          save(); pick(p.id);
+        });
+      };
+      // the sample goes with one tap (Undo brings it back); a story of one's own asks first
+      if (p.sample) { drop(); return; }
+      F.confirm({ title: 'Remove “' + p.name + '”?', text: 'Its characters, facts and marks go with it. The story itself stays where it is.', ok: 'Remove', no: true }).then(y => { if (y) drop(); });
     }
     function addSample() {
       loadSample().then(S => {
@@ -1315,7 +1370,7 @@
     }
 
     // the open note changes: read again, a little later
-    const onEdit = u => { if (!u.docChanged) return; const p = cur(); if (p && p.room && p.room === activeRoom()) soon(1400); };
+    const onEdit = u => { if (!u.docChanged) return; const p = cur(); if (isOpen(p)) soon(1400); };
     try { Cade.onEditorUpdate(onEdit); F.off(() => Cade.offEditorUpdate(onEdit)); } catch (e) {}
     F.on(document, 'cade-room-switched', () => { const p = cur(); if (p && p.room) soon(200); draw(); });
     F.onTheme(() => draw());

@@ -148,7 +148,7 @@
   function align(ref, mov, o) {
     o = o || {};
     const W = ref.w, mh = Math.max(8, Math.round(mov.h * W / mov.w)), mg = mov.w === W && mov.h === mh ? mov.g : resize(mov.g, mov.w, mov.h, W, mh);
-    const PR = o.refPyr || pyramid(ref.g, ref.w, ref.h, o.low), PM = pyramid(mg, W, mh, o.low), top = PR.length - 1;
+    const low = o.low || 20, PR = o.refPyr || pyramid(ref.g, ref.w, ref.h, low), PM = pyramid(mg, W, mh, low), top = PR.length - 1;
     const L = Math.min(top, PM.length - 1), start = o.from;
     let cands;
     if (start) {
@@ -608,8 +608,8 @@
   const stopWorker = () => { if (worker) { try { worker.terminate(); } catch (e) {} worker = null; } Object.keys(waiting).forEach(k => { waiting[k].no(new Error('closed')); delete waiting[k]; }); };
 
   // ---- the made-up series: a window sill whose plant grows, photographed now and then, never quite from the same spot
-  function drawSample(g, W, H, i, n) {
-    const grow = (i + 1) / n, month = [10, 11, 0, 1, 2, 3, 4, 5][i % 8];
+  function drawSample(g, W, H, i, n, month) {
+    const grow = (i + 1) / n;
     const sky = [['#9fb6c9', '#d9e1e6'], ['#8fa6bd', '#cdd8e0'], ['#7f97b0', '#c4d1dc'], ['#8eb0cf', '#dbe6ee'], ['#79a9d8', '#d7e9f6'], ['#5f9ad6', '#cfe5f7'], ['#4d90d8', '#c9e4fa'], ['#3f8ade', '#c6e4fb']][i % 8];
     const u = W / 100;
     g.fillStyle = '#d9cbb6'; g.fillRect(0, 0, W, H);
@@ -657,9 +657,9 @@
     gr = g.createRadialGradient(W * 0.45, H * 0.4, W * 0.15, W * 0.5, H * 0.5, W * 0.75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
   }
   // a whole sample picture: the scene through a camera that is a little off each time
-  function samplePicture(i, n) {
+  function samplePicture(i, n, month) {
     const W = 1280, H = 960, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const sc = document.createElement('canvas'); sc.width = W; sc.height = H; drawSample(sc.getContext('2d'), W, H, i, n);
+    const sc = document.createElement('canvas'); sc.width = W; sc.height = H; drawSample(sc.getContext('2d'), W, H, i, n, month == null ? i % 12 : month);
     const r = K.rng('cam' + i), x = i ? { dx: (r() - 0.5) * 0.09, dy: (r() - 0.5) * 0.07, r: (r() - 0.5) * 0.09, k: 0.94 + r() * 0.12 } : Model.ID_X;
     const g = cv.getContext('2d'); g.fillStyle = '#d9cbb6'; g.fillRect(0, 0, W, H);
     // the scene is the reference; this picture shows it through x: draw the scene into the picture with x
@@ -759,7 +759,7 @@
       if (busy) return; busy = true;
       const s = newSeries('Window plant'), n = 8, start = new Date(); start.setMonth(start.getMonth() - (n - 1)); start.setHours(10, 20, 0, 0);
       show('series');
-      for (let i = 0; i < n; i++) { F.flash('Making picture ' + (i + 1) + ' of ' + n, 2000); const cv = samplePicture(i, n); try { await addPicture(s, cv, { t: Model.addMonths(start.getTime(), i) + i * 37 * 60000 }); } catch (e) {} free(cv); await pause(); }
+      for (let i = 0; i < n; i++) { F.flash('Making picture ' + (i + 1) + ' of ' + n, 2000); const t = Model.addMonths(start.getTime(), i) + i * 37 * 60000, cv = samplePicture(i, n, new Date(t).getMonth()); try { await addPicture(s, cv, { t }); } catch (e) {} free(cv); await pause(); }
       busy = false; const list = visits(); if (list.length) { P.set('a', list[0].id); P.set('b', list[list.length - 1].id); }
       show('series'); alignAll(true);
     }
@@ -796,10 +796,11 @@
       if (name === 'series' && !series()) name = 'home';
       view = name; P.set('view', name === 'camera' || name === 'align' ? 'series' : name);
       F.root.classList.toggle('cm-full', name === 'camera');
-      F.qa('.cm-page').forEach(n => n.remove()); F.unsheet();
+      F.qa('.cm-page, .ck-coach').forEach(n => n.remove()); F.unsheet();
       const page = K.el('div', { class: 'cm-page cm-' + name });
       F.root.prepend(page);
       ({ home, series: seriesPage, camera: cameraPage, align: alignPage })[name](page);
+      seatTips();
     }
     function goBack() {
       if (view === 'camera') { show('series'); return true; }
@@ -807,7 +808,14 @@
       if (view === 'series') { show('home'); return true; }
       return false;
     }
-    function fit() { if (view === 'series') { sizeStage(); draw(); } else if (view === 'align') { sizeStage(); alDraw(); } else if (view === 'camera') camSize(); }
+    function fit() { seatTips(); if (view === 'series') { sizeStage(); draw(); } else if (view === 'align') { sizeStage(); alDraw(); } else if (view === 'camera') camSize(); }
+    // tips and flashes over the pictures, not over the controls
+    function seatTips() {
+      const st = F.q('.cm-page > .cm-stage'), s = F.root.style;
+      if (!st || view === 'camera') { ['--cm-sx', '--cm-sb', '--cm-sw'].forEach(k => s.removeProperty(k)); return; }
+      const R = F.root.getBoundingClientRect(), S = st.getBoundingClientRect();
+      s.setProperty('--cm-sx', Math.round(S.left - R.left + S.width / 2) + 'px'); s.setProperty('--cm-sb', Math.round(R.bottom - S.bottom + 14) + 'px'); s.setProperty('--cm-sw', Math.round(S.width - 24) + 'px');
+    }
 
     // ---- home: the series ----
     function home(page) {
@@ -909,7 +917,7 @@
         ({ back: () => show('home'), rename: () => nameSheet(series()), camera: () => startCamera(), photos: () => K.pick({ accept: 'image/*', many: true }).then(fromFiles), align: () => openAlign(), share: () => shareSheet(), play: () => lapseToggle(), vert: () => { P.set('vert', P.vert ? 0 : 1); ctl(); draw(); }, swap: () => { const [a, b] = pair(); if (a && b) { P.set('a', b.id); P.set('b', a.id); draw(); stripDraw(); } }, even: () => { P.set('evenLight', P.evenLight ? 0 : 1); lapseFree(); ctl(); draw(); } }[b.dataset.do] || (() => {}))();
       });
       if (C) F.off(K.drag(cv, { down: stageDown, move: stageMove, up: stageUp }));
-      sizeStage(); ctl(); stripDraw(); drawStatus(); draw();
+      ctl(); stripDraw(); drawStatus(); sizeStage(); draw();
       if (many && mode === 'slider') F.coach(K.coarse() ? 'Drag the line across' : 'Drag the line, or use ← and →', 'cm-slider');
     }
     function setMode(m) {
@@ -942,7 +950,7 @@
       const box = F.q('.cm-strip'); if (!box) return;
       const list = visits(), [a, b] = pair(), m = P.mode, ref = refV();
       box.innerHTML = list.map((v, i) => { const tag = list.length > 1 && m !== 'lapse' && m !== 'all' ? (v.id === a.id ? 'Before' : v.id === b.id ? 'After' : '') : '';
-        return `<button class="cm-v${tag ? ' on' : ''}${lapse.at === i && m === 'lapse' ? ' now' : ''}" data-v="${K.esc(v.id)}" role="listitem" aria-label="${K.esc(Model.dateText(v.t, true))}${tag ? ', ' + tag : ''}"><span class="cm-vp"><img alt="">${have.has(v.id) ? '' : `<i class="cm-away" title="On another device">${K.icon('lock')}</i>`}${ref && v.id === ref.id && list.length > 1 ? '<i class="cm-ref" title="Reference">REF</i>' : ''}${tag ? `<i class="cm-tag">${tag}</i>` : ''}</span><small>${Model.dateText(v.t)}</small></button>`; }).join('');
+        return `<button class="cm-v${tag ? ' on' : ''}${lapse.at === i && m === 'lapse' ? ' now' : ''}" data-v="${K.esc(v.id)}" role="listitem" aria-label="${K.esc(Model.dateText(v.t, true))}${tag ? ', ' + tag : ''}"><span class="cm-vp"><img alt="">${have.has(v.id) ? '' : `<i class="cm-away" title="On another device">${K.icon('lock')}</i>`}${ref && v.id === ref.id && list.length > 1 ? '<i class="cm-ref" title="Reference">' + K.icon('flag') + '</i>' : ''}${tag ? `<i class="cm-tag">${tag}</i>` : ''}</span><small>${Model.dateText(v.t)}</small></button>`; }).join('');
       box.querySelectorAll('[data-v]').forEach(btn => { const v = live(list, btn.dataset.v); thumbURL(v).then(u => { const img = btn.querySelector('img'); if (u && img) img.src = u; }); });
       const on = box.querySelector('.now') || box.querySelector('.cm-v.on:last-of-type') || box.lastElementChild;
       if (on) { const r = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2; box.scrollLeft = r; }
@@ -963,6 +971,7 @@
     let split = 0.5;
     function draw() {
       if (!C || view !== 'series') return;
+      if (stage && (C.w !== stage.clientWidth || C.h !== stage.clientHeight)) sizeStage();
       const g = C.clear(), W = C.w, H = C.h, list = visits(); if (!list.length) return;
       g.fillStyle = '#0f1012'; g.fillRect(0, 0, W, H);
       ['a', 'b', 'c'].forEach(c => lab(c, ''));
@@ -981,8 +990,9 @@
         g.fillStyle = '#1c1d20'; const tri = (x, y, dx, dy) => { g.beginPath(); g.moveTo(x + dx * 6, y + dy * 6); g.lineTo(x - dy * 5, y + dx * 5); g.lineTo(x + dy * 5, y - dx * 5); g.fill(); };
         if (vert) { tri(kx, ky - 8, 0, -1); tri(kx, ky + 8, 0, 1); } else { tri(kx - 8, ky, -1, 0); tri(kx + 8, ky, 1, 0); }
         g.restore();
-        lab('a', 'Before · ' + Model.dateText(a.t), G.l + 8, G.t + 8);
-        if (vert) lab('b', 'After · ' + Model.dateText(b.t), G.l + 8, G.t + G.h - 34); else lab('b', 'After · ' + Model.dateText(b.t), G.l + G.w - 8, G.t + 8, 'r');
+        const pre = G.w < 340 ? ['', ''] : ['Before · ', 'After · '];
+        lab('a', pre[0] + Model.dateText(a.t), G.l + 8, G.t + 8);
+        if (vert) lab('b', pre[1] + Model.dateText(b.t), G.l + 8, G.t + G.h - 34); else lab('b', pre[1] + Model.dateText(b.t), G.l + G.w - 8, G.t + 8, 'r');
         lab('c', Model.spanText(a.t, b.t), vert ? G.l + G.w - 8 : G.l + G.w / 2, vert ? G.t + 8 : G.t + G.h - 34, vert ? 'r' : 'c');
         return;
       }
@@ -1313,7 +1323,8 @@
     }
     async function snap() {
       const v = cam.video; if (!v || !v.videoWidth || cam.shooting) return;
-      cam.shooting = true; cam.flash = K.still() ? 0 : 0.9; shutterSound(); F.buzz(10);
+      F.coach.done(); cam.shooting = true; cam.flash = K.still() ? 0 : 0.9;
+       shutterSound(); F.buzz(10);
       const cv = canvasFor(v, P.size, v.videoWidth, v.videoHeight);
       let s = series(); const fresh = !s; if (!s) s = newSeries();
       try {
@@ -1369,6 +1380,7 @@
     function img(g, im, x, Gm) { const [iw, ih] = sizeOf(im), m = Model.place(x, iw, ih, Gm.cx, Gm.cy, Gm.D); g.save(); g.transform(m[0], m[1], m[2], m[3], m[4], m[5]); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0); g.restore(); }
     function alDraw(t) {
       if (!C || view !== 'align') return;
+      if (stage && (C.w !== stage.clientWidth || C.h !== stage.clientHeight)) sizeStage();
       const g = C.g, W = C.w, H = C.h, ref = refV(), v = live(D.state.visits, al.id); if (!ref || !v) return;
       g.setTransform(C.k, 0, 0, C.k, 0, 0); g.fillStyle = '#0f1012'; g.fillRect(0, 0, W, H);
       const Gm = G(), A = screenOf(ref), B = screenOf(v);
@@ -1717,7 +1729,7 @@
     }
     let keepT = 0; const keepAlignSoon = () => { F.stop(keepT); keepT = F.later(keepAlign, 600); };
 
-    F.peek = () => ({ view, sid, state: D.state, have: [...have], P: Object.assign({}, P), adv: cam.adv, split, lapse: { frames: lapse.frames ? lapse.frames.length : 0, t: lapse.t, play: lapse.play }, al: { id: al.id, x: al.x, fit: al.fit, pts: al.pts && al.pts.length }, aligning: !!aligning, busy });
+    F.peek = () => ({ view, sid, state: D.state, have: [...have], P: Object.assign({}, P), adv: cam.adv, split, lapse: { frames: lapse.frames ? lapse.frames.length : 0, t: lapse.t, play: lapse.play }, al: { id: al.id, x: al.x, fit: al.fit, pts: al.pts && al.pts.length, busy: al.busy }, aligning: !!aligning, busy });
     F.test = { addPicture: (s, cv, m) => addPicture(s, cv, m), newSeries, samplePicture, fromFiles, alignAll, show, openAlign, shoot };
     ready.then(() => { if (!F.open) return; if (P.view === 'series' && series()) { pickPair(); show('series'); } else show('home'); });
   }

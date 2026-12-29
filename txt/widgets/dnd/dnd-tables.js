@@ -7,7 +7,7 @@
   tables: [
     // ---------------------------------------------------------------- people
     { id: 'npc', g: 'people', n: 'Someone to meet', rows: [
-      '{first} {last}, {job}. {look}; {manner}. Wants {want}. Secret: {secret}.'
+      '{first} {last}, {job}, who {manner}. {look}. Wants {want}. The secret: this one {secret}.'
     ] },
     { id: 'name', g: 'people', n: 'Names', rows: ['{first} {last}'], more: 'first,last,dwarf,elf,halfling,orc,gnome,dragon,tiefling' },
     { id: 'first', g: 'people', n: 'First names', hide: 1, rows: [
@@ -71,7 +71,7 @@
       'their good name cleared', 'a song written about them', 'an heirloom sword recovered from bandits', 'to retire somewhere quiet', 'someone to taste-test a new recipe', 'information about a strange light seen in the hills'
     ] },
     { id: 'secret', g: 'people', n: 'Secrets', rows: [
-      'is a spy for a neighboring lord', 'once killed a man in a duel and fled under a false name', 'is deeply in debt to the thieves\' guild', 'can hear the dead whisper at night', 'is secretly wealthy and lives poor on purpose', 'is the true heir to a minor title',
+      'is a spy for a neighboring lord', 'once killed a man in a duel and fled under a false name', 'is deeply in debt to the thieves\' guild', 'can hear the dead whisper at night', 'is wealthy and lives poor on purpose', 'is the true heir to a minor title',
       'stole the temple\'s silver years ago and still has it', 'has a twin nobody knows about', 'is being blackmailed', 'is in love with their employer', 'is a werewolf and doesn\'t know it yet', 'buried something in the old orchard', 'forges documents for anyone who pays',
       'is a cultist of a forgotten god', 'is far older than they look', 'has been feeding the local monster to keep it away', 'is an informant for the town watch', 'hides a fugitive in their cellar', 'lost the deed to their house in a card game', 'has no secrets at all, which is suspicious'
     ] },
@@ -167,11 +167,11 @@
     { id: 'weather', g: 'road', n: 'Weather, temperate', rows: [
       'Clear and mild; a fine day for travel', 'Bright sun, warm in the afternoon', 'Overcast and still', 'A light drizzle all day', 'Heavy rain; roads turn to mud (travel at half pace on dirt roads)', 'Thunderstorm in the evening; lightning on the hills',
       'Thick morning fog until noon (heavily obscured beyond 30 feet)', 'Strong wind from the west; ranged attacks at range have disadvantage in the gusts', 'Cool and breezy, leaves blowing', 'Hot and humid, clouds of midges', 'A sudden hailstorm, over in minutes', 'Mist in the valleys, clear on the ridges',
-      'Cold snap; frost on the ground at dawn', 'Rainbow after a short shower', 'Sultry calm before a storm', 'Grey drizzle and a raw wind'
+      'Cold snap; frost on the ground at dawn', 'Rainbow after a short shower', 'Sultry calm before a storm', 'Gray drizzle and a raw wind'
     ] },
     { id: 'weatherCold', g: 'road', n: 'Weather, cold lands', rows: [
       'Bitter cold and clear; breath freezes in beards', 'Light snow falling', 'Heavy snow; visibility drops to 100 feet', 'Blizzard (heavily obscured, travel nearly impossible)', 'Freezing fog', 'Bright sun on snow, painful to the eyes',
-      'Ice storm; every surface glazed', 'A calm, grey day below freezing', 'Thaw: slush, meltwater and cracking ice', 'Howling wind off the glacier'
+      'Ice storm; every surface glazed', 'A calm, gray day below freezing', 'Thaw: slush, meltwater and cracking ice', 'Howling wind off the glacier'
     ] },
     { id: 'weatherHot', g: 'road', n: 'Weather, hot lands', rows: [
       'Blazing heat; travelers need double water', 'A hot wind full of grit', 'Sandstorm (heavily obscured for [1d4] hours)', 'Clear and scorching by noon, cold at night', 'A rare rain that turns dry beds into rivers', 'Haze and mirages on the horizon',

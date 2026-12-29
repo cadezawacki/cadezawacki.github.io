@@ -81,7 +81,7 @@
       if (w.c === 'N') {
         if (relFor && w.cls === 'place') { relFor.rel = w.m; relFor.toks.push(...w.ii); open = relFor; relFor = null; return; }
         relFor = null;
-        const np = { n: w.m, cls: w.cls, mods: G.adj === 'before' ? pend.slice() : [], pl: !!w.dup, dual: false, cnt: 0, rel: null, role: null, toks: w.ii.slice(), at: k };
+        const np = { n: w.m, cls: w.cls, mods: G.adj === 'before' ? pend.map(p => p.m) : [], pl: !!w.dup, dual: false, cnt: 0, rel: null, role: null, toks: w.ii.slice(), at: k };
         if (G.adj === 'before') { pend.forEach(p => np.toks.push(p.i)); pend = []; }
         if (pendTo) { np.role = 'dest'; pendTo = false; }
         C.nps.push(np); open = np; return;
@@ -260,7 +260,7 @@
     if (p < 0 || p >= W.n || W.fall[p]) return false;
     const l = W.land[p];
     if (l === 'gate' && !W.open[p]) return false;
-    if ((l === 'river' || (l === 'ford' && W.time !== 'night')) && !W.bridge[p]) return false;
+    if ((l === 'river' || l === 'shaft' || l === 'pool' || (l === 'ford' && W.time !== 'night')) && !W.bridge[p]) return false;
     if (ents(W).some(e => e.kind === 'stone' && !e.sunk && !e.by && e.pos === p)) return false;
     if (W.dark[p] && !lightAt(W, p) && !(who && who.held.some(h => W.ents[h].kind === 'lamp'))) return false;
     return true;
@@ -300,7 +300,6 @@
   // =========================================================================
   function act(W0, cs, L) {
     const W = clone(W0), steps = [], G = (L && L.g) || {};
-    W.follow = {};
     const snap = () => ({ e: W.order.map(id => { const e = W.ents[id]; return [e.pos, e.by, e.z ? 1 : 0, e.sunk ? 1 : 0, e.hid ? 1 : 0]; }), open: W.open.slice(), bridge: W.bridge.slice(), fall: W.fall.slice(), time: W.time });
     let ci = -1;
     const step = (k, who, o) => { steps.push(Object.assign({ k, who: who || [], c: ci, snap: snap() }, o || {})); };
@@ -309,9 +308,14 @@
     // one walk, spot by spot; stops before what it can't enter. → 'ok' | 'there' (stands by it) | 'blocked'
     function walk(e, t, many) {
       const d = Math.sign(t - e.pos); let r = 'ok';
-      while (e.pos !== t) { const nx = e.pos + d; if (!passable(W, nx, e)) { r = nx === t ? 'there' : 'blocked'; break; } move(e, nx); }
+      while (e.pos !== t) { const nx = e.pos + d; if (!passable(W, nx, e)) { r = nx === t ? 'there' : 'blocked'; break; } const was = e.pos; move(e, nx); if (!many) trail(e, was, 0); }
       if (!many) after([e.id]);
       return r;
+    }
+    // a follower keeps one step behind its leader, spot by spot (so a lamp ahead still lights its way)
+    function trail(l, p, n) {
+      if (n > 6) return;
+      Object.keys(W.follow).forEach(f => { const e = W.ents[f]; if (!e || W.follow[f] !== l.id || e.pos === p || e.z) return; const d = Math.sign(p - e.pos), nx = e.pos + d; if (Math.abs(p - e.pos) > 0 && passable(W, nx, e)) { const was = e.pos; move(e, nx); trail(e, was, n + 1); } });
     }
     // followers go where their leader went
     function after(moved) {
@@ -454,14 +458,19 @@
           ents(W).forEach(q => { if (q.cls === 'folk' && q.z && !q.noct) q.z = false; });
           step('ring', [e.id]); noise(); return;
         }
-        if (x.spot != null) { walkTo(e, x.spot); step('puzzle', [e.id]); return; }
-        if (x.id === e.id) { step('shrug', [e.id], { why: 'self' }); return; }
         if (v === 'wake') {
-          if (x.cls !== 'folk') { walkTo(e, x.pos); step('poke', [e.id], { what: [x.id] }); return; }
-          if (Math.abs(x.pos - e.pos) > 0 && walkTo(e, x.pos) === 'blocked') return;
-          if (x.z) { x.z = false; step('wake', [e.id, x.id]); } else step('startle', [e.id, x.id]);
+          for (const y of r.list) {
+            if (y.spot != null) continue;
+            if (y.id === e.id) { step('shrug', [e.id], { why: 'self' }); continue; }
+            if (y.cls !== 'folk') { walkTo(e, y.pos); step('poke', [e.id], { what: [y.id] }); continue; }
+            if (Math.abs(y.pos - e.pos) > 0 && walkTo(e, y.pos) === 'blocked') return;
+            if (y.z) { y.z = false; step('wake', [e.id, y.id]); } else step('startle', [e.id, y.id]);
+          }
           return;
         }
+        if (x.spot != null) { walkTo(e, x.spot); step('puzzle', [e.id]); return; }
+        if (x.id === e.id) { step('shrug', [e.id], { why: 'self' }); return; }
+
         if (v === 'follow') {
           if (x.by === e.id) { step('shrug', [e.id], { why: 'self' }); return; }
           if (x.pos !== e.pos && walkTo(e, x.pos) === 'blocked') return;
@@ -511,10 +520,10 @@
         const nx = x.pos + d;
         if (nx < 0 || nx >= W.n) { step('thud', there.map(e => e.id), { what: [x.id] }); break; }
         const l = W.land[nx];
-        if ((l === 'river' || l === 'ford') && !W.bridge[nx] && (x.kind === 'stone' || x.kind === 'log')) { const old = x.pos; x.pos = nx; x.sunk = true; W.bridge[nx] = x.id; there.forEach(e => move(e, old)); step('splash', there.map(e => e.id), { what: [x.id] }); after(there.map(e => e.id)); break; }
-        const hold = W.ents[x.id]; hold.pos = -99;
+        if ((l === 'river' || l === 'ford' || l === 'shaft' || l === 'pool') && !W.bridge[nx] && (x.kind === 'stone' || x.kind === 'log')) { const old = x.pos; x.pos = nx; x.sunk = true; W.bridge[nx] = x.id; there.forEach(e => move(e, old)); step('splash', there.map(e => e.id), { what: [x.id] }); after(there.map(e => e.id)); break; }
+        const keep = x.pos; x.pos = -99;                          // out of its own way while asking if the next spot is free
         const ok = passable(W, nx, null) || (W.dark[nx] && passable(Object.assign({}, W, { dark: [] }), nx, null));
-        hold.pos = x.pos;
+        x.pos = keep;
         if (!ok) { step('thud', there.map(e => e.id), { what: [x.id] }); break; }
         const old = x.pos; move(x, nx); there.forEach(e => move(e, old)); k++;
         step('push', there.map(e => e.id), { what: [x.id] }); after(there.map(e => e.id)); reveal();
@@ -538,18 +547,20 @@
     else if (w[0] === 'open') r = placeAt(W, 'gate').some(p => W.open[p]);
     else if (w[0] === 'shut') r = placeAt(W, 'gate').every(p => !W.open[p]);
     else if (w[0] === 'night' || w[0] === 'day') r = W.time === w[0];
-    else if (w[0] === 'bridged') r = placeAt(W, w[1] || 'river').concat(placeAt(W, 'ford')).some(p => W.bridge[p]);
+    else if (w[0] === 'bridged') r = (w[1] ? placeAt(W, w[1]) : ['river', 'ford', 'shaft', 'pool'].reduce((a, k) => a.concat(placeAt(W, k)), [])).some(p => W.bridge[p]);
     else if (w[0] === 'sunk') r = !!E(w[1]) && E(w[1]).sunk;
     else if (w[0] === 'clear') r = !W.fall.some(Boolean);
     else if (w[0] === 'free') r = !!E(w[1]) && !E(w[1]).by;
+    else if (w[0] === 'count') { const ps = spot(w[2]); r = ents(W).filter(e => e.kind === w[1] && !e.sunk && !e.by && ps.indexOf(e.pos) >= 0).length === +w[3]; }
     return neg ? !r : r;
   }
   const preds = s => (s || '').split(';').map(x => x.trim()).filter(Boolean);
+  const goalOf = (sc, v) => (sc.goals ? sc.goals[Math.min(v || 0, sc.goals.length - 1)] : sc.goal);    // a goal per possible world, when it depends
   const reached = (W, goal) => preds(goal).every(p => holds(W, p));
   // A sentence in a scene: every possible world (what is hidden may be here or there) must reach the goal.
   function trySentence(L, sc, toks) {
     const cs = parse(L, toks), n = variants(sc), runs = [];
-    for (let v = 0; v < n; v++) { const W0 = world(sc, v), r = act(W0, cs, L); runs.push({ W0, W: r.W, steps: r.steps, ok: reached(r.W, sc.goal), wish: sc.wish ? reached(r.W, sc.wish) : false }); }
+    for (let v = 0; v < n; v++) { const W0 = world(sc, v), r = act(W0, cs, L); runs.push({ W0, W: r.W, steps: r.steps, ok: reached(r.W, goalOf(sc, v)), wish: sc.wish ? reached(r.W, sc.wish) : false }); }
     return { cs, runs, ok: runs.every(r => r.ok), wish: !!sc.wish && runs.every(r => r.ok && r.wish) };
   }
 
@@ -605,7 +616,7 @@
       }
       if (ok('V', 'carry')) nps.thing.concat(nps.folk).forEach(o => { C('carry', a, { obj: o }); dests.forEach(d => C('carry', a, { obj: o, dest: d })); });
       if (ok('V', 'push')) nps.thing.forEach(o => { if (o.pl || o.cnt) return; dirs.forEach(d => counts.forEach(n => C('push', a, { obj: o, dir: d, count: n }))); nps.place.forEach(d => C('push', a, { obj: o, dest: d })); });
-      ['wake', 'swap', 'follow'].forEach(v => { if (ok('V', v)) nps.folk.concat(v === 'wake' ? [] : nps.thing).forEach(o => { if (!o.pl && !o.dual) C(v, a, { obj: o }); }); });
+      ['wake', 'swap', 'follow'].forEach(v => { if (ok('V', v)) nps.folk.concat(v === 'wake' ? [] : nps.thing).forEach(o => { if (v === 'wake' || (!o.pl && !o.dual)) C(v, a, { obj: o }); }); });
       if (ok('V', 'open')) nps.place.forEach(o => { if (o.n === 'gate') C('open', a, { obj: o }); });
       if (ok('V', 'sing')) C('sing', a, {});
       if (ok('V', 'ring')) nps.thing.concat(nps.place).forEach(o => { if (o.n === 'bell' || o.n === 'tower') C('ring', a, { obj: o }); });
@@ -629,11 +640,17 @@
   }
   const meaningOf = c => (c.neg2 ? [c.main, c.neg2] : [c]);
   const parsed = c => Object.assign({ err: [], stray: [], toks: [], nps: [] }, c, { agent: c.agent && Object.assign({ toks: [] }, c.agent), obj: c.obj, dest: c.dest });
-  const hashW = W => W.order.map(id => { const e = W.ents[id]; return e.pos + (e.by || '') + (e.z ? 'z' : '') + (e.sunk ? 's' : ''); }).join(',') + W.open.join('') + W.bridge.join('') + W.time + W.fall.join('');
+  const hashW = W => W.order.map(id => { const e = W.ents[id]; return e.pos + (e.by || '') + (e.z ? 'z' : '') + (e.sunk ? 's' : ''); }).join(',') + W.open.join('') + W.bridge.join('') + W.time + W.fall.join('') + JSON.stringify(W.follow);
   function solve(L, sc, known, o) {
     o = o || {};
     const n = variants(sc), W0s = []; for (let v = 0; v < n; v++) W0s.push(world(sc, v));
-    const goalN = s => s.reduce((a, W) => a + preds(sc.goal).filter(p => holds(W, p)).length, 0), full = preds(sc.goal).length * n;
+    const goalN = s => s.reduce((a, W, v) => a + preds(goalOf(sc, v)).filter(p => holds(W, p)).length, 0), full = W0s.reduce((a, W, v) => a + preds(goalOf(sc, v)).length, 0);
+    // how promising a state is: goals met first, then how near the goal things are, then bridges and open gates
+    const near = s => s.reduce((a, W, v) => {
+      let d = 0;
+      preds(goalOf(sc, v)).forEach(p => { const w = p.split(/\s+/), e = W.ents[w[1]]; if ((w[0] !== 'at' && w[0] !== 'on') || !e) return; const ts = /^#\d+$/.test(w[2]) ? [+w[2].slice(1)] : W.ents[w[2]] ? [W.ents[w[2]].pos] : placeAt(W, w[2]); if (ts.length) d += Math.min.apply(null, ts.map(t => Math.abs(t - e.pos))); });
+      return a - d * 2 + W.bridge.filter(Boolean).length * 5 + W.open.filter(Boolean).length * 3 + ents(W).filter(e => e.held.length).length;
+    }, 0);
     const npc = x => (x ? 1 + x.mods.length + (x.pl || x.dual ? 2 : 0) + (x.cnt ? 1 : 0) + (x.rel ? 2 : 0) + (x.cls === 'place' ? 0 : 0) : 0);
     const cost = c => meaningOf(c).reduce((a, m) => a + 1 + npc(m.agent) + npc(m.obj) + (m.dest ? 1 + npc(m.dest) + (m.dest.cls === 'place' ? 0 : 3) : 0) + (m.dir ? 1 : 0) + (m.count ? 1 : 0) + (m.until ? 2 : 0) + (m.cond ? 4 : 0) + (m.neg ? 1 : 0), 0);
     const cand = candidates(L, sc, known, W0s[0]).map(c => [cost(c), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
@@ -648,11 +665,12 @@
           tried++;
           const Ws = b.Ws.map(W => act(W, ms, L).W), k = Ws.map(hashW).join('|');
           if (seen.has(k)) continue; seen.add(k);
-          const path = b.path.concat(ms), sc2 = goalN(Ws);
-          if (sc2 === full) {
+          const path = b.path.concat(ms), g2 = goalN(Ws), sc2 = g2 * 100 + near(Ws);
+          if (g2 === full) {
             let toks; try { toks = say(L, path); } catch (e) { continue; }
-            if (toks.some(t => known.indexOf(t) < 0)) continue;
+            if (toks.some(t => known.indexOf(t) < 0)) { if (o.debug) o.debug(toks, null); continue; }
             const r = trySentence(L, sc, toks);
+            if (o.debug) o.debug(toks, r);
             if (r.ok) return { toks, clauses: path, tried };
           }
           next.push({ Ws, path, s: sc2 });
@@ -711,7 +729,7 @@
     big: 'big large tall great', small: 'small little tiny child young', red: 'red', blue: 'blue', yellow: 'yellow', green: 'green', hat: 'hat hatted',
     go: 'go walk move goes', carry: 'carry take bring fetch hold', push: 'push shove', wake: 'wake awaken', open: 'open unlock toggle', swap: 'swap switch trade exchange', follow: 'follow', wait: 'wait stay', sing: 'sing song', ring: 'ring',
     left: 'left west', right: 'right east', to: 'to toward towards at into', and: 'and then also', not: 'not no dont don’t never', pl: 'plural many all several s', if: 'if when', until: 'until till', rel: 'who that which at', hi: 'polite honorific elder respect sir madam', lo: 'familiar young kid child informal', ctx: 'again small',
-    agent: 'doer subject agent who does', obj: 'object thing done to target', dest: 'to toward destination place', dual: 'two both pair dual', af: 'folk class creature', at: 'thing class object', before: 'first before earlier past', night: 'night dark evening', day: 'day morning light', base: 'six'
+    agent: 'doer subject agent who does', obj: 'object thing done to target', dest: 'to toward destination place', dual: 'two both pair dual', af: 'folk class creature', at: 'thing class object', before: 'first before earlier past', night: 'night dark evening', day: 'day morning light', base: 'six hand'
   };
   for (let v = 1; v <= 5; v++) SAYS[v] = ['', 'one 1', 'two 2', 'three 3', 'four 4', 'five 5'][v];
   function right(L, tok, g) {
@@ -723,7 +741,40 @@
     return words.some(w => want.indexOf(w) >= 0 || want.indexOf(w.replace(/s$/, '')) >= 0);
   }
 
-  const Game = { THINGS, PLACES, MODS, clsOf, lexOf, parse, say, world, variants, act, holds, reached, trySentence, candidates, solve, clean, merge, right, SAYS, preds, passable };
+  // The errand of the day: a small made-up world in a language already learned, and a goal that a sentence of two
+  // clauses reaches (found by acting out a random one, so it can always be done).
+  function errand(S, day, langs) {
+    const r = K.rng('linguist-errand:' + day), lang = r.pick(langs), L = S.L[lang];
+    const mine = (S.list || S.scenes).filter(sc => sc.lang === lang), known = mine[mine.length - 1].known || mine.reduce((k, sc) => { (sc.demos || []).forEach(d => d.split(' ').forEach(t => { if (k.indexOf(t) < 0) k.push(t); })); return k; }, []);
+    const lands = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'N' && e.cls === 'place' && known.indexOf(t) >= 0 && ['river', 'ford', 'reeds', 'gate', 'shaft', 'pool', 'dock'].indexOf(e.m) < 0; }).map(t => lexOf(L)[t].m);
+    const things = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'N' && e.cls === 'thing' && known.indexOf(t) >= 0 && e.m !== 'stone'; }).map(t => lexOf(L)[t].m);
+    const mods = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'A' && known.indexOf(t) >= 0; }).map(t => lexOf(L)[t].m);
+    for (let tries = 0; tries < 40; tries++) {
+      const n = 6 + r.int(3), set = Array(n).fill('.'), picks = r.shuffle(lands.slice()).slice(0, Math.min(3, lands.length));
+      picks.forEach((l, i) => { set[Math.min(n - 1, i * 3 + r.int(2))] = l; });
+      const cols = r.shuffle(['red', 'blue', 'yellow', 'green'].filter(c => mods.indexOf(c) >= 0)), es = [];
+      const nf = 2 + r.int(2);
+      for (let i = 0; i < nf; i++) es.push('f' + i + ' folk ' + (mods.indexOf('big') >= 0 ? (r() < 0.5 ? 'big' : 'small') : 'big') + ' ' + (cols[i % Math.max(1, cols.length)] || '') + ' @' + r.int(n));
+      r.shuffle(things.slice()).slice(0, 2).forEach((t, i) => es.push('t' + i + ' ' + t + ' @' + r.int(n)));
+      const sc = { id: 'e' + day.replace(/-/g, ''), lang, set: set.join(' '), ents: es.join('; '), known, items: [], title: 'Errand', ask: '' };
+      const W = world(sc, 0), cand = candidates(L, sc, known, W).filter(c => !c.neg2 && !c.cond && c.verb !== 'wait' && (c.verb === 'carry' ? !!c.dest : true));
+      if (cand.length < 5) continue;
+      const a = r.pick(cand), b = r.pick(cand);
+      let toks; try { toks = say(L, [a, b]); } catch (e) { continue; }
+      if (toks.some(t => known.indexOf(t) < 0)) continue;
+      const res = trySentence(L, Object.assign({}, sc, { goal: '' }), toks), Wz = res.runs[0].W, goal = [];
+      W.order.forEach(id => { const e0 = W.ents[id], e1 = Wz.ents[id]; if (e1.pos !== e0.pos && !e1.by && !e1.sunk) goal.push((W.land[e1.pos] ? 'at ' + id + ' ' + W.land[e1.pos] : 'on ' + id + ' #' + e1.pos)); if (e1.z !== e0.z) goal.push((e1.z ? 'asleep ' : 'awake ') + id); });
+      if (goal.length < 2) continue;
+      sc.goal = goal.join('; ');
+      if (reached(W, sc.goal)) continue;
+      sc.ask = 'Make it look like the marks show.';
+      sc.sol = toks.join(' ');
+      return sc;
+    }
+    return { id: 'e0', lang, set: 'hut . . well', ents: 'f0 folk @0', known, items: [], goal: 'at f0 well', ask: 'Send the folk to the well.', title: 'Errand' };
+  }
+
+  const Game = { THINGS, PLACES, MODS, clsOf, lexOf, parse, say, world, variants, act, holds, reached, trySentence, candidates, solve, clean, merge, right, SAYS, preds, passable, errand, goalOf };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
 
@@ -1007,6 +1058,9 @@
         if (card()) { if (k === 'Enter' || k === ' ') { closeCard(); return true; } return false; }
         if (k === 'Enter' || k === ' ') { const b = F.q('.ck-bar .go'); if (b && !b.disabled) b.click(); return true; }
         if (k === 'Backspace' && G.phase === 'speak') { unword(G.words.length - 1); return true; }
+        if (k === 'undo' && G.phase === 'speak') { unword(G.words.length - 1); return true; }
+        if (k === 'ArrowLeft' && G.phase === 'watch') { acts.prev(); return true; }
+        if (k === 'ArrowRight' && G.phase === 'watch') { acts.next(); return true; }
         if (k === 'r') { acts.replay(); return true; }
         if (k === 's') { acts.step(); return true; }
         if (k === 'n') { notebook(); return true; }
@@ -1038,7 +1092,7 @@
       if (!sc.items.length && G.phase === 'watch') G.phase = 'speak';
       P.set('sc', i); P.set('errand', null);
       D.state.seen[sc.id] = 1; D.save();
-      bgCache = null; layout(); hud(); words();
+      stopAnim(); view = null; bgCache = null; layout(); hud(); words();
       if (G.phase === 'watch' && sc.items.length) F.later(() => { if (G && G.sc === sc && G.phase === 'watch' && !card()) playDemo(); }, resume ? 400 : 250);
       if (!resume || !P.phase) { if (sc.text) showCard(sc.text, sc.title); }
       else if (G.phase === 'speak') coachSpeak();
@@ -1393,7 +1447,7 @@
       if (!langs.length) return;
       const sc = errand(S, day, langs);
       G = { sc, L: S.L[sc.lang], i: -1, phase: 'speak', demo: 0, words: was && was.words ? was.words.filter(t => sc.known.indexOf(t) >= 0) : [], tries: (was && was.tries) | 0, hint: 0, run: null, W: world(sc, 0), errand: day };
-      bgCache = null; layout(); hud(); words(); save();
+      stopAnim(); view = null; bgCache = null; layout(); hud(); words(); save();
     }
     function errandWon() {
       const day = G.errand, n = G.tries;
@@ -1411,20 +1465,39 @@
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h || !G) return;
       C.size(w, h);
-      const n = G.W.n;
-      let m = Math.max(26, w * 0.06), unit = Math.min((w - 2 * m) / Math.max(1, n - 1) * 0.92, h * 0.19, 92);
-      if (m < unit * 0.62) { m = unit * 0.62; unit = Math.min((w - 2 * m) / Math.max(1, n - 1) * 0.92, h * 0.19, 92); }
-      dims = { w, h, m, n, unit, base: Math.min(h * 0.8, Math.max(h * 0.62, h - unit * 1.5)), step: (w - 2 * m) / Math.max(1, n - 1) };
+      const n = G.W.n, gaps = Math.max(1, n - 1);
+      // a long street on a narrow screen: spots keep a usable size and the view pans along (the camera follows the action)
+      const minStep = Math.min(36, h * 0.12);
+      let m = Math.max(26, w * 0.06), step = Math.max((w - 2 * m) / gaps, minStep), unit = Math.min(step * 0.92, h * 0.19, 92);
+      if (m < unit * 0.62) { m = unit * 0.62; step = Math.max((w - 2 * m) / gaps, minStep); unit = Math.min(step * 0.92, h * 0.19, 92); }
+      const ww = Math.max(w, 2 * m + gaps * step);
+      dims = { w, h, ww, m, n, unit, base: Math.min(h * 0.8, Math.max(h * 0.62, h - unit * 1.5)), step };
+      cam = K.clamp(cam, 0, ww - w); camSnap = true;
       bgCache = null;
       F.root.classList.toggle('lg-bigw', !!P.big);
       if (!view) resetView(); else draw();
     }
-    const sx = p => dims.m + p * dims.step;
+    let cam = 0, camSnap = true;                                              // how far the view is panned along a long street
+    const sx = p => dims.m + p * dims.step - cam;
+    function camera(dt, pb) {
+      if (!dims || dims.ww <= dims.w + 1) { cam = 0; return; }
+      const W = G.W, s = anim && anim.i >= 0 ? anim.step : null;
+      let ids = s && s.who.length ? s.who : W.order.filter(id => W.ents[id].cls === 'folk');
+      if (!ids.length) ids = W.order;
+      const xs = ids.map(id => pb[id]).filter(Boolean).map(q => q.x + cam);
+      if (!xs.length) return;
+      const lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
+      let t = (lo + hi) / 2 - dims.w / 2;
+      if (hi - lo > dims.w - 60) t = lo - 40;                // more than fits: keep the first in view
+      t = K.clamp(t, 0, dims.ww - dims.w);
+      cam = dt == null ? t : cam + (t - cam) * Math.min(1, dt * 3.5);
+      if (Math.abs(t - cam) > 0.5) idle();
+    }
     const sy = p => dims.base + Math.sin(p * 1.9 + 0.6) * dims.unit * 0.06;
     // where each entity stands in a snapshot: grouped by spot, carried ones above their carrier
     function points(snap) {
       const W = G.W, out = {}, at = {};
-      W.order.forEach((id, k) => { const e = snap.e[k]; if (e[1] || e[3]) return; (at[e[0]] = at[e[0]] || []).push(id); });
+      W.order.forEach((id, k) => { const e = snap.e[k]; if (!e || e[1] || e[3]) return; (at[e[0]] = at[e[0]] || []).push(id); });
       Object.keys(at).forEach(p => {
         const ids = at[p].sort((a, b) => (W.ents[a].cls === 'folk') - (W.ents[b].cls === 'folk')), folk = ids.filter(i => W.ents[i].cls === 'folk'), th = ids.filter(i => W.ents[i].cls !== 'folk');
         folk.forEach((id, k) => { out[id] = { x: sx(+p) + (k - (folk.length - 1) / 2) * dims.unit * 0.42, y: sy(+p) - (k % 2) * 3 }; });
@@ -1440,8 +1513,10 @@
     }
     const folkH = e => dims.unit * (e.size === 'small' ? 0.62 : 0.86);
 
+    let camDt = 0;
     function frame(dt) {
       const now = performance.now() / 1000;
+      camDt = dt;
       if (anim) {
         if (anim.i < 0) { anim.wait -= dt; if (anim.wait <= 0 && anim.auto) nextStep(); }
         else { anim.t += dt; if (anim.t >= anim.dur) { if (anim.auto) nextStep(); else anim.t = anim.dur; } }
@@ -1463,13 +1538,15 @@
       let night = to.time === 'night' ? 1 : 0;
       if (a && a.step && a.step.k === 'time') night = to.time === 'night' ? k : 1 - k;
       if (G.sc.lang === 'hush') night = 1;
+      if (dims.ww > dims.w + 1) { camera(camSnap ? null : camDt, points(to)); camSnap = false; }
+      camDt = 0;
       const bg = background(look, night > 0.5 && G.sc.lang !== 'hush' ? 1 : 0);
-      g.drawImage(bg, 0, 0, dims.w, dims.h);
-      if (night > 0 && night < 1) { g.globalAlpha = night; g.drawImage(background(look, 1), 0, 0, dims.w, dims.h); g.globalAlpha = 1; }
+      g.drawImage(bg, -cam, 0, dims.ww, dims.h);
+      if (night > 0 && night < 1) { g.globalAlpha = night; g.drawImage(background(look, 1), -cam, 0, dims.ww, dims.h); g.globalAlpha = 1; }
       landmarks(g, W, from, to, k, look, night, now);
       // where things should end up
       if (P.hints !== 'hard' && G.phase !== 'watch') ghosts(g, W, look);
-      const pa = points(from), pb = points(to);
+      let pa = points(from), pb = points(to);
       const order = W.order.slice().sort((x, y) => (W.ents[x].cls === 'folk') - (W.ents[y].cls === 'folk') || (pb[x] ? pb[x].y : 0) - (pb[y] ? pb[y].y : 0));
       const held = [];
       order.forEach(id => {
@@ -1487,13 +1564,14 @@
 
     // ---- the background: sky, hills in layers of paper, the ground, kept until the size or place changes
     function background(look, night) {
-      const key = G.sc.id + ':' + night + ':' + dims.w + 'x' + dims.h;
+      const key = G.sc.id + ':' + night + ':' + dims.ww + 'x' + dims.h;
       bgCache = bgCache || {};
       if (bgCache[key]) return bgCache[key];
       const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas');
-      cv.width = Math.round(dims.w * dpr); cv.height = Math.round(dims.h * dpr);
+      cv.width = Math.round(dims.ww * dpr); cv.height = Math.round(dims.h * dpr);
       const g = cv.getContext('2d'); g.scale(dpr, dpr);
-      const { w, h } = dims, r = K.rng(G.sc.id + 'bg'), hush = G.sc.lang === 'hush';
+      const w = dims.ww, h = dims.h, r = K.rng(G.sc.id + 'bg'), hush = G.sc.lang === 'hush', cam0 = cam;
+      cam = 0;                                                // the background is the whole street, unpanned
       const dk = c => (night ? hexMix(c, NIGHT, hush ? 0.25 : 0.55) : c);
       const sky = g.createLinearGradient(0, 0, 0, h * 0.7);
       sky.addColorStop(0, dk(look.sky[0])); sky.addColorStop(1, dk(look.sky[1]));
@@ -1516,7 +1594,7 @@
       }
       const hz = dims.base - dims.unit * 0.9;                // the far edge of the ground
       look.hills.forEach((c, i) => {
-        const top = Math.max(h * 0.2, hz - dims.unit * (2.3 - i * 0.62)), amp = dims.unit * (0.75 - i * 0.14);
+        const rise = Math.max(dims.unit * (2.3 - i * 0.62), (hz - h * 0.3) * (1 - i * 0.28)), top = Math.max(h * 0.18, hz - rise), amp = Math.max(dims.unit * (0.75 - i * 0.14), rise * 0.28);
         const path = new Path2D(); path.moveTo(0, h);
         const n = 5 + i * 2; let prevx = 0, prevy = top + amp * (r() - 0.5);
         path.lineTo(0, prevy);
@@ -1542,6 +1620,7 @@
       // paper grain
       g.fillStyle = night ? 'rgba(255,255,255,.025)' : 'rgba(80,60,30,.035)';
       for (let i = 0; i < 500; i++) g.fillRect(r() * w, r() * h, 1.2, 1.2);
+      cam = cam0;
       bgCache[key] = cv;
       return cv;
     }
@@ -1694,7 +1773,12 @@
           if (!d) return;
           const x = sx(p), y = sy(p), lit = lamps.some(q => Math.abs(q.x - x) <= dims.step * 1.1);
           if (lit) return;
-          g.fillStyle = 'rgba(12,10,8,.82)'; g.fillRect(x - dims.step / 2, dims.h * 0.12, dims.step, dims.h);
+          // the dark: a band of shadow with soft sides, darkest at the floor, a few glints of wet rock
+          const x0 = x - dims.step * 0.62, x1 = x + dims.step * 0.62, top = dims.h * 0.1;
+          const gr = g.createLinearGradient(x0, 0, x1, 0);
+          gr.addColorStop(0, 'rgba(12,10,8,0)'); gr.addColorStop(0.18, 'rgba(12,10,8,.86)'); gr.addColorStop(0.82, 'rgba(12,10,8,.86)'); gr.addColorStop(1, 'rgba(12,10,8,0)');
+          g.fillStyle = gr; g.fillRect(x0, top, x1 - x0, dims.h - top);
+          g.fillStyle = 'rgba(255,240,200,.18)'; for (let i = 0; i < 4; i++) { const gx = x + Math.sin(p * 3.1 + i * 2.3) * dims.step * 0.3, gy = dims.base - dims.unit * (0.4 + i * 0.45); g.beginPath(); g.arc(gx, gy, 1.4, 0, 7); g.fill(); }
         });
         lamps.forEach(q => { const gr = g.createRadialGradient(q.x, q.y - u * 0.3, 2, q.x, q.y - u * 0.3, dims.step * 1.3); gr.addColorStop(0, 'rgba(255,214,120,.28)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gr; g.fillRect(q.x - dims.step * 1.4, 0, dims.step * 2.8, dims.h); });
       }
@@ -1826,9 +1910,22 @@
       g.restore();
     }
     function sunkStone(g, e, x, y, k) { const u = dims.unit; g.save(); g.translate(x, y + (1 - k) * -u * 0.3); g.beginPath(); g.ellipse(0, -u * 0.02, u * 0.36, u * 0.13, 0, 0, 7); cut(g, e.kind === 'log' ? '#9b6d42' : '#a8a198', 1); g.restore(); }
-    function hiddenMark(g, e, p, now) { if (G.W.land[p] === 'reeds') return; }
+    function hiddenMark(g, e, p, now) {
+      // each spot it might be at gets a small paper tag with a question mark (drawn once, for the first variant)
+      const d = (G.sc.ents || '').split(';').map(x => x.trim()).find(x => x.split(/\s+/)[0] === e.id), m = d && d.match(/@([\d|]+)/);
+      if (!m || m[1].indexOf('|') < 0 || p !== +m[1].split('|')[0]) return;
+      m[1].split('|').forEach((q, i) => {
+        const x = sx(+q), y = sy(+q) - dims.unit * (G.W.land[+q] ? 1.25 : 0.7) - Math.sin(now * 2 + i) * 2, r = Math.max(9, dims.unit * 0.17);
+        g.save(); g.translate(x, y); g.rotate(-0.06 + i * 0.08);
+        g.beginPath(); g.moveTo(0, r * 1.5); g.lineTo(0, r); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+        g.beginPath(); K.rr ? K.rr(g, -r, -r, r * 2, r * 2, 4) : g.rect(-r, -r, r * 2, r * 2); cut(g, '#fbf6e8', 1.5);
+        g.fillStyle = INK; g.font = '700 ' + Math.round(r * 1.3) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 1);
+        g.restore();
+      });
+    }
 
     function ghosts(g, W, look) {
+      if (G.sc.goals) return;
       preds(G.sc.goal).forEach(pr => {
         const w = pr.split(/\s+/); if (w[0] !== 'at' && w[0] !== 'on') return;
         const e = W.ents[w[1]]; if (!e) return;
@@ -1875,39 +1972,6 @@
     }
 
     F.peek = () => ({ G: G && { i: G.i, id: G.sc.id, phase: G.phase, demo: G.demo, words: G.words.slice(), tries: G.tries, errand: G.errand, known: G.sc.known, sol: G.sc.sol }, busy: !!anim, at: D.state.at, st: D.state.st, gl: D.state.gl, wish: D.state.wish });
-  }
-
-  // The errand of the day: a small made-up world in a language already learned, and a goal that a sentence of two
-  // clauses reaches (found by acting out a random one, so it can always be done).
-  function errand(S, day, langs) {
-    const r = K.rng('linguist-errand:' + day), lang = r.pick(langs), L = S.L[lang];
-    const last = S.list.filter(sc => sc.lang === lang).pop(), known = last.known;
-    const lands = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'N' && e.cls === 'place' && known.indexOf(t) >= 0 && ['river', 'ford', 'reeds', 'gate', 'shaft', 'pool', 'dock'].indexOf(e.m) < 0; }).map(t => lexOf(L)[t].m);
-    const things = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'N' && e.cls === 'thing' && known.indexOf(t) >= 0 && e.m !== 'stone'; }).map(t => lexOf(L)[t].m);
-    const mods = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'A' && known.indexOf(t) >= 0; }).map(t => lexOf(L)[t].m);
-    for (let tries = 0; tries < 40; tries++) {
-      const n = 6 + r.int(3), set = Array(n).fill('.'), picks = r.shuffle(lands.slice()).slice(0, Math.min(3, lands.length));
-      picks.forEach((l, i) => { set[Math.min(n - 1, i * 3 + r.int(2))] = l; });
-      const cols = r.shuffle(['red', 'blue', 'yellow', 'green'].filter(c => mods.indexOf(c) >= 0)), es = [];
-      const nf = 2 + r.int(2);
-      for (let i = 0; i < nf; i++) es.push('f' + i + ' folk ' + (mods.indexOf('big') >= 0 ? (r() < 0.5 ? 'big' : 'small') : 'big') + ' ' + (cols[i % Math.max(1, cols.length)] || '') + ' @' + r.int(n));
-      r.shuffle(things.slice()).slice(0, 2).forEach((t, i) => es.push('t' + i + ' ' + t + ' @' + r.int(n)));
-      const sc = { id: 'e' + day.replace(/-/g, ''), lang, set: set.join(' '), ents: es.join('; '), known, items: [], title: 'Errand', ask: '' };
-      const W = world(sc, 0), cand = candidates(L, sc, known, W).filter(c => !c.neg2 && !c.cond && c.verb !== 'wait' && (c.verb === 'carry' ? !!c.dest : true));
-      if (cand.length < 5) continue;
-      const a = r.pick(cand), b = r.pick(cand);
-      let toks; try { toks = say(L, [a, b]); } catch (e) { continue; }
-      if (toks.some(t => known.indexOf(t) < 0)) continue;
-      const res = trySentence(L, Object.assign({}, sc, { goal: '' }), toks), Wz = res.runs[0].W, goal = [];
-      W.order.forEach(id => { const e0 = W.ents[id], e1 = Wz.ents[id]; if (e1.pos !== e0.pos && !e1.by && !e1.sunk) goal.push((W.land[e1.pos] ? 'at ' + id + ' ' + W.land[e1.pos] : 'on ' + id + ' #' + e1.pos)); if (e1.z !== e0.z) goal.push((e1.z ? 'asleep ' : 'awake ') + id); });
-      if (goal.length < 2) continue;
-      sc.goal = goal.join('; ');
-      if (reached(W, sc.goal)) continue;
-      sc.ask = 'Make it look like the marks show.';
-      sc.sol = toks.join(' ');
-      return sc;
-    }
-    return { id: 'e0', lang, set: 'hut . . well', ents: 'f0 folk @0', known, items: [], goal: 'at f0 well', ask: 'Send the folk to the well.', title: 'Errand' };
   }
 
   Cade.registerWidget({

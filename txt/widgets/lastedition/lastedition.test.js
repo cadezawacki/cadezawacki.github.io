@@ -100,7 +100,7 @@ test('every correction can be triggered, alone, and names what it corrects', () 
       const j = G.judge(M, { cut, ch });
       assert(j.fired.includes(r.i), s.id + ': rule ' + r.i + ' cannot be triggered');
       r.keep.concat(r.cut).forEach(k => assert(k.indexOf('.') > 0 ? M.groups[k.split('.')[0]] && M.groups[k.split('.')[0]][+k.split('.')[1]] : M.pieces[k], s.id + ': rule ' + r.i + ' names ' + k));
-      const near = new Set(r.cut.concat(r.keep).flatMap(k => words(k.indexOf('.') > 0 ? M.groups[k.split('.')[0]][+k.split('.')[1]].t : M.pieces[k].text)).filter(w => !STOP.has(w)));
+      const near = new Set(r.cut.concat(r.keep).flatMap(k => words(k.indexOf('.') > 0 ? (M.groups[k.split('.')[0]][+k.split('.')[1]].t || M.groups[k.split('.')[0]][+k.split('.')[1]].label) : M.pieces[k].text)).filter(w => !STOP.has(w))); if (r.keep.concat(r.cut).some(k => /^o\./.test(k))) near.add('paragraphs');
       assert(words(r.fix).some(w => near.has(w)) || r.cut.some(k => M.pieces[k] && r.fix.toLowerCase().includes(M.pieces[k].text.trim().toLowerCase())), s.id + ': correction ' + r.i + ' names nothing of what it corrects: ' + r.fix.slice(0, 60));
       assert(/^(A|An|The|Because|In|Due|On|Last|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(r.fix), s.id + ': a correction starts like one: ' + r.fix.slice(0, 30));
       if (r.slip) assert(/^[^|]{3,60}\|[^|]{5,240}$/.test(r.slip), s.id + ': slip ' + r.i);

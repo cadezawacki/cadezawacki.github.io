@@ -211,7 +211,7 @@
 ~~~~##==_=1====+=o=====0=====2===x===###~~~~~~~
 ~~~~##=========#====>b========x==0===3=####~~~~
 ~~~~##==|======#=x======0============ow=w=##~~~
-~~~~~##========#===o======o=====x=====#####~~~~
+~~~~~##========#===o==5===o=====x=====#####~~~~
 ~~~~~~###======#====x========o====####~~~~~~~~~
 ~~~~~~~~###############/###########~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~~~~~~~~~=~~~~~~~~~~~~~~~~~~~~~~~
@@ -226,6 +226,7 @@
         1: ['Captain\u2019s cabin', 'The log is open on the table. Last entry: "We sold the bell. Bosun says that was the mistake." The captain\u2019s bunk has a false bottom (DC 13): a second log, with prices for "passengers" who are not on the manifest.'],
         2: ['Main deck', 'Cargo lashed under tarps: crates of oranges, rolls of wool, and twelve barrels that slosh. Gulls watch from the rigging. Everything is wet, and in the middle of the deck the boards are warm.'],
         3: ['Forecastle', 'The crew\u2019s hammocks are full of seaweed shaped like sleeping men. When the tide turns, they sit up. They do not attack; they try to get back to work, and grow angry at anyone in the way.'],
+        5: ['Hatch to the hold', 'The hatch is swollen shut and someone has chalked a bell on it, crossed out. Below, the hold is knee-deep in seawater and the cargo knocks against the hull with the swell, almost in rhythm, like someone knocking to be let out.'],
         4: ['The sandbar', 'The party\u2019s rowboat is pulled up here. The tide comes in at sunset: in four hours the bar is under water, and so is the way back.']
       },
       who: { w: ['Kelp sailor', 'mon', 3, 18, 4], b: ['The Bosun', 'mon', 2, 45, 7, 1, 1, 1, 'Hides in the hold below the hatch; comes up when the bell is mentioned.'] }
@@ -401,10 +402,10 @@
 ~~~~~,,,,,,,,,,,,###..##/####,,,,,,,~~~~~~
 ~~~~~,,,,,,,,,,,,,,,#.#"",,,,,,,,,,,~~~~~~
 ~~~~~,,,,,,,""""""""".""""""""",,,,,,~~~~~
-~~~~~,,,,,""""""""""".""""""""""",,,,~~~~~
+~~~~~,,,,,""""""""""".""""g"""""",,,,~~~~~
 ~~~~~,,,,"""#####""""2"""""""""""",,,~~~~~
 ~~~~~~,,,"""#.4.+""""."""""""""""",,~~~~~~
-~~~~~~,,,"""#._.#"""".""""""""""",,,~~~~~~
+~~~~~~,,,"""#._q#"""".""""""""""",,,~~~~~~
 ~~~~~~~,,"""#####""""1""""""""""",,~~~~~~~
 ~~~~~~~~,,,"""""""""@@@@""""""""",,~~~~~~~
 ~~~~~~~~~,,,,""""""".==."""""""",,~~~~~~~~
@@ -419,7 +420,7 @@
         4: ['Oil shed', 'The oil barrels are empty, not spilled: drained into a trough, as if something drank it.'],
         5: ['The landing', 'A wooden jetty. Wreckage from the two ships knocks against it: a figurehead, a sea chest (wet clothes, a sextant, 15 gold).']
       },
-      who: { },
+      who: { q: ['Lamp-oil ooze', 'mon', 3, 22, 2, 1, 1, 1, 'It drank the oil and glows faintly when it moves. It wants the lamp at the top of the tower.'], g: ['Gull swarm', 'mon', 1, 9, 11, 1, 0, 0, 'Harmless unless someone carries food; then they are a storm of beaks.'] },
       traps: []
     },
     {

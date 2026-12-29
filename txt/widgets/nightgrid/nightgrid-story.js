@@ -48,10 +48,10 @@
 
   const nights = [
     // ================================================================== AUTUMN
-    N({ id: 1, season: 1, title: 'First Night', date: 'Oct 3', start: { coal: 75, lake: 0.6, soc: 0.6 }, budget: 29000,
+    N({ id: 1, season: 1, title: 'First Night', date: 'Oct 3', start: { coal: 75, lake: 0.6, soc: 0.6, cal: true }, budget: 29000,
       weather: { wind: [[0, 14], [at('23:00'), 18], [LEN, 12]] },
       intro: [['mags', 'Welcome to the night desk. I\'m Mags. That chart is the town, those lamps are the plants, and that needle is your pulse.'],
-        ['mags', 'Number Two is back from repairs and still warming. Wickett starts cooking at six whether we\'re ready or not.']],
+        ['mags', 'Number Two is back from repairs and still warming. Calder is lending us sixteen megawatts until it\'s up. Wickett starts cooking at half past five whether we\'re ready or not.']],
       calls: [['17:40', 'june', 'Weather desk. Mild, light wind, no surprises. I say that every night. Tonight I mean it.'],
         ['19:15', 'lucia', 'This is Lucia on Bakery Row. Nobody told me there\'s a new person. Hello. My ovens start at three-thirty. Please know that.'],
         ['22:30', 'mags', 'Look at the windows go out. Hillside goes to bed first. Old Town last. You\'ll learn them.'],
@@ -61,7 +61,7 @@
         a: [{ l: 'Whoever can wait', say: [['mags', 'Good. Stadium before houses, houses before the hospital. Write it on your hand if you have to.']], fx: { people: 1 } },
           { l: 'Whatever costs least', say: [['mags', 'Honest. Wrong, but honest. The town will teach you the difference.']], fx: { fossil: 1 } }] } }),
 
-    N({ id: 2, season: 1, title: 'The Lake Has an Opinion', date: 'Oct 4', start: { coal: 'cold', lake: 0.62, soc: 0.5, floor: 0.2 }, budget: 48000, goal: { k: 'lake', min: 0.35 },
+    N({ id: 2, season: 1, title: 'The Lake Has an Opinion', date: 'Oct 4', start: { coal: 'cold', lake: 0.62, soc: 0.5, floor: 0.2 }, budget: 45000, goal: { k: 'lake', min: 0.35 },
       weather: { wind: [[0, 10], [at('02:00'), 16], [LEN, 14]], temp: shift(T.A, -3) },
       intro: [['hank', 'Pike Dam. Hank Pruitt. Who\'s on tonight? New voice. Fine. The lake\'s at half. I\'d like her at more than a third by morning.'],
         ['mags', 'Hank keeps the dam. He talks about the lake like she\'s his aunt. Number Two is cold, so think about when you\'ll want it.']],
@@ -73,7 +73,7 @@
         a: [{ l: 'The river first', say: [['hank', 'Then you and I will get along.']], fx: { lake: 1 } },
           { l: 'Keeping the lights on', say: [['hank', 'Everybody says that until August.']], fx: { lake: -1 } }] } }),
 
-    N({ id: 3, season: 1, title: 'Halftime', date: 'Oct 9', start: { coal: 50, lake: 0.45, soc: 0.6 }, budget: 38000,
+    N({ id: 3, season: 1, title: 'Halftime', date: 'Oct 9', start: { coal: 50, lake: 0.45, soc: 0.6 }, budget: 37000,
       game: { kick: at('19:30'), half: at('20:18'), end: at('21:05') }, goal: { k: 'keep', d: 'stadium', from: at('19:00'), to: at('21:15') },
       weather: { wind: [[0, 12], [LEN, 15]], temp: shift(T.A, -4) },
       intro: [['rusk', 'Mayor Rusk. The Millers open the season at home tonight. Ferris Field stays lit. That is not a request, it is a forecast.'],
@@ -87,7 +87,7 @@
         a: [{ l: 'Fix the lines first', say: [['rusk', 'Sensible and boring. I\'ll tell them you said so.']], fx: { people: 1 } },
           { l: 'Light the stadium', say: [['rusk', 'Now that is a town I can run for mayor in.']], fx: { fund: 4000, fossil: 1 } }] } }),
 
-    N({ id: 4, season: 1, title: 'The Drawer', date: 'Oct 14', start: { coal: 45, lake: 0.5, soc: 0.5 }, budget: 35000, goal: { k: 'noimport' },
+    N({ id: 4, season: 1, title: 'The Drawer', date: 'Oct 14', start: { coal: 45, lake: 0.5, soc: 0.5 }, budget: 37000, goal: { k: 'noimport' },
       events: [{ t: 0, k: 'calder', len: LEN }],
       weather: { wind: [[0, 9], [at('21:00'), 6], [at('03:00'), 13], [LEN, 15]], temp: shift(T.A, -5) },
       intro: [['royce', 'Calder dispatch. Royce Dahl. The Calder line is out for maintenance tonight. You\'re an island till morning. Good luck.'],
@@ -98,7 +98,7 @@
       win: [['mags', 'An island night with nobody dark. Albert would have written that down.']],
       note: 1 }),
 
-    N({ id: 5, season: 1, title: 'Number Two Coughs', date: 'Oct 19', start: { coal: 'on', coalP: 32, lake: 0.6, soc: 0.7 }, budget: 38000,
+    N({ id: 5, season: 1, title: 'Number Two Coughs', date: 'Oct 19', start: { coal: 'on', coalP: 32, lake: 0.6, soc: 0.7 }, budget: 39000,
       events: [{ t: at('19:40'), k: 'trip', u: 'coal' }],
       weather: { wind: [[0, 11], [LEN, 13]], temp: shift(T.A, -6) },
       intro: [['mags', 'Number Two\'s feed pump has been sulking all week. If it goes, it goes at the worst moment. That\'s what pumps are for.']],
@@ -120,7 +120,7 @@
         ['00:30', 'gus', 'Gus here. My antenna is doing a dance. Riverside\'s back? Good. I can see the tram again.']],
       win: [['teo', 'Oak limb on Feeder C, Mill Road. We cut it up. Somebody\'s getting firewood.']] }),
 
-    N({ id: 7, season: 1, title: 'Fall Back', date: 'Nov 2', start: { coal: 80, gasA: true, lake: 0.65, soc: 0.6 }, budget: 38000, sunset: -5, goal: { k: 'reserve', mw: 8, from: at('17:30'), to: at('19:30') },
+    N({ id: 7, season: 1, title: 'Fall Back', date: 'Nov 2', start: { coal: 80, gasA: true, lake: 0.65, soc: 0.6 }, budget: 39000, sunset: -5, goal: { k: 'reserve', mw: 8, from: at('17:30'), to: at('19:30') },
       weather: { wind: [[0, 8], [at('00:00'), 12], [LEN, 10]], temp: shift(T.A, -8) },
       intro: [['mags', 'Clocks went back last night. It\'s dark at five now, and the whole evening lands on us at once.'],
         ['obi', 'Obi Mensah, County Hospital nights. We have two surgeries until seven-thirty. I\'d sleep better knowing you\'ve got room to spare.']],
@@ -132,7 +132,7 @@
         a: [{ l: 'Push for it', say: [['obi', 'I will. I\'ll tell them the night desk agrees.']], fx: { people: 1 } },
           { l: 'Trust the grid', say: [['obi', 'Then I\'ll trust you.']], fx: {} }] } }),
 
-    N({ id: 8, season: 1, title: 'The November Gale', date: 'Nov 9', start: { coal: 'on', coalP: 30, lake: 0.7, soc: 0.8 }, budget: 26000, faultMul: 1.1,
+    N({ id: 8, season: 1, title: 'The November Gale', date: 'Nov 9', start: { coal: 'on', coalP: 30, lake: 0.7, soc: 0.8 }, allow: 0.1, budget: 26000, faultMul: 1.1,
       events: [{ t: at('22:40'), k: 'fault', line: 'ridge' }, { t: at('20:10'), k: 'fault', line: 'D' }],
       weather: { wind: [[0, 22], [at('20:00'), 48], [at('22:30'), 61], [at('01:00'), 52], [at('04:00'), 30], [LEN, 20]], storm: storm('18:00', '22:30', '04:00', 0.85), temp: shift(T.A, -10) },
       intro: [['june', 'This is the big one of the fall. Sixty miles an hour by eleven. Hobb Ridge will stop. Lines will fall. I\'ve made soup.'],
@@ -148,7 +148,7 @@
           { l: 'Store the night', say: [['mags', 'Batteries. Albert wanted them in 1987. They were the size of a barn then.']], fx: { green: 1 } }] } }),
 
     // ================================================================== WINTER
-    N({ id: 9, season: 2, title: 'First Frost', date: 'Dec 2', start: { coal: 'on', coalP: 34, lake: 0.6, soc: 0.6 }, budget: 57000, price: 170,
+    N({ id: 9, season: 2, title: 'First Frost', date: 'Dec 2', start: { coal: 'on', coalP: 34, lake: 0.6, soc: 0.6 }, budget: 58000, price: 170,
       weather: { wind: [[0, 9], [at('00:00'), 6], [LEN, 10]], temp: shift(T.W, 4) },
       intro: [['june', 'Fourteen degrees by morning. Every furnace in Wickett wakes up tonight and stays up.'],
         ['mags', 'Heating flattens the night. No trough to rest in. And the morning starts from higher up.']],
@@ -160,7 +160,7 @@
         a: [{ l: 'Back it', say: [['rusk', 'Fine. I\'ll find the money if you find the megawatts.']], fx: { people: 1, green: 1, fund: -3000 } },
           { l: 'Not now', say: [['rusk', 'Next year, then. Everything is next year.']], fx: {} }] } }),
 
-    N({ id: 10, season: 2, title: 'The Dam Meeting', date: 'Dec 6', start: { coal: 60, lake: 0.42, soc: 0.5, floor: 0.25 }, budget: 55000, price: 170, goal: { k: 'lake', min: 0.3 },
+    N({ id: 10, season: 2, title: 'The Dam Meeting', date: 'Dec 6', start: { coal: 60, lake: 0.42, soc: 0.5, floor: 0.25 }, budget: 57000, price: 170, goal: { k: 'lake', min: 0.3 },
       weather: { wind: [[0, 12], [at('22:00'), 17], [LEN, 14]], temp: shift(T.W, 2) },
       intro: [['bev', 'Bev Lund, farmers\' co-op. Hank says you\'re fair. I say the lake is my August. Leave some.'],
         ['hank', 'Bev and I fought at the meeting. We agree on one thing: thirty percent by morning, or the spring fish run has nothing.']],
@@ -172,7 +172,7 @@
         a: [{ l: 'Agree', say: [['bev', 'Then you\'re all right. For a power man.']], fx: { lake: 1, people: 1 } },
           { l: 'The town needs the evening', say: [['bev', 'Then we\'ll talk again in July. Louder.']], fx: { lake: -1 } }] } }),
 
-    N({ id: 11, season: 2, title: 'Christmas Eve', date: 'Dec 24', start: { coal: 'on', coalP: 30, lake: 0.55, soc: 0.6 }, budget: 58000, price: 190,
+    N({ id: 11, season: 2, title: 'Christmas Eve', date: 'Dec 24', start: { coal: 'on', coalP: 30, lake: 0.55, soc: 0.6 }, budget: 59000, price: 190,
       holiday: [[0, 1.12], [at('20:00'), 1.08], [at('23:00'), 1.05], [at('01:00'), 0.95], [LEN, 1]], ovens: [[0, 0], [at('02:00'), 0], [at('02:30'), 5], [at('06:00'), 5], [at('06:30'), 0]],
       goal: { k: 'keep', d: 'market', from: at('02:00'), to: at('06:30') },
       weather: { wind: [[0, 8], [LEN, 10]], temp: shift(T.W, 6), storm: storm('20:00', '23:00', '02:00', 0.2) },
@@ -184,7 +184,7 @@
         ['05:50', 'lucia', 'Last tray. I\'m saving you one.']],
       win: [['lucia', 'Two hundred loaves. One for the desk. Come by at seven.'], ['mags', 'Merry Christmas. Go get your bread.']] }),
 
-    N({ id: 12, season: 2, title: 'Twelve O\'Clock', date: 'Dec 31', start: { coal: 'on', coalP: 30, lake: 0.55, soc: 0.7 }, budget: 56000, price: 220, trams: 2,
+    N({ id: 12, season: 2, title: 'Twelve O\'Clock', date: 'Dec 31', start: { coal: 'on', coalP: 30, lake: 0.55, soc: 0.7 }, budget: 59000, price: 220, trams: 2,
       holiday: [[0, 1.02], [at('21:00'), 1.08], [at('23:50'), 1.12], [at('00:05'), 1.22], [at('00:30'), 1.1], [at('02:00'), 0.92], [LEN, 0.85]],
       loads: [{ d: 'river', from: at('23:30'), to: at('01:30'), mw: 3 }, { d: 'old', from: at('23:55'), to: at('00:25'), mw: 4 }],
       goal: { k: 'reserve', mw: 12, from: at('23:30'), to: at('00:30') },
@@ -202,7 +202,7 @@
 
     N({ id: 13, season: 2, title: 'Number Two Freezes', date: 'Jan 9', start: { coal: 'on', coalP: 40, lake: 0.72, soc: 0.8 }, budget: 82000, price: 260,
       events: [{ t: at('22:10'), k: 'trip', u: 'coal', long: true }],
-      weather: { wind: [[0, 12], [at('03:00'), 20], [LEN, 16]], temp: shift(T.W, -6) },
+      weather: { wind: [[0, 12], [at('03:00'), 20], [LEN, 16]], temp: shift(T.W, -4) },
       intro: [['june', 'Minus two by morning. Coldest night in six years.'],
         ['mags', 'In this cold the coal pile freezes in the chutes. Albert used to send people out with sledgehammers. I\'d have peakers ready.']],
       calls: [['22:12', 'mags', 'There it is. Number Two is off and it won\'t come back tonight. The chutes are solid.'],
@@ -211,10 +211,10 @@
         ['05:40', 'mags', 'The morning in this cold is worse than the evening. Every furnace is fighting.']],
       win: [['mags', 'You carried the town on peakers, a lake and a battery. Number Two owes you an apology.'], ['teo', 'The chutes thawed at eight. We used a torch. Don\'t tell anyone.']] }),
 
-    N({ id: 14, season: 2, title: 'The Night Without Wind', date: 'Jan 16', start: { coal: 'cold', lake: 0.62, soc: 0.6 }, budget: 71000, price: 230,
+    N({ id: 14, season: 2, title: 'The Night Without Wind', date: 'Jan 16', start: { coal: 'on', coalP: 30, coalUntil: at('21:00'), lake: 0.62, soc: 0.6 }, budget: 67000, price: 230,
       weather: { wind: [[0, 4], [at('20:00'), 3], [at('02:00'), 2], [LEN, 4]], windFc: [[0, 5], [at('21:00'), 10], [at('23:00'), 24], [at('03:00'), 28], [LEN, 25]], temp: shift(T.W, -4) },
       intro: [['june', 'A high is sitting on us. Dead calm now, but the models say wind from eleven. Hobb Ridge should carry your night.'],
-        ['mags', 'Should. Number Two is cold. The forecast is a promise somebody else made.']],
+        ['mags', 'Should. The day shift believed it: they planned Number Two off at nine. The forecast is a promise somebody else made.']],
       calls: [['21:30', 'june', 'Still calm. The models still say eleven. I\'m starting to sound like a weather app.'],
         ['23:20', 'june', 'Nothing. Not a leaf. I\'m sorry. The high stalled and the wind went around us.'],
         ['01:00', 'mags', 'Forecasts are opinions with decimals. That\'s Albert, not me. I just repeat it.'],
@@ -224,7 +224,7 @@
         a: [{ l: 'The honest band', say: [['june', 'Ugly it is. You\'re my favorite dispatcher.']], fx: { people: 1 } },
           { l: 'The clean line', say: [['june', 'Okay. I\'ll worry for both of us.']], fx: {} }] } }),
 
-    N({ id: 15, season: 2, title: 'Ice on the Wires', date: 'Jan 28', start: { coal: 'on', coalP: 32, lake: 0.55, soc: 0.6 }, budget: 32000, price: 220,
+    N({ id: 15, season: 2, title: 'Ice on the Wires', date: 'Jan 28', start: { coal: 'on', coalP: 32, lake: 0.55, soc: 0.6 }, allow: 0.1, budget: 40000, price: 220,
       events: [{ t: at('23:10'), k: 'fault', line: 'B' }],
       weather: { wind: [[0, 12], [at('23:00'), 22], [LEN, 14]], storm: storm('20:00', '00:00', '04:00', 0.5), ice: [[0, 0], [at('21:30'), 0], [at('22:30'), 1], [at('03:00'), 1], [at('04:00'), 0]], temp: shift(T.W, 8) },
       intro: [['june', 'Freezing rain from ten. Every wire gets a sleeve of ice. Ice is heavy. Wires sag. You see where I\'m going.'],
@@ -235,7 +235,7 @@
         ['05:00', 'gus', 'Gus. Everything on Hillside is made of glass. It\'s beautiful and I hate it.']],
       win: [['obi', 'Lights flickered once. The diesel never needed to start. My staff thinks the grid is magic.'], ['mags', 'Don\'t tell him.']] }),
 
-    N({ id: 16, season: 2, title: 'Thin Ice', date: 'Feb 11', start: { coal: 'on', coalP: 28, lake: 0.5, soc: 0.5 }, budget: 77000, price: 300, goal: { k: 'lake', min: 0.4 }, wetGround: 1.6,
+    N({ id: 16, season: 2, title: 'Thin Ice', date: 'Feb 11', start: { coal: 'on', coalP: 28, lake: 0.5, soc: 0.5 }, budget: 82000, price: 300, goal: { k: 'lake', min: 0.4 }, wetGround: 1.6,
       weather: { wind: [[0, 14], [at('01:00'), 9], [LEN, 12]], temp: shift(T.W, -6), storm: storm('22:00', '01:00', '04:00', 0.25) },
       intro: [['hank', 'Council voted: the lake stays above forty this winter, no matter what. Bev and I both signed. Don\'t make liars of us.'],
         ['royce', 'Calder. Prices are ugly tonight. Three hundred. I\'d rather sell to you than not, but I\'d rather you didn\'t need it.']],
@@ -249,7 +249,7 @@
           { l: 'Let it lie for now', say: [['mags', 'For now. It\'s a megawatt. It\'s not going anywhere.']], fx: {} }] } }),
 
     // ================================================================== THAW
-    N({ id: 17, season: 3, title: 'Snowmelt', date: 'Mar 10', start: { coal: 'cold', lake: 0.95, soc: 0.4, floor: 0.1 }, budget: 34000, inflow: 6, goal: { k: 'spill', max: 0.8 },
+    N({ id: 17, season: 3, title: 'Snowmelt', date: 'Mar 10', start: { coal: 'cold', lake: 0.95, soc: 0.4, floor: 0.1 }, budget: 38000, inflow: 6, goal: { k: 'spill', max: 0.8 },
       weather: { wind: [[0, 10], [LEN, 14]], temp: shift(T.H, 2), storm: storm('20:00', '23:00', '03:00', 0.2) },
       intro: [['hank', 'Lake\'s full and the hills are melting into her. If she\'s above eighty by morning I have to open the spillway and waste it.'],
         ['mags', 'For once Hank wants you to use the water. Run the dam hard and let Number Two rest.']],
@@ -261,7 +261,7 @@
         a: [{ l: 'Follow it', say: [['teo', 'I\'ll bring a flashlight and a better flashlight.']], fx: { flags9: 2 } },
           { l: 'Ask Mags first', say: [['mags', 'Go. Follow it. I\'d rather you knew from Teo than from a lawyer.']], fx: { flags9: 2 } }] } }),
 
-    N({ id: 18, season: 3, title: 'Sub 9 Wakes', date: 'Mar 18', start: { coal: 'on', coalP: 24, lake: 0.75, soc: 0.6 }, budget: 24000, wetGround: 2, goal: { k: 'sub9' },
+    N({ id: 18, season: 3, title: 'Sub 9 Wakes', date: 'Mar 18', start: { coal: 'on', coalP: 24, lake: 0.75, soc: 0.6 }, budget: 28000, wetGround: 2, goal: { k: 'sub9' },
       events: [{ t: at('22:00'), k: 'fault', line: 'E' }],
       weather: { wind: [[0, 16], [at('22:00'), 28], [LEN, 15]], temp: shift(T.H, -2), storm: storm('18:00', '22:00', '04:00', 0.6) },
       intro: [['june', 'Rain all night. Heavy at ten. If Sub 9 drinks with the rain, tonight it\'ll drink like a sailor.'],
@@ -304,7 +304,7 @@
         a: [{ l: 'Tell the council', say: [['mags', 'They\'ll shout. Then they\'ll pay. Probably.'], ['albert', 'Good. I\'m too old to be a secret.']], fx: { gallery: 'report', people: 1 } },
           { l: 'Keep the secret', say: [['mags', 'Then it\'s three of us now. Welcome to the worst club in Wickett.']], fx: { gallery: 'keep' } }] } }),
 
-    N({ id: 21, season: 3, title: 'The Minister', date: 'Apr 12', start: { coal: 'on', coalP: 26, lake: 0.7, soc: 0.6 }, budget: 27000, goal: { k: 'keep', d: 'garnet' },
+    N({ id: 21, season: 3, title: 'The Minister', date: 'Apr 12', start: { coal: 'on', coalP: 26, lake: 0.7, soc: 0.6 }, budget: 26000, goal: { k: 'keep', d: 'garnet' },
       loads: [{ d: 'garnet', from: at('18:00'), to: at('23:30'), mw: 1.5 }],
       events: [{ t: at('20:50'), k: 'fault', line: 'D' }],
       weather: { wind: [[0, 14], [at('21:00'), 30], [LEN, 16]], temp: T.H, storm: storm('19:30', '21:00', '23:00', 0.65) },
@@ -331,7 +331,7 @@
         ['02:00', 'mags', 'Sub 9 at three megawatts. Those pumps are working as hard as the waterworks.']],
       win: [['obi', 'Zero minutes. Zero. I\'m framing the log.'], ['albert', 'The Gallery held too. I could hear it in the numbers.']] }),
 
-    N({ id: 23, season: 3, title: 'The Inspector', date: 'Apr 26', start: { coal: 'cold', lake: 0.75, soc: 0.5 }, budget: 30000, goal: { k: 'cost', max: 30000 }, price: 120,
+    N({ id: 23, season: 3, title: 'The Inspector', date: 'Apr 26', start: { coal: 'cold', lake: 0.75, soc: 0.5 }, budget: 31000, goal: { k: 'cost', max: 30000 }, price: 120,
       weather: { wind: [[0, 18], [at('22:00'), 22], [LEN, 15]], temp: shift(T.H, 4) },
       intro: [['royce', 'Royce. Calder\'s owners sent an inspector to your desk tonight. They want to see if Wickett can afford to keep its own grid.'],
         ['mags', 'He\'s sitting behind you with a clipboard. Thirty thousand dollars, no more. And smile.']],
@@ -343,7 +343,7 @@
         a: [{ l: 'Build Northgate', say: [['rusk', 'Wonderful. Ribbon cutting in June. You\'ll need to light it by July.']], fx: { north: 1, fund: 10000 } },
           { l: 'The grid isn\'t ready', say: [['rusk', 'You and your grid. Fine. The fairground stays a fairground.']], fx: { people: 1 } }] } }),
 
-    N({ id: 24, season: 3, title: 'Mayday', date: 'May 1', start: { coal: 125, lake: 0.4, soc: 0.5 }, budget: 38000, price: 200,
+    N({ id: 24, season: 3, title: 'Mayday', date: 'May 1', start: { coal: 125, lake: 0.4, soc: 0.5 }, budget: 40000, price: 200,
       events: [{ t: at('18:20'), k: 'trip', u: 'gasA' }, { t: at('18:00'), k: 'calder', len: 180 }],
       weather: { wind: [[0, 20], [at('21:00'), 34], [LEN, 14]], temp: [[0, 44], [at('22:00'), 34], [at('05:00'), 28], [LEN, 30]], cloud: 0.85, storm: storm('19:00', '22:00', '02:00', 0.55) },
       intro: [['june', 'A late frost and a squall line on May Day. The apple farmers are lighting smudge pots.'],
@@ -358,7 +358,7 @@
           { l: 'Hear them out', say: [['rusk', 'Sensible. I\'ll invite them for coffee and count the spoons.']], fx: { calder: 1 } }] } }),
 
     // ================================================================== SUMMER
-    N({ id: 25, season: 4, title: 'First Heat', date: 'Jul 1', start: { coal: 'on', coalP: 24, lake: 0.35, soc: 0.5 }, budget: 52000, price: 180,
+    N({ id: 25, season: 4, title: 'First Heat', date: 'Jul 1', start: { coal: 'on', coalP: 24, lake: 0.35, soc: 0.5 }, budget: 57000, price: 180,
       weather: { wind: [[0, 9], [at('22:00'), 6], [LEN, 8]], temp: T.S, cloud: 0 },
       intro: [['june', 'Ninety-five. The sun carries you until eight, then it falls off a cliff and the air conditioners don\'t notice.'],
         ['mags', 'Summer is upside down. The sun helps you right up until the peak and then leaves.']],
@@ -370,7 +370,7 @@
         a: [{ l: 'Yes', say: [['rusk', 'The children will be insufferable about it. Good.']], fx: { green: 1, fund: -2000 } },
           { l: 'Later', say: [['rusk', 'Later is my favorite word in budget meetings.']], fx: {} }] } }),
 
-    N({ id: 26, season: 4, title: 'Low Water', date: 'Jul 9', start: { coal: 'on', coalP: 34, lake: 0.22, soc: 0.6, floor: 0.1 }, budget: 59000, price: 200, goal: { k: 'lake', min: 0.12 },
+    N({ id: 26, season: 4, title: 'Low Water', date: 'Jul 9', start: { coal: 'on', coalP: 34, lake: 0.22, soc: 0.6, floor: 0.1 }, budget: 68000, price: 200, goal: { k: 'lake', min: 0.12 },
       weather: { wind: [[0, 11], [at('23:00'), 8], [LEN, 10]], temp: shift(T.S, 2) },
       intro: [['hank', 'She\'s at twenty-two. I can see stumps I haven\'t seen since I was a boy.'],
         ['bev', 'And the co-op needs a release at dawn for the corn. Leave twelve percent. That\'s not a number, it\'s a harvest.']],
@@ -379,7 +379,7 @@
         ['05:00', 'bev', 'Opening the gates for the corn. Thank you for leaving it.']],
       win: [['hank', 'Thirteen. We\'re all still friends. Barely.']] }),
 
-    N({ id: 27, season: 4, title: 'River Days', date: 'Jul 18', start: { coal: 'on', coalP: 30, lake: 0.45, soc: 0.6 }, budget: 48000, price: 190, trams: 2, err: 0.08,
+    N({ id: 27, season: 4, title: 'River Days', date: 'Jul 18', start: { coal: 'on', coalP: 30, lake: 0.45, soc: 0.6 }, budget: 54000, price: 190, trams: 2, err: 0.08,
       loads: [{ d: 'river', from: at('18:00'), to: at('01:00'), mw: 4 }, { d: 'market', from: at('18:00'), to: at('23:00'), mw: 2 }],
       goal: { k: 'keep', d: 'river', from: at('18:00'), to: at('01:00') },
       weather: { wind: [[0, 10], [LEN, 9]], temp: shift(T.S, -3) },
@@ -390,7 +390,7 @@
         ['00:55', 'rusk', 'Five more minutes! The band wants an encore!']],
       win: [['rusk', 'Best River Days in years. I said that last year. This year I meant it.']] }),
 
-    N({ id: 28, season: 4, title: 'Heat Dome', date: 'Jul 25', start: { coal: 'on', coalP: 40, lake: 0.4, soc: 0.8 }, budget: 77000, price: 340,
+    N({ id: 28, season: 4, title: 'Heat Dome', date: 'Jul 25', start: { coal: 'on', coalP: 40, lake: 0.4, soc: 0.8 }, budget: 84000, price: 340,
       weather: { wind: [[0, 5], [LEN, 6]], temp: [[0, 104], [at('21:00'), 98], [at('00:00'), 92], [at('05:00'), 85], [LEN, 88]] },
       intro: [['june', 'A hundred and four. The heat isn\'t leaving tonight. Eighty-five at dawn. The whole region is cooking.'],
         ['royce', 'Calder is short too. Three-forty if you need it. Please don\'t need it.']],
@@ -399,7 +399,7 @@
         ['02:00', 'arturo', 'Arturo. We\'ve slowed the line so the cooling rooms keep up. If you need more, say so.']],
       win: [['mags', 'The hottest night on record and the needle never left the green. I\'m buying ice cream.']] }),
 
-    N({ id: 29, season: 4, title: 'Dry Lightning', date: 'Aug 3', start: { coal: 'on', coalP: 30, lake: 0.35, soc: 0.6 }, budget: 27000, price: 220, wetGround: 0.2, faultMul: 1.4,
+    N({ id: 29, season: 4, title: 'Dry Lightning', date: 'Aug 3', start: { coal: 'on', coalP: 30, lake: 0.35, soc: 0.6 }, allow: 0.1, budget: 31000, price: 220, wetGround: 0.2, faultMul: 1.4,
       events: [{ t: at('20:30'), k: 'fault', line: 'A' }, { t: at('22:15'), k: 'fault', line: 'dam' }],
       weather: { wind: [[0, 14], [at('21:00'), 30], [LEN, 12]], temp: shift(T.S, -2), storm: storm('19:00', '21:30', '01:00', 0.6) },
       intro: [['june', 'Thunderstorms with no rain. All flash, no water. The worst kind.'],
@@ -409,7 +409,7 @@
         ['23:30', 'gus', 'Gus. Saw a strike hit the ridge. Counted one-Mississippi. That close.']],
       win: [['teo', 'Every truck came back. That\'s my only rule.']] }),
 
-    N({ id: 30, season: 4, title: 'The Eclipse', date: 'Aug 12', start: { coal: 'on', coalP: 28, lake: 0.35, soc: 0.8 }, budget: 54000, price: 190, eclipse: [at('18:40'), at('19:30'), at('20:20')],
+    N({ id: 30, season: 4, title: 'The Eclipse', date: 'Aug 12', start: { coal: 'on', coalP: 28, lake: 0.35, soc: 0.8 }, budget: 59000, price: 190, eclipse: [at('18:40'), at('19:30'), at('20:20')],
       goal: { k: 'reserve', mw: 10, from: at('18:30'), to: at('20:30') },
       weather: { wind: [[0, 8], [LEN, 9]], temp: shift(T.S, -1), cloud: 0 },
       intro: [['june', 'A partial eclipse at sunset. Ninety-three percent. The panels go dark at the worst hour of a hot day.'],
@@ -419,7 +419,7 @@
         ['20:20', 'june', 'Sun\'s back for ten minutes, then it sets for real. What a strange evening.']],
       win: [['june', 'The next one here is 2044. I hope you\'re still at this desk. I hope I am.']] }),
 
-    N({ id: 31, season: 4, title: 'Calder\'s Offer', date: 'Aug 20', start: { coal: 'cold', lake: 0.35, soc: 0.6 }, budget: 43000, price: 70, goal: { k: 'cost', max: 32000 },
+    N({ id: 31, season: 4, title: 'Calder\'s Offer', date: 'Aug 20', start: { coal: 'cold', lake: 0.35, soc: 0.6 }, budget: 48000, price: 70, goal: { k: 'cost', max: 32000 },
       weather: { wind: [[0, 12], [LEN, 14]], temp: shift(T.S, -4) },
       intro: [['royce', 'Calder is selling cheap tonight. Seventy dollars. Call it a gift. My bosses call it a demonstration.'],
         ['rusk', 'The council meets tomorrow about the offer. A cheap night helps us either way. Thirty-two thousand.']],
@@ -431,7 +431,7 @@
         a: [{ l: 'No. This is my town', say: [['royce', 'Thought so. Good. Someone should be stubborn.']], fx: { calder: -1, people: 1 } },
           { l: 'A grid is a grid', say: [['royce', 'Practical. My bosses would love you. I\'m not sure I do.']], fx: { calder: 1 } }] } }),
 
-    N({ id: 32, season: 4, title: 'The Last Hot Night', date: 'Aug 30', start: { coal: 'on', coalP: 34, lake: 0.3, soc: 0.6 }, budget: 39000, price: 260,
+    N({ id: 32, season: 4, title: 'The Last Hot Night', date: 'Aug 30', start: { coal: 'on', coalP: 34, lake: 0.3, soc: 0.6 }, budget: 50000, price: 260,
       events: [{ t: at('22:20'), k: 'fault', line: 'C' }],
       weather: { wind: [[0, 8], [at('21:30'), 20], [at('22:30'), 58], [at('00:30'), 40], [LEN, 15]], temp: [[0, 98], [at('22:00'), 92], [at('23:00'), 72], [at('05:00'), 62], [LEN, 64]], storm: storm('21:30', '22:45', '01:30', 0.8) },
       intro: [['june', 'Hot until ten, then a cold front slams in. Sixty-mile gusts. The temperature drops twenty degrees in an hour.'],
@@ -446,7 +446,7 @@
           { l: 'Stronger lines', say: [['teo', 'Fewer nights in a ditch. I like it. The diesel goes in anyway; Hank insists.']], fx: { diesel: 1, people: 1 } }] } }),
 
     // ================================================================== THE LONG STORM
-    N({ id: 33, season: 5, title: 'The Final', date: 'Nov 7', start: { coal: 'on', coalP: 32, lake: 0.55, soc: 0.7 }, budget: 50000, price: 200,
+    N({ id: 33, season: 5, title: 'The Final', date: 'Nov 7', start: { coal: 'on', coalP: 32, lake: 0.55, soc: 0.7 }, budget: 53000, price: 200,
       game: { kick: at('18:00'), half: at('18:50'), end: at('19:45'), extra: 35, mw: 6 }, goal: { k: 'keep', d: 'stadium', from: at('17:30'), to: at('20:45') },
       weather: { wind: [[0, 12], [LEN, 16]], temp: shift(T.L, 2) },
       intro: [['rusk', 'The Millers in the state final, at home, under our lights. If those lights blink, I will personally move to Calder.'],
@@ -457,7 +457,7 @@
         ['20:20', 'rusk', 'MILLERS WIN! State champions! The whole town is honking!']],
       win: [['rusk', 'Champions, under Wickett lights. I\'m giving you a jacket. It\'s ugly. Wear it.']] }),
 
-    N({ id: 34, season: 5, title: 'Sleet, the First Night', date: 'Nov 12', start: { coal: 60, lake: 0.5, soc: 0.6 }, budget: 33000, price: 220,
+    N({ id: 34, season: 5, title: 'Sleet, the First Night', date: 'Nov 12', start: { coal: 60, lake: 0.5, soc: 0.6 }, allow: 0.1, budget: 36000, price: 220,
       weather: { wind: [[0, 18], [at('22:00'), 34], [LEN, 26]], temp: shift(T.L, -8), storm: storm('19:00', '23:00', '05:00', 0.6), ice: [[0, 0], [at('20:30'), 0], [at('21:30'), 1], [LEN, 1]] },
       intro: [['june', 'Here\'s the first of three. Sleet from nine, and it won\'t stop for three days. The models agree, which scares me.'],
         ['teo', 'I\'ve slept in the truck before. I\'ll sleep in it again.']],
@@ -466,7 +466,7 @@
         ['04:00', 'mags', 'Night one of three. Don\'t spend everything. Batteries, lake, crews. You\'ll want them tomorrow.']],
       win: [['mags', 'One down. Go sleep. Truly sleep. Tomorrow is worse.']] }),
 
-    N({ id: 35, season: 5, title: 'Sleet, the Second Night', date: 'Nov 13', start: { coal: 'on', coalP: 34, lake: 0.45, soc: 0.4, faults: ['D'] }, budget: 34000, price: 260,
+    N({ id: 35, season: 5, title: 'Sleet, the Second Night', date: 'Nov 13', start: { coal: 'on', coalP: 34, lake: 0.45, soc: 0.4, faults: ['D'] }, allow: 0.1, budget: 33000, price: 260,
       events: [{ t: at('19:30'), k: 'fault', line: 'ridge' }, { t: at('21:00'), k: 'calder', len: 300 }],
       weather: { wind: [[0, 26], [at('22:00'), 40], [LEN, 30]], temp: shift(T.L, -10), storm: storm('17:00', '23:00', '06:30', 0.7), ice: [[0, 1], [LEN, 1]] },
       intro: [['teo', 'Feeder D is still down from last night: Hillside and Garnet. The wire\'s under half an inch of ice. I need a crew on it.'],
@@ -477,7 +477,7 @@
         ['03:00', 'rusk', 'I\'m at the shelter in the school gym. People are asking about you. I said you were awake.']],
       win: [['mags', 'Two down. You\'re grey. I\'m grey. Hank is bringing chili.']] }),
 
-    N({ id: 36, season: 5, title: 'Sleet, the Third Night', date: 'Nov 14', start: { coal: 'on', coalP: 30, lake: 0.35, soc: 0.3, faults: ['A', 'ridge'] }, budget: 56000, price: 280,
+    N({ id: 36, season: 5, title: 'Sleet, the Third Night', date: 'Nov 14', start: { coal: 'on', coalP: 30, lake: 0.35, soc: 0.3, faults: ['A', 'ridge'] }, allow: 0.1, budget: 55000, price: 280,
       events: [{ t: at('22:30'), k: 'fault', line: 'B' }, { t: at('20:00'), k: 'trip', u: 'gasB' }],
       weather: { wind: [[0, 30], [at('23:00'), 36], [at('03:00'), 22], [LEN, 12]], temp: shift(T.L, -11), storm: storm('17:00', '22:00', '03:30', 0.75), ice: [[0, 1], [at('02:30'), 1], [at('03:30'), 0]] },
       intro: [['june', 'The last night of it. It breaks around three. I swear on my mast.'],
@@ -488,7 +488,7 @@
         ['06:00', 'gus', 'Gus. Sun on the ice. Every tree on Hillside is a chandelier.']],
       win: [['mags', 'Three nights. The whole storm. Albert called and said only: “She held.” Then he hung up.']] }),
 
-    N({ id: 37, season: 5, title: 'Sabotage', date: 'Nov 18', start: { coal: 'on', coalP: 30, lake: 0.4, soc: 0.5 }, budget: 31000, price: 260,
+    N({ id: 37, season: 5, title: 'Sabotage', date: 'Nov 18', start: { coal: 'on', coalP: 30, lake: 0.4, soc: 0.5 }, budget: 30000, price: 260,
       events: [{ t: at('21:00'), k: 'fault', line: 'dam' }, { t: at('21:01'), k: 'fault', line: 'cal' }],
       weather: { wind: [[0, 22], [at('22:00'), 34], [LEN, 24]], temp: shift(T.L, -4), storm: storm('20:00', '23:00', '03:00', 0.5) },
       intro: [['rusk', 'The council voted at five. Calder\'s offer passes if the grid fails once more this month. Their engineers want the dam.'],
@@ -500,7 +500,7 @@
         ['23:30', 'teo', 'I\'m at the switchyard. Hank\'s sitting on the steps. He\'s crying. Give us time.']],
       win: [['teo', 'Hank closed the switches himself, at dawn. He\'s going to the sheriff on his own. I drove him.'], ['mags', 'You held a town without its dam or its neighbor. I don\'t know anyone else who could have.']] }),
 
-    N({ id: 38, season: 5, title: 'Black Start', date: 'Nov 19', start: { black: true, coal: 'cold', lake: 0.55, soc: 0.2, nuc: false }, budget: 47000, price: 260, backup: 75, gives: ['diesel'],
+    N({ id: 38, season: 5, title: 'Black Start', date: 'Nov 19', start: { black: true, coal: 'cold', lake: 0.55, soc: 0.2, nuc: false }, allow: 0.1, budget: 52000, price: 260, backup: 75, gives: ['diesel'],
       events: [{ t: 0, k: 'diesel' }, { t: 0, k: 'calder', len: 300 }], goal: { k: 'restore', d: 'hosp', by: at('18:00') },
       weather: { wind: [[0, 24], [at('21:00'), 30], [LEN, 18]], temp: shift(T.L, -6), storm: storm('16:00', '19:00', '23:00', 0.55) },
       intro: [['mags', 'At four-forty the storm took the last line and the whole grid fell over. Everything is dark. Everything.'],
@@ -513,7 +513,7 @@
         ['00:00', 'mags', 'Brask won\'t come back for days. Number Two is your friend, once it\'s warm.']],
       win: [['obi', 'Lit by six. Nobody died tonight. I want that on a plaque.'], ['hank', 'I opened the gates by hand. Three turns past where they like. She held.']] }),
 
-    N({ id: 39, season: 5, title: 'The Vote', date: 'Nov 25', start: { coal: 100, lake: 0.45, soc: 0.6 }, budget: 57000, price: 220, goal: { k: 'keep', d: 'garnet' },
+    N({ id: 39, season: 5, title: 'The Vote', date: 'Nov 25', start: { coal: 100, lake: 0.45, soc: 0.6 }, budget: 55000, price: 220, goal: { k: 'keep', d: 'garnet' },
       holiday: [[0, 1.1], [at('21:00'), 1.05], [at('00:00'), 1], [LEN, 1.05]], ovens: [[0, 0], [at('03:00'), 0], [at('03:30'), 3], [at('06:30'), 3], [at('07:00'), 0]],
       weather: { wind: [[0, 14], [at('23:00'), 22], [LEN, 16]], temp: shift(T.L, -3), storm: storm('21:00', '00:00', '03:00', 0.4) },
       intro: [['rusk', 'Thanksgiving Eve. The council meets at my house on Garnet Street to vote on Calder for good. Pies in every oven in town.'],
@@ -528,7 +528,7 @@
         a: [{ l: 'Keep the pumps', say: [['rusk', 'Then we pay. Albert gets a plaque, and maybe a lawyer.']], fx: { gallery: 'keep', people: 1 } },
           { l: 'Let the Gallery go', say: [['albert', '…Then let me say goodbye to them. I\'d like to go up the hill one last time.']], fx: { gallery: 'cut' } }] } }),
 
-    N({ id: 40, season: 5, title: 'The Night Grid', date: 'Nov 30', start: { coal: 120, lake: 0.6, soc: 0.6 }, budget: 36000, price: 280, faultMul: 1.1,
+    N({ id: 40, season: 5, title: 'The Night Grid', date: 'Nov 30', start: { coal: 120, lake: 0.6, soc: 0.6 }, allow: 0.1, budget: 37000, price: 280, faultMul: 1.1,
       events: [{ t: at('19:20'), k: 'trip', u: 'gasA' }, { t: at('21:40'), k: 'fault', line: 'C' }, { t: at('23:50'), k: 'calder', len: 180 }, { t: at('02:30'), k: 'fault', line: 'E' }],
       weather: { wind: [[0, 20], [at('21:00'), 46], [at('23:30'), 60], [at('02:00'), 44], [LEN, 22]], temp: shift(T.L, -9), storm: storm('18:00', '23:00', '04:30', 0.85), ice: [[0, 0], [at('01:00'), 0], [at('02:00'), 0.6], [at('04:00'), 0]] },
       intro: [['mags', 'Last night of the year that matters. Biggest storm since Albert\'s time, and Number Two is cold after its overhaul. Two hours.'],

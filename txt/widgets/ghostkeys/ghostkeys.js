@@ -15,7 +15,7 @@
   const T = { WALL: 0, FLOOR: 1, EXIT: 2, PLATE: 3, GATE: 4, ONE: 5, ICE: 6, BELT: 7, PIT: 8, LEVER: 9, TOGGLE: 10, CLOCK: 11, LASER: 12, MIRROR: 13, RECV: 14, SLOT: 15, LOCK: 16, CONSOLE: 17 };
   const WALK = new Set([T.FLOOR, T.EXIT, T.PLATE, T.ICE, T.BELT, T.LEVER, T.TOGGLE, T.SLOT, T.CONSOLE, T.ONE]);
   const REFL = [[1, 0, 3, 2], [3, 2, 1, 0]];          // '/' and '\': the way a beam goes on, by the way it came
-  const MIRK = { mirror: m => [1, 0, 3, 2][m], flip: m => [2, 1, 0, 3][m], same: m => m, rev: m => (m + 2) % 4 };
+  const MIRK = { mirror: m => [0, 3, 2, 1][m], flip: m => [2, 1, 0, 3][m], same: m => m, rev: m => (m + 2) % 4 };
 
   // A level from its text: { rooms: [{ map: ['#####', '#@.$#'], tape?, echo?: { of, mode }, label?, legend? }], legend, beats }
   // Map: # wall . floor @ start $ exit a-e plate A-E gate o crate ~ ice : shaft < > ^ v one way / \ mirror k key L lock s slot & patrol;
@@ -66,7 +66,7 @@
         else if (c === 'L') k = T.LOCK;
         else if (c === 's') { k = T.SLOT; R.slots.push(i); R.arg[i] = 's'; }
         else if (c === '&') R.patrols.push([i, 1]);
-        else if (c === '=') { k = T.CONSOLE; R.ch[i] = bit('z'); R.consoles.push(i); }
+        else if (c === '=') { k = T.CONSOLE; R.ch[i] = bit('e'); R.consoles.push(i); }
         else if (c !== '.') throw new Error('room ' + ri + ': what is ' + JSON.stringify(c));
         R.kind[i] = k;
       }
@@ -83,6 +83,7 @@
     lv.rev = rooms.some(R => R.echo && R.echo.mode === 'rev');
     lv.live = rooms.map((R, i) => (!R.tape && !R.echo ? i : -1)).filter(i => i >= 0);
     lv.need = rooms.map(R => R.exits > 0);
+    if (def.ending != null && rooms[def.ending]) lv.need[def.ending] = false;   // her way out is up to you
     return lv;
   }
   function lcm(a, b) { const g = (x, y) => (y ? g(y, x % y) : x); return a / g(a, b) * b; }
@@ -356,9 +357,10 @@
   // What is kept: per level { s: stars, b: fewest beats, k: fewest keys }, scenes read, endings seen, dailies
   function clean(raw) {
     const o = { lv: {}, read: {}, end: {}, d: {}, nights: 0, first: '' };
+    if (!raw || typeof raw !== 'object') raw = {};
     const lv = raw && typeof raw.lv === 'object' ? raw.lv : {};
     Object.keys(lv).forEach(id => { const x = lv[id]; if (/^[\w-]{1,24}$/.test(id) && x && x.s > 0) o.lv[id] = { s: K.clamp(x.s | 0, 1, 3), b: Math.max(1, x.b | 0), k: Math.max(0, x.k | 0) }; });
-    Object.keys(raw.read || {}).forEach(id => { if (/^[\w-]{1,32}$/.test(id) && raw.read[id]) o.read[id] = 1; });
+    Object.keys(raw.read || {}).forEach(id => { if (/^[\w:-]{1,32}$/.test(id) && raw.read[id]) o.read[id] = 1; });
     ['a', 'b'].forEach(e => { if (raw.end && raw.end[e]) o.end[e] = 1; });
     Object.keys(raw.d || {}).forEach(d => { if (/^\d{4}-\d\d-\d\d$/.test(d) && raw.d[d] > 0) o.d[d] = raw.d[d] | 0; });
     o.nights = Math.max(0, raw.nights | 0);
@@ -460,7 +462,7 @@
 
     function load(id, keep) {
       stop();
-      def = byId[id] || main[0]; lv = parse(def); cap = capOf(lv, def, P.diff);
+      def = byId[id] || main[0]; lv = parse(withFirst(def)); cap = capOf(lv, def, P.diff);
       tapes = lv.rooms.map(() => ''); sel = lv.live[0] == null ? 0 : lv.live[0]; head = 0; states = [init(lv)]; endShown = false; glide = null;
       if (keep && keep.id === def.id && Array.isArray(keep.tapes) && keep.tapes.length === lv.rooms.length) {
         tapes = keep.tapes.map((t, r) => (lv.live.includes(r) && typeof t === 'string' ? t.replace(/[^URDLWX]/g, '').slice(0, cap) : ''));
@@ -471,6 +473,11 @@
       P.set('cur', def.id);
       layout(); save();
       coachFor();
+    }
+    // a room that replays your own first tape (the stored one stands in until you have one)
+    function withFirst(d) {
+      if (!d.rooms.some(r => r.from) || !D.state.first) return d;
+      return Object.assign({}, d, { rooms: d.rooms.map(r => (r.from ? Object.assign({}, r, { tape: D.state.first }) : r)) });
     }
     function ensure(n) {
       for (let t = states.length - 1; t < n; t++) { const s = states[t]; if (s.fail || s.won) break; states.push(step(lv, s, lv.rooms.map((R, r) => keyOf(lv, tapes, r, t, cap)))); }
@@ -631,9 +638,9 @@
     function card(c, i, n) {
       const e = K.esc, lines = t => e(t).replace(/\n/g, '<br>');
       const ph = 'gk-ph' + P.phos;
-      let h = '';
-      if (c.k === 'note') h = `<div class="gk-note"><p>${lines(c.text)}</p>${c.by ? '<i>— ' + e(c.by) + '</i>' : ''}</div>`;
-      else if (c.k === 'memo') h = `<div class="gk-memo"><div class="gk-mh">${e(c.head || 'MEMORANDUM')}</div><p>${lines(c.text)}</p></div>`;
+      let h = c.title ? `<div class="gk-ct">${e(c.title)}</div>` : '';
+      if (c.k === 'note') h += `<div class="gk-note"><p>${lines(c.text)}</p>${c.by ? '<i>— ' + e(c.by) + '</i>' : ''}</div>`;
+      else if (c.k === 'memo') h += `<div class="gk-memo"><div class="gk-mh">${e(c.head || 'MEMORANDUM')}</div><p>${lines(c.text)}</p></div>`;
       else {
         let body = '';
         if (c.k === 'mail') body = `<div class="gk-dim">From: ${e(c.from)}<br>Subj: ${e(c.subj || '')}</div><p>${lines(c.text)}</p>`;
@@ -642,7 +649,7 @@
         else if (c.k === 'src') body = `<div class="gk-dim">${e(c.file || 'linktest.c')}</div><pre>${e(c.text)}</pre>`;
         else if (c.k === 'phone') body = c.lines.map(l => { const m = /^(\w[\w. ]*):\s*(.*)$/.exec(l); return m ? `<div class="gk-say"><b>${e(m[1])}</b> ${e(m[2])}</div>` : `<div class="gk-dim">${e(l)}</div>`; }).join('');
         else body = `<p>${lines(c.text)}</p>`;
-        h = `<div class="gk-crt ${ph}">${body}</div>`;
+        h += `<div class="gk-crt ${ph}">${body}</div>`;
       }
       return h + (n > 1 ? `<div class="gk-pg">${i + 1} / ${n}</div>` : '');
     }

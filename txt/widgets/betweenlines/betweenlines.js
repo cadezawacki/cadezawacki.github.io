@@ -41,10 +41,10 @@
   function parse(src) {
     const words = [];
     let it = false, bf = false, para = true, nl = false, right = false;
-    String(src).replace(/\r/g, '').replace(/\{[^}]*\}/g, m => m.replace(/ /g, '\u00a0')).split(/(\n\s*\n|\s+)/).forEach(tok => {
+    String(src).replace(/\r/g, '').replace(/\{[^}]*\}/g, m => m.replace(/ /g, '\u00a0')).split(/(\n[ \t]*\n|[ \t\n]+)/).forEach(tok => {
       if (!tok) return;
-      if (/^\n\s*\n$/.test(tok)) { para = true; right = false; return; }
-      if (/^\s+$/.test(tok)) return;
+      if (/^\n[ \t]*\n$/.test(tok)) { para = true; right = false; return; }
+      if (/^[ \t\n]+$/.test(tok)) return;
       if (tok === '/') { nl = true; right = false; return; }
       if (tok === '>') { nl = true; right = true; return; }
       let t = tok, w = { t: '', st: 0, para, nl: nl || para, right };
@@ -113,6 +113,13 @@
     return out;
   }
   function setFlow(flow, L, V, order) {
+    if (flow.join && !flow.cut) {                                          // columns of a newspaper: balanced, the first one longer
+      const one = setFlow(Object.assign({}, flow, { cut: 1 }), L, V, order), used = one.rows.filter(r => r.items.length).length, half = Math.ceil(used / 2);
+      if (!one.over && half < flow.frames[0].rows) {
+        for (let n = half; n <= flow.frames[0].rows; n++) { const two = setFlow(Object.assign({}, flow, { cut: 1, frames: flow.frames.map(f => Object.assign({}, f, { rows: n })) }), L, V, order); if (!two.over) { two.rows = padRows(flow, two.rows, L); return two; } }
+      }
+      return one;
+    }
     const s = flow.size ? flow.size(L) : SIZES[L.s], tr = flow.fixed ? 0 : TRACKS[L.t], rows = rowsOf(flow, L), items = [];
     const words = flow.words, space = (250 + 2 * tr) * s, ind = flow.noIndent ? 0 : 1000 * s, P = flow.pitch || PITCH;
     const textOf = i => (words[i].alt != null && V.ch && V.ch[flow.cid + i] ? words[i].alt : words[i].t);
@@ -150,20 +157,28 @@
       }
       const last = k >= order.length, al = line.length && words[line[0].w].right && line[0].f === 0;
       const just = flow.just && !last && !endPara && !(k < order.length && words[order[k]].nl && !rest) && line.length > 1;
-      let slack = cap - used, extra = 0, rem = 0;
+      let slack = cap - used, extra = 0, rem = 0, lsp = 0;
+      if (just && flow.tight) { const inner = line.reduce((a, it) => a + it.t.length - 1, 0); lsp = inner ? Math.floor(slack * 0.8 / inner) : 0; slack -= lsp * inner; }
       if (just) { extra = Math.floor(slack / (line.length - 1)); rem = slack - extra * (line.length - 1); }
       if (al) x += slack;
       line.forEach((it, j) => {
         if (j) x += space + extra + (j <= rem ? 1 : 0);
-        const g = it.R.g.map(q => [q[0] + x, q[1] + x, q[2], q[3], q[4]]);
-        const o = { w: it.w, f: it.f, t: it.t, st: it.st, x0: x, x1: x + it.R.w, y: row.y, s, g, row, fl: flow.fi };
+        const g = it.R.g.map((q, n) => [q[0] + x + n * lsp, q[1] + x + n * lsp, q[2], q[3], q[4]]), wd2 = it.R.w + lsp * (it.t.length - 1);
+        const o = { w: it.w, f: it.f, t: it.t, st: it.st, x0: x, x1: x + wd2, y: row.y, s, g, row, fl: flow.fi, lsp };
         row.items.push(o); items.push(o);
-        x += it.R.w;
+        x += wd2;
       });
       if (broke) row.hy = row.items[row.items.length - 1];
     }
     if (k < order.length || rest) over = true;
     return { rows, items, over, s, P };
+  }
+
+  // the rows a short column leaves empty are paper all the same: they come back, empty
+  function padRows(flow, rows, L) {
+    const all = rowsOf(flow, L), out = [];
+    all.forEach(r => { const got = rows.find(x => x.fr === r.fr && x.r === r.r); out.push(got || r); });
+    return out;
   }
 
   // =========================================================================
@@ -254,7 +269,7 @@
     lv.flows.forEach((fl, fi) => {
       let open = [];
       orderOf(lv, fl, V).forEach(i => { const w = fl.words[i]; if (w.qo) open.push(i); if (w.qc && open.length) { const a = open.shift(); if (a !== i) pairs.push([fi + ':' + a, fi + ':' + i, 4]); } });
-      if (fl.note != null) fl.words.forEach((w, i) => { if (w.fn) pairs.push([fi + ':' + i, fl.note + ':0', 5]); });
+      if (fl.note != null) { const nw = lv.flows[fl.note].words, j = nw.findIndex((w, k) => spots.get(fl.note + ':' + k + ':0')); if (j >= 0) fl.words.forEach((w, i) => { if (w.fn) pairs.push([fi + ':' + i, fl.note + ':' + j, 5]); }); }
     });
     pairs.forEach(p => { const a = spots.get(p[0] + ':0'), b = spots.get(p[1] + ':0'); if (a && b && !(lv.off && lv.off[p[2]])) both(a.seg, b.seg, p[2], p[0] + ':0', a.x, b.x, b.x, a.x); });
     return { L, V, flows, segs, adj, spots, doors, pairs };
@@ -300,7 +315,7 @@
   function page(spec) {
     const flows = [], o = spec.o || {}, fl0 = { fi: 0, cid: 'a', words: parse(spec.text), pitch: PITCH, just: o.rag ? false : true, hyph: !!o.hyph, drop: !!o.drop, excl: [], join: false };
     const R = o.rows || PG.rows, top = PG.y;
-    if (o.cols) { const g = 16, w = (PG.w - g) / 2; fl0.frames = [{ x: PG.x, y: top, w, rows: R }, { x: PG.x + w + g, y: top, w, rows: R }]; fl0.join = true; fl0.noIndent = true; }
+    if (o.cols) { const g = 16, w = (PG.w - g) / 2; fl0.frames = [{ x: PG.x, y: top, w, rows: R }, { x: PG.x + w + g, y: top, w, rows: R }]; fl0.join = true; fl0.noIndent = true; fl0.tight = true; }
     else fl0.frames = [{ x: PG.x, y: top, w: PG.w, rows: R }];
     if (o.verse || o.letter) { fl0.just = false; fl0.noIndent = !!o.verse; }
     if (fl0.drop && fl0.words.length) { fl0.dropChar = fl0.words[0].t[0]; fl0.words[0].t = fl0.words[0].t.slice(1); }
@@ -366,23 +381,39 @@
   //   ['go', creature, spotKey]  walk there   ['door', creature, doorId, spotKey]   ['L', 's'|'t'|'m', ±1]
   //   ['push', creature, flow, word, ±1]
   // =========================================================================
-  function solve(lv, lev, o) {
+  function solve(lv, lev, o) { return solver(lv, lev, o).step(Infinity); }
+  // the same search, a slice at a time: step(ms) → the answer, or null when the time is up
+  function solver(lv, lev, o) {
     o = o || {};
     const G = Game(lv, lev), goals = lev.goal, n = lev.start.length, cap = o.cap || 120000;
     const start = { L: Object.assign({}, o.L || lev.L), V: copyV(o.V || {}), at: (o.at || lev.start).slice(), home: (o.home || lev.start.map(() => false)).slice(), er: o.er || lev.er || null };
     const keyOf = s => { const Wd = G.W(s.L, s.V); return Lk(s.L) + '|' + Vk(s.V) + '|' + s.at.map((k, c) => (s.home[c] ? 'H' : (Wd.spots.get(k) || { seg: 'x' }).seg)).join(',') + (s.er ? '|' + s.er.join(',') : ''); };
-    const seen = new Map(), dq = [{ s: start, cost: 0, up: null, act: null }];
+    const seen = new Map(), front = [], back = [{ s: start, cost: 0, up: null, act: null }];
+    let bi = 0;
     seen.set(keyOf(start), 0);
     let count = 0;
     const finish = node => { const acts = []; for (let x = node; x.up; x = x.up) acts.push(...x.act.slice().reverse()); return { cost: node.cost, acts: acts.reverse(), states: count }; };
-    while (dq.length) {
-      const node = dq.shift(), s = node.s;
-      if (seen.get(keyOf(s)) < node.cost) continue;
+    const now = () => (typeof performance === 'object' ? performance.now() : Date.now());
+    let out = null;
+    function step(ms) {
+      if (out) return out;
+      const until = now() + ms;
+      while (front.length || bi < back.length) {
+        if ((count & 15) === 0 && now() > until) return null;
+        const r = one();
+        if (r) return (out = r);
+      }
+      return (out = { cost: -1, acts: null, states: count });
+    }
+    return { step };
+    function one() {
+      const node = front.length ? front.pop() : back[bi++], s = node.s;
+      if (seen.get(keyOf(s)) < node.cost) return null;
       if (++count > cap) return { cost: -1, acts: null, states: count, capped: true };
       const Wd = G.W(s.L, s.V);
       // where each creature can walk, and whether that is home
       const near = s.at.map((k, c) => { if (s.home[c]) return []; const sp = Wd.spots.get(k); if (!sp) return []; const R = reach(Wd, sp.seg); return [...Wd.spots.entries()].filter(([kk, x]) => R.has(x.seg) && !(s.er && caught(s.er, Wd, kk))); });
-      const add = (ns, cost, act) => { const k = keyOf(ns); if (seen.has(k) && seen.get(k) <= cost) return; seen.set(k, cost); const nd = { s: ns, cost, up: node, act }; if (cost === node.cost) dq.unshift(nd); else dq.push(nd); };
+      const add = (ns, cost, act) => { const k = keyOf(ns); if (seen.has(k) && seen.get(k) <= cost) return; seen.set(k, cost); const nd = { s: ns, cost, up: node, act }; if (cost === node.cost) front.push(nd); else back.push(nd); };
       let home = false;
       near.forEach((list, c) => {
         const g = list.find(([k]) => atGoal(Wd, k, goals[c]));
@@ -399,6 +430,7 @@
             return;
           }
           // pushing a loose word
+          if (atGoal(Wd, k, goals[c])) return;
           pushes(lv, Wd, k).forEach(p => {
             const id = lv.flows[p.fl].cid + p.w, V = copyV(s.V), now = V.lo[id] | 0;
             if (Math.abs(now + p.d) > 4) return;
@@ -414,7 +446,7 @@
           const from = R.has(d.a) ? d.a : R.has(d.b) ? d.b : -1;
           if (from < 0) return;
           const to = from === d.a ? d.b : d.a, V = copyV(s.V); V.semi[d.id] = 1;
-          const W2 = G.W(s.L, V), R2 = reach(W2, to), land = [...W2.spots.entries()].find(([kk, x]) => R2.has(x.seg) && standable(lv, V, x));
+          const W2 = G.W(s.L, V), R2 = reach(W2, to), land = [...W2.spots.entries()].find(([kk, x]) => R2.has(x.seg) && standable(lv, V, x) && !atGoal(W2, kk, goals[c]));
           if (land) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home, er: s.er }; ns.at[c] = land[0]; add(ns, node.cost, [['door', c, d.id, land[0]]]); }
         });
       });
@@ -425,7 +457,7 @@
         const opts = s.at.map((k, c) => {
           if (s.home[c]) return [[k, 'H']];
           const m = new Map();
-          near[c].forEach(([kk, sp]) => { if (!standable(lv, s.V, sp)) return; const x = W2.spots.get(kk); if (x && !m.has(x.seg)) m.set(x.seg, kk); });
+          near[c].forEach(([kk, sp]) => { if (!standable(lv, s.V, sp) || atGoal(Wd, kk, goals[c])) return; const x = W2.spots.get(kk); if (x && !m.has(x.seg)) m.set(x.seg, kk); });
           return [...m.entries()].map(([seg, kk]) => [kk, seg]);
         });
         if (opts.some(x => !x.length)) return;
@@ -438,8 +470,8 @@
           add(ns, node.cost + 1, act);
         });
       });
+      return null;
     }
-    return { cost: -1, acts: null, states: count };
   }
 
   // Playing the actions through the rules, as the widget does → the state after, or an error
@@ -535,11 +567,13 @@
   // =========================================================================
   function clean(raw) {
     const o = { at: 0, st: {}, mv: {}, lt: {}, end: {}, notes: {} };
+    raw = raw && typeof raw === 'object' ? raw : {};
     o.at = Math.max(0, Math.min(999, Math.floor(raw.at) || 0));
     Object.keys(raw.st || {}).forEach(k => { if (/^p\d+$/.test(k)) o.st[k] = K.clamp(raw.st[k] | 0, 1, 3); });
     Object.keys(raw.mv || {}).forEach(k => { if (/^p\d+$/.test(k) && raw.mv[k] >= 0) o.mv[k] = Math.min(999, raw.mv[k] | 0); });
     Object.keys(raw.lt || {}).forEach(k => { if (/^p\d+$/.test(k) && raw.lt[k]) o.lt[k] = 1; });
     Object.keys(raw.end || {}).forEach(k => { if (/^[a-z]+$/.test(k) && raw.end[k]) o.end[k] = 1; });
+    Object.keys(raw.notes || {}).forEach(k => { if (/^(p\d+|j\d+|e[a-z]+)$/.test(k) && raw.notes[k]) o.notes[k] = 1; });
     return o;
   }
   function merge(a, b) {
@@ -549,6 +583,7 @@
     Object.keys(B.mv).forEach(k => { o.mv[k] = o.mv[k] == null ? B.mv[k] : Math.min(o.mv[k], B.mv[k]); });
     Object.keys(B.lt).forEach(k => { o.lt[k] = 1; });
     Object.keys(B.end).forEach(k => { o.end[k] = 1; });
+    Object.keys(B.notes).forEach(k => { o.notes[k] = 1; });
     return o;
   }
   // stars for few reflows: the shortest way, a little more, any
@@ -679,14 +714,14 @@
     // ---------------- a page
     function levOf(i) {
       const p = PAGES[i], d = LEVELS[p.id], lvv = lvOf(i);
-      return { L: { s: d.L[0], t: d.L[1], m: d.L[2] }, range: d.R, start: d.st, goal: goalOf(lvv, p), par: d.par, sol: d.sol, letter: d.lt };
+      return { L: { s: d.L[0], t: d.L[1], m: d.L[2] }, range: d.R, start: d.st, goal: goalOf(lvv, p), par: d.par, sol: d.sol, letter: d.lt, er: d.er || null };
     }
     function setUp(i, was) {
       cur = K.clamp(i, 0, PAGES.length - 1); lv = lvOf(cur); lev = levOf(cur); G = Game(lv, lev);
-      S = { L: Object.assign({}, lev.L), V: { ch: {}, lo: {}, semi: {} }, at: lev.start.slice(), home: lev.start.map(() => false), moves: 0, got: 0 };
+      S = { L: Object.assign({}, lev.L), V: { ch: {}, lo: {}, semi: {} }, at: lev.start.slice(), home: lev.start.map(() => false), moves: 0, got: 0, er: lev.er ? lev.er.slice() : null };
       hist = []; sel = 0; won = false; walker = null; tw = null; crush = null; hintAct = null; trail.length = 0; sparks.length = 0;
       if (was && was.S) try {
-        const x = was.S, T = { L: { s: x.L.s | 0, t: x.L.t | 0, m: x.L.m | 0 }, V: copyV(x.V || {}), at: x.at.slice(0, S.at.length).map(String), home: S.home.map((h, c) => !!(x.home && x.home[c])), moves: x.moves | 0, got: x.got ? 1 : 0 };
+        const x = was.S, T = { L: { s: x.L.s | 0, t: x.L.t | 0, m: x.L.m | 0 }, V: copyV(x.V || {}), at: x.at.slice(0, S.at.length).map(String), home: S.home.map((h, c) => !!(x.home && x.home[c])), moves: x.moves | 0, got: x.got ? 1 : 0, er: lev.er ? (Array.isArray(x.er) && x.er.length === 2 ? x.er.map(v => v | 0) : lev.er.slice()) : null };
         const W2 = G.W(T.L, T.V);
         if (T.at.length === S.at.length && T.at.every(k => W2.spots.get(k)) && !W2.flows.some(f => f.over)) { S = T; hist = (was.hist || []).slice(-40); }
       } catch (e) { /* a page from an older book: start it fresh */ }
@@ -703,9 +738,9 @@
       const p = PAGES[cur], o = p.o || {}, n = cur;
       if (n === 0) { F.coach(S.moves || hist.length ? 'A+ sets the type larger. The words carry you along' : 'Tap a word: the creature walks onto it', S.moves || hist.length ? 'size' : 'walk'); return; }
       const say = [[o.hyph, 'A hyphen at the end of a line is a door', 'hy'], [p.text.includes('**'), 'Bold words are walls', 'bold'], [/(^|\s)\*[^*]/.test(p.text), 'Italics slope: you slide down them, left to right', 'it'],
-        [/“/.test(p.text), 'Quotation marks are doors to each other', 'q'], [/\(/.test(p.text), 'Parentheses close you in', 'par'], [!!p.note, 'The mark leads to its footnote and back', 'fn'],
+        [/“/.test(p.text) && p.ch >= 3, 'Quotation marks are doors to each other', 'q'], [/\(/.test(p.text), 'Parentheses close you in', 'par'], [!!p.note, 'The mark leads to its footnote and back', 'fn'],
         [levers().includes('t'), 'Tap the middle button to change the letter spacing', 'tr'], [levers().includes('m'), 'Margins can move too', 'mg'], [(o.blots || []).length, 'Blots stay where they fell', 'blot'],
-        [/;/.test(p.text), 'A semicolon lets you through once', 'semi'], [/\{/.test(p.text), 'Some words change when you stand on them', 'alt'], [/\[/.test(p.text), 'Stand beside a loose word and tap it to push it', 'push'],
+        [/;/.test(p.text) && p.ch >= 4, 'A semicolon lets you through once', 'semi'], [!!o.eraser, 'The eraser comes a stride closer with every reflow', 'er'], [/\{/.test(p.text), 'Some words change when you stand on them', 'alt'], [/\[/.test(p.text), 'Stand beside a loose word and tap it to push it', 'push'],
         [!!p.facing, 'Two of you now. Tap Other to switch', 'two'], [!!o.flip, 'The page is upside down. So is everything on it', 'flip']];
       const x = say.find(q => q[0]);
       if (x) F.coach(x[1], x[2]); else F.coach.done();
@@ -735,20 +770,37 @@
       const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       C.size(w, h);
-      const wide = w >= 640 && w / h > 1.02, spread = lv.spread;
+      const wide = w >= 600 && Math.min((w - 12) / (2 * PW), (h - 10) / PH) >= 0.98, spread = lv.spread;
       let x0, x1;
       if (spread) { if (wide) { x0 = 0; x1 = 2 * PW; } else { x0 = sel ? PW : 0; x1 = x0 + PW; } } else if (wide) { x0 = -PW; x1 = PW; } else { x0 = 0; x1 = PW; }
-      const fit = Math.min((w - 12) / (x1 - x0), (h - 10) / PH), sc = Math.max(fit, F.touch ? 0.94 : 0.7);
-      view = { sc, x0, x1, w, h, wide, pan: sc > fit + 0.001 };
+      // on a narrow stage the page is as wide as the stage; only the part with words in it needs to fit in height
+      const CH2 = tall(), fit = Math.min((w - 12) / (x1 - x0), (h - 10) / PH), across = Math.min(1.25, (w - 12) / (x1 - x0));
+      const sc = wide ? fit : Math.max(fit, Math.min(across, (h - 10) / CH2), Math.min(across, 0.94));
+      view = { sc, x0, x1, w, h, wide, ch: CH2, pan: sc > fit + 0.001 };
       aim(true);
       bgCache = null; dirty = true; draw();
+    }
+    // how much of the page the words can take on this page, at its largest type: the view keeps that much in sight
+    let tallFor = null;
+    function tall() {
+      if (tallFor && tallFor.cur === cur) return tallFor.h;
+      let h = PH;
+      if (lv.flows.length === 1 && !flagsOf().flip && !(lev.goal || []).some(g => g[1] === 'foot')) {
+        const r = lev.range || [[0, 5], [0, 0], [0, 0]], W2 = G.W({ s: r[0][1], t: r[1][1], m: r[2][1] }, { ch: {}, lo: {}, semi: {} });
+        const ys = W2.flows[0].rows.filter(q => q.items.length).map(q => q.y);
+        if (ys.length) h = Math.min(PH, u(Math.max.apply(null, ys)) + 46);
+      }
+      tallFor = { cur, h };
+      return h;
     }
     // keep the creature in sight when the page is larger than the stage
     function aim(now) {
       const vw = view.w / view.sc, vh = view.h / view.sc, p = pose[sel] || { x: PW / 2, y: PH / 2 };
       let cx = (view.x0 + view.x1) / 2, cy = PH / 2;
       if (vw < view.x1 - view.x0) cx = K.clamp(p.x, view.x0 + vw / 2 - 4, view.x1 - vw / 2 + 4);
-      if (vh < PH) cy = K.clamp(p.y, vh / 2 - 4, PH - vh / 2 + 4);
+      const top = view.ch || PH;
+      if (vh < top) cy = K.clamp(p.y, vh / 2 - 4, top - vh / 2 + 4);
+      else if (vh < PH) cy = Math.max(vh / 2 - 4, Math.min(PH / 2, top - vh / 2 + 4));
       const ox = view.w / 2 - cx * view.sc, oy = view.h / 2 - cy * view.sc;
       if (now || view.ox == null || K.still()) { view.ox = ox; view.oy = oy; return false; }
       const dx = ox - view.ox, dy = oy - view.oy;
@@ -765,7 +817,7 @@
     }
 
     // ---------------- what the player does
-    function snap() { return { L: Object.assign({}, S.L), V: copyV(S.V), at: S.at.slice(), home: S.home.slice(), moves: S.moves, got: S.got }; }
+    function snap() { return { L: Object.assign({}, S.L), V: copyV(S.V), at: S.at.slice(), home: S.home.slice(), moves: S.moves, got: S.got, er: S.er ? S.er.slice() : null }; }
     function tapAt(sx, sy) {
       if (!S || won) return;
       settle();
@@ -802,6 +854,7 @@
       if (!here) return;
       const way = path(Wd, here.seg, sp.seg);
       if (!way) { refuse(c); return; }
+      if (S.er && caught(S.er, Wd, key)) { refuse(c); F.flash('The eraser is there', 1200, 0.12); return; }
       hist.push(snap());
       const doors = way.filter(e => e[1] === 1).map(e => e[2]);
       walker = { c, pts: route(here, way, sp), i: 0, t: 0, key, doors, done: () => arrived(c, key, doors) };
@@ -851,7 +904,9 @@
       V.lo[id] = now + pu.d;
       const W2 = G.W(S.L, V);
       if (W2.flows[pu.fl].over || !W2.spots.get(S.at[sel])) { squish(W2); return; }
-      hist.push(snap()); S.V = V; S.moves++;
+      const er = S.er ? chase(S.er, W2, S.at[0]) : null;
+      if (S.er && !er) { rubbed(); return; }
+      hist.push(snap()); S.V = V; S.moves++; if (er) moveEraser(er);
       glide(Wd, W2, 'push'); play('slide'); hud(); saveGame(); budget();
     }
     function lever(d, k) {
@@ -864,15 +919,20 @@
       if (W2.flows.some(f => f.over)) { F.flash('The words would fall off the page', 1300, 0.12); play('no'); return; }
       const bad = S.at.findIndex((key, c) => !S.home[c] && !W2.spots.get(key));
       if (bad >= 0) { squish(W2, bad); return; }
-      hist.push(snap()); S.L = L2; S.moves++; hintAct = null;
+      const er = S.er ? chase(S.er, W2, S.at[0]) : null;
+      if (S.er && !er) { rubbed(); return; }
+      hist.push(snap()); S.L = L2; S.moves++; hintAct = null; hintRun++; if (er) moveEraser(er);
       if (cur === 0) F.coach.done();
       glide(Wd, W2, 'reflow'); play('paper'); hud(); saveGame(); budget();
     }
     // hard: the ink runs dry a little after the shortest way
     function budget() {
+      // relaxed: when the way is lost, the next step lights up by itself
+      if (P.diff === 0 && S.moves >= lev.par + 2 && !hintAct) { F.later(() => { if (!won && !hintAct && !busyNow()) hint(); }, 700); return; }
       if (P.diff !== 2 || S.moves <= lev.par + 2) return;
       F.later(() => { if (won || S.moves <= lev.par + 2) return; F.sheet({ mid: true, title: 'The ink runs dry', html: '<p class="ck-p">Hard pages allow two reflows more than the shortest way.</p>', stay: true, buttons: [{ label: 'Undo', icon: 'undo', run: () => { acts.undo(); } }, { label: 'Start the page again', go: true, run: () => restart() }] }); }, 420);
     }
+    const busyNow = () => !!(walker || tw || crush || turn);
     function squish(W2, c) {
       c = c == null ? sel : c;
       crush = { t: 0, W2, c };
@@ -880,6 +940,10 @@
       F.flash('Too tight: it would be squeezed', 1300, 0.12);
       LOOP.start();
     }
+    // the eraser: it rubs its way toward the creature, one stride a reflow
+    let erAnim = null;
+    function moveEraser(to) { const from = S.er.slice(); S.er = to; if (!K.still()) { erAnim = { from, t: 0 }; play('slide'); LOOP.start(); } }
+    function rubbed() { erAnim = { from: S.er.slice(), t: 0, lunge: 1 }; play('crush'); F.buzz(20); F.flash('The eraser would catch it', 1400, 0.12); LOOP.start(); }
     function refuse(c) { pose[c].mood = 'no'; pose[c].t = 0; flashReach = 1.4; play('no'); LOOP.start(); }
     function hop(c) { pose[c].mood = 'hop'; pose[c].t = 0; LOOP.start(); }
     function pick(c) {
@@ -892,7 +956,7 @@
       undo() {
         if (!hist.length || won) return;
         settle(); const was = Wd, h = hist.pop();
-        S = Object.assign(S, { L: h.L, V: h.V, at: h.at, home: h.home, moves: h.moves, got: h.got });
+        S = Object.assign(S, { L: h.L, V: h.V, at: h.at, home: h.home, moves: h.moves, got: h.got, er: h.er || null });
         const W2 = G.W(S.L, S.V);
         S.at.forEach((k, c) => { if (!S.home[c]) pose[c].mood = 'idle'; });
         glide(was, W2, 'undo'); play('slide'); hud(); saveGame();
@@ -931,8 +995,17 @@
     function hint() {
       if (won || !S) return;
       settle();
-      const r = solve(lv, lev, { L: S.L, V: S.V, at: S.at, home: S.home, cap: 60000 });
-      if (!r.acts || !r.acts.length) { F.snack('No way on from here', 'Undo', acts.undo); return; }
+      const sv = solver(lv, lev, { L: S.L, V: S.V, at: S.at, home: S.home, er: S.er, cap: 60000 }), mine = ++hintRun, page = cur;
+      const tick = () => {
+        if (mine !== hintRun || page !== cur || won) return;
+        const r = sv.step(8);
+        if (r) showHint(r); else F.later(tick, 16);
+      };
+      tick();
+    }
+    let hintRun = 0;
+    function showHint(r) {
+      if (!r.acts || !r.acts.length) { F.snack(r.capped ? 'Too tangled to see from here' : 'No way on from here', 'Undo', acts.undo); return; }
       const a = r.acts.find(x => !(x[0] === 'go' && x[2] === S.at[x[1]])) || r.acts[0];
       hintAct = a;
       if (a[0] === 'L') F.flash(({ s: a[2] > 0 ? 'Larger type' : 'Smaller type', t: a[2] > 0 ? 'Looser spacing' : 'Tighter spacing', m: a[2] > 0 ? 'Wider margins' : 'Narrower margins' })[a[1]], 1600, 0.12);
@@ -968,6 +1041,7 @@
       F.unsheet();
       const p = PAGES[cur], chEnd = PAGES[cur + 1].ch !== p.ch, from = cur;
       const go = () => turnTo(from + 1);
+      if (from === 0 && !D.state.notes.j0) { D.state.notes.j0 = 1; D.save(); story(BOOK.chapters[0].open, 'From the creature’s notebook', go); return; }
       if (chEnd && BOOK.chapters[p.ch].close) story(BOOK.chapters[p.ch].close, 'From the creature’s notebook', go); else go();
     }
     function turnTo(i, back) {
@@ -1053,7 +1127,7 @@
       void word;
     }
     function settings() {
-      const box = K.el('div', { class: 'ck-fields bl-set' });
+      const box = K.el('div', { class: 'bl-set' });
       const row = (label, node) => { const f = K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), node]); box.append(f); };
       row('Help', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', +v); if (+v === 0 && !P.pass) { P.set('pass', 1); pass.set(true); } dirty = true; draw(); } }));
       const pass = K.toggle({ label: 'Show the passages', value: !!P.pass, onChange: v => { P.set('pass', v ? 1 : 0); dirty = true; draw(); } });
@@ -1077,7 +1151,8 @@
       F.q('[data-v="par"]').textContent = lev.par;
       const l = levers(), k = l.includes(P.lever) ? P.lever : l[0] || 's', j = 'stm'.indexOf(k), R = lev.range[j] || [0, 0];
       const names = { s: ['Size', 'Smaller', 'Larger', 'A', 'A'], t: ['Spacing', 'Tighter', 'Looser', '⟩⟨', '⟨⟩'], m: ['Margins', 'Narrower', 'Wider', '⇥⇤', '⇤⇥'] }[k];
-      F.q('[data-v="lever"]').textContent = l.length > 1 ? names[0] + ' ' + (l.indexOf(k) + 1) + '/' + l.length : names[0];
+      F.q('[data-v="lever"]').innerHTML = K.esc(names[0]) + (l.length > 1 ? '<i class="bl-dots" aria-hidden="true">' + l.map(x => '<u' + (x === k ? ' class="on"' : '') + '></u>').join('') + '</i>' : '');
+      F.q('[data-act="lever"]').setAttribute('aria-label', names[0] + (l.length > 1 ? ', tap for ' + { s: 'Size', t: 'Spacing', m: 'Margins' }[l[(l.indexOf(k) + 1) % l.length]] : ''));
       F.q('[data-v="val"]').textContent = k === 's' ? SIZES[S.L.s] : k === 't' ? (S.L.t ? '+' + TRACKS[S.L.t] : '0') : ['Wide', 'Mid', 'Deep'][S.L.m];
       F.q('[data-v="minus"]').textContent = names[1]; F.q('[data-v="plus"]').textContent = names[2];
       F.q('[data-v="minusg"]').innerHTML = k === 's' ? 'A<i>−</i>' : K.esc(names[3]); F.q('[data-v="plusg"]').innerHTML = k === 's' ? 'A<i>+</i>' : K.esc(names[4]);
@@ -1140,6 +1215,7 @@
       if (tw) { tw.k += dt * 1000 / tw.ms; if (tw.k >= 1) finishGlide(); else { busy = true; S.at.forEach((k, c) => { const a = spotPos(tw.W1, k), b = spotPos(tw.W2, k); if (a && b) { const e = ease(tw.k); pose[c].x = a.x + (b.x - a.x) * e; pose[c].y = a.y + (b.y - a.y) * e - Math.sin(Math.PI * e) * 4; pose[c].mood = 'ride'; } }); } }
       if (!tw) S.at.forEach((k, c) => { if (pose[c].mood === 'ride') pose[c].mood = S.home[c] ? 'home' : 'idle'; });
       if (crush) { crush.t += dt; if (crush.t > 0.5) { crush = null; } else busy = true; }
+      if (erAnim) { erAnim.t += dt * speed() / 0.5; if (erAnim.t >= 1) erAnim = null; else busy = true; }
       if (walker) { busy = true; stepWalk(dt); }
       if (turn) { turn.t += dt * speed() / 0.55; if (turn.t >= 1) turn = null; else busy = true; }
       S.at.forEach((k, c) => { const p = pose[c]; p.t += dt; if (p.mood === 'look' || p.mood === 'blink' || p.mood === 'no' || p.mood === 'hop') { if (p.t > (p.mood === 'look' ? 1.6 : p.mood === 'no' ? 0.6 : 0.35)) p.mood = 'idle'; else busy = true; } if (p.mood === 'cheer' && p.t < 1.4) busy = true; });
@@ -1204,6 +1280,7 @@
       }
       overlays(g);
       trail.forEach(t => { g.fillStyle = K.alpha(ink(), 0.28 * t.t); g.beginPath(); g.arc(t.x, t.y, t.r, 0, 7); g.fill(); });
+      if (S.er) eraser(g);
       S.at.forEach((k, c) => creature(g, c));
       sparks.forEach(s => { g.fillStyle = K.alpha(ink(), Math.min(1, s.t * 1.6) * 0.8); g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); });
       g.restore();
@@ -1331,6 +1408,9 @@
           const pre = t.slice(0, w.miss), post = t.slice(w.miss + 1), pw = natural(g, font, pre), lw = natural(g, font, w.letter);
           g.fillText(pre, 0, 0); g.fillText(post, pw + lw, 0);
           g.save(); g.shadowBlur = 0; g.setLineDash([1.2, 1.4]); g.strokeStyle = K.alpha(col, 0.55); g.lineWidth = 0.6; g.strokeRect(pw + 0.6, -s * 0.66, lw - 1.2, s * 0.66); g.restore();
+        } else if (it.lsp && t === it.t) {                                   // letter-spaced (a justified column): glyph by glyph
+          const k2 = nat / wdt, span = u(it.x1 - it.x0) || 1;
+          it.g.forEach(q => { const cw = natural(g, font, q[4]); g.save(); g.translate(u(q[0] - it.x0) * wdt / span * k2, 0); g.scale(u(q[1] - q[0]) / (cw || 1) * k2, 1); g.fillText(q[4], 0, 0); g.restore(); });
         } else g.fillText(t, 0, 0);
         g.restore();
         if (w.fn && L0 === lv) { g.font = (s * 0.55) + 'px ' + SERIF; g.fillText('1', x + wdt + 0.4, y - s * 0.42); }
@@ -1375,6 +1455,7 @@
       if (kind === 'ferry') ferry(g, x, y + h * 0.15, w, h * 0.8, 1);
       else if (kind === 'bridge') bridge(g, x, y, w, h);
       else if (kind === 'heron') heron(g, x, y, w, h);
+      else if (kind === 'grid') grid(g, x, y, w, h);
       else lamp(g, x, y, w, h);
       g.restore();
     }
@@ -1406,6 +1487,19 @@
       for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(x + w * (0.05 + i * 0.03), y + h * 0.98); g.quadraticCurveTo(x + w * (0.08 + i * 0.03), y + h * (0.6 - i * 0.03), x + w * (0.1 + i * 0.035), y + h * (0.45 - i * 0.02)); g.stroke(); }
       water(g, x, y + h * 0.82, w, h * 0.16, 3);
     }
+    // the Courier's crossword, half filled in
+    function grid(g, x, y, w, h) {
+      const n = 7, c = Math.min((w - 8) / n, (h - 8) / n), x0 = x + (w - c * n) / 2, y0 = y + (h - c * n) / 2;
+      const black = ['..#....', '.#.#.#.', '...#...', '#.#.#.#', '...#...', '.#.#.#.', '....#..'], fill = { 0: 'CROSSES', 2: 'ANY', 4: 'HOM' };
+      for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) {
+        const bx = x0 + q * c, by = y0 + r * c;
+        if (black[r][q] === '#') { g.fillStyle = K.alpha(ink(), 0.85); g.fillRect(bx, by, c, c); continue; }
+        g.strokeRect(bx, by, c, c);
+        const word = fill[r];
+        if (word && word[q] && black[r][q] !== '#') { g.fillStyle = K.alpha(ink(), 0.75); g.font = (c * 0.62) + 'px ' + SERIF; g.textAlign = 'center'; g.fillText(word[q], bx + c / 2, by + c * 0.78); g.textAlign = 'left'; }
+      }
+      [[0, 0, '1'], [0, 3, '3'], [2, 4, '5'], [4, 0, '7']].forEach(([r, q, t]) => { g.fillStyle = K.alpha(ink(), 0.8); g.font = (c * 0.3) + 'px ' + SERIF; g.fillText(t, x0 + q * c + 1, y0 + r * c + c * 0.32); });
+    }
     function lamp(g, x, y, w, h) {
       const cx = x + w / 2;
       g.beginPath(); g.moveTo(cx, y + 4); g.lineTo(cx, y + h * 0.2); g.stroke();
@@ -1429,8 +1523,8 @@
       const here = Wd.spots.get(S.at[sel]), show = P.pass || flashReach > 0;
       if (here && show && !tw && !walker) {
         const R = reach(Wd, here.seg), a = P.pass ? 1 : Math.min(1, flashReach);
-        g.fillStyle = 'rgba(46,120,140,' + (0.1 * a) + ')';
-        R.forEach(id => { const s = Wd.segs[id]; K.rr(g, u(s.x0) - 2.5, u(s.yT) + 1.2, u(s.x1 - s.x0) + 5, u(s.yB - s.yT) - 2.4, 3); g.fill(); });
+        g.fillStyle = 'rgba(46,120,140,' + (0.16 * a) + ')';
+        R.forEach(id => { const s = Wd.segs[id], F2 = Wd.flows[s.fl], rows = F2.rows.filter(r => r.fr === s.fr), below = rows[s.lane], y = below ? u(below.y) - F2.s * 0.46 : u(s.yB) - 2; K.rr(g, u(s.x0) - 3, y - 7.5, u(s.x1 - s.x0) + 6, 7, 3.5); g.fill(); });
         g.strokeStyle = 'rgba(30,100,120,' + (0.6 * a) + ')'; g.lineWidth = 0.7;
         R.forEach(id => Wd.adj[id].forEach(e => {
           if (e[1] > 1) return;
@@ -1454,11 +1548,24 @@
       });
       if (hintAct && hintAct[0] === 'go') { const p = spotPos(Wd, hintAct[2]); if (p) { g.strokeStyle = 'rgba(46,120,140,' + (0.5 + 0.3 * Math.sin(performance.now() / 200)) + ')'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(p.x, p.y - 4, 7, 6, 0, 0, 7); g.stroke(); } }
     }
+    function eraser(g) {
+      let x = u(S.er[0]), y = u(S.er[1]), wig = 0;
+      if (erAnim) { const k = ease(Math.min(1, erAnim.t)); if (erAnim.lunge) { const p = pose[0], d = Math.sin(Math.PI * k) * 0.35; x += (p.x - x) * d; y += (p.y - 6 - y) * d; } else { x = u(erAnim.from[0]) + (x - u(erAnim.from[0])) * k; y = u(erAnim.from[1]) + (y - u(erAnim.from[1])) * k; } wig = Math.sin(erAnim.t * 40) * 0.12; }
+      g.save(); g.translate(x, y); g.rotate(-0.22 + wig);
+      g.fillStyle = 'rgba(60,30,20,.18)'; K.rr(g, -15, -5, 32, 14, 3); g.fill();
+      const lg = g.createLinearGradient(0, -8, 0, 7); lg.addColorStop(0, '#f2a5a0'); lg.addColorStop(1, '#d9837f');
+      g.fillStyle = lg; K.rr(g, -16, -8, 32, 14, 3.5); g.fill();
+      g.fillStyle = '#c9706c'; g.beginPath(); g.moveTo(-16, 2); g.lineTo(16, 2); g.lineTo(16, 6 - 1); g.quadraticCurveTo(16, 6, 13, 6); g.lineTo(-13, 6); g.quadraticCurveTo(-16, 6, -16, 3); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; K.rr(g, -13, -6.5, 22, 2, 1); g.fill();
+      g.fillStyle = 'rgba(120,50,45,.55)'; g.font = 'italic 4.5px ' + SERIF; g.fillText('PINK', -6, 0.5);
+      g.fillStyle = 'rgba(200,120,115,.8)'; [[-19, 7], [18, 5], [-10, 9], [8, 9.5]].forEach(q => { g.beginPath(); g.arc(q[0], q[1], 0.9, 0, 7); g.fill(); });
+      g.restore();
+    }
     // the creature: a drop of ink with a nib-flick on top, two eyes and quick little legs
     function creature(g, c) {
       const p = pose[c];
       if (!p) return;
-      const two = S.at.length > 1, mine = c === sel, t = performance.now() / 1000, walk = p.mood === 'walk', H = 9.5, Wb = 7.4;
+      const two = S.at.length > 1, mine = c === sel, t = performance.now() / 1000, walk = p.mood === 'walk', H = 9.5, Wb = 7.4, Z = 1.32;
       let sq = p.sq || 1, lift = 0, tilt = 0;
       if (walk) { lift = Math.abs(Math.sin(p.ph)) * 0.9; tilt = Math.sin(p.ph) * 0.06; }
       if (p.mood === 'hop') lift = Math.sin(Math.min(1, p.t / 0.35) * Math.PI) * 5;
@@ -1467,7 +1574,7 @@
       if (p.mood === 'no') tilt = Math.sin(p.t * 30) * 0.18 * (1 - p.t / 0.6);
       if (crush && crush.c === c) sq = 1 + Math.sin(Math.min(1, crush.t / 0.5) * Math.PI) * 0.7;
       const sx = sq, sy = 1 / Math.sqrt(sq) * (crush && crush.c === c ? 1 / sq : 1);
-      g.save(); g.translate(p.x, p.y - lift); g.globalAlpha = p.fade == null ? 1 : p.fade;
+      g.save(); g.translate(p.x, p.y - lift); g.scale(Z, Z); g.globalAlpha = p.fade == null ? 1 : p.fade;
       if (two && !mine) g.globalAlpha *= 0.85;
       // the legs
       g.strokeStyle = ink(); g.lineWidth = 0.75; g.lineCap = 'round';
@@ -1496,7 +1603,7 @@
       });
       if (p.mood === 'cheer' || p.mood === 'home') { g.strokeStyle = '#fbf4e3'; g.lineWidth = 0.4; g.beginPath(); g.arc(0, -H * 0.27, 1, 0.2, Math.PI - 0.2); g.stroke(); }
       g.restore();
-      if (two && mine && !S.home[c]) { g.fillStyle = 'rgba(150,43,28,.75)'; g.beginPath(); g.moveTo(p.x - 1.6, p.y - H - 5); g.lineTo(p.x + 1.6, p.y - H - 5); g.lineTo(p.x, p.y - H - 3); g.closePath(); g.fill(); }
+      if (two && mine && !S.home[c]) { const hy = p.y - H * Z - 6; g.fillStyle = 'rgba(150,43,28,.8)'; g.beginPath(); g.moveTo(p.x - 2.2, hy - 2.4); g.lineTo(p.x + 2.2, hy - 2.4); g.lineTo(p.x, hy); g.closePath(); g.fill(); }
     }
 
     // ---------------- the finger
@@ -1507,7 +1614,9 @@
 
     F.peek = () => ({ cur, id: PAGES && cur >= 0 ? PAGES[cur].id : null, S, won, sel, lev, busy: !!(walker || tw || crush || turn),
       spot: k => { const p = spotPos(Wd, k); if (!p) return null; const r = C.el.getBoundingClientRect(); let x = p.x, y = p.y - 4; if (flipX()) { x = PW - x; y = PH - y; } return [r.left + view.ox + x * view.sc, r.top + view.oy + y * view.sc]; },
-      sol: () => solve(lv, lev, { L: S.L, V: S.V, at: S.at, home: S.home }).acts, D: D.state });
+      word: (fl, w) => { const it = Wd.flows[fl].items.find(q => q.w === w); if (!it) return null; const r = C.el.getBoundingClientRect(); let x = u((it.x0 + it.x1) / 2), y = u(it.y) - it.s * 0.3; if (flipX()) { x = PW - x; y = PH - y; } return [r.left + view.ox + x * view.sc, r.top + view.oy + y * view.sc]; },
+      lever: () => (levers().includes(P.lever) ? P.lever : levers()[0]),
+      sol: () => solve(lv, lev, { L: S.L, V: S.V, at: S.at, home: S.home, er: S.er }).acts, D: D.state });
 
     // ---------------- the book, then the page where it was left
     const st = F.q('.ck-stage');
@@ -1520,7 +1629,7 @@
       else if (i >= 0 && i <= D.state.at) setUp(i, was);
       else setUp(Math.min(D.state.at, PAGES.length - 1));
       const ch = BOOK.chapters[PAGES[cur].ch];
-      if (PAGES[cur].first && ch.open && !D.state.notes['j' + PAGES[cur].ch]) { D.state.notes['j' + PAGES[cur].ch] = 1; D.save(); story(ch.open, 'Chapter ' + (PAGES[cur].ch + 1) + ' · ' + ch.title); }
+      if (cur > 0 && PAGES[cur].first && ch.open && !D.state.notes['j' + PAGES[cur].ch]) { D.state.notes['j' + PAGES[cur].ch] = 1; D.save(); story(ch.open, 'Chapter ' + (PAGES[cur].ch + 1) + ' · ' + ch.title); }
       amb(true);
     }, () => { const w = F.q('.bl-wait'); if (w) w.textContent = 'The book could not be opened.'; });
   }

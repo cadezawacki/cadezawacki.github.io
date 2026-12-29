@@ -164,6 +164,27 @@
     if (st.black) blackout(S, 'start');
     (def.events || []).forEach((e, i) => { if (e.t <= 0) { S.fired[i] = 1; event(S, e); } });
     (st.faults || []).forEach(id => { S.lines[id].fault = true; });
+    // the day shift hands over a settled grid: if the first half hour would be short, it leaves Peaker A running until 17:30,
+    // then the Calder line open, then Peaker B
+    if (!S.black) {
+      const short30 = () => {
+        let worst = -1e9;
+        for (let t = 0; t <= 30; t += 5) {
+          const on = id => U[id] && U[id].st === 'on' && !U[id].tripped ? spec.units[id].max : 0;
+          const c = (U.nuc.st === 'on' ? spec.units.nuc.max : 0) + (U.coal.st === 'on' ? Math.max(U.coal.p, spec.units.coal.max * 0.8) : U.coal.st === 'warm' && U.coal.w <= t ? spec.units.coal.min : 0) + on('gasA') + on('gasB')
+            + Math.min(spec.units.hydro.max, Math.max(0, S.lake - S.floor * LAKE)) * 0.9 + spec.units.wind.max * windPower(S.wx.wind(t), spec.units.wind.cut || 56) + solarAt(S, t)
+            + Math.min(spec.units.batt.max, S.soc * 2) + (S.calOn && calLive(S) ? spec.units.cal.max : 0);
+          worst = Math.max(worst, trueTotal(S, t) + 3 - c);
+        }
+        return worst > 0;
+      };
+      const hand = id => { const u = U[id]; if (!u || u.tripped || u.st !== 'off') return false; u.st = 'on'; u.p = spec.units[id].max; u.onAt = -30; u.bars = [[-30, 30]]; S.handover = (S.handover || 0) + 1; return true; };
+      if (short30()) hand('gasA');
+      if (short30() && calLive(S) && !S.calOn) { S.calOn = true; S.calUntil = 30; }
+      if (short30()) hand('gasB');
+    }
+    // the day shift hands over a settled grid: the dam already at the output the evening asks of it
+    refresh(S); if (U.hydro.st === 'on' && S.lake > S.floor * LAKE + 10) { U.hydro.p = Math.min(spec.units.hydro.max, Math.max(12, S.now.short + 8)); refresh(S); }
     refresh(S);
     return S;
   }
@@ -249,7 +270,7 @@
       }
       case 'batt': if (!['auto', 'charge', 'spend', 'hold'].includes(o.mode)) return false; S.battMode = o.mode; return true;
       case 'floor': S.floor = clamp(+o.v || 0, 0, 0.95); return true;
-      case 'cal': S.calOn = !!o.on; return true;
+      case 'cal': S.calOn = !!o.on; S.calUntil = null; return true;
       case 'dr': { const r = S.dr; if (r.left <= 0 || S.t < r.back) return false; r.left--; r.from = S.t + 10; r.until = S.t + 100; r.back = S.t + 160; S.cost += 600; return true; }
       case 'switch': {
         const d = S.dist[o.d]; if (!d) return false;
@@ -382,6 +403,7 @@
   function step(S) {
     if (S.over) return;
     const t = S.t, U = S.units, sp = S.spec.units, def = S.def, dif = S.dif;
+    if (S.calUntil != null && t >= S.calUntil) { S.calUntil = null; S.calOn = false; S.news.push({ k: 'calend' }); }   // the day shift's arrangement with Calder runs out
     // things that happen tonight
     (def.events || []).forEach((e, i) => { if (e.t === t && !S.fired[i]) { S.fired[i] = 1; event(S, e); } });
     // units start and stop by their bars
@@ -527,10 +549,11 @@
   function end(S) {
     S.over = true;
     const share = S.want > 0 ? S.unserved / S.want : 0;
-    if (!S.fail && share > 0.05) S.fail = 'dark';
+    const allow = S.def.allow || 0.05;              // the share of the town's night that may go dark
+    if (!S.fail && share > allow) S.fail = 'dark';
     const ok = !S.fail, goal = goalMet(S);
     let stars = 0;
-    if (ok) { stars = 1; if (goal && S.darkMin <= 30 * 1) stars = 2; if (goal && S.darkMin === 0 && S.cost <= S.budget) stars = 3; }
+    if (ok) { stars = 1; if (goal && share <= allow * 0.3) stars = 2; if (goal && share <= allow * 0.06 && S.cost <= S.budget) stars = 3; }
     S.result = { ok, fail: S.fail, stars, goal, cost: Math.round(S.cost), budget: S.budget, unserved: +(S.unserved).toFixed(1), share, darkMin: S.darkMin, lake: S.lake / LAKE, imp: S.impMWh, minRes: S.minRes === 1e9 ? 0 : S.minRes, sub9Dark: S.sub9Dark, dr: S.spec.drUses - S.dr.left, t: S.t };
     refresh(S);
   }
@@ -598,9 +621,16 @@
     FEEDERS.forEach(f => { if ((S.lines[f].ovl || 0) >= 2) { const id = S.shed.find(x => DIST[x] && S.dist[x].lit && S.dist[x].fedBy === f && !DIST[x].crit); if (id) out.push({ k: 'switch', d: id, on: false }); } });
     // commitment: look ahead; what is missing at the forecast's high edge plus a reserve
     const margin = x => Math.max(10, x * 0.12) + (S.def.goal && S.def.goal.k === 'reserve' && t + 30 >= S.def.goal.from && t < S.def.goal.to ? S.def.goal.mw : 0);
-    if (S.def.goal && S.def.goal.k === 'lake' && S.floor < S.def.goal.min) out.push({ k: 'floor', v: S.def.goal.min + 0.02 });
-    const gap = (when, extra) => forecast(S, when).hi + margin(forecast(S, when).hi) - planned(S, when, extra) - (S.battMode === 'auto' ? Math.min(sp.batt.max, S.soc * 60) * (S.soc > sp.batt.mwh * 0.3 ? 1 : 0) : 0) - (S.calOn && calLive(S) && !S.blackCal ? sp.cal.max * 0.7 : 0);
     const order3 = ['coal', 'gasA', 'gasB', 'diesel'].filter(id => U[id] && !U[id].tripped);
+    // water: keep in the lake what the later hours will need when everything else is running
+    const st0 = S.def.start || {}, base = Math.max(st0.floor == null ? 0.15 : st0.floor, S.def.goal && S.def.goal.k === 'lake' ? S.def.goal.min + 0.02 : 0);
+    if (t % 10 === 0 && U.hydro.st !== 'off') {
+      const others = k => (U.nuc.st === 'on' ? sp.nuc.max : 0) + order3.reduce((c, id) => c + sp[id].max, 0) + (S.lines.ridge.fault ? 0 : windForecast(S, k).lo) + solarAt(S, k) * 0.8 + (calLive(S) && !S.blackCal ? sp.cal.max : 0) + sp.batt.max * 0.5;
+      let need = 0; for (let k = t + 40; k < LEN; k += 10) need += Math.max(0, forecast(S, k).mid + 4 - others(k)) * 10 / 60;
+      const v = Math.round(clamp(base + need * 1.1 / LAKE, base, 0.9) * 100) / 100;
+      if (Math.abs(v - S.floor) >= 0.02) out.push({ k: 'floor', v });
+    }
+    const gap = (when, extra) => forecast(S, when).hi + margin(forecast(S, when).hi) - planned(S, when, extra) - (S.battMode === 'auto' ? Math.min(sp.batt.max, S.soc * 60) * (S.soc > sp.batt.mwh * 0.3 ? 1 : 0) : 0) - (S.calOn && calLive(S) && !S.blackCal ? sp.cal.max * 0.7 : 0);
     // a plan that ends while the hours after it still need the unit: carry it on
     order3.forEach(id => { const u = U[id], b = u.bars.find(x => x[0] <= t && x[1] > t); if (!b || b[1] >= LEN || b[1] - t > 20 || u.st === 'off') return;
       let worst = -1e9; for (let k = b[1] - t; k <= b[1] - t + 120 && t + k < LEN; k += 10) worst = Math.max(worst, gap(t + k)); if (worst > -S.spec.units[id].max * 0.5) out.push({ k: 'plan', u: id, bars: u.bars.filter(x => x !== b).concat([[b[0], LEN]]) }); });
@@ -662,7 +692,8 @@
     const def = {
       id: 'x:' + seed, title: o.title || 'A ' + w.name.toLowerCase() + ' night', season: s + 1, made: true, sunset: w.sunset, sunrise: w.sunrise,
       weather: { temp: [[0, t0], [H(20), (t0 * 2 + t1) / 3], [H(29), t1], [LEN, t1 + 3]], wind, storm, ice: !hot && t1 < 33 && stormy && r() < 0.5 ? [[0, 0], [sPeak - 60, 0], [sPeak, 1], [sPeak + 120, 0]] : 0, cloud: r() * 0.8 },
-      start: { coal: r() < 0.5 ? 'cold' : 60 + r.int(100), lake: 0.25 + r() * 0.6, soc: 0.2 + r() * 0.6 }, price: 120 + r.int(160), budget: 36000 + r.int(16) * 1000, err: 0.04 + r() * 0.04, events: []
+      start: { coal: r() < 0.5 ? 'cold' : 60 + r.int(100), lake: 0.25 + r() * 0.6, soc: 0.2 + r() * 0.6 }, price: 120 + r.int(160), budget: 36000 + r.int(16) * 1000, err: 0.04 + r() * 0.04, events: [],
+      allow: stormy ? 0.1 : 0.05
     };
     if (r() < 0.45) def.events.push({ t: 60 + r.int(600), k: 'trip', u: r() < 0.6 ? 'coal' : 'gasA' });
     if (r() < 0.35) def.events.push({ t: 60 + r.int(600), k: 'calder', len: 60 + r.int(180) });
@@ -671,9 +702,19 @@
     if (r() < 0.3) def.goal = r.pick([{ k: 'keep', d: 'garnet' }, { k: 'reserve', mw: 10, from: H(18), to: H(21) }, { k: 'lake', min: 0.2 }, { k: 'noimport' }, { k: 'nuke' }]);
     return def;
   }
-  const endless = n => makeNight('endless:' + n, { title: 'Endless night ' + n });
-  const daily = day => Object.assign(makeNight('daily:' + day, { title: 'The daily storm' }), { daily: day, id: 'd:' + day });
   const DAILY_TOWN = { up: { gasB: 1, batt2: 1, diesel: 1, mast: 1 }, flags: {} };
+  // a made night is kept only if a careful operator can carry it; else it is eased, step by step
+  function fair(def, town) {
+    for (let k = 0; k < 6; k++) {
+      const S = autoplay(def, { town, diff: 'normal' });
+      if (S.result.ok) { def.budget = Math.max(def.budget, Math.ceil(S.result.cost * 1.12 / 1000) * 1000); return def; }
+      if (def.events.length) def.events.pop();
+      else { def.weather.storm = def.weather.storm.map(p => [p[0], p[1] * 0.6]); def.weather.ice = 0; def.start.lake = Math.min(0.9, def.start.lake + 0.15); def.err *= 0.7; }
+    }
+    return def;
+  }
+  const endless = (n, town) => fair(makeNight('endless:' + n, { title: 'Endless night ' + n }), town || DAILY_TOWN);
+  const daily = day => fair(Object.assign(makeNight('daily:' + day, { title: 'The daily storm' }), { daily: day, id: 'd:' + day }), DAILY_TOWN);
 
   // =========================================================================
   // What is kept, on all devices
@@ -888,6 +929,7 @@
       else if (k === 'fault') { F.play('hit'); radio('teo', pickLine('fault').replace('{line}', line)); spark(null, n.line); }
       else if (k === 'fixed') { F.play('go'); log(line + ' repaired'); radio('teo', pickLine('fixed').replace('{line}', line), true); }
       else if (k === 'online') { F.play('go'); log(un + ' on the grid'); }
+      else if (k === 'calend') { F.play('tock'); log('The day shift\'s Calder purchase ended at 17:30'); }
       else if (k === 'trip') { F.play('bad'); radio('mags', pickLine('trip').replace('{unit}', un)); }
       else if (k === 'over') { F.play('bad'); radio('mags', pickLine('over').replace('{unit}', un)); }
       else if (k === 'cutout') { radio('june', pickLine('cutout')); }
@@ -938,7 +980,7 @@
     function coachNow() {
       if (!G || G.mode !== 'story' || G.n !== 1 || G.call) return;
       const S = G.S;
-      if (!S.units.gasA.bars.length && S.t < 120) F.coach('Red will pass blue at six: tap the Peaker A lane near 17:30', 'plan');
+      if (!S.units.gasA.bars.length && S.t < 120) F.coach('Red climbs over blue near 17:40: tap the Peaker A lane at 17:30', 'plan');
       else if (!G.running && S.t < 30) F.coach('Press Run. You can pause and plan at any time', 'run');
     }
 
@@ -961,12 +1003,12 @@
       }
       F.play(r.ok ? 'win' : 'lose');
       const why = { crit: 'The hospital or the waterworks sat in the dark too long.', dark: 'Too much of the town went without power.' }[r.fail] || '';
-      const rows = [['Lights kept', (100 - r.share * 100).toFixed(1) + '%'], ['Dark', K.plural(r.darkMin, 'district-minute')], ['Cost', '$' + K.num(r.cost) + ' of $' + K.num(r.budget)]];
-      if (def.goal) rows.push(['Goal', r.goal ? 'met' : 'missed']);
-      const next = G.mode === 'story' ? [{ label: r.ok ? 'Morning' : 'Try again', go: true, icon: r.ok ? 'sun' : 'restart', run: () => { if (r.ok) morning(); else begin({ mode: 'story', n: G.n }, { introDone: 1 }); return false; } }]
-        : G.mode === 'endless' ? [{ label: r.ok ? 'Next night' : 'Again', go: true, run: () => { begin({ mode: 'endless', n: r.ok ? G.n + 1 : G.n }); return false; } }]
-          : [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'The Night Grid, daily storm ' + G.day + ': ' + (r.ok ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + ' $' + K.num(r.cost) : 'the town went dark') }); return false; } }, { label: 'Story', go: true, run: () => { startStory(Math.min(40, D.state.at)); return false; } }];
-      if (!r.ok && G.mode === 'story' && P.diff !== 'relaxed') next.unshift({ label: 'Relaxed', run: () => { P.set('diff', 'relaxed'); begin({ mode: 'story', n: G.n }, { introDone: 1 }); return false; } });
+      const k$ = v => '$' + (v / 1000).toFixed(v < 100000 ? 1 : 0) + 'k';
+      const rows = [['Lit', (100 - r.share * 100).toFixed(1) + '%'], ['Cost', k$(r.cost) + ' / ' + Math.round(r.budget / 1000) + 'k'], def.goal ? ['Goal', r.goal ? 'met' : 'missed'] : ['Dark', r.darkMin ? K.plural(Math.round(r.darkMin), 'min') : 'none']];
+      const next = G.mode === 'story' ? [{ label: r.ok ? 'Morning' : 'Try again', go: true, icon: r.ok ? 'sun' : 'restart', run: () => { if (r.ok) morning(); else begin({ mode: 'story', n: G.n }, { introDone: 1 }); } }]
+        : G.mode === 'endless' ? [{ label: r.ok ? 'Next night' : 'Again', go: true, run: () => { begin({ mode: 'endless', n: r.ok ? G.n + 1 : G.n }); } }]
+          : [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'The Night Grid, daily storm ' + G.day + ': ' + (r.ok ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) + ' $' + K.num(r.cost) : 'the town went dark') }); return false; } }, { label: 'Story', go: true, run: () => { startStory(Math.min(40, D.state.at)); } }];
+      if (!r.ok && G.mode === 'story' && P.diff !== 'relaxed') next.unshift({ label: 'Relaxed', run: () => { P.set('diff', 'relaxed'); begin({ mode: 'story', n: G.n }, { introDone: 1 }); } });
       F.result({ title: r.ok ? (G.mode === 'story' ? def.title + ': morning' : 'Morning') : 'The night got away', stars: r.ok ? r.stars : 0, html: why ? '<p class="ck-p">' + why + '</p>' : '', rows, party: r.ok && r.stars === 3, buttons: next });
     }
     // between nights: what people say, a choice, then the money
@@ -1165,11 +1207,11 @@
       const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       C.size(w, h);
-      const wide = w > h * 1.45, nl = G && G.S ? lanes(G.S).length : 3, laneH = F.touch ? 30 : 24;
-      const deskH = Math.round(clamp(h * 0.13, 74, 96) * (P.big ? 1.12 : 1));
+      const wide = w > h * 1.45, nl = G && G.S ? lanes(G.S).length : 3, laneH = (F.touch ? 30 : 24) - (h < 480 ? 4 : 0);
+      const deskH = Math.round(clamp(h * 0.14, h < 480 ? 92 : 100, 112) * (P.big ? 1.12 : 1));
       R = { w, h, wide, laneH };
       if (!wide) {
-        const th = Math.round(clamp(h * 0.37, 150, 330));
+        const th = Math.round(clamp(h * (h < 520 ? 0.3 : 0.37), 110, 330));
         R.town = { x: 0, y: 0, w, h: th }; R.desk = { x: 0, y: th, w, h: deskH };
         R.chart = { x: 0, y: th + deskH + 6, w, h: h - th - deskH - 6 };
       } else {
@@ -1187,7 +1229,7 @@
     // ---- the town: silhouettes made once per size, windows lit by the load
     function buildTown() {
       if (!R || !G || !G.S) return;
-      const r = R.town, S = G.S, u = Math.max(1.6, r.h / 120), rng = K.rng('wickett');
+      const r = R.town, S = G.S, u = Math.max(1.6, Math.min(r.h / 68, r.w / 140)), rng = K.rng('wickett');
       const ids = ['old', 'market', 'hosp', 'water', 'garnet', 'hill', 'north', 'river', 'stadium', 'mill', 'sub9'].filter(id => S.dist[id]);
       const wt = { old: 1.25, market: 0.85, hosp: 0.8, water: 0.55, garnet: 0.7, hill: 1.1, north: 0.85, river: 1.15, stadium: 1.05, mill: 0.95, sub9: 0.42 };
       const x0 = r.x + r.w * 0.2, x1 = r.x + r.w * 0.97, sum = ids.reduce((s, id) => s + wt[id], 0);
@@ -1303,7 +1345,7 @@
       TW.wins.forEach(wn => {
         const z = S.dist[wn.id], d = DIST[wn.id]; if (!z) return;
         const flip = G.flips[wn.id] || { lit: z.lit, at: -1e9 };
-        const ratio = (G.per[wn.id] || 0) / Math.max(0.5, d.mw), frac = d.kind === 'hospital' ? 0.82 : d.kind === 'water' ? 0.55 : d.kind === 'market' ? clamp(ratio * 0.9, 0.12, 0.9) : clamp((ratio - 0.32) * 1.25, 0.06, 0.92);
+        const ratio = (G.per[wn.id] || 0) / Math.max(0.5, d.mw), frac = d.kind === 'hospital' ? 0.82 : d.kind === 'water' ? 0.55 : d.kind === 'market' ? clamp(ratio * 0.9, 0.12, 0.9) : clamp((ratio - 0.18) * 1.35, 0.08, 0.93);
         let on = wn.r < frac;
         const since = tn - flip.at, fade = 700 * (K.still() ? 0 : 1);
         if (!flip.lit) on = on && since < wn.r2 * fade; else if (since < wn.r2 * fade * 1.4) on = on && ((since / 60) | 0) % 3 !== 1 && since > wn.r2 * fade;
@@ -1314,10 +1356,10 @@
       });
       // street lamps and their halos
       const lampsOn = sun < 0.4;
-      TW.lamps.forEach(l => { const z = S.dist[l.id]; if (!z || !z.lit || !lampsOn) return; g.fillStyle = 'rgba(255,170,70,.16)'; g.beginPath(); g.arc(l.x, l.y - u, u * 2.4, 0, 7); g.fill(); g.fillStyle = '#ffb35c'; g.fillRect(l.x - 0.8, l.y - u * 1.2, 1.6, 1.6); });
+      TW.lamps.forEach(l => { const z = S.dist[l.id]; if (!z || !z.lit || !lampsOn) return; const gr = g.createRadialGradient(l.x, l.y - u, 0, l.x, l.y - u, u * 3); gr.addColorStop(0, 'rgba(255,176,80,.34)'); gr.addColorStop(1, 'rgba(255,176,80,0)'); g.fillStyle = gr; g.fillRect(l.x - u * 3, l.y - u * 4, u * 6, u * 6); g.fillStyle = '#ffc070'; g.fillRect(l.x - 0.8, l.y - u * 1.2, 1.6, 1.6); });
       const ex = TW.extra;
       if (ex.cross && S.dist.hosp) { const lit = S.dist.hosp.lit; g.fillStyle = lit ? '#ff5d57' : '#4a1d1c'; const c = ex.cross, s = u * 0.9; g.fillRect(c.x - s * 0.4, c.y - s * 1.3, s * 0.8, s * 2.6); g.fillRect(c.x - s * 1.3, c.y - s * 0.4, s * 2.6, s * 0.8); }
-      if (ex.masts && S.dist.stadium && S.dist.stadium.lit && (G.per.stadium || 0) > 2) ex.masts.forEach(m => { const gr = g.createRadialGradient(m.x, m.top, 0, m.x, m.top, u * 12); gr.addColorStop(0, 'rgba(240,248,255,.75)'); gr.addColorStop(1, 'rgba(240,248,255,0)'); g.fillStyle = gr; g.beginPath(); g.arc(m.x, m.top, u * 12, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(m.x - u * 1.3, m.top - u * 1.1, u * 2.6, u * 1.2); });
+      if (ex.masts && S.dist.stadium && S.dist.stadium.lit && (G.per.stadium || 0) > 2) ex.masts.forEach(m => { g.fillStyle = 'rgba(235,245,255,.09)'; g.beginPath(); g.moveTo(m.x - u * 1.2, m.top); g.lineTo(m.x + u * 1.2, m.top); g.lineTo(m.x + u * 5, m.base); g.lineTo(m.x - u * 5, m.base); g.fill(); const gr = g.createRadialGradient(m.x, m.top, 0, m.x, m.top, u * 5); gr.addColorStop(0, 'rgba(240,248,255,.55)'); gr.addColorStop(1, 'rgba(240,248,255,0)'); g.fillStyle = gr; g.fillRect(m.x - u * 5, m.top - u * 5, u * 10, u * 10); g.fillStyle = '#fff'; g.fillRect(m.x - u * 1.3, m.top - u * 1.1, u * 2.6, u * 1.2); });
       if (ex.tower && S.dist.water) { g.fillStyle = S.dist.water.lit ? (((sec * 0.6) % 2) < 0.2 ? '#ff3b30' : '#5a1512') : '#2a0d0c'; g.fillRect(ex.tower.x - 1, ex.tower.base - u * 19.4, 2, 2); }
       if (ex.sub9 && S.dist.sub9) { const s = ex.sub9; const on = S.dist.sub9.lit, b = on ? 0.5 + 0.5 * Math.sin(sec * 1.7 + Math.sin(sec * 0.37) * 2) : 0; g.fillStyle = 'rgba(140,200,255,' + (0.25 + b * 0.6).toFixed(3) + ')'; g.beginPath(); g.arc(s.x, s.base - u * 9.4, u * (0.6 + b * 0.5), 0, 7); g.fill(); }
       if (ex.millStack && S.dist.mill && S.dist.mill.lit && (G.per.mill || 0) > 6) for (let i = 0; i < 5; i++) { const k = ((sec * 0.2 + i / 5) % 1); g.fillStyle = 'rgba(160,165,180,' + (0.16 * (1 - k)).toFixed(3) + ')'; g.beginPath(); g.arc(ex.millStack.x + k * u * 5, ex.millStack.top - k * u * 10, u * (1 + k * 3), 0, 7); g.fill(); }
@@ -1372,31 +1414,33 @@
       g.fillStyle = (S.f < dif.slow || S.f > dif.high - 0.15) && S.f > 0 ? '#ff9b6a' : '#e8dcc0';
       g.font = '700 ' + Math.round(12 * b + 1) + 'px ' + mono; g.textBaseline = 'alphabetic';
       g.fillText(S.f > 0 ? (shown || 0).toFixed(2) + ' Hz' : 'DEAD', cx, r.y + r.h - 4);
-      // the numbers
-      const n = S.now, x0 = r.x + gw + 18, w = r.x + r.w - x0 - 8, cols = 3, cw = w / cols, rowH = (r.h - 26 * b) / 2;
+      // the numbers: three columns, two rows, then the lamps
+      const n = S.now, x0 = r.x + gw + 16, w = r.x + r.w - x0 - 8, cols = 3, cw = w / cols, lab = Math.round(12 * b), val = Math.round(15 * b + 1), rowH = lab + val + 6;
       const cells = [
-        ['TIME', clockOf(S.t), G.running ? '' : 'paused'], ['LOAD', n.load.toFixed(1), 'MW'], ['RESERVE', n.res.toFixed(1), 'MW', n.res < 3 ? '#ff8d80' : n.res < 8 ? '#f3b54a' : null],
-        ['COST', '$' + K.num(Math.round(S.cost / 100) / 10) + 'k', 'of ' + Math.round(S.budget / 1000) + 'k', S.cost > S.budget ? '#f3b54a' : null], ['LAKE', Math.round(S.lake / LAKE * 100) + '%', S.floor > 0 ? '≥' + Math.round(S.floor * 100) : ''], ['BATTERY', Math.round(S.soc / S.spec.units.batt.mwh * 100) + '%', battWord(S)]];
+        ['TIME', clockOf(S.t), ''], ['LOAD', n.load.toFixed(1), 'MW'], ['RESERVE', n.res.toFixed(1), 'MW', n.res < 3 ? '#ff8d80' : n.res < 8 ? '#f3b54a' : null],
+        ['COST', '$' + (S.cost / 1000).toFixed(1) + 'k', '/' + Math.round(S.budget / 1000) + 'k', S.cost > S.budget ? '#f3b54a' : null], ['LAKE', Math.round(S.lake / LAKE * 100) + '%', S.floor > 0 ? '≥' + Math.round(S.floor * 100) : ''], ['BATTERY', Math.round(S.soc / S.spec.units.batt.mwh * 100) + '%', battWord(S)]];
       cells.forEach((c, i) => {
-        const cx2 = x0 + (i % cols) * cw, cy2 = r.y + 6 + Math.floor(i / cols) * rowH;
-        g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#9b937f'; g.font = '600 ' + Math.round(9 * b + 3) + 'px ' + col.font; g.fillText(c[0], cx2, cy2);
-        g.fillStyle = c[3] || '#efe6cf'; g.font = '700 ' + Math.round(13 * b + 1) + 'px ' + mono; g.fillText(c[1], cx2, cy2 + 12 * b + 1);
-        const vw = g.measureText(c[1]).width; g.fillStyle = '#9b937f'; g.font = '500 ' + Math.round(9 * b + 3) + 'px ' + col.font; if (c[2] && vw + 30 < cw) g.fillText(c[2], cx2 + vw + 4, cy2 + 12 * b + 3);
+        const cx2 = x0 + (i % cols) * cw, cy2 = r.y + 7 + Math.floor(i / cols) * rowH;
+        g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = '#a39a84'; g.font = '600 ' + lab + 'px ' + col.font; g.fillText(c[0], cx2, cy2);
+        g.fillStyle = c[3] || '#efe6cf'; g.font = '700 ' + val + 'px ' + mono; g.fillText(c[1], cx2, cy2 + lab + 2);
+        const vw = g.measureText(c[1]).width; g.font = '500 ' + lab + 'px ' + col.font;
+        if (c[2] && vw + 4 + g.measureText(c[2]).width < cw - 4) { g.fillStyle = '#a39a84'; g.fillText(c[2], cx2 + vw + 4, cy2 + lab + 2 + (val - lab) * 0.6); }
       });
-      // the lamps
-      const ids = UNIT_ORDER.filter(id => S.units[id]), ly = r.y + r.h - 12 * b - 2, lw = Math.min(30, w / ids.length);
+      // the lamps: a lettered pill per plant; with color-safe on, a shape too
+      const ids = UNIT_ORDER.filter(id => S.units[id]), lh = Math.round(16 * b + 2), ly = r.y + r.h - lh / 2 - 6, lw = Math.min(40, w / ids.length);
       R.lamps = [];
       ids.forEach((id, i) => {
         const x = x0 + i * lw + lw / 2, st = lampOf(id), blink = st === 'warm' && ((now / 450) | 0) % 2 === 0;
-        const c = { on: '#4ed16a', idle: '#2f7a40', warm: '#f2a93b', warn: '#f2a93b', bad: '#ff4b3a', off: '#3a3c40' }[st], rr = 6.5 * b;
+        const c = { on: '#4ed16a', idle: '#2f7a40', warm: '#f2a93b', warn: '#f2a93b', bad: '#ff4b3a', off: '#3a3c40' }[st], pw = lw - 4;
         g.fillStyle = blink ? '#5a4320' : c;
-        if (st !== 'off') { g.save(); g.shadowColor = c; g.shadowBlur = st === 'idle' ? 0 : 6; }
-        g.beginPath(); g.arc(x, ly, rr, 0, 7); g.fill();
-        if (st !== 'off') g.restore();
-        if (P.safe) { g.strokeStyle = '#111'; g.lineWidth = 1.4; g.beginPath(); if (st === 'bad') { g.moveTo(x - rr * 0.6, ly - rr * 0.6); g.lineTo(x + rr * 0.6, ly + rr * 0.6); g.moveTo(x + rr * 0.6, ly - rr * 0.6); g.lineTo(x - rr * 0.6, ly + rr * 0.6); } else if (st === 'warm' || st === 'warn') { g.arc(x, ly, rr * 0.55, 0, 7); } g.stroke(); }
-        g.fillStyle = st === 'off' ? '#8c8778' : '#101010'; g.font = '700 ' + Math.round(7.5 * b + 2.5) + 'px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'middle';
-        if (!P.safe || (st !== 'bad' && st !== 'warm' && st !== 'warn')) g.fillText(S.spec.units[id].short, x, ly + 0.5);
-        R.lamps.push({ id, x, y: ly, r: Math.max(rr, lw / 2) });
+        if (st !== 'off' && st !== 'idle' && !P.calm) { g.save(); g.shadowColor = c; g.shadowBlur = 6; }
+        K.rr(g, x - pw / 2, ly - lh / 2, pw, lh, lh / 2); g.fill();
+        if (st !== 'off' && st !== 'idle' && !P.calm) g.restore();
+        g.fillStyle = st === 'off' ? '#9c9685' : st === 'idle' ? '#d8f0dc' : '#101010'; g.font = '700 ' + Math.round(12 * b) + 'px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'middle';
+        let label = S.spec.units[id].short;
+        if (P.safe) label = (st === 'bad' ? '✕' : st === 'warm' || st === 'warn' ? '◷' : st === 'on' ? '●' : st === 'idle' ? '○' : '') + label;
+        g.fillText(label, x, ly + 0.5, pw - 2);
+        R.lamps.push({ id, x, y: ly, r: Math.max(lh, lw / 2) });
       });
     }
     const battWord = S => (S.battMode === 'auto' ? 'auto' : S.battMode);
@@ -1422,7 +1466,7 @@
       for (let h = 0; h <= LEN; h += 120) g.fillText(clockOf(h).slice(0, 2), tx(h), p.y + p.h + 9);
       const step2 = cd.top > 120 ? 40 : 20;
       g.textAlign = 'right';
-      for (let v = 0; v <= cd.top; v += step2) { g.strokeStyle = INK.grid; g.beginPath(); g.moveTo(p.x, yv(v)); g.lineTo(p.x + p.w, yv(v)); g.stroke(); if (v) g.fillText(v, p.x - 5, yv(v)); }
+      for (let v = 0; v <= cd.top; v += step2) { g.strokeStyle = INK.grid; g.beginPath(); g.moveTo(p.x, yv(v)); g.lineTo(p.x + p.w, yv(v)); g.stroke(); if (v && yv(v) > p.y + 14) g.fillText(v, p.x - 5, yv(v)); }
       g.save(); g.fillStyle = INK.faint; g.font = '600 ' + Math.round(9 * b + 3) + 'px ' + col.font; g.textAlign = 'left'; g.fillText('MW', c.x + 7, p.y + 2); g.restore();
       // the night's goal window and known moments
       const def = G.def;
@@ -1449,7 +1493,7 @@
       const hs = S.hist;
       if (hs.length > 1) {
         g.fillStyle = 'rgba(176,38,28,.18)'; g.beginPath(); hs.forEach((h, i) => (i ? g.lineTo(tx(i), yv(h.d)) : g.moveTo(tx(i), yv(h.d)))); for (let i = hs.length - 1; i >= 0; i--) g.lineTo(tx(i), yv(hs[i].l)); g.closePath(); g.fill();
-        g.strokeStyle = ink.blue; g.lineWidth = 1.4; g.beginPath(); hs.forEach((h, i) => (i ? g.lineTo(tx(i), yv(h.cap)) : g.moveTo(tx(i), yv(h.cap)))); g.stroke();
+        g.strokeStyle = ink.blue; g.lineWidth = 1.6; g.beginPath(); for (let i = 0; i < hs.length; i += 3) { let m = 0, c = 0; for (let j = Math.max(0, i - 6); j <= Math.min(hs.length - 1, i + 6); j++) { m += hs[j].cap; c++; } const y = yv(m / c); i ? g.lineTo(tx(i), y) : g.moveTo(tx(i), y); } if (hs.length > 1) g.lineTo(tx(hs.length - 1), yv(hs[hs.length - 1].cap)); g.stroke();
         g.strokeStyle = ink.red; g.lineWidth = 2.2; g.beginPath(); hs.forEach((h, i) => (i ? g.lineTo(tx(i), yv(h.d)) : g.moveTo(tx(i), yv(h.d)))); g.stroke();
       }
       g.restore();
@@ -1655,7 +1699,8 @@
     F.off(() => ambience(false));
 
     F.onTheme(() => draw());
-    F.peek = () => ({ G, S: G && G.S, R, TW, D: D.state, laneAt: (id, t) => { const r = C.el.getBoundingClientRect(), i = R.laneIds.indexOf(id); return [r.left + tx(t), r.top + R.lanes.y + i * R.laneH + R.laneH / 2]; }, townAt: id => { const r = C.el.getBoundingClientRect(), sg = TW.segs.find(s => s.id === id); return [r.left + (sg.a + sg.b) / 2, r.top + TW.base((sg.a + sg.b) / 2) - TW.u * 4]; }, step: n => stepMinutes(n || 1), robot: () => robot(G.S).forEach(o => give(o)) });
+    F.peek = () => ({ G, S: G && G.S, R, TW, D: D.state, laneAt: (id, t) => { const r = C.el.getBoundingClientRect(), i = R.laneIds.indexOf(id); return [r.left + tx(t), r.top + R.lanes.y + i * R.laneH + R.laneH / 2]; }, townAt: id => { const r = C.el.getBoundingClientRect(), sg = TW.segs.find(s => s.id === id); return [r.left + (sg.a + sg.b) / 2, r.top + TW.base((sg.a + sg.b) / 2) - TW.u * 4]; }, step: n => stepMinutes(n || 1), robot: () => robot(G.S).forEach(o => give(o)),
+      auto: n => { for (let i = 0; i < (n || 1) && !G.S.over; i++) { robot(G.S).forEach(o => give(o)); tick(); } chartData = null; draw(); hud(); }, night: n => { D.state.at = Math.max(D.state.at, n); startStory(n); } });
   }
 
   Cade.registerWidget({

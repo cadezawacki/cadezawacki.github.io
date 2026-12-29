@@ -306,10 +306,10 @@
   }
   // rain, snow, sleet: over the picture, in device pixels, the same for the same moment
   function weather(g, S, V, t) {
-    const w = S.weather, n = w === 'snow' ? 140 : 220, W = V.w, H = V.h, k = Math.max(0.6, V.k);
+    const w = S.weather, n = w === 'snow' ? 140 : 220, W = V.w, H = V.h, k = Math.max(0.6, Math.min(V.k, 2.6));
     g.save();
     if (w === 'rain' || w === 'storm') { g.strokeStyle = 'rgba(210,225,240,.38)'; g.lineWidth = Math.max(1, k * 0.7); g.beginPath(); for (let i = 0; i < n; i++) { const x = ((rnd(i, 1) * W * 1.2 + V.L * V.k * 0.3 - t * 60 * k) % (W * 1.2) + W * 1.2) % (W * 1.2) - W * 0.1, y = ((rnd(i, 2) * H + t * 900 * k) % H); g.moveTo(x, y); g.lineTo(x - 4 * k, y + 16 * k); } g.stroke(); }
-    if (w === 'snow') { g.fillStyle = 'rgba(250,252,255,.85)'; for (let i = 0; i < n; i++) { const x = ((rnd(i, 1) * W + Math.sin(t + i) * 20 * k - V.L * V.k * 0.2) % W + W) % W, y = ((rnd(i, 2) * H + t * 70 * k * (0.6 + rnd(i, 3))) % H), r = (1 + rnd(i, 4) * 2) * k; g.fillRect(x, y, r, r); } }
+    if (w === 'snow') { g.fillStyle = 'rgba(250,252,255,.85)'; g.beginPath(); for (let i = 0; i < n; i++) { const x = ((rnd(i, 1) * W + Math.sin(t + i) * 20 * k - V.L * V.k * 0.2) % W + W) % W, y = ((rnd(i, 2) * H + t * 70 * k * (0.6 + rnd(i, 3))) % H), r = (0.6 + rnd(i, 4) * 1.2) * k; g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.283); } g.fill(); }
     if (w === 'fog' || S.fog) { g.fillStyle = 'rgba(220,226,230,' + (S.fog || 0.25) + ')'; g.fillRect(0, 0, W, H); }
     if (w === 'confetti') { const cols = ['#e9b33a', '#c4352a', '#2f6db5', '#f6f2e8', '#3f8f5a']; for (let i = 0; i < 160; i++) { if (t < (S.confettiAt || 0)) break; const x = ((rnd(i, 1) * W - V.L * V.k * 0.4 + Math.sin(t * 2 + i) * 14 * k) % W + W) % W, y = ((rnd(i, 2) * H + (t - (S.confettiAt || 0)) * 110 * k * (0.5 + rnd(i, 3))) % H); g.fillStyle = cols[i % 5]; g.fillRect(x, y, 3 * k, 2 * k); } }
     g.restore();

@@ -20,6 +20,11 @@
     raskin: { name: 'Commissioner Raskin', role: 'Ministry of the Interior', look: { skin: '#ead7c8', hair: '#c9c3b8', hat: 'homburg', glasses: 1, coat: '#2a2a2e', age: 1 } },
     dace: { name: 'Isaure Dace', role: 'Consul of Belmarre', look: { skin: '#9c6b4e', hair: '#2b1d16', hat: 'cloche', coat: '#8a2f35', age: 1 } },
     venn: { name: 'Aurel Venn', role: '', look: { skin: '#dcb89a', hair: '#bdb5a6', hat: 'none', beard: 'short', coat: '#efe9dc', age: 2, apron: 1 } },
+    quill: { name: 'Hesper Quill', role: 'Master, Mercy of Tolley', look: { skin: '#e3b48f', hair: '#9a3e1e', hat: 'sou', freckles: 1, coat: '#30402f', age: 1 } },
+    penhale: { name: 'Obed Penhale', role: 'Master, Gilded Margin', look: { skin: '#b97f5a', hair: '#1f1a16', hat: 'peak', mustache: 1, coat: '#1f2a36', age: 1 } },
+    sigrun: { name: 'Sigrun Tveit', role: 'Master, Hammervold Packet', look: { skin: '#f1d3bc', hair: '#dedad2', hat: 'cap', glasses: 1, coat: '#24313d', age: 2, bun: 1 } },
+    azem: { name: 'Azem Tessoun', role: 'Agent, Marabeth Line', look: { skin: '#8f5c3e', hair: '#1f1a16', hat: 'none', beard: 'short', coat: '#4a3b52', age: 1, short: 1 } },
+    mirka: { name: 'Mirka Ostrova', role: 'Master, Long Division', look: { skin: '#d39b74', hair: '#3d2a1e', hat: 'beret', coat: '#5a4632', age: 0 } },
     halvorsen: { name: 'Mrs. Halvorsen', role: 'Landlady', look: { skin: '#efd2bd', hair: '#e2dccf', hat: 'scarf', coat: '#6c3b3b', age: 2 } },
     note: { name: 'Green ink', role: 'Venn’s hand' },
     letter: { name: 'A letter', role: '' }
@@ -27,7 +32,7 @@
   S.parts = ['Fog', 'Gulls', 'Brass', 'Squall', 'Low Tide', 'Last Light'];
 
   // what a day costs (the evening's ledger)
-  S.costs = day => [['Room at Mrs. Halvorsen’s', 9], ['Meals', 4]].concat(day >= 19 ? [['Coal', 2]] : []);
+  S.costs = day => [['Room at Mrs. Halvorsen’s', day >= 13 ? 12 : 9], ['Meals', day >= 25 ? 6 : 4]].concat(day >= 19 ? [['Coal', 3]] : []);
 
   const P = (w, t, when) => (when ? { w, t, when } : { w, t });
   const mother = (day, t) => ({ w: 'letter', t, choose: [{ l: 'Send her 10 crowns', fx: { money: -10, '+mother': 1 }, then: [P('narr', 'The postmaster weighs the envelope as if it were evidence.')] }, { l: 'Not this week', then: [P('narr', 'You write her a long letter instead. It weighs nothing at all.')] }] });
@@ -81,7 +86,7 @@
         P('pim', 'Wire from Hask, for you personally. It says WELCOME STOP NO OVERTIME. That’s the whole thing. I wrote it out nicely.')],
       set: [{ at: 4, id: 'brandt1', who: 'brandt', force: { ship: 'Patience Abroad', flag: 'be', type: 'schooner', captain: 'Tobiah Brandt', origin: 'carrow', via: null, goods: ['apples'], kinds: [] },
         hello: 'Apples. The last good ones of the year. My mother used to say a late apple is a sermon. She never said about what.', ask: { any: 'Ask what you like. I’m too old to lie well, and too poor to lie expensively.' },
-        bye: { clear: 'Thank you, young man. Mind the gulls; they read over your shoulder.', any: 'Ah. Well. Even a closed door is a kind of answer.' } }],
+        bye: { clear: 'Thank you, Inspector. Mind the gulls; they read over your shoulder.', any: 'Ah. Well. Even a closed door is a kind of answer.' } }],
       evening: [
         P('marta', 'You asked about Venn. Never late, never ill, never once laughed at Ouvrard’s jokes. On the thirteenth he stayed after dark. In the morning, nothing.'),
         P('ossian', 'Venn was on the quay at two that night, talking to somebody with a lantern. A dockhand told me. Dockhands tell me a lot. Mostly about dockhands.')],
@@ -188,6 +193,7 @@
     // ---------------------------------------------------------------- III · Brass
     { t: 'Specimens', ships: 8, span: 280, part: 2,
       morning: [
+        P('halvorsen', 'Twelve crowns from today, Inspector. The coal man raised me, so I raise you. That is how a town works, from the coal down.'),
         P('marta', 'The specimen book. Who signs for which office, from when, until when. A man who has left an office has also left its signature. Forgers are great readers of obituaries.'),
         P('pim', 'There’s a man from Hask at the hotel. Gray coat. He asked how many words a minute I do. I said it depends on the words.')],
       evening: [
@@ -310,6 +316,7 @@
     // ---------------------------------------------------------------- V · Low Tide
     { t: 'Visas', ships: 9, span: 300, part: 4,
       morning: [
+        P('narr', 'Bread costs more on both banks now. The baker blames the border. The border, as usual, says nothing.'),
         P('marta', 'Passengers now. Each needs an entry visa from a visa office; the Gazetteer marks which ones. And Hask has stopped believing in some offices overnight.'),
         P('pim', 'Wires from Hask all night. They’ve stopped saying please. They used to say please.')],
       bulletins: [{ id: 'b25', after: 2, time: '7:40', topic: 'visa-abrecq', from: 'ministry', text: 'Visas of the Bureau d’Abrecq are void.', eff: { visaShut: 'o-abrecq' } }],
@@ -391,7 +398,7 @@
     { t: 'Coal', ships: 9, span: 320,
       morning: [
         P('ouvrard', 'OUVRARD. From the twenty-fifth the bar is closed to Belmarran hulls. The Ministry says so. I say the river doesn’t read, but nobody asks the harbor master.'),
-        mother(32, 'Your mother: the bridge at Carrow is closed, and she has started telling the neighbors her son works “by the sea,” as if Kessick were a place you go to get well.')],
+        mother(32, 'Your mother: the bridge at Carrow is closed, and she has started telling the neighbors you work “by the sea,” as if Kessick were a place you go to get well.')],
       evening: [
         P('halvorsen', 'Inspector. I have stopped charging for the coal. Don’t thank me. I’m charging for the stairs instead.')] },
 
@@ -449,6 +456,53 @@
   // =====================================================================
   // Endings: the first in this order whose conditions hold. early: may end the story before its time.
   // =====================================================================
+
+  // ---- the regulars: five masters who come back, each on the day of something new
+  const Q = (id, at, who, ship, flag, type, origin, goods, kinds, hello, ask, bye) => ({ at, id, who, force: { ship, flag, type, captain: S.cast[who].name, origin, via: null, goods, kinds }, hello, ask: { any: ask }, bye });
+  const REG = {
+    5: [Q('quill1', 2, 'quill', 'Mercy of Tolley', 'od', 'trawler', 'tolley', ['cod'], ['crewextra'], 'Cod, Inspector, and my sister’s boy, who is learning the sea by being sick into it.', 'He’s fourteen and on nobody’s list, including his mother’s. Write him down or fine me. Quickly; the cod are listening.', { fine: 'Fair. I’ll take it out of his wages. He has no wages. I’ll take it out of his dinner.', clear: 'Kind. Wrong, but kind.', any: 'Hm. You’ll go far. Inland, probably.' })],
+    9: [Q('penhale1', 3, 'penhale', 'Gilded Margin', 'ca', 'steamer', 'cassary', ['tea', 'sewing'], ['invsum'], 'Tea and sewing machines. The invoice was done by our purser, who is a poet.', 'Poets round up. It’s a professional habit.', { fine: 'I’ll have him write you an apology. In couplets.', clear: 'Splendid. Art and commerce, reconciled.', any: 'A pity. The purser will take it personally.' })],
+    11: [Q('sigrun1', 3, 'sigrun', 'Hammervold Packet', 'tu', 'coaster', 'hammervold', ['timber'], ['regflag'], 'Timber. The ship is old, her papers are older, and her flag is the newest thing aboard.', 'She was registered in Tarn when Tarn still let you register things. We changed the flag to save the fee. Paint was cheaper.', { any: 'Fair. I knew it when I bought the paint.', clear: 'You didn’t look at the registry. I won’t tell it.' })],
+    13: [Q('azem1', 4, 'azem', 'Saffron Hour', 'as', 'steamer', 'marabeth', ['dates', 'figs'], ['signature'], 'Dates and figs, Marabeth Line. Our permit was signed by the deputy’s deputy, who is very nearly the deputy.', 'He signs when the deputy is at lunch. The deputy has long lunches. It is a long-established office.', { any: 'I will tell the deputy. He will tell his lunch.', clear: 'You are a generous reader of handwriting.' })],
+    15: [Q('mirka1', 3, 'mirka', 'Long Division', 'qu', 'barge', 'quell', ['cement'], ['sealnum'], 'Cement. Heavy, honest, boring. The seal is heavy and honest too. The number’s a little creative.', 'The sealer in Quell writes his sevens like ones. I told him. He sealed me anyway, with feeling.', { any: 'Fine. I’ll bring him a ruler next time. And a seven.', clear: 'Numbers are a matter of opinion in Quell. Thank you for yours.' })],
+    16: [Q('quill2', 4, 'quill', 'Mercy of Tolley', 'od', 'trawler', 'tolley', ['herring'], ['holdextra'], 'Herring. Just herring. She sits low because she’s old and tired, like her master.', 'All right. There’s tobacco under the ice. My brother-in-law’s. I have several and they’re all like this.', { any: 'Take it. Take him too, if you’ve room.', clear: 'You didn’t send Brae down. I owe you a fish. A legal one.' })],
+    17: [Q('penhale2', 5, 'penhale', 'Gilded Margin', 'ca', 'steamer', 'pellam', ['rum'], ['ink'], 'Rum, and a nice fresh permit. Fresh as the morning.', 'Our office lost the old one, so they wrote a new one with the old date. Out of respect for the old one.', { any: 'The Commissioner is watching, isn’t he. I can feel him in my teeth.', clear: 'You have the gift of not noticing. Treasure it.' })],
+    18: [Q('sigrun2', 2, 'sigrun', 'Hammervold Packet', 'tu', 'coaster', 'tarn', ['slate'], [], 'Slate from Tarn. Nothing to find. I came all this way to be boring at you.', 'Ask. I’ll answer slowly. Boredom is a craft.', { clear: 'Thank you. You’re the first officer to believe me since my husband, and he was an officer.', any: 'Well. Now you’ve been thorough at a slate boat. Tell your grandchildren.' })],
+    19: [Q('azem2', 3, 'azem', 'Saffron Hour', 'as', 'steamer', 'zulahar', ['tea'], ['transit'], 'Only passing through, Inspector. Our cargo does not even want to look at Kessick.', 'It is banned here, yes. It is not staying here. We are a ship with very good manners.', { seal: 'Sealed, and on our way. You read the bulletin to the end. Few do.', any: 'The bulletin had a second page, I think. Never mind.' })],
+    22: [Q('mirka2', 2, 'mirka', 'Long Division', 'qu', 'barge', 'quell', ['cement'], ['quarantine'], 'Cement again. We stopped on the way for water. Only water.', 'We filled our casks where the fever is. We didn’t drink it. We looked at it.', { seal: 'Seal us, then. Cement keeps. So do I.', any: 'I’ll tell the fever you said hello.' })],
+    23: [Q('quill3', 1, 'quill', 'Mercy of Tolley', 'od', 'trawler', 'tolley', ['cod'], [], 'Storm coming. I brought cod and every gull in the estuary.', 'Ask fast. When that sky turns green I’m going home, papers or no papers.', { clear: 'Get indoors tonight, Inspector. The river likes a new face.', any: 'In this weather? You’ve a heart like a tide table.' })],
+    24: [Q('penhale3', 4, 'penhale', 'Gilded Margin', 'ca', 'steamer', 'cassary', ['tools'], ['tariffban'], 'Sporting goods, for the gentlemen’s clubs of Hask.', 'Long ones. For sporting at long distances.', { seize: 'Ah. I did say sporting. You’re a sport.', any: 'The gentlemen of Hask will have to sport with their fists.' })],
+    25: [Q('azem3', 5, 'azem', 'Saffron Hour', 'as', 'steamer', 'marabeth', ['figs'], ['visa'], 'Six passengers, Inspector, and their visas. Nearly all of them.', 'The consulate shut at noon. Mrs. Imbari arrived at five past. She has been five minutes late to everything since her wedding, which she missed.', { any: 'I will tell Mrs. Imbari. She will be late to be upset.', clear: 'You let a late woman in. History will be on time to thank you.' })],
+    28: [Q('sigrun3', 3, 'sigrun', 'Hammervold Packet', 'tu', 'coaster', 'hammervold', ['timber'], ['crewdup'], 'Timber, and a cook so good we wrote him down twice.', 'Out of affection. Also we can’t spell him.', { any: 'He’ll be hurt. He thinks he counts double.', clear: 'He’ll make you a pie. One pie, I promise.' })],
+    29: [Q('mirka3', 4, 'mirka', 'Long Division', 'qu', 'barge', 'quell', ['cement'], ['souls'], 'Cement, Inspector. Only cement.', 'Two are my cousins from the river villages. They will be counted in December. They would rather be counted standing up, somewhere dry.', { any: 'Then it’s done. I’ll tell them you were polite.', clear: 'You can’t see the deck from here, can you. Bless the angle of this window.' })],
+    30: [Q('quill4', 2, 'quill', 'Mercy of Tolley', 'od', 'trawler', 'tolley', ['cod'], [], 'Cod. They’ve banned everything but fish. At last a law written by somebody who understands.', 'Ask whatever you like. I’m legal. I may never recover.', { clear: 'Long live the Ministry. Don’t tell anyone I said that.', any: 'Even the fish? Is there a bulletin I don’t know about?' })],
+    31: [Q('penhale4', 6, 'penhale', 'Gilded Margin', 'ca', 'steamer', 'tolley', ['wine'], ['officeclosed'], 'Wine, Inspector, with paperwork from an office with a lovely view of the river.', 'Closed? Since spring? Then they were very kind to open specially.', { any: 'I’ll stop buying stamps from men in doorways.', clear: 'A connoisseur of stamps. We are rarer than wine.' })],
+    32: [Q('sigrun4', 5, 'sigrun', 'Hammervold Packet', 'tu', 'coaster', 'skarre', ['coal'], [], 'Coal for Kessick. Somebody’s winter. Probably yours.', 'Look all you like. It’s black all the way down.', { clear: 'Stay warm. That’s an order from an old woman.', any: 'A cold winter, then. For somebody.' })],
+    33: [Q('azem4', 3, 'azem', 'Saffron Hour', 'as', 'steamer', 'marabeth', ['oranges'], ['sanexp'], 'Oranges for the Chief Inspector’s party. Whoever that turns out to be.', 'The certificate is old; the oranges are young. They will grow into it.', { any: 'I will eat them myself, then, sadly.', clear: 'Have one. No? A man of principle. They’re worse than oranges.' })],
+    35: [Q('mirka4', 2, 'mirka', 'Long Division', 'qu', 'barge', 'quell', ['paper'], ['permexp'], 'Paper for Hask. A lot of paper. Somebody is printing something enormous.', 'Permits lapse. Paper doesn’t. You’d think it would be the other way.', { any: 'Hask will have to wait for its enormous thing.', clear: 'Whatever they print on it, I hope it’s kind.' })],
+    36: [Q('quill5', 1, 'quill', 'Mercy of Tolley', 'od', 'trawler', 'tolley', ['cod'], [], 'Last cod of the year, Inspector. Same as the first. I thought you’d want to know some things stay put.', 'Ask. I’ve time today. First time in thirty years.', { clear: 'See you in the spring. If there’s a spring. There’s always cod.', any: 'Well. Some things don’t stay put after all.' })]
+  };
+  REG[25][0].force.pax = 6;
+  Object.keys(REG).forEach(d => { S.days[d - 1].set = (S.days[d - 1].set || []).concat(REG[d]); });
+
+  // what became of everyone, after any ending the story reaches at its end
+  S.after = [
+    P('narr', 'Your mother keeps every envelope you sent, flattened under the clock. She never spent the last one. She says it is for the fare home.', { mother: 2 }),
+    P('narr', 'Your mother writes on the first of every month. The letters get shorter and the price of coal gets longer.', { '!mother': 1 }),
+    P('ossian', 'Ossian fixed his mother’s roof with Belmarran slate. He says it leaks only in Odravan rain.', { overtime: 1 }),
+    P('ossian', 'Ossian still works the holds. He never asked you for anything again, which from Ossian is a kind of medal.', { noOvertime: 1 }),
+    P('brandt', 'Brandt takes the Patience Abroad as far as the bar and no further now. He sends apples at Christmas, declared to the gram.', { brandt: 1 }),
+    P('pim', 'Pim’s grandmother opens her blue door to anyone who knocks. You are on the short list of people she feeds without asking.', { pim: 1 }),
+    P('pim', 'Pim passed the clerk’s examination, first of his year for following rules. He doesn’t seem proud of it.', { pimNo: 1 }),
+    P('dace', 'A card comes from Belmarre every winter, unsigned. The stamp on it is very nearly straight.', { dace: 2 }),
+    P('raskin', 'The Ministry keeps a file with your name on it. It is thin, which in the Ministry is a compliment.', { raskin: 2 }),
+    P('note', 'Under Venn’s green lines there are six of yours now, in blue. Anyone reading the ledger later would think two people were arguing. They were.', { cratelog: 3 }),
+    P('narr', 'The coffin from Velde was buried empty, with a short service. The priest called it the most honest burial of his career.', { emptyCoffin: 1 }),
+    P('fesk', 'Fesk tells the other runners you can’t be bought. He means it as a warning.', { refused1: 1, '!bribe': 1 }),
+    P('narr', 'The second envelope is still in your desk drawer, unspent. It isn’t clear that this helps.', { took2: 1 }),
+    P('narr', 'The long crate sat under seal in the bonded shed until spring. When it was opened the census was long over, and the books were only books again.', { held: 1 }),
+    P('narr', 'The long crate went up Rope Street on a handcart. Nobody ever wrote down where it stopped.', { landed: 1 })
+  ];
   S.endingOrder = ['evicted', 'inland', 'venn', 'copies', 'envelope', 'bonfire', 'ministry', 'across', 'unclaimed'];
   S.endings = {
     evicted: { title: 'Three Days Owing', early: true, final: false, when: { owed: 3 }, pages: [
@@ -499,7 +553,7 @@
   S.hello = {
     od: ['Morning. {goods} from {port}. Cold enough for you?', 'Papers. All of them. I counted twice, which is once more than usual.', '{goods}, Inspector. The tide’s turning, if that helps you think faster.', 'From {port}. Wind on the nose the whole way. Stamp it before I start telling you about it.'],
     be: ['Bonjour, Inspector. {goods} from {port}. All in order, I promise on my mother, who is very strict.', 'The {ship}, from {port}. We left before the bulletin, if there is a bulletin.', 'Morning. The fog was thick enough to lean on. Here are my papers, a little damp.', 'From {port}. My cousin says the Odravan side has become very particular. Is that true?'],
-    ca: ['Morning, sir. {goods}, out of {port}. Six days of rain and a cook who cries.', 'Cassary papers, all signed proper. Well. Signed.', 'From {port}. We’d have been quicker, but the engine had feelings.'],
+    ca: ['Morning, Inspector. {goods}, out of {port}. Six days of rain and a cook who cries.', 'Cassary papers, all signed proper. Well. Signed.', 'From {port}. We’d have been quicker, but the engine had feelings.'],
     tu: ['Good morning. {goods}. Here are the papers, in order of importance.', 'The {ship}, from {port}. We do not usually wait. We are waiting.', 'Everything is correct. In Turnmark we find this saves conversation.'],
     as: ['Peace on your desk, Inspector. {goods} from {port}, sweet as the papers.', 'Nine days at sea. My papers have aged better than I have.', 'From {port}. The sun was kinder there. Here are the papers.'],
     qu: ['From Quell. Everything from Quell is in order, by definition.', '{goods}. Don’t ask where they were before Quell; nobody in Quell asks either.', 'Morning. My owner says to be patient. My owner is not at this window.']
@@ -541,7 +595,7 @@
     '<p>Where two facts disagree, <b>tap one, then the other</b>: a string ties them. Use the <b>Rules</b>, the <b>Gazetteer</b> and the other books as papers too.</p>' +
     '<p><b>Ask</b> the captain about a fault; sometimes there is a paper that settles it. <b>Inspect</b> sends a man into the hold. Both cost time.</p>' +
     '<p>Then <b>stamp</b>: Clear, Fine, Seal the hold, Turn away or Seize. The strongest fault decides. Bulletins can change the rules mid-shift.</p>' +
-    '<p>Mistakes come back as notices the next morning. Wages are paid for ships done right.</p>';
+    '<p>Mistakes come back as notices at the end of the day, with the wages for the ships done right.</p>';
 
   (typeof module === 'object' && module.exports ? module.exports = S : window.__customsStory = S);
 })();
