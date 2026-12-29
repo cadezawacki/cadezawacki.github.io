@@ -1,9 +1,9 @@
-/* Borrowed Time — a dig-site race on a time track. Each walk, dig, brush or repair costs hours; whoever has spent
- * the least time always goes next (a tie: whoever got there last). Finds lie under layers of soil: a stained top layer
- * holds one (or a root), opened pits count the finds still buried around them, soundings and steles tell depths.
- * Night, rain, the supply train and the robbers lie on the track and hit whoever passes them first.
- * Campaign (42 expeditions in six regions, story in borrowedtime-story.js), free game, a daily dig, pass and play.
- * Rules, sites and robots need no page: node txt/widgets/borrowedtime/borrowedtime.test.js
+/* Borrowed Time — a race to unearth a buried relic. Tap a tile: your digger walks there and digs. Walking and digging cost
+ * hours; whoever has spent the fewest hours always goes next (a tie: whoever got there last). A lifted tile shows earth with
+ * 0–3 shards (the closer the relic, the more) or the piece of the relic drawing that lies there. Hold to dig carefully: one
+ * hour more, the piece stays whole (2 points); a quick dig cracks it (1 point). Most points when the relic is out wins.
+ * Things on the time track go to whoever reaches them first: a mule, a lamp, a telegram, rain.
+ * 30 digs, an endless run, a daily dig, two at one device. Rules and rivals need no page: node borrowedtime.test.js
  */
 (function () {
   'use strict';
@@ -11,1648 +11,1123 @@
   const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
 
   // =========================================================================
-  // The ground
+  // Relics: where their pieces lie in their own upright drawing ('#' a piece)
   // =========================================================================
-  // h: hours to dig a layer with the spade; frost: one more at night
-  const SOIL = {
-    loam: { n: 'Loam', h: 1, c: '#7b5a3c' }, sand: { n: 'Sand', h: 1, c: '#cdab70' }, clay: { n: 'Clay', h: 2, c: '#a8643e' },
-    gravel: { n: 'Gravel', h: 2, c: '#8e877c' }, rock: { n: 'Rock', h: 3, c: '#6c6967' }, chips: { n: 'Stone chips', h: 1, c: '#bdb4a5' },
-    peat: { n: 'Peat', h: 1, c: '#4f3e2e' }, ice: { n: 'Ice', h: 2, c: '#c3d9e3', frost: 1 }, mud: { n: 'Mud', h: 1, c: '#6a5b48' },
-    silt: { n: 'Silt', h: 1, c: '#8b8f78' }, shell: { n: 'Shell bed', h: 2, c: '#d6ccb3' }, salt: { n: 'Rock salt', h: 2, c: '#e0dacd' },
-    brick: { n: 'Brick fill', h: 2, c: '#9d5a45' }, pave: { n: 'Paving', h: 3, c: '#a09888' }, void: { n: 'Cellar void', h: 1, c: '#2e2925', void: 1 },
-    rubble: { n: 'Rubble', h: 2, c: '#877866' }, ash: { n: 'Ash', h: 1, c: '#5f5a55' }, fill: { n: 'Camp fill', h: 1, c: '#a7926c' }
+  const RELICS = {
+    shield: { n: 'Shield', m: ['##', '##'] },
+    sword: { n: 'Sword', m: ['####'] },
+    spear: { n: 'Spear', m: ['#####'] },
+    amphora: { n: 'Amphora', m: ['##', '##', '##'] },
+    mask: { n: 'Mask', m: ['###', '###', '.#.'] },
+    torc: { n: 'Torc', m: ['###', '#.#', '###'] },
+    ship: { n: 'Ship', m: ['..#..', '#####'] },
+    crown: { n: 'Crown', m: ['#.#.#', '#####'] },
+    serpent: { n: 'Serpent', m: ['##..', '.##.', '..##'] },
+    horn: { n: 'Horn', m: ['#...', '####'] },
+    hilt: { n: 'Sword hilt', m: ['##'] },
+    blade: { n: 'Sword blade', m: ['###'] },
+    boot: { n: 'Old boot', m: ['#.', '##'], junk: 1 },
+    kettle: { n: 'Tin kettle', m: ['##'], junk: 1 }
   };
-  // top, middle and deep soils of each region; rough: share of ground that is slow to walk; extra rules
-  const REGION = {
-    quarry: { soils: [['chips', 'loam', 'chips'], ['clay', 'gravel', 'loam'], ['rock', 'gravel', 'rock']], rough: 0.18, ground: 'Spoil heaps' },
-    barrow: { soils: [['peat', 'ice', 'peat'], ['ice', 'gravel', 'peat'], ['clay', 'rock', 'ice']], rough: 0.42, ground: 'Snow' },
-    tide: { soils: [['silt', 'sand', 'silt'], ['shell', 'silt', 'sand'], ['clay', 'rock', 'shell']], rough: 0.22, ground: 'Wet sand' },
-    mine: { soils: [['salt', 'gravel', 'salt'], ['salt', 'clay', 'salt'], ['rock', 'salt', 'rock']], rough: 0.12, ground: 'Loose salt' },
-    under: { soils: [['brick', 'loam', 'brick'], ['pave', 'void', 'loam'], ['brick', 'rock', 'pave']], rough: 0.2, ground: 'Rubble' },
-    camp: { soils: [['fill', 'ash', 'fill'], ['fill', 'loam', 'sand'], ['sand', 'clay', 'loam']], rough: 0.1, ground: 'Tent lines' }
+  const cellsOf = kind => { const o = []; RELICS[kind].m.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') o.push([x, y]); })); return o; };
+  const sizeOf = (kind, rot) => { const m = RELICS[kind].m, w = m[0].length, h = m.length; return rot % 2 ? [h, w] : [w, h]; };
+  function turnCell(kind, rot, cx, cy) {
+    const m = RELICS[kind].m, w = m[0].length, h = m.length;
+    return rot === 1 ? [h - 1 - cy, cx] : rot === 2 ? [w - 1 - cx, h - 1 - cy] : rot === 3 ? [cy, w - 1 - cx] : [cx, cy];
+  }
+  // the board tiles of each piece of a relic lying at x, y, turned rot quarters clockwise
+  const lay = (kind, rot, x, y, bw) => cellsOf(kind).map(c => { const t = turnCell(kind, rot, c[0], c[1]); return (y + t[1]) * bw + x + t[0]; });
+
+  // the rivals: who they are is how they dig
+  const RIVALS = {
+    meg: { n: 'Meg', ch: 'mad' },          // digs like mad: the cheapest tile, never careful
+    dobbs: { n: 'Dobbs', ch: 'follow' },   // stays close to you
+    hollis: { n: 'Hollis', ch: 'edge' }    // works the edges first, careful
   };
-  const REGIONS = Object.keys(REGION);
-  // kinds of small finds; three different ones make a set
-  const CATS = ['pot', 'met', 'bone', 'bead', 'mark'];
-  // the kit: tools that change a cost
-  const KIT = {
-    brush: { n: 'Fine brush', d: 'Brushing costs one hour less' },
-    pick: { n: 'Hammer-pick', d: 'Rock costs one hour less to dig' },
-    rod: { n: 'Sounding rod', d: 'A sounding reaches all eight neighbors' },
-    pump: { n: 'Hand pump', d: 'Pumping takes one hour' },
-    props: { n: 'Timber props', d: 'Shoring takes one hour' },
-    lantern: { n: 'Storm lantern', d: 'No extra hour at night or in the dark' },
-    mule: { n: 'Pack mule', d: 'Rough ground costs one hour a step' },
-    key: { n: 'The winding key', d: 'Once a dig: take back three hours (it costs two points)' }
-  };
-  const SUPPLY = ['brush', 'pick', 'rod', 'pump', 'props', 'lantern', 'mule'];
+  const TOKENS = { mule: 'Mule', lamp: 'Lamp', tele: 'Telegram', rain: 'Rain' };
+  const SOIL = ['', 'sand', 'clay', 'rock'];
+  const LVL = ['Relaxed', 'Normal', 'Sharp'];
 
   // =========================================================================
-  // A site from a description: { seed, region, w, h, dep:[a,b], minors, parts, steles, blocks, lows, roots, lamps,
-  //   season, events: 'auto' | [[hour, kind, arg]], robbers, rain, relic, tool }
+  // The digs: each brings one new thing
   // =========================================================================
-  function makeSite(o) {
-    const reg = REGION[o.region] ? o.region : 'quarry', R = REGION[reg], w = K.clamp(o.w | 0 || 7, 4, 10), h = K.clamp(o.h | 0 || 7, 4, 12);
-    const r = K.rng('bt-site:' + o.seed + ':' + reg + ':' + w + 'x' + h + ':' + (o.salt || 0));
-    const n = w * h, season = K.clamp(o.season | 0 || 48, 20, 80), dep = o.dep || [2, 4];
-    const T = [];
-    for (let i = 0; i < n; i++) T.push({ L: [], x: 0, f: null, root: -1, sh: 0, fl: 0, snd: 0, blk: 0, camp: 0, stele: 0, read: [], lamp: 0, low: 0, rough: 0, vd: 0, got: null });
-    const xy = i => [i % w, (i / w) | 0], at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x);
-    // camp on an edge, the middle of the bottom row
-    const camp = at((w / 2) | 0, h - 1); T[camp].camp = 1;
-    const near = (i, j, d) => { const a = xy(i), b = xy(j); return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= d; };
-    const free = () => { for (let k = 0; k < 400; k++) { const i = r.int(n); if (!T[i].camp && !T[i].blk && !T[i].stele && !near(i, camp, 1)) return i; } return -1; };
-    // blocks (unfinished giants, pillars, salt walls): lines of 1 to 3 that never cut the site in two
-    for (let b = 0; b < (o.blocks | 0); b++) {
-      const i = free(); if (i < 0) break;
-      const len = 1 + r.int(3), dx = r() < 0.5 ? 1 : 0, p = xy(i), cells = [];
-      for (let k = 0; k < len; k++) { const j = at(p[0] + dx * k, p[1] + (1 - dx) * k); if (j < 0 || T[j].camp || T[j].blk || near(j, camp, 1)) break; cells.push(j); }
-      cells.forEach(j => { T[j].blk = 1 + b; });
-      if (!connected(T, w, h, camp)) cells.forEach(j => { T[j].blk = 0; });
-    }
-    for (let s = 0; s < (o.steles | 0); s++) { const i = free(); if (i >= 0) T[i].stele = 1; }
-    for (let s = 0; s < (o.lamps | 0); s++) { const i = free(); if (i >= 0) T[i].lamp = 1; }
-    // soil: deeper in the middle, the region's soils by depth
-    const cx = (w - 1) / 2, cy = (h - 1) / 2;
-    T.forEach((t, i) => {
-      if (t.blk || t.stele) return;
-      const p = xy(i), mid = 1 - Math.max(Math.abs(p[0] - cx) / (cx + 0.5), Math.abs(p[1] - cy) / (cy + 0.5));
-      const d = t.camp ? 1 : K.clamp(Math.round(dep[0] + (dep[1] - dep[0]) * (mid * 0.75 + r() * 0.5)), dep[0], dep[1]);
-      for (let k = 0; k < d; k++) { const band = R.soils[Math.min(2, Math.floor(k * 3 / Math.max(3, d)))]; t.L.push(band[r.int(band.length)]); }
-      if (!t.camp && r() < R.rough) t.rough = 1;
-    });
-    // low ground (tide), from one side
-    if (o.lows) { const order = T.map((t, i) => i).filter(i => !T[i].camp && T[i].L.length).sort((a, b) => xy(a)[0] - xy(b)[0] + (r() - 0.5) * 2.5); order.slice(0, o.lows | 0).forEach(i => { T[i].low = 1; }); }
-    // finds: relic parts deep and apart, small finds anywhere, deeper is worth more
-    const dig = T.map((t, i) => i).filter(i => T[i].L.length && !T[i].camp);
-    const parts = K.clamp(o.parts | 0 || 3, 1, 6), minors = K.clamp(o.minors | 0 || 8, 0, dig.length - parts - 1);
-    const taken = new Set();
-    for (let k = 0; k < parts; k++) {
-      let best = -1, bs = -1;
-      for (let q = 0; q < 30; q++) {
-        const i = dig[r.int(dig.length)]; if (taken.has(i)) continue;
-        let s = T[i].L.length * 2 + r() * 2; taken.forEach(j => { if (near(i, j, 1)) s -= 6; else if (near(i, j, 2)) s -= 2; });
-        if (s > bs) { bs = s; best = i; }
-      }
-      if (best < 0) break;
-      taken.add(best);
-      const t = T[best]; t.f = { id: 'p' + k, c: 'relic', part: k, v: 5, d: Math.max(Math.min(1, t.L.length - 1), t.L.length - 1 - r.int(2)) };
-    }
-    const cats = [];
-    for (let k = 0; k < minors; k++) cats.push(CATS[(k + r.int(5)) % 5]);
-    let tool = o.tool || '';
-    for (let k = 0; k < minors; k++) {
-      let i = -1; for (let q = 0; q < 60 && i < 0; q++) { const j = dig[r.int(dig.length)]; if (!taken.has(j)) i = j; }
-      if (i < 0) break;
-      taken.add(i);
-      const t = T[i], d = r.int(t.L.length);
-      t.f = { id: 'm' + k, c: cats[k], v: 1 + (d >= 2 ? 1 : 0) + (d >= 3 || r() < 0.2 ? 1 : 0), d };
-      if (tool && d >= 1) { t.f.tool = tool; t.f.c = 'met'; t.f.v = 2; tool = ''; }
-    }
-    // roots: stains with nothing under them
-    for (let k = 0; k < (o.roots | 0); k++) { for (let q = 0; q < 30; q++) { const i = dig[r.int(dig.length)], t = T[i]; if (t.f || t.root >= 0) continue; t.root = r.int(Math.min(3, t.L.length)); break; } }
-    // the track: nights, then events
-    const nights = [];
-    for (let d = 0; d * 24 < season; d++) { const a = d * 24 + 17, b = Math.min(season, d * 24 + 23); if (a < season) nights.push([a, b]); }
-    let ev = [];
-    if (Array.isArray(o.events)) ev = o.events.map(e => ({ at: e[0] | 0, k: e[1], arg: e[2] || '' }));
-    else {
-      const spot = (a, b) => { for (let q = 0; q < 20; q++) { const t = a + r.int(Math.max(1, b - a)); if (!ev.some(e => Math.abs(e.at - t) < 2) && !nights.some(nn => nn[0] === t)) return t; } return a; };
-      const sup = r.shuffle(SUPPLY.slice());
-      ev.push({ at: spot(Math.round(season * 0.18), Math.round(season * 0.3)), k: 'train', arg: sup[0] });
-      ev.push({ at: spot(Math.round(season * 0.55), Math.round(season * 0.68)), k: 'train', arg: sup[1] });
-      if (o.rain !== 0) for (let k = 0; k < (o.rain || 1); k++) ev.push({ at: spot(Math.round(season * 0.25), Math.round(season * 0.8)), k: 'rain' });
-      for (let k = 0; k < (o.robbers == null ? 1 : o.robbers); k++) ev.push({ at: spot(Math.round(season * 0.35), Math.round(season * 0.85)), k: 'robbers' });
-      if (reg === 'tide' && o.lows) for (let t = 6; t < season; t += 12) { ev.push({ at: t, k: 'hi' }); if (t + 6 < season) ev.push({ at: t + 6, k: 'lo' }); }
-      if (reg === 'barrow') ev.push({ at: spot(Math.round(season * 0.4), Math.round(season * 0.6)), k: 'thaw' });
-      if (reg === 'mine') ev.push({ at: spot(Math.round(season * 0.3), Math.round(season * 0.75)), k: 'brine' });
-    }
-    nights.forEach(nn => ev.push({ at: nn[0], k: 'night' }));
-    ev = ev.filter(e => e.at > 0 && e.at < season).sort((a, b) => a.at - b.at);
-    if (reg === 'tide' && o.lows) T.forEach(t => { if (t.low) t.fl = 0; });
-    // a dealer's stall at camp: one small find to trade for
-    const stall = { id: 's0', c: CATS[r.int(5)], v: 2, d: 0, cond: 2 };
-    return { w, h, region: reg, season, nights, ev, T, camp, parts, finds: parts + minors, relic: o.relic || '', dark: reg === 'mine', stall };
+  const L = (w, h, rel, riv, o) => Object.assign({ w, h, rel, riv, soil: 'm', tok: [], junk: [], turn: 0, river: 0, fog: 0, near: 0, end: 0 }, o);
+  const LEVELS = [
+    L(5, 5, ['shield'], ['meg'], { soil: 's', easy: 1 }),
+    L(5, 6, ['sword'], ['meg'], { soil: 's', easy: 1 }),
+    L(5, 6, ['amphora'], ['meg'], { easy: 1 }),
+    L(6, 7, ['mask', 'sword'], ['dobbs'], { end: 18 }),
+    L(6, 7, ['sword', 'shield'], ['dobbs'], { turn: 1, end: 18 }),
+    L(6, 8, ['torc', 'amphora'], ['hollis'], { end: 20 }),
+    L(6, 8, ['amphora', 'sword', 'shield'], ['meg'], { turn: 1, tok: ['mule'], end: 20 }),
+    L(6, 8, ['crown', 'shield'], ['dobbs'], { soil: 'r', tok: ['lamp', 'mule'], end: 22 }),
+    L(7, 8, ['ship', 'sword', 'shield'], ['meg', 'dobbs'], { end: 20 }),
+    L(7, 8, ['serpent', 'shield', 'spear'], ['hollis'], { turn: 1, tok: ['tele'], end: 22 }),
+    L(7, 8, ['mask', 'amphora', 'sword'], ['meg', 'dobbs'], { turn: 1, tok: ['rain', 'mule'], end: 22 }),
+    L(7, 9, ['ship', 'torc'], ['hollis'], { soil: 'r', tok: ['lamp'], end: 24 }),
+    L(7, 8, ['amphora', 'shield', 'sword'], ['dobbs'], { junk: ['boot'], end: 22 }),
+    L(7, 8, ['sword', 'mask', 'shield'], ['meg'], { turn: 1, river: 1, end: 22 }),
+    L(7, 8, ['serpent', 'sword', 'shield'], ['dobbs', 'hollis'], { near: 1, tok: ['tele', 'mule'], end: 24 }),
+    L(7, 8, ['mask', 'amphora', 'spear'], ['meg', 'dobbs'], { fog: 1, end: 22 }),
+    L(7, 9, ['hilt', 'blade', 'amphora', 'shield'], ['dobbs', 'hollis'], { turn: 1, tok: ['tele'], end: 24 }),
+    L(7, 9, ['crown', 'sword', 'shield'], ['meg', 'dobbs', 'hollis'], { tok: ['mule', 'lamp'], end: 24 }),
+    L(7, 9, ['ship', 'shield', 'sword'], ['meg', 'dobbs'], { soil: 'r', tok: ['rain', 'mule', 'tele'], end: 26 }),
+    L(7, 9, ['horn', 'amphora', 'shield'], ['hollis', 'meg'], { turn: 1, junk: ['kettle'], tok: ['lamp'], end: 24 }),
+    L(7, 9, ['shield', 'amphora', 'sword'], ['dobbs', 'meg'], { river: 1, tok: ['mule'], end: 24 }),
+    L(7, 9, ['torc', 'spear', 'shield'], ['meg', 'hollis'], { fog: 1, tok: ['tele'], end: 24 }),
+    L(7, 9, ['crown', 'sword', 'amphora'], ['dobbs', 'hollis'], { turn: 1, soil: 'r', tok: ['mule', 'lamp', 'rain', 'tele'], end: 28 }),
+    L(7, 9, ['mask', 'sword', 'shield'], ['meg', 'dobbs'], { turn: 1, junk: ['boot', 'kettle'], tok: ['rain', 'lamp'], end: 24 }),
+    L(7, 9, ['serpent', 'amphora', 'sword'], ['hollis', 'dobbs'], { turn: 1, river: 1, fog: 1, end: 26 }),
+    L(7, 9, ['hilt', 'blade', 'shield', 'horn'], ['dobbs', 'hollis'], { turn: 1, tok: ['mule', 'rain'], end: 26 }),
+    L(7, 9, ['torc', 'ship', 'sword'], ['meg', 'dobbs'], { turn: 1, tok: ['lamp', 'tele', 'rain'], end: 26 }),
+    L(7, 9, ['mask', 'serpent', 'spear'], ['meg', 'dobbs', 'hollis'], { turn: 1, tok: ['tele', 'mule'], end: 26 }),
+    L(7, 9, ['amphora', 'horn', 'shield'], ['meg', 'dobbs', 'hollis'], { turn: 1, soil: 'r', river: 1, fog: 1, junk: ['kettle'], tok: ['mule', 'lamp', 'tele', 'rain'], end: 28 }),
+    L(7, 9, ['shield', 'serpent', 'crown', 'sword'], ['meg', 'dobbs', 'hollis'], { turn: 1, tok: ['mule', 'lamp', 'tele', 'rain'], end: 28 })
+  ];
+  const levelId = n => 'l' + n;
+
+  // a dig of the endless run (k = 0, 1, …) or of the daily: drawn from the seed, growing with k
+  function freeSpec(seed, k) {
+    const r = K.rng('bt-free:' + seed + ':' + k);
+    const big = ['shield', 'sword', 'amphora', 'mask', 'torc', 'ship', 'crown', 'serpent', 'horn', 'spear'];
+    const rel = r.shuffle(big.slice()).slice(0, k < 1 ? 2 : 3);
+    const riv = r.shuffle(['meg', 'dobbs', 'hollis']).slice(0, Math.min(3, 1 + Math.floor(k / 3) + (r() < 0.3 ? 1 : 0)));
+    const tok = r.shuffle(Object.keys(TOKENS)).slice(0, r.int(4));
+    return L(k < 1 ? 6 : 7, k < 1 ? 8 : 9, rel, riv, { turn: k > 0 ? 1 : 0, soil: r.pick(['s', 'm', 'm', 'r']), tok, river: k > 2 && r() < 0.3 ? 1 : 0, fog: k > 3 && r() < 0.25 ? 1 : 0, junk: k > 2 && r() < 0.3 ? [r.pick(['boot', 'kettle'])] : [], near: r() < 0.15 ? 1 : 0, end: 20 + Math.min(8, k) });
   }
-  function connected(T, w, h, from) {
-    const seen = new Set([from]), q = [from];
-    while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(d => { const a = x + d[0], b = y + d[1]; if (a < 0 || b < 0 || a >= w || b >= h) return; const j = b * w + a; if (!T[j].blk && !seen.has(j)) { seen.add(j); q.push(j); } }); }
-    return T.every((t, i) => t.blk || seen.has(i));
-  }
+  const dailySpec = day => freeSpec('day:' + day, 5);
 
   // =========================================================================
-  // A game: { site, P: players, seq, turn, over, why, log }
-  // seats: [{ kind: 'human'|'ai', char, name, lvl: 0|1|2, kit: [] }]
+  // A dig from its description. S: { w, h, n, soil[], water[] (2: a bridge), R[] relics, pc[] piece per tile,
+  //   sh[] shards, D[][] steps between tiles (n: the camp), P[] players, tk[] the track, dug[], cr[], log[] }
   // =========================================================================
-  function newGame(setup) {
-    const site = makeSite(setup.site || {});
-    const seats = (setup.seats || []).slice(0, 4);
-    const P = seats.map((s, k) => ({
-      seat: k, kind: s.kind === 'human' ? 'human' : 'ai', char: s.char || '', name: String(s.name || 'Player ' + (k + 1)).slice(0, 24), lvl: K.clamp(s.lvl | 0, 0, 2),
-      at: site.camp, t: 0, q: seats.length - k, wear: 0, kit: (s.kit || []).filter(x => KIT[x]).slice(0, 4), bag: [], notes: 0, done: 0, wound: 0, st: { brush: 0, dig: 0, chip: 0, sound: 0, whole: 0, sold: 0, shore: 0 }, style: s.style || null
-    }));
-    return { site, P, seq: seats.length, turn: 0, over: false, why: '', log: [], fired: site.ev.map(() => -1), lifted: 0 };
-  }
-  const current = S => { let best = -1; S.P.forEach((p, i) => { if (p.done) return; if (best < 0 || p.t < S.P[best].t || (p.t === S.P[best].t && p.q > S.P[best].q)) best = i; }); return best; };
-  // the order of the players from now on (who comes after whom, if nobody moved)
-  const queue = S => S.P.map((p, i) => i).filter(i => !S.P[i].done).sort((a, b) => S.P[a].t - S.P[b].t || S.P[b].q - S.P[a].q);
-  const nbrs = (S, i, eight) => { const w = S.site.w, h = S.site.h, x = i % w, y = (i / w) | 0, out = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; if (!eight && dx && dy) continue; const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < w && b < h) out.push(b * w + a); } return out; };
-  const top = t => (t.x < t.L.length ? t.L[t.x] : '');
-  const diggable = t => !t.blk && !t.stele && !t.camp && t.x < t.L.length;
-  const stained = t => diggable(t) && ((t.f && t.f.d === t.x) || t.root === t.x);
-  const count = (S, i) => nbrs(S, i, true).reduce((s, j) => s + (S.site.T[j].f ? 1 : 0), 0);   // finds still buried around
-  const opened = t => t.x > 0 || (!t.L.length && !t.blk);
-  const isNight = (S, t) => S.site.nights.some(n => t >= n[0] && t < n[1]);
-  const has = (p, k) => p.kit.indexOf(k) >= 0;
-  const lit = (S, p) => { const w = S.site.w, x = p.at % w, y = (p.at / w) | 0; return has(p, 'lantern') || S.site.T[p.at].camp || S.site.T.some((t, j) => t.lamp && Math.abs(j % w - x) <= 2 && Math.abs(((j / w) | 0) - y) <= 2); };
-  // the extra hour of work at night or in the dark
-  const extra = (S, p) => (has(p, 'lantern') ? 0 : (isNight(S, p.t) ? 1 : 0) + (S.site.dark && !lit(S, p) ? 1 : 0));
-  // half-hours to step onto a tile (0: no way)
-  function stepCost(S, p, j) {
-    const t = S.site.T[j];
-    if (t.blk) return 0;
-    let c = t.rough && !has(p, 'mule') ? 2 : 1;
-    if (t.x >= 2) c += 1;
-    if (t.fl) c = Math.max(c, 2);
-    return c;
-  }
-  // the cheapest walk from where p stands to every tile → { cost: hours [], prev: [] }; two easy steps make an hour
-  function walks(S, p) {
-    const n = S.site.T.length, half = new Array(n).fill(1e9), prev = new Array(n).fill(-1), done = new Array(n).fill(false);
-    half[p.at] = 0;
-    for (;;) {
-      let i = -1; for (let k = 0; k < n; k++) if (!done[k] && half[k] < 1e9 && (i < 0 || half[k] < half[i])) i = k;
-      if (i < 0) break;
-      done[i] = true;
-      nbrs(S, i, false).forEach(j => { const c = stepCost(S, p, j); if (!c) return; if (half[i] + c < half[j]) { half[j] = half[i] + c; prev[j] = i; } });
+  function build(spec, seed, o) {
+    o = o || {};
+    const r = K.rng('bt2:' + seed), w = spec.w, h = spec.h, n = w * h;
+    const S = { v: 2, seed: String(seed), w, h, n, end: spec.end | 0, turn: spec.turn ? 1 : 0, fog: spec.fog ? 1 : 0, lvl: K.clamp(o.lvl == null ? 1 : o.lvl | 0, 0, 2),
+      soil: [], water: new Array(n).fill(0), R: [], pc: new Array(n).fill(null), sh: new Array(n).fill(0), P: [], tk: [], dug: new Array(n).fill(0), cr: new Array(n).fill(0), log: [], seq: 0, over: false };
+    const xy = i => [i % w, (i / w) | 0];
+    // the ground: sand, clay and rock in patches
+    const mix = { s: [0.1, 0], m: [0.32, 0.1], r: [0.35, 0.32] }[spec.soil] || [0.32, 0.1];
+    const seeds = []; for (let k = 0; k < Math.round(n / 7); k++) seeds.push([r() * w, r() * h, r()]);
+    for (let i = 0; i < n; i++) {
+      const [x, y] = xy(i); let best = 1e9, v = 0;
+      seeds.forEach(s => { const d = Math.hypot(s[0] - x - 0.5, s[1] - y - 0.5); if (d < best) { best = d; v = s[2]; } });
+      S.soil.push(v < mix[1] ? 3 : v < mix[0] + mix[1] ? 2 : 1);
     }
-    return { cost: half.map(v => (v >= 1e9 ? 1e9 : Math.ceil(v / 2))), prev };
-  }
-  const pathTo = (W, j) => { const out = []; for (let i = j; i >= 0; i = W.prev[i]) out.unshift(i); return out; };
-  const digCost = (S, p, t) => { const s = SOIL[top(t)]; let c = s.h + (s.frost && isNight(S, p.t) ? 1 : 0); if (s.h >= 3 && has(p, 'pick')) c--; if (p.wear >= 3) c += 2; return Math.max(1, c + extra(S, p)); };
-  const brushCost = (S, p, t) => { const s = SOIL[top(t)]; return Math.max(1, s.h + (s.frost && isNight(S, p.t) ? 1 : 0) + (has(p, 'brush') ? 1 : 2) + extra(S, p)); };
-  const valueOf = f => (f.c === 'relic' ? (f.cond === 2 ? 5 : 2) : f.cond === 2 ? f.v : Math.floor(f.v / 2));
-
-  // what p could do now: [{ k, cost, … }]; walks are not listed (any tile: walkCost)
-  function options(S, pi) {
-    const p = S.P[pi], t = S.site.T[p.at], left = S.site.season - p.t, out = [];
-    const add = (k, cost, o) => { if (cost <= left) out.push(Object.assign({ k, cost }, o || {})); };
-    if (diggable(t) && !t.fl) { add('dig', digCost(S, p, t)); add('brush', brushCost(S, p, t)); }
-    if (!t.blk && !t.camp && t.L.length && nbrs(S, p.at, false).concat([p.at]).some(j => diggable(S.site.T[j]) && !S.site.T[j].snd)) add('sound', 2 + extra(S, p));
-    if (t.x >= 2 && !t.sh && t.x < t.L.length) add('shore', (has(p, 'props') ? 1 : 2) + extra(S, p));
-    if (t.fl) add('pump', (has(p, 'pump') ? 1 : 2) + extra(S, p));
-    if (p.wear > 0) add('repair', t.camp ? 1 : 2);
-    if (t.stele && t.read.indexOf(pi) < 0) add('read', 2 + extra(S, p));
-    if (t.camp) p.bag.forEach((f, i) => { if (f.c !== 'relic') { add('sell', 1, { i, back: valueOf(f) }); if (S.site.stall && f.c !== S.site.stall.c) add('trade', 1, { i }); } });
-    if (has(p, 'key') && !p.wound && p.t >= 3) out.push({ k: 'wind', cost: -3 });
-    add('wait', 1);
-    out.push({ k: 'pack', cost: left });
-    return out;
-  }
-  // the hours an action costs (a walk: { k: 'walk', to })
-  function costOf(S, pi, a) {
-    const p = S.P[pi];
-    if (a.k === 'walk') { const W = walks(S, p); return W.cost[a.to] >= 1e9 ? -1 : W.cost[a.to]; }
-    const o = options(S, pi).find(x => x.k === a.k && (x.i == null || x.i === a.i));
-    return o ? (a.k === 'sell' ? 1 - o.back : o.cost) : -1;
-  }
-  const legal = (S, pi, a) => { if (S.over || pi !== current(S) || !a) return false; if (a.k === 'walk') { const c = costOf(S, pi, a); return a.to !== S.P[pi].at && c > 0 && c <= S.site.season - S.P[pi].t; } return costOf(S, pi, a) > -1e9 && options(S, pi).some(x => x.k === a.k && (x.i == null || x.i === a.i)); };
-
-  // Play a: → what happened, for the pictures: [{ k, … }]
-  function act(S, a) {
-    const pi = current(S), fx = [];
-    if (pi < 0 || !legal(S, pi, a)) return null;
-    const p = S.P[pi], site = S.site, t = site.T[p.at], t0 = p.t;
-    let cost = costOf(S, pi, a);
-    const lift = (how) => {
-      const soil = top(t), f = t.f && t.f.d === t.x ? t.f : null;
-      if (SOIL[soil].void) t.vd = 1;
-      t.x++;
-      fx.push({ k: 'layer', at: p.at, soil, how });
-      if (f) {
-        f.cond = how === 'brush' ? 2 : 1;
-        if (how !== 'brush') p.st.chip++;
-        if (how === 'brush') { p.notes++; p.st.whole++; }
-        t.f = null; t.got = f.c; p.bag.push(f);
-        if (f.c === 'relic') S.lifted++;
-        fx.push({ k: 'find', at: p.at, f, p: pi });
-      }
-      if (SOIL[soil].h >= 2 && how === 'dig' && !(SOIL[soil].h >= 3 && has(p, 'pick'))) { p.wear++; if (p.wear === 3) fx.push({ k: 'broke', p: pi }); }
-    };
-    switch (a.k) {
-      case 'walk': { const W = walks(S, p); fx.push({ k: 'walk', p: pi, path: pathTo(W, a.to) }); p.at = a.to; break; }
-      case 'dig': p.st.dig++; lift('dig'); break;
-      case 'brush': p.st.brush++; lift('brush'); break;
-      case 'sound': p.st.sound++; nbrs(S, p.at, has(p, 'rod')).concat([p.at]).forEach(j => { if (diggable(site.T[j])) site.T[j].snd = 1; }); fx.push({ k: 'sound', at: p.at }); break;
-      case 'shore': t.sh = 1; p.st.shore++; fx.push({ k: 'shore', at: p.at }); break;
-      case 'pump': t.fl = 0; fx.push({ k: 'pump', at: p.at }); break;
-      case 'repair': p.wear = 0; fx.push({ k: 'repair', p: pi }); break;
-      case 'read': {
-        const first = !t.read.length; t.read.push(pi); p.notes += first ? 3 : 1;
-        const x0 = p.at % site.w, y0 = (p.at / site.w) | 0;
-        site.T.forEach((u, j) => { if ((j % site.w === x0 || ((j / site.w) | 0) === y0) && diggable(u)) u.snd = 1; });
-        fx.push({ k: 'read', at: p.at, first }); break;
-      }
-      case 'sell': { const f = p.bag.splice(a.i, 1)[0]; p.st.sold++; S.gone = (S.gone || 0) + 1; fx.push({ k: 'sell', p: pi, f, back: valueOf(f) }); break; }
-      case 'trade': { const f = p.bag.splice(a.i, 1)[0], g = site.stall; g.cond = 2; p.bag.push(g); site.stall = Object.assign({}, f); fx.push({ k: 'trade', p: pi, f, g }); break; }
-      case 'wind': p.wound = 1; fx.push({ k: 'wind', p: pi }); break;
-      case 'pack': fx.push({ k: 'pack', p: pi }); break;
+    // a river across, with two bridges
+    if (spec.river) {
+      const ry = 2 + r.int(Math.max(1, h - 5)), b1 = r.int(w), b2 = (b1 + 2 + r.int(Math.max(1, w - 3))) % w;
+      for (let x = 0; x < w; x++) S.water[ry * w + x] = x === b1 || x === b2 ? 2 : 1;
     }
-    p.t = Math.max(0, t0 + cost);
-    if (a.k === 'pack') { p.done = 1; p.packed = 1; }
-    p.q = ++S.seq;
-    // what lies on the track between where p was and where p is now
-    if (p.t > t0) site.ev.forEach((e, k) => { if (S.fired[k] < 0 && e.at > t0 && e.at <= p.t) { S.fired[k] = pi; fire(S, e, pi, fx); } });
-    if (p.t >= site.season) p.done = 1;
-    S.turn++; S.log.push(a.k === 'walk' ? { k: 'walk', to: a.to } : a.i != null ? { k: a.k, i: a.i } : { k: a.k });
-    if (S.lifted >= site.parts) { S.over = true; S.why = 'relic'; }
-    else if (S.P.every(q => q.done)) { S.over = true; S.why = 'season'; }
-    if (S.over) fx.push({ k: 'over', why: S.why });
-    return fx;
-  }
-  function fire(S, e, pi, fx) {
-    const site = S.site, p = S.P[pi], hit = [];
-    switch (e.k) {
-      case 'night':                                   // deep pits without props cave in by a layer
-        site.T.forEach((t, j) => { if (t.x >= 3 && t.x < t.L.length && (!t.sh || t.vd)) { t.x--; t.L[t.x] = 'rubble'; t.vd = 0; hit.push(j); } }); break;
-      case 'rain': site.T.forEach((t, j) => { if (t.x >= 2) { t.fl = 1; hit.push(j); } }); p.t = Math.min(site.season, p.t + 1); break;
-      case 'brine': site.T.forEach((t, j) => { if (t.x >= 2 && !t.sh) { t.fl = 1; hit.push(j); } }); p.t = Math.min(site.season, p.t + 1); break;
-      case 'thaw': site.T.forEach((t, j) => { if (diggable(t) && top(t) === 'ice') { t.L[t.x] = 'mud'; hit.push(j); if (t.x >= 1) t.fl = 1; } }); break;
-      case 'hi': site.T.forEach((t, j) => { if (t.low) { t.fl = 1; hit.push(j); } }); if (site.T[p.at].low) p.t = Math.min(site.season, p.t + 1); break;
-      case 'lo': site.T.forEach((t, j) => { if (t.low) { t.fl = 0; hit.push(j); } }); break;
-      case 'train': if (!has(p, e.arg)) p.kit.push(e.arg); else p.notes += 2; site.stall = { id: 's' + S.turn, c: CATS[(S.turn + e.at) % 5], v: 2, d: 0, cond: 2 }; break;
-      case 'robbers': {
-        if (site.T[p.at].camp) break;
-        let k = -1; p.bag.forEach((f, i) => { if (f.c !== 'relic' && (k < 0 || valueOf(f) < valueOf(p.bag[k]))) k = i; });
-        if (k >= 0) { const f = p.bag.splice(k, 1)[0]; e.took = f; S.gone = (S.gone || 0) + 1; }
+    S.D = paths(S);
+    // the relics, then the junk; a placement where every piece is on dry ground and nothing overlaps
+    const free = i => !S.water[i] && !S.pc[i];
+    const kinds = spec.rel.concat(spec.junk || []);
+    kinds.forEach((kind, ri) => {
+      const junk = !!RELICS[kind].junk;
+      for (let tries = 0; tries < 600; tries++) {
+        const rot = spec.turn || junk ? r.int(4) : 0, sz = sizeOf(kind, rot);
+        if (sz[0] > w || sz[1] > h) continue;
+        const x = r.int(w - sz[0] + 1), y = r.int(h - sz[1] + 1), cells = lay(kind, rot, x, y, w);
+        if (!cells.every(free)) continue;
+        if (spec.easy && Math.min.apply(null, cells.map(c => S.D[n][c])) > 3 + tries / 100) continue;
+        if (spec.near && ri === 1 && !cells.some(c => S.R[0].cells.some(d => cheb(S, c, d) === 1))) continue;
+        // a decoy lies within reach of the shards of a relic, so that they lie
+        if (junk && tries < 400 && !cells.some(c => S.R.some(q => q.cells.some(d => { const e = cheb(S, c, d); return e >= 2 && e <= 3; })))) continue;
+        S.R.push({ kind, rot, x, y, cells, junk });
+        cells.forEach((c, k) => { S.pc[c] = { r: S.R.length - 1, k }; });
         break;
       }
-    }
-    fx.push({ k: 'event', e, p: pi, hit });
+    });
+    if (!S.R.some(q => !q.junk)) throw new Error('no room for the relic');
+    for (let i = 0; i < n; i++) if (!S.pc[i] && !S.water[i]) { let d = 9; S.R.forEach(q => q.cells.forEach(c => { d = Math.min(d, cheb(S, i, c)); })); S.sh[i] = d <= 3 ? 4 - d : 0; }
+    // the players: people first (they go first at the start), then the rivals
+    const people = o.two ? [['Red', 0], ['Blue', 1]] : [['You', 0]];
+    people.forEach(p => S.P.push({ n: p[0], hum: 1, look: p[1], ch: '', t: 0, at: -1, arr: 0, pts: 0, whole: 0, digs: 0, tok: {}, know: [] }));
+    (o.two ? [] : spec.riv).forEach((id, k) => S.P.push({ n: RIVALS[id].n, id, hum: 0, look: { dobbs: 1, meg: 2, hollis: 3 }[id], ch: RIVALS[id].ch, t: 0, at: -1, arr: 0, pts: 0, whole: 0, digs: 0, tok: {}, know: [] }));
+    S.P.forEach((p, i) => { p.arr = S.P.length - i; });
+    S.seq = S.P.length;
+    // the track: whoever passes an hour first takes what lies there
+    const tl = spec.tok || [];
+    if (tl.length) { let at = 2 + r.int(2); for (let k = 0; at < 70; k++) { S.tk.push({ h: at, k: tl[k % tl.length], by: -1 }); at += 3 + r.int(3); } }
+    return S;
   }
-
-  // =========================================================================
-  // Points
-  // =========================================================================
-  function sets(bag) {
-    const c = CATS.map(k => bag.filter(f => f.c === k).length);
-    let k = 0; while (c.reduce((s, x) => s + Math.min(x, k + 1), 0) >= 3 * (k + 1)) k++;
-    return k;
-  }
-  function score(S, pi) {
-    const p = S.P[pi], minors = p.bag.filter(f => f.c !== 'relic'), parts = p.bag.filter(f => f.c === 'relic');
-    const most = S.P.map(q => q.bag.filter(f => f.c === 'relic').length), mine = most[pi], top2 = Math.max.apply(null, most);
-    const o = {
-      finds: minors.reduce((s, f) => s + valueOf(f), 0),
-      relic: parts.reduce((s, f) => s + valueOf(f), 0),
-      credit: mine > 0 && mine === top2 && most.filter(x => x === top2).length === 1 ? 3 : 0,
-      sets: sets(minors) * 3,
-      notes: p.notes,
-      time: Math.floor((S.site.season - p.t) / 3),
-      debt: p.wound ? -2 : 0
+  const cheb = (S, a, b) => Math.max(Math.abs(a % S.w - b % S.w), Math.abs(((a / S.w) | 0) - ((b / S.w) | 0)));
+  const walkable = (S, i) => S.water[i] !== 1;
+  // steps from every tile (and from the camp, index n, below the middle of the bottom row) to every tile
+  function paths(S) {
+    const { w, h, n } = S, D = [];
+    const from = starts => {
+      const d = new Array(n).fill(-1), q = [];
+      starts.forEach(s => { if (walkable(S, s[0])) { d[s[0]] = s[1]; q.push(s[0]); } });
+      for (let k = 0; k < q.length; k++) {
+        const i = q[k], x = i % w, y = (i / w) | 0;
+        [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= w || b >= h) return; const j = b * w + a; if (d[j] < 0 && walkable(S, j)) { d[j] = d[i] + 1; q.push(j); } });
+      }
+      return d;
     };
-    o.total = o.finds + o.relic + o.credit + o.sets + o.notes + o.time + o.debt;
-    return o;
+    for (let i = 0; i < n; i++) D.push(from([[i, 0]]));
+    D.push(from([[(h - 1) * w + (w >> 1), 1]]));
+    return D;
   }
-  // the winner(s): highest total; a tie goes to the one with fewer hours spent
-  function ranking(S) { return S.P.map((p, i) => ({ i, s: score(S, i).total, t: p.t })).sort((a, b) => b.s - a.s || a.t - b.t).map(x => x.i); }
 
-  // the second star of an expedition: { k, n }
-  function goalMet(S, goal, pi) {
-    const p = S.P[pi], parts = p.bag.filter(f => f.c === 'relic'), n = goal.n || 1, sc = score(S, pi).total;
-    const rest = S.P.map((q, j) => (j === pi ? -1e9 : score(S, j).total));
-    switch (goal.k) {
-      case 'brush': return p.st.whole >= n;
-      case 'read': return S.site.T.every(t => !t.stele || t.read.indexOf(pi) >= 0);
-      case 'parts': return parts.length >= n;
-      case 'sell': return p.st.sold >= n;
-      case 'shore': return p.st.shore >= n;
-      case 'intact': return parts.length > 0 && parts.every(f => f.cond === 2);
-      case 'notes': return p.notes >= n;
-      case 'sets': return sets(p.bag.filter(f => f.c !== 'relic')) >= n;
-      case 'nochip': return p.bag.length > 0 && p.st.chip === 0;
-      case 'relic': return S.why === 'relic';
-      case 'margin': return sc - Math.max.apply(null, rest) >= n;
-      case 'time': return S.site.season - p.t >= n;
-    }
-    return false;
+  // =========================================================================
+  // The turn and its price
+  // =========================================================================
+  // whoever has spent the fewest hours; a tie: whoever got there last
+  // (with an end to the day: whoever has reached it is done)
+  const done = (S, t) => S.end > 0 && t >= S.end;
+  function current(S) { let b = -1; S.P.forEach((p, i) => { if (done(S, p.t)) return; const q = S.P[b]; if (b < 0 || p.t < q.t || (p.t === q.t && p.arr > q.arr)) b = i; }); return b < 0 ? 0 : b; }
+  // the order of the next turns if nobody spent more: who goes after pi spends cost
+  function nextAfter(S, pi, cost) {
+    const T = S.P.map((p, i) => ({ t: i === pi ? p.t + cost : p.t, a: i === pi ? 1e9 : p.arr, i })).filter(x => !done(S, x.t));
+    if (!T.length) return -1;
+    T.sort((x, y) => x.t - y.t || y.a - x.a); return T[0].i;
   }
-  // stars for the player in seat pi: a win, the goal, and a clear win (5 points; 5 more than a margin goal)
-  function starsOf(S, goal, pi) {
+  const diggable = (S, i) => i >= 0 && i < S.n && !S.dug[i] && !S.water[i];
+  const walkOf = (S, pi, i) => { const p = S.P[pi], s = S.D[p.at < 0 ? S.n : p.at][i]; return s < 0 ? 99 : p.tok.mule ? 0 : Math.max(0, s - 1) >> 1; };
+  const WHOLE = 3;                       // a whole piece; a cracked one is 1
+  // hours a dig costs: the walk (the first step is free, then half an hour a step, rounded down), the ground, one more for care,
+  // rain two more; relaxed rivals dawdle an hour more
+  function price(S, pi, i, care) {
+    if (!diggable(S, i)) return -1;
+    const p = S.P[pi];
+    return walkOf(S, pi, i) + S.soil[i] + (care && !p.tok.lamp ? 1 : 0) + (p.tok.rain ? 2 : 0) + (!p.hum && S.lvl === 0 ? 1 : 0);
+  }
+  const realLeft = S => S.R.reduce((a, q) => a + (q.junk ? 0 : q.cells.filter(c => !S.dug[c]).length), 0);
+  const total = S => WHOLE * S.R.reduce((a, q) => a + (q.junk ? 0 : q.cells.length), 0);
+
+  // one dig by whoever's turn it is → what happened, for the page
+  function act(S, i, care) {
+    if (S.over) return null;
+    const pi = current(S), p = S.P[pi], cost = price(S, pi, i, care);
+    if (cost < 0) return null;
+    const from = p.at, t0 = p.t, lit = !!(care || p.tok.lamp), steps = S.D[from < 0 ? S.n : from][i];
+    p.t += cost; p.at = i; p.arr = ++S.seq; p.digs++; p.tok = {};
+    S.dug[i] = pi + 1;
+    const pc = S.pc[i], ev = { pi, from, i, cost, steps, t0, t1: p.t, care: lit, piece: pc, gain: 0, crack: 0, took: [], tele: -1 };
+    if (pc && !S.R[pc.r].junk) { ev.gain = lit ? WHOLE : 1; ev.crack = lit ? 0 : 1; S.cr[i] = ev.crack; p.pts += ev.gain; if (lit) p.whole++; }
+    S.tk.forEach(k => {
+      if (k.by >= 0 || k.h <= t0 || k.h > p.t) return;
+      k.by = pi; ev.took.push(k.k);
+      if (k.k !== 'tele') { p.tok[k.k] = 1; return; }
+      const hid = []; S.R.forEach(q => { if (!q.junk) q.cells.forEach(c => { if (!S.dug[c] && p.know.indexOf(c) < 0) hid.push(c); }); });
+      if (hid.length) { ev.tele = K.rng(S.seed + ':tele:' + S.seq).pick(hid); p.know.push(ev.tele); }
+    });
+    S.log.push([pi, i, care ? 1 : 0]);
+    if (!realLeft(S) || !S.dug.some((d, j) => diggable(S, j)) || S.P.every(q => done(S, q.t))) S.over = true;
+    return ev;
+  }
+  // the order at the end: points, then the fewer hours, then a person before a rival
+  const ranking = S => S.P.map((p, i) => i).sort((a, b) => S.P[b].pts - S.P[a].pts || S.P[a].t - S.P[b].t || S.P[b].hum - S.P[a].hum || a - b);
+  // stars of player pi: the most points; then a share of all points lifted that grows with the number of players
+  function stars(S, pi) {
     if (ranking(S)[0] !== pi) return 0;
-    const sc = score(S, pi).total, rest = Math.max.apply(null, S.P.map((q, j) => (j === pi ? -1e9 : score(S, j).total)));
-    return 1 + (goal && goalMet(S, goal, pi) ? 1 : 0) + (sc - rest >= (goal && goal.k === 'margin' ? goal.n + 5 : 5) ? 1 : 0);
+    const all = S.P.reduce((a, p) => a + p.pts, 0), n = S.P.length, share = all ? S.P[pi].pts / all : 0, base = 1 / n;
+    return share >= base + (1 - base) * 0.5 - 1e-9 ? 3 : share >= base + (1 - base) * 0.25 - 1e-9 ? 2 : 1;
   }
-
-  // =========================================================================
-  // The robots. They know only what is on the table: stains, numbers, soundings.
-  // =========================================================================
-  // play styles: brush (0 never … 1 always), weights for relic parts, small finds, soundings, steles, notes, following, others' pits, selling
-  const CHARS = {
-    prue: { brush: 1, sound: 1.2, kit: ['brush'] },
-    dobbs: { brush: 0, sound: 0.4, pace: 1.25, kit: ['pick'] },
-    teodor: { brush: 0.5, minor: 1.35, relic: 0.8, sell: 1, kit: ['mule'] },
-    mina: { brush: 0.5, follow: 1.5 },
-    kroo: { brush: 0.7, stele: 2.2, sound: 1.3 },
-    sisters: { brush: 0.6, sound: 2.2, kit: ['rod'] },
-    hob: { brush: 0.15, pits: 1.5, stain: 1.25 },
-    pike: { brush: 0.8, relic: 1.8, minor: 0.55, kit: ['props'] },
-    nye: { brush: 0.5, kit: ['lantern'] },
-    stranger: { brush: 0.6, follow: 1.2 },
-    plain: { brush: 0.5 }
-  };
-  // what is known of each tile: p = chance it still holds a find, ps = chance it is in the top layer, known = the depth is known
-  function beliefs(S, lvl) {
-    const site = S.site, T = site.T, n = T.length, p = new Array(n).fill(0), ps = new Array(n).fill(0), fixed = new Array(n).fill(false);
-    const roots = T.some(t => t.root >= 0) || site.region === 'tide' || site.region === 'under' || site.region === 'camp';
-    let known = 0, unknown = 0;
-    T.forEach((t, i) => {
-      if (!diggable(t)) { fixed[i] = true; return; }
-      if (t.snd) { fixed[i] = true; p[i] = t.f ? 1 : 0; ps[i] = t.f && t.f.d === t.x ? 1 : 0; known += p[i]; return; }
-      if (stained(t)) { p[i] = roots ? 0.72 : 1; ps[i] = p[i]; if (!roots) { fixed[i] = true; known++; } return; }
-      unknown++;
-    });
-    const left = site.finds - S.P.reduce((s, q) => s + q.bag.length, 0) - (S.gone || 0);
-    const prior = K.clamp((left - known) / Math.max(1, unknown), 0.02, 0.95);
-    T.forEach((t, i) => { if (!fixed[i] && !stained(t)) p[i] = prior; });
-    if (lvl >= 1) {
-      const cons = [];
-      T.forEach((t, i) => { if (opened(t) && !t.blk) cons.push([count(S, i), nbrs(S, i, true)]); });
-      for (let round = 0; round < (lvl >= 2 ? 6 : 2); round++) {
-        cons.forEach(c => {
-          let fixedSum = 0, free = 0; c[1].forEach(j => { if (fixed[j]) fixedSum += p[j]; else free += p[j]; });
-          const want = c[0] - fixedSum, adj = c[1].filter(j => !fixed[j]);
-          if (!adj.length) return;
-          if (want <= 0.001) { adj.forEach(j => { p[j] = 0; ps[j] = 0; fixed[j] = lvl >= 2; }); return; }
-          if (want >= adj.length - 0.001) { adj.forEach(j => { p[j] = 1; if (stained(T[j])) ps[j] = 1; }); return; }
-          const k = want / Math.max(0.001, free);
-          adj.forEach(j => { p[j] = K.clamp(p[j] * (lvl >= 2 ? k : (1 + k) / 2), 0, 1); if (stained(T[j])) ps[j] = p[j]; });
-        });
-      }
-    }
-    return { p, ps };
-  }
-  // the robot's choice for the player whose turn it is
-  function think(S, opt) {
-    const pi = current(S); if (pi < 0) return null;
-    const p = S.P[pi], site = S.site, T = site.T, lvl = p.lvl, ch = Object.assign({}, CHARS.plain, CHARS[p.char] || {}, p.style || {});
-    const r = K.rng('bt-ai:' + (opt && opt.seed || '') + ':' + S.turn + ':' + pi), noise = [0.6, 0.4, 0.03][lvl];
-    const B = beliefs(S, lvl), W = walks(S, p), left = site.season - p.t;
-    const partsLeft = site.parts - S.lifted, buried = Math.max(1, site.finds - S.P.reduce((s, q) => s + q.bag.length, 0) - (S.gone || 0));
-    const fr = partsLeft / buried, mineParts = p.bag.filter(f => f.c === 'relic').length;
-    const relicV = (5 + (lvl >= 1 ? 2 : 0) + (mineParts >= 1 ? 1 : 0)) * (ch.relic || 1), minorV = 2.1 * (ch.minor || 1);
-    const V = d => (d >= 2 ? fr * 1.4 : fr * 0.6) * relicV + (1 - Math.min(1, d >= 2 ? fr * 1.4 : fr * 0.6)) * minorV;
-    const hourV = 1 / 3;                                // what an hour left over is worth at the end
-    const others = S.P.map((q, j) => j).filter(j => j !== pi && !S.P[j].done);
-    const leader = (() => { let b = -1, bs = -1; S.P.forEach((q, j) => { if (j === pi) return; const s = q.bag.length * 2 + q.notes; if (s > bs || (q.kind === 'human' && s === bs)) { bs = s; b = j; } }); return b; })();
-    const crossing = (hours) => {                       // what the track does to me if I spend these hours
-      let v = 0, at = p.t, to = p.t + hours;
-      site.ev.forEach((e, k) => {
-        if (S.fired[k] >= 0 || e.at <= at || e.at > to || lvl === 0) return;
-        if (e.k === 'robbers') { const m = p.bag.filter(f => f.c !== 'relic').map(valueOf).sort((a, b) => a - b); if (m.length && !T[p.at].camp) v -= m[0]; }
-        if (e.k === 'train') v += has(p, e.arg) ? 2 : 2.2;
-        if (e.k === 'rain' || e.k === 'brine') v -= 0.4;
-      });
-      return v;
-    };
-    const plans = [];
-    const plan = (to, step, gain, hours) => {
-      if (hours <= 0) return;
-      const walk = to === p.at ? 0 : W.cost[to]; const all = walk + hours;
-      if (walk >= 1e9 || all > left) return;
-      let g = gain + crossing(to === p.at ? (step.cost || hours) : walk);
-      // somebody who goes before me is closer to it
-      if (lvl >= 2 && walk > 0 && stained(T[to])) others.forEach(j => { const q = S.P[j]; if (q.t + Math.abs((q.at % site.w) - (to % site.w)) + Math.abs(((q.at / site.w) | 0) - ((to / site.w) | 0)) < p.t + walk) g *= 0.6; });
-      if (ch.follow && leader >= 0) { const q = S.P[leader]; if (Math.abs((q.at % site.w) - (to % site.w)) + Math.abs(((q.at / site.w) | 0) - ((to / site.w) | 0)) <= 2) g *= ch.follow; }
-      let rate = g / all; rate *= 1 + noise * (r() - 0.5) * 2;
-      plans.push({ a: to === p.at ? step : { k: 'walk', to }, rate, to });
-    };
-    const opts = options(S, pi), here = k => opts.find(o => o.k === k);
-    // the ground: each tile worth working
-    T.forEach((t, i) => {
-      if (!diggable(t) || B.p[i] < 0.04) return;
-      const dc = digCost(S, p, t), bc = brushCost(S, p, t), pump = t.fl ? (has(p, 'pump') ? 1 : 2) : 0, rest = t.L.length - t.x;
-      let mult = 1; if (ch.pits && t.x > 0) mult *= ch.pits; if (ch.stain && stained(t)) mult *= ch.stain;
-      const step = t.fl ? { k: 'pump', cost: pump } : null;
-      if (B.ps[i] > 0.05) {
-        const v = V(t.f && t.snd ? t.f.d : t.x) * mult, gBrush = B.ps[i] * (v + 1), gDig = B.ps[i] * v * 0.42;
-        const wantBrush = lvl === 0 ? r() < ch.brush * 0.8 : ch.brush >= 1 ? true : ch.brush <= 0 ? false : gBrush / (bc + pump) * (1 + (ch.brush - 0.5) * 0.8) > gDig / (dc + pump);
-        plan(i, step || { k: wantBrush ? 'brush' : 'dig', cost: wantBrush ? bc : dc }, wantBrush ? gBrush : gDig, (wantBrush ? bc : dc) + pump);
-      } else {
-        // dig down to it: the layers above it, then brush; an empty tile shows itself after a layer or two (or by the numbers)
-        const d = t.snd && t.f ? t.f.d : t.x + Math.max(1, (rest - 1) / 2), layers = Math.max(1, d - t.x), v = V(d) * mult, q = B.p[i];
-        const hours = pump + (lvl === 0 ? dc + bc * 0.5 : q * (layers * dc + bc * 0.7) + (1 - q) * Math.min(rest, TUNE.empty) * dc);
-        const gain = q * v + (t.x === 0 && lvl >= 1 ? TUNE.open * nbrs(S, i, true).filter(j => diggable(T[j]) && !T[j].snd && !opened(T[j])).length : 0);
-        plan(i, step || { k: 'dig', cost: dc }, gain, hours * (ch.pace ? 1 / ch.pace : 1));
-      }
-    });
-    // soundings, steles, camp
-    if (lvl >= 1 || r() < 0.3) T.forEach((t, i) => {
-      if (t.blk || t.camp || !t.L.length) return;
-      const zone = nbrs(S, i, has(p, 'rod')).concat([i]).filter(j => diggable(T[j]) && !T[j].snd);
-      if (!zone.length) return;
-      const info = zone.reduce((s, j) => s + B.p[j] * (1 - B.p[j]) * V(2), 0) * TUNE.sound * (ch.sound || 1);
-      plan(i, { k: 'sound', cost: 2 + extra(S, p) }, info, 2 + extra(S, p) + 1.2);
-    });
-    T.forEach((t, i) => {
-      if (!t.stele || t.read.indexOf(pi) >= 0) return;
-      const x0 = i % site.w, y0 = (i / site.w) | 0, line = T.map((u, j) => j).filter(j => (j % site.w === x0 || ((j / site.w) | 0) === y0) && diggable(T[j]) && !T[j].snd);
-      const gain = ((t.read.length ? 1 : 3) * (ch.stele || 1)) + line.reduce((s, j) => s + B.p[j] * (1 - B.p[j]) * V(2), 0) * 0.5;
-      plan(i, { k: 'read', cost: 2 }, gain, 2 + extra(S, p));
-    });
-    // selling buys hours back: worth it when the hours earn more than the find
-    if (p.bag.some(f => f.c !== 'relic')) {
-      const best = p.bag.map((f, i) => ({ f, i })).filter(x => x.f.c !== 'relic').sort((a, b) => valueOf(a.f) - valueOf(b.f))[0];
-      const setLoss = sets(p.bag.filter(f => f.c !== 'relic')) > sets(p.bag.filter((f, i) => f.c !== 'relic' && i !== best.i)) ? 3 : 0;
-      const gain = valueOf(best.f) * 0.75 * (ch.sell ? 1.6 : 1) - valueOf(best.f) - setLoss;
-      if (left < 14 || ch.sell) plan(site.camp, { k: 'sell', i: best.i, cost: 1 }, gain + valueOf(best.f) * 0.75, 1);
-      if (ch.sell && site.stall && T[p.at].camp) {
-        const mine = p.bag.filter(f => f.c !== 'relic'), k = mine.findIndex(f => f.c !== site.stall.c && mine.filter(g => g.c === f.c).length > 1);
-        if (k >= 0) { const i = p.bag.indexOf(mine[k]); const after = mine.filter((f, j) => j !== k).concat([site.stall]); if (sets(after) > sets(mine)) plan(p.at, { k: 'trade', i, cost: 1 }, 3.2, 1); }
-      }
-    }
-    // here: shore before night, pump, mend the spade
-    const th = T[p.at];
-    if (here('shore')) { const nf = site.nights.find(n => n[0] > p.t); if (nf && nf[0] - p.t <= 5 && th.x >= 2 && B.p[p.at] > 0.25 && lvl >= 1 && ch.brush > 0) plan(p.at, { k: 'shore' }, 2.2 * B.p[p.at] * (ch.relic || 1), here('shore').cost); }
-    if (here('repair') && p.wear >= 3) plan(p.at, { k: 'repair' }, 2.4, here('repair').cost);
-    if (here('wind') && left < 12) plans.push({ a: { k: 'wind' }, rate: 0.5 });
-    plans.sort((a, b) => b.rate - a.rate);
-    const floor = lvl === 0 ? 0.16 : hourV * TUNE.floor;
-    for (const b of plans) {
-      if (b.rate < floor && !(lvl === 0 && left > 6)) break;
-      const a = b.a;
-      if (a.k === 'walk') return { k: 'walk', to: a.to };
-      if (options(S, pi).some(o => o.k === a.k && (a.i == null || o.i === a.i))) return a.i != null ? { k: a.k, i: a.i } : { k: a.k };
-    }
-    return { k: 'pack' };
-  }
-  const TUNE = { empty: 2, open: 0.15, sound: 0.3, floor: 0.9 };
-  // a whole game between robots (for tests and for setting par) → the final state
-  function playOut(S, o) {
-    for (let guard = 0; guard < 2000 && !S.over; guard++) {
-      const pi = current(S); if (pi < 0) break;
-      const a = (o && o.brain && o.brain(S, pi)) || think(S, o);
-      if (!act(S, a)) { if (!act(S, { k: 'wait' })) act(S, { k: 'pack' }); }
-    }
-    return S;
-  }
-  // a saved game: its setup and what was done
-  function replay(setup, log) {
-    const S = newGame(setup);
-    (log || []).forEach(a => { if (!S.over) { if (!act(S, a)) act(S, current(S) >= 0 && costOf(S, current(S), { k: 'wait' }) > 0 ? { k: 'wait' } : { k: 'pack' }); } });
+  const starAt = (S, k) => { const n = S.P.length, base = 1 / n; return base + (1 - base) * (k === 3 ? 0.5 : 0.25); };
+  function replay(spec, seed, o, log) {
+    const S = build(spec, seed, o);
+    for (const m of log) { if (!Array.isArray(m) || current(S) !== m[0] || !act(S, m[1] | 0, !!m[2])) throw new Error('a move that does not fit'); }
     return S;
   }
 
   // =========================================================================
-  // Setups: an expedition of the campaign, a free game, the daily dig
+  // What a player can know: the chance of a relic piece under each tile
   // =========================================================================
-  const LVL = { relaxed: 0, normal: 1, hard: 2 };
-  // exp: an entry of the story's list; you: { name, kit }; level: 0 … 2
-  function expSetup(exp, you, level) {
-    const site = Object.assign({ seed: exp.id, salt: exp.salt || 0 }, exp.site);
-    const seats = [{ kind: 'human', name: (you && you.name) || 'You', kit: (you && you.kit) || [], char: 'you' }];
-    (exp.riv || []).forEach(c => seats.push({ kind: 'ai', char: c, lvl: K.clamp(level + (exp.boss && c === exp.boss ? 1 : 0) - (exp.easy ? 1 : 0), 0, 2), kit: (CHARS[c] && CHARS[c].kit) || [], name: c }));
-    if (exp.first === 'them') seats.push(seats.shift());
-    return { site, seats, exp: exp.id };
-  }
-  function freeSetup(o) {
-    const sizes = { s: [6, 6, 8, 2, 34], m: [7, 8, 12, 3, 44], l: [8, 10, 17, 4, 56] }, z = sizes[o.size] || sizes.m, reg = REGION[o.region] ? o.region : 'quarry';
-    const site = { seed: String(o.seed || 'free'), region: reg, w: z[0], h: z[1], dep: [2, o.size === 'l' ? 5 : 4], minors: z[2], parts: z[3], season: z[4], steles: o.size === 's' ? 1 : 2,
-      blocks: reg === 'quarry' || reg === 'mine' ? 2 : 0, lows: reg === 'tide' ? Math.round(z[0] * z[1] * 0.3) : 0, roots: reg === 'tide' || reg === 'under' || reg === 'camp' ? 3 : 0, lamps: reg === 'mine' ? 3 : 0, robbers: o.events === false ? 0 : 1, rain: o.events === false ? 0 : 1 };
-    if (o.events === false) site.events = [];
-    return { site, seats: o.seats, free: true };
-  }
-  function dailySetup(day) {
-    const r = K.rng('bt-daily:' + day), reg = REGIONS[r.int(REGIONS.length)], riv = r.shuffle(Object.keys(CHARS).filter(c => c !== 'plain' && c !== 'stranger')).slice(0, 2);
-    const s = freeSetup({ seed: 'daily:' + day, region: reg, size: 'm', seats: [] });
-    s.seats = [{ kind: 'human', name: 'You', char: 'you', kit: [] }].concat(riv.map(c => ({ kind: 'ai', char: c, lvl: 1, kit: CHARS[c].kit || [], name: c })));
-    s.daily = day;
-    return s;
+  // pi sees every lifted tile and its piece; shards only of its own holes in fog; its telegrams
+  function beliefs(S, pi, o) {
+    o = o || {};
+    const B = new Array(S.n).fill(0), p = S.P[pi], one = S.R.length === 1;
+    const seen = []; for (let i = 0; i < S.n; i++) if (S.dug[i] && !S.pc[i] && (!S.fog || S.dug[i] === pi + 1)) seen.push(i);
+    const taken = new Array(S.n).fill(0);
+    S.R.forEach(q => { if (q.cells.some(c => S.dug[c])) q.cells.forEach(c => { taken[c] = 1; }); });
+    S.R.forEach(q => {
+      if (q.junk) return;
+      if (q.cells.some(c => S.dug[c])) { q.cells.forEach(c => { if (!S.dug[c]) B[c] = 1; }); return; }
+      const hits = new Array(S.n).fill(0); let all = 0;
+      for (let rot = 0; rot < (S.turn ? 4 : 1); rot++) {
+        const sz = sizeOf(q.kind, rot);
+        for (let y = 0; y + sz[1] <= S.h; y++) for (let x = 0; x + sz[0] <= S.w; x++) {
+          const cells = lay(q.kind, rot, x, y, S.w);
+          if (cells.some(c => S.dug[c] || S.water[c] || taken[c])) continue;
+          if (o.shards !== false && !seen.every(e => { let d = 9; cells.forEach(c => { d = Math.min(d, cheb(S, e, c)); }); const s = d <= 3 ? 4 - d : 0; return one ? s === S.sh[e] : s <= S.sh[e]; })) continue;
+          if (one && p.know.some(k => cells.indexOf(k) < 0)) continue;
+          all++; cells.forEach(c => { hits[c]++; });
+        }
+      }
+      if (all) hits.forEach((v, i) => { B[i] += v / all; });
+    });
+    p.know.forEach(k => { if (!S.dug[k]) B[k] = 1; });
+    return B.map(v => Math.min(1, v));
   }
 
+  // a rival's (or a helper's) choice → [tile, care]
+  function think(S, pi, o) {
+    o = o || {};
+    const p = S.P[pi], ch = o.ch != null ? o.ch : p.ch, lvl = o.lvl != null ? o.lvl : S.lvl;
+    const B = beliefs(S, pi, { shards: lvl > 0 }), r = K.rng(S.seed + ':ai:' + pi + ':' + p.digs + ':' + S.seq);
+    const noise = [1.2, 0.45, 0.1][lvl], you = S.P.findIndex(q => q.hum), near = you >= 0 ? S.P[you].at : -1;
+    const found = S.dug.some((d, i) => d && S.pc[i]);
+    let best = -1, bc = 0, bv = -1;
+    for (let i = 0; i < S.n; i++) {
+      if (!diggable(S, i)) continue;
+      const q = B[i], care = (ch !== 'mad' || (lvl === 2 && q > 0.99)) && q >= (lvl === 2 ? 0.9 : 0.8) ? 1 : 0, cost = Math.max(1, price(S, pi, i, care));
+      let v = q * (care ? WHOLE : 1) + 0.35 * q * (1 - q) + 0.03;
+      v = ch === 'mad' ? v / Math.pow(cost, 1.6) : v / cost;
+      if (ch === 'follow' && near >= 0) v *= 1 + 0.7 * Math.max(0, 1 - cheb(S, i, near) / 4);
+      if (ch === 'edge' && !found) { const x = i % S.w, y = (i / S.w) | 0; v *= x === 0 || y === 0 || x === S.w - 1 || y === S.h - 1 ? 1.7 : 0.75; }
+      v *= 1 + noise * r();
+      if (v > bv) { bv = v; best = i; bc = care; }
+    }
+    return [best, bc];
+  }
+  // a player who knows where everything lies (for the tests: every dig can be won)
+  function seer(S, pi) {
+    let best = -1, bv = -1;
+    for (let i = 0; i < S.n; i++) {
+      if (!diggable(S, i) || !S.pc[i] || S.R[S.pc[i].r].junk) continue;
+      const v = WHOLE / price(S, pi, i, 1);
+      if (v > bv) { bv = v; best = i; }
+    }
+    return [best, 1];
+  }
+  // the rivals play until a person's turn (or the end) → their events
+  function rivals(S) { const evs = []; while (!S.over && !S.P[current(S)].hum) { const pi = current(S), m = think(S, pi); evs.push(act(S, m[0], m[1])); } return evs; }
+
   // =========================================================================
-  // What is kept on all devices
+  // What is kept on all devices: stars per dig, best points, relics found, dailies, the best run
   // =========================================================================
-  const EMPTY = () => ({ ex: {}, best: {}, cab: {}, kit: [], pick: [], end: {}, seen: {}, d: {}, st: { games: 0, wins: 0, brush: 0, dig: 0 } });
+  const EMPTY = () => ({ ex: {}, best: {}, cab: {}, d: {}, run: 0, st: { games: 0, wins: 0 } });
   function clean(raw) {
     const o = EMPTY(); raw = raw && typeof raw === 'object' ? raw : {};
-    const okId = k => /^[a-z0-9_-]{1,40}$/i.test(k);
-    if (raw.ex && typeof raw.ex === 'object') Object.keys(raw.ex).forEach(k => { if (okId(k)) o.ex[k] = K.clamp(raw.ex[k] | 0, 0, 3); });
-    if (raw.best && typeof raw.best === 'object') Object.keys(raw.best).forEach(k => { const v = +raw.best[k]; if (okId(k) && isFinite(v)) o.best[k] = Math.round(K.clamp(v, -99, 999)); });
-    if (raw.cab && typeof raw.cab === 'object') Object.keys(raw.cab).forEach(k => { if (okId(k) && raw.cab[k]) o.cab[k] = K.clamp(raw.cab[k] | 0, 1, 9999); });
-    if (Array.isArray(raw.kit)) o.kit = raw.kit.filter(k => KIT[k]).filter((k, i, a) => a.indexOf(k) === i);
-    if (Array.isArray(raw.pick)) o.pick = raw.pick.filter(k => o.kit.indexOf(k) >= 0).slice(0, 3);
-    if (raw.end && typeof raw.end === 'object') Object.keys(raw.end).forEach(k => { if (okId(k) && raw.end[k]) o.end[k] = 1; });
-    if (raw.seen && typeof raw.seen === 'object') Object.keys(raw.seen).forEach(k => { if (okId(k) && raw.seen[k]) o.seen[k] = 1; });
-    if (raw.d && typeof raw.d === 'object') Object.keys(raw.d).forEach(k => { const v = +raw.d[k]; if (/^\d{4}-\d\d-\d\d$/.test(k) && isFinite(v)) o.d[k] = Math.round(K.clamp(v, -99, 999)); });
+    const lv = k => /^l\d{1,2}$/.test(k) && +k.slice(1) >= 1 && +k.slice(1) <= LEVELS.length;
+    if (raw.ex && typeof raw.ex === 'object') Object.keys(raw.ex).forEach(k => { if (lv(k)) { const v = K.clamp(raw.ex[k] | 0, 0, 3); if (v) o.ex[k] = v; } });
+    if (raw.best && typeof raw.best === 'object') Object.keys(raw.best).forEach(k => { const v = +raw.best[k]; if (lv(k) && isFinite(v)) o.best[k] = K.clamp(Math.round(v), 0, 999); });
+    if (raw.cab && typeof raw.cab === 'object') Object.keys(raw.cab).forEach(k => { if (RELICS[k] && !RELICS[k].junk && raw.cab[k]) o.cab[k] = K.clamp(raw.cab[k] | 0, 1, 99999); });
+    if (raw.d && typeof raw.d === 'object') Object.keys(raw.d).forEach(k => { const v = +raw.d[k]; if (/^\d{4}-\d\d-\d\d$/.test(k) && isFinite(v)) o.d[k] = K.clamp(Math.round(v), 0, 999); });
+    o.run = K.clamp(+raw.run | 0, 0, 9999);
     if (raw.st && typeof raw.st === 'object') Object.keys(o.st).forEach(k => { o.st[k] = Math.max(0, raw.st[k] | 0); });
     return o;
   }
   function merge(a, b) {
     const o = EMPTY();
-    ['ex', 'cab'].forEach(f => [a, b].forEach(x => Object.keys(x[f]).forEach(k => { o[f][k] = Math.max(o[f][k] || 0, x[f][k]); })));
-    ['best', 'd'].forEach(f => [a, b].forEach(x => Object.keys(x[f]).forEach(k => { o[f][k] = o[f][k] == null ? x[f][k] : Math.max(o[f][k], x[f][k]); })));
-    ['end', 'seen'].forEach(f => [a, b].forEach(x => Object.keys(x[f]).forEach(k => { o[f][k] = 1; })));
-    o.kit = Object.keys(KIT).filter(k => a.kit.indexOf(k) >= 0 || b.kit.indexOf(k) >= 0);
-    o.pick = (a.pick.length >= b.pick.length ? a.pick : b.pick).slice();
+    ['ex', 'best', 'cab', 'd'].forEach(f => [a, b].forEach(x => Object.keys(x[f]).forEach(k => { o[f][k] = Math.max(o[f][k] || 0, x[f][k]); })));
+    o.run = Math.max(a.run, b.run);
     Object.keys(o.st).forEach(k => { o.st[k] = Math.max(a.st[k] || 0, b.st[k] || 0); });
     return o;
   }
+  // the furthest dig one may play: one past the furthest won
+  const reach = st => { let n = 1; for (let k = 1; k <= LEVELS.length; k++) if (st.ex[levelId(k)]) n = Math.min(LEVELS.length, k + 1); return n; };
 
-  const Game = { goalMet, starsOf, TUNE, SOIL, REGION, REGIONS, CATS, KIT, SUPPLY, CHARS, LVL, makeSite, newGame, current, queue, options, costOf, legal, act, walks, pathTo, score, ranking, sets, beliefs, think, playOut, replay, expSetup, freeSetup, dailySetup, clean, merge, stained, count, opened, diggable, top, isNight, valueOf, digCost, brushCost, extra };
+  const Game = { RELICS, RIVALS, TOKENS, SOIL, LVL, LEVELS, levelId, starAt, done, freeSpec, dailySpec, cellsOf, sizeOf, turnCell, lay, build, paths, current, nextAfter, diggable, walkOf, price, act, ranking, stars, total, realLeft, replay, beliefs, think, seer, rivals, cheb, clean, merge, reach };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
-
   // =========================================================================
-  // Drawing: the table, the linen map, wooden pieces, earth, finds and relics. All in code.
+  // Drawing: all in code. The frame follows the theme; the dig site is its own.
   // =========================================================================
-  const INK = '#463624', LINEN = '#e8dec7', LINEN2 = '#dcd0b3', NIGHT = '#39426a', TABLE = '#5b3b25';
-  const PAINT = ['#c2533a', '#3a69a6', '#cf9a2a', '#3e8a67'], SHAPES = ['disc', 'square', 'hex', 'tri'];
-  const PAL = {
-    bronze: ['#b47c3f', '#6b4520', '#e6b77c', '#5f9a82'], gold: ['#d6ae47', '#87661a', '#f7df8f', '#b8862c'], silver: ['#c2c6cc', '#757a83', '#f2f4f6', '#9aa1aa'],
-    jade: ['#5d9d7f', '#2d5d49', '#a8d8bf', '#3f7d63'], bone: ['#e3d7bd', '#9d8e72', '#fbf5e5', '#c2b394'], clay: ['#b86b43', '#70381d', '#e5a17a', '#94502e'],
-    salt: ['#ebe7de', '#aea594', '#ffffff', '#cfc7b8'], iron: ['#75706b', '#3a3734', '#a8a39c', '#57524d'], glass: ['#7db398', '#3b6b56', '#d2ecde', '#5a937a']
-  };
   const TAU = Math.PI * 2;
-  // a steady wobble for hand-drawn edges (the same on every device and every frame)
-  const wob = (k, i) => { const r = K.rng('w' + k + ':' + i); return r() - 0.5; };
+  const PAL = {
+    bronze: ['#c58d4c', '#6b4520', '#f3cf98', '#5f9a82'], gold: ['#e3b94a', '#8a6418', '#fcebaa', '#b8862c'], iron: ['#a3a9b0', '#4a4f57', '#eef1f4', '#6a7a70'],
+    clay: ['#c8764a', '#6e3518', '#eeb48c', '#8a4a2a'], jade: ['#5ea684', '#24543f', '#b9e6cc', '#3f7d63'], wood: ['#a8774a', '#5a3a1e', '#d8b080', '#7a5230'],
+    leather: ['#76604c', '#3a2c20', '#a48c76', '#5a4636'], tin: ['#9aa1a4', '#50565a', '#d4dadc', '#7a8084']
+  };
+  const SOILC = [null, ['#dcb983', '#c7a26a', '#efd3a2'], ['#a8694a', '#8c5238', '#c4876a'], ['#8f8c88', '#706d69', '#b3b0ab']];
+  // the players' looks: color, shape (so that no one is told apart by color alone)
+  const LOOKS = [['#d4573b', 'disc'], ['#3d72b8', 'square'], ['#dca62a', 'tri'], ['#3c9465', 'hex']];
+  const INK = '#3b2a1a', PAPER = '#f1e6cc', PAPER2 = '#e2d3b0';
 
-  function pathPoly(g, pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); }
-  // the shape of a player's piece, around 0,0 with radius r
-  function shapePath(g, shape, r) {
+  function shapePath(g, shape, x, y, r) {
     g.beginPath();
-    if (shape === 'square') K.rr(g, -r * 0.86, -r * 0.86, r * 1.72, r * 1.72, r * 0.28);
-    else if (shape === 'hex') { for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); }
-    else if (shape === 'tri') { g.moveTo(0, -r * 1.05); g.lineTo(r * 1.02, r * 0.78); g.lineTo(-r * 1.02, r * 0.78); g.closePath(); }
-    else g.arc(0, 0, r, 0, TAU);
+    if (shape === 'disc') g.arc(x, y, r, 0, TAU);
+    else if (shape === 'square') K.rr(g, x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76, r * 0.25);
+    else if (shape === 'tri') { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 1.02, y + r * 0.78); g.lineTo(x - r * 1.02, y + r * 0.78); g.closePath(); }
+    else for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + Math.PI / 6; k ? g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    g.closePath();
   }
-  // a wooden marker (a disc of painted wood, seen from above, with its edge)
-  function marker(g, x, y, r, k, letter, o) {
-    o = o || {};
-    const col = PAINT[k % 4], shape = SHAPES[k % 4];
-    g.save(); g.translate(x, y);
-    if (o.ghost) {
-      g.setLineDash([3, 3]); g.lineWidth = 2; g.strokeStyle = col; shapePath(g, shape, r); g.stroke(); g.setLineDash([]);
-      g.globalAlpha = 0.28; g.fillStyle = col; g.fill(); g.restore(); return;
-    }
-    g.fillStyle = 'rgba(0,0,0,.32)'; g.save(); g.translate(1.2, r * 0.32); shapePath(g, shape, r); g.fill(); g.restore();
-    g.save(); g.translate(0, r * 0.16); shapePath(g, shape, r); g.fillStyle = K.mix(col, '#000000', 0.38); g.fill(); g.restore();
-    shapePath(g, shape, r); g.fillStyle = col; g.fill();
-    // wood grain
-    g.save(); shapePath(g, shape, r); g.clip(); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1;
-    for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(-r, i * r * 0.3 + wob(k, i) * 2); g.bezierCurveTo(-r * 0.3, i * r * 0.3 + 3, r * 0.3, i * r * 0.3 - 3, r, i * r * 0.3); g.stroke(); }
-    const sh = g.createLinearGradient(0, -r, 0, r); sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(1, 'rgba(0,0,0,.12)'); g.fillStyle = sh; g.fillRect(-r, -r, 2 * r, 2 * r);
-    g.restore();
-    if (o.ring) { g.lineWidth = 2.5; g.strokeStyle = o.ring; shapePath(g, shape, r + 3); g.stroke(); }
-    if (letter && r >= 7) { g.fillStyle = '#fff8ea'; g.font = '700 ' + Math.max(12, Math.round(r * (letter.length > 1 ? 0.82 : 1.05))) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(letter, 0, shape === 'tri' ? r * 0.18 : 1); }
-    g.restore();
-  }
-  // a standing wooden explorer: base, body, head and a wide hat
-  function pawn(g, x, y, s, k, o) {
-    o = o || {};
-    const col = PAINT[k % 4], dk = K.mix(col, '#000000', 0.4), lt = K.mix(col, '#ffffff', 0.25);
-    g.save(); g.translate(x, y);
-    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(s * 0.05, s * 0.06, s * 0.42, s * 0.15, 0, 0, TAU); g.fill();
-    g.fillStyle = dk; g.beginPath(); g.ellipse(0, 0, s * 0.36, s * 0.13, 0, 0, TAU); g.fill();
-    g.fillStyle = col; g.beginPath(); g.ellipse(0, -s * 0.04, s * 0.36, s * 0.13, 0, 0, TAU); g.fill();
-    const bg = g.createLinearGradient(-s * 0.25, 0, s * 0.25, 0); bg.addColorStop(0, lt); bg.addColorStop(0.55, col); bg.addColorStop(1, dk);
-    g.fillStyle = bg; g.beginPath(); g.moveTo(-s * 0.24, -s * 0.05); g.quadraticCurveTo(-s * 0.18, -s * 0.5, -s * 0.11, -s * 0.62); g.lineTo(s * 0.11, -s * 0.62); g.quadraticCurveTo(s * 0.18, -s * 0.5, s * 0.24, -s * 0.05); g.closePath(); g.fill();
-    const hg = g.createRadialGradient(-s * 0.06, -s * 0.8, s * 0.02, 0, -s * 0.74, s * 0.18); hg.addColorStop(0, lt); hg.addColorStop(1, dk);
-    g.fillStyle = hg; g.beginPath(); g.arc(0, -s * 0.74, s * 0.15, 0, TAU); g.fill();
-    g.fillStyle = dk; g.beginPath(); g.ellipse(0, -s * 0.84, s * 0.27, s * 0.07, 0, 0, TAU); g.fill();
-    g.fillStyle = col; g.beginPath(); g.ellipse(0, -s * 0.88, s * 0.14, s * 0.09, 0, Math.PI, TAU); g.fill();
-    if (o.ring) { g.strokeStyle = o.ring; g.lineWidth = 2; g.beginPath(); g.ellipse(0, -s * 0.02, s * 0.44, s * 0.17, 0, 0, TAU); g.stroke(); }
-    g.restore();
-  }
-  // specks of a soil, seeded by the tile
-  function speckle(g, x, y, w, h, soil, seed, n) {
-    const r = K.rng('sp' + seed + soil), c = SOIL[soil].c;
-    for (let i = 0; i < n; i++) { g.fillStyle = r() < 0.5 ? K.mix(c, '#000000', 0.25 + r() * 0.2) : K.mix(c, '#ffffff', 0.18 + r() * 0.2); const s = 0.6 + r() * 1.5; g.fillRect(x + r() * w, y + r() * h, s, s); }
-  }
-  // a find's own picture, centered on x,y, about s across
-  function drawFind(g, f, x, y, s, story) {
-    g.save(); g.translate(x, y);
-    const u = s / 2;
-    if (f.c === 'relic') { const ex = f.exp && story ? story.exps.find(e => e.id === f.exp) : null, R = ex ? ex.relic : { draw: 'mask', pal: 'bronze' }; drawRelic(g, R.draw, R.pal, 0, 0, u * 0.95, [f.part], f.parts || 3, true); }
-    else if (f.tool) drawTool(g, f.tool, u);
-    else {
-      const tone = { pot: '#b0623d', met: '#8d8a80', bone: '#e6dcc3', bead: '#3d6f9a', mark: '#9a8e76' }[f.c];
-      g.lineJoin = 'round'; g.lineWidth = Math.max(1, u * 0.08); g.strokeStyle = 'rgba(40,25,10,.75)';
-      if (f.c === 'pot') { pathPoly(g, [[-u * 0.8, -u * 0.35], [-u * 0.1, -u * 0.75], [u * 0.75, -u * 0.5], [u * 0.55, u * 0.3], [u * 0.1, u * 0.7], [-u * 0.65, u * 0.45]]); g.fillStyle = tone; g.fill(); g.stroke(); g.strokeStyle = '#2b1a10'; g.beginPath(); for (let i = 0; i < 4; i++) { g.moveTo(-u * 0.55 + i * u * 0.35, -u * 0.2); g.lineTo(-u * 0.38 + i * u * 0.35, u * 0.05); g.lineTo(-u * 0.2 + i * u * 0.35, -u * 0.2); } g.stroke(); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(-u * 0.6, -u * 0.5, u * 1.1, u * 0.12); }
-      else if (f.c === 'met') { g.fillStyle = '#9a7a45'; g.beginPath(); g.arc(0, 0, u * 0.7, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = 'rgba(40,25,10,.55)'; g.beginPath(); g.arc(0, 0, u * 0.52, 0, TAU); g.stroke(); g.fillStyle = '#4a3b26'; g.fillRect(-u * 0.14, -u * 0.14, u * 0.28, u * 0.28); g.fillStyle = 'rgba(95,154,130,.55)'; g.beginPath(); g.arc(u * 0.3, u * 0.25, u * 0.2, 0, TAU); g.fill(); }
-      else if (f.c === 'bone') { g.fillStyle = tone; g.beginPath(); const k = u * 0.22; [[-1, -1], [-1, 1]].forEach(() => {}); g.arc(-u * 0.62, -u * 0.18, k, 0, TAU); g.arc(-u * 0.62, u * 0.18, k, 0, TAU); g.fill(); g.beginPath(); g.arc(u * 0.62, -u * 0.18, k, 0, TAU); g.arc(u * 0.62, u * 0.18, k, 0, TAU); g.fill(); g.fillRect(-u * 0.62, -u * 0.16, u * 1.24, u * 0.32); g.strokeStyle = 'rgba(80,60,30,.6)'; g.beginPath(); g.moveTo(-u * 0.4, -u * 0.16); g.lineTo(u * 0.4, -u * 0.16); g.moveTo(-u * 0.4, u * 0.16); g.lineTo(u * 0.4, u * 0.16); g.stroke(); }
-      else if (f.c === 'bead') { g.strokeStyle = '#5a4630'; g.lineWidth = Math.max(1, u * 0.06); g.beginPath(); g.arc(0, -u * 0.6, u * 0.9, Math.PI * 0.25, Math.PI * 0.75); g.stroke(); [-0.55, 0, 0.55].forEach((d, i) => { const bx = d * u, by = -u * 0.6 + Math.sqrt(0.81 - d * d) * u; const bg = g.createRadialGradient(bx - u * 0.08, by - u * 0.08, 1, bx, by, u * 0.28); bg.addColorStop(0, ['#f0c76a', '#9cc9e8', '#e9a07e'][i]); bg.addColorStop(1, ['#a86d16', '#2f5f8a', '#9a4a2a'][i]); g.fillStyle = bg; g.beginPath(); g.arc(bx, by, u * 0.26, 0, TAU); g.fill(); }); }
-      else { g.fillStyle = tone; K.rr(g, -u * 0.62, -u * 0.72, u * 1.24, u * 1.44, u * 0.12); g.fill(); g.stroke(); g.strokeStyle = '#3b2e1e'; g.lineWidth = Math.max(1, u * 0.07); g.beginPath(); for (let row = 0; row < 4; row++) for (let i = 0; i < 3; i++) { const bx = -u * 0.4 + i * u * 0.36, by = -u * 0.45 + row * u * 0.32; g.moveTo(bx, by); g.lineTo(bx + u * 0.16, by + (i + row) % 2 * u * 0.12); } g.stroke(); }
-    }
-    if (f.cond === 1) { g.strokeStyle = '#2a1a0e'; g.lineWidth = Math.max(1.2, u * 0.08); g.beginPath(); g.moveTo(u * 0.2, -u * 0.8); g.lineTo(u * 0.02, -u * 0.25); g.lineTo(u * 0.25, u * 0.05); g.lineTo(u * 0.05, u * 0.6); g.stroke(); }
-    g.restore();
-  }
-  function drawTool(g, tool, u) {
-    g.lineWidth = Math.max(1, u * 0.08); g.strokeStyle = 'rgba(40,25,10,.8)'; g.lineJoin = 'round';
-    const wood = '#9a6b3c', steel = '#8f959b';
-    if (tool === 'spade') { g.fillStyle = wood; g.fillRect(-u * 0.08, -u * 0.95, u * 0.16, u * 1.05); g.fillStyle = steel; pathPoly(g, [[-u * 0.38, u * 0.05], [u * 0.38, u * 0.05], [u * 0.32, u * 0.65], [0, u * 0.92], [-u * 0.32, u * 0.65]]); g.fill(); g.stroke(); g.strokeStyle = '#3b2a1a'; g.beginPath(); g.moveTo(-u * 0.08, -u * 0.6); g.lineTo(u * 0.08, -u * 0.52); g.stroke(); }
-    else if (tool === 'brush') { g.fillStyle = '#e8dcc0'; g.fillRect(-u * 0.1, -u * 0.95, u * 0.2, u * 1.0); g.fillStyle = '#8a8077'; g.fillRect(-u * 0.16, 0, u * 0.32, u * 0.16); g.fillStyle = '#3d342c'; pathPoly(g, [[-u * 0.22, u * 0.16], [u * 0.22, u * 0.16], [u * 0.3, u * 0.9], [-u * 0.3, u * 0.9]]); g.fill(); g.fillStyle = '#7a2e1a'; g.font = '700 ' + Math.max(8, u * 0.32) + 'px Georgia'; g.textAlign = 'center'; g.fillText('P', 0, -u * 0.4); }
-    else if (tool === 'chain') { g.strokeStyle = steel; g.lineWidth = u * 0.16; [-0.4, 0.4].forEach(d => { g.beginPath(); g.ellipse(d * u, 0, u * 0.42, u * 0.22, d * 0.6, 0, TAU); g.stroke(); }); g.fillStyle = '#c9a96a'; g.beginPath(); g.arc(0, -u * 0.55, u * 0.2, 0, TAU); g.fill(); }
-    else if (tool === 'tin') { g.fillStyle = '#9b3b2c'; K.rr(g, -u * 0.75, -u * 0.45, u * 1.5, u * 0.9, u * 0.2); g.fill(); g.stroke(); g.fillStyle = '#d9b35a'; g.fillRect(-u * 0.45, -u * 0.2, u * 0.9, u * 0.4); g.strokeStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(u * 0.2, -u * 0.45); g.quadraticCurveTo(u * 0.35, -u * 0.25, u * 0.5, -u * 0.45); g.stroke(); }
-    else if (tool === 'pencil') { g.save(); g.rotate(-0.6); g.fillStyle = '#d9a63c'; g.fillRect(-u * 0.12, -u * 0.8, u * 0.24, u * 1.2); g.fillStyle = '#e8cfa0'; pathPoly(g, [[-u * 0.12, u * 0.4], [u * 0.12, u * 0.4], [0, u * 0.82]]); g.fill(); g.fillStyle = '#333'; pathPoly(g, [[-u * 0.04, u * 0.68], [u * 0.04, u * 0.68], [0, u * 0.82]]); g.fill(); g.restore(); }
-    else if (tool === 'peg') { g.fillStyle = '#b08a5a'; pathPoly(g, [[-u * 0.18, -u * 0.9], [u * 0.18, -u * 0.9], [u * 0.12, u * 0.5], [0, u * 0.95], [-u * 0.12, u * 0.5]]); g.fill(); g.stroke(); g.fillStyle = '#b8362a'; g.fillRect(-u * 0.17, -u * 0.6, u * 0.34, u * 0.18); }
-    else if (tool === 'fork') { g.strokeStyle = steel; g.lineWidth = u * 0.13; g.beginPath(); g.moveTo(0, u * 0.95); g.lineTo(0, 0); g.quadraticCurveTo(u * 0.05, -u * 0.2, u * 0.25, -u * 0.35); [-0.2, 0, 0.2, 0.4].forEach(d => { g.moveTo(d * u, -u * 0.2); g.lineTo(d * u + u * 0.15, -u * 0.9); }); g.stroke(); }
-    else { g.fillStyle = '#5b3a2a'; K.rr(g, -u * 0.62, -u * 0.8, u * 1.24, u * 1.6, u * 0.1); g.fill(); g.stroke(); g.fillStyle = '#efe4c8'; g.fillRect(u * 0.42, -u * 0.72, u * 0.12, u * 1.44); g.fillStyle = '#d9b35a'; g.font = '700 ' + Math.max(8, u * 0.4) + 'px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('4', -u * 0.05, 0); }
-  }
-  // the edge between two pieces of a relic: a jagged line from the middle out, at angle a
-  function crack(k, i, a, r) { const pts = []; for (let s = 0; s <= 6; s++) { const d = r * 1.25 * s / 6, j = s && s < 6 ? wob(k, i * 10 + s) * 0.35 : 0; pts.push([Math.cos(a + j) * d, Math.sin(a + j) * d]); } return pts; }
-  // a relic, whole or in pieces: show = the pieces to draw (indexes), alone = only those, centered
-  function drawRelic(g, kind, pal, x, y, r, show, parts, alone) {
-    const P = PAL[pal] || PAL.bronze, n = Math.max(1, parts || 1);
-    g.save(); g.translate(x, y);
-    const cut = k => { const a0 = -Math.PI / 2 + k / n * TAU, a1 = -Math.PI / 2 + (k + 1) / n * TAU, e0 = crack(kind, k, a0, r), e1 = crack(kind, k + 1, a1, r); g.beginPath(); e0.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); for (let s = 1; s <= 8; s++) { const a = a0 + (a1 - a0) * s / 8; g.lineTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3); } e1.slice().reverse().forEach(p => g.lineTo(p[0], p[1])); g.closePath(); };
-    const all = !show || show.length >= n;
-    if (alone && show && show.length === 1 && n > 1) { const a = -Math.PI / 2 + (show[0] + 0.5) / n * TAU; g.translate(-Math.cos(a) * r * 0.42, -Math.sin(a) * r * 0.42); g.scale(1.15, 1.15); }
-    if (!all && !alone) { g.save(); g.globalAlpha = 0.22; relicShape(g, kind, P, r, true); g.globalAlpha = 0.5; g.setLineDash([r * 0.08, r * 0.07]); g.strokeStyle = '#4a3a28'; g.lineWidth = 1; for (let e = 0; e < n; e++) { const c = crack(kind, e, -Math.PI / 2 + e / n * TAU, r * 0.85); g.beginPath(); c.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); } g.restore(); }
-    (all ? [-1] : show).forEach(k => { g.save(); if (k >= 0) { cut(k); g.clip(); } relicShape(g, kind, P, r); g.restore(); });
-    if (!all) { g.strokeStyle = 'rgba(30,18,8,.55)'; g.lineWidth = 1; show.forEach(k => { [k, k + 1].forEach(e => { const c = crack(kind, e % n, -Math.PI / 2 + e / n * TAU, r * 0.85); g.beginPath(); c.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }); }); }
-    g.restore();
-  }
-  function relicShape(g, kind, P, r, flat) {
-    const fill = (c) => { if (flat) { g.fillStyle = '#7a6a55'; return; } const gr = g.createLinearGradient(-r, -r, r, r); gr.addColorStop(0, P[2]); gr.addColorStop(0.45, P[0]); gr.addColorStop(1, P[1]); g.fillStyle = c || gr; };
-    g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = Math.max(1, r * 0.045); g.strokeStyle = flat ? 'transparent' : K.mix(P[1], '#000000', 0.35);
-    const patina = (pts) => { if (flat || !P[3]) return; g.fillStyle = K.alpha(P[3], 0.45); pts.forEach(p => { g.beginPath(); g.ellipse(p[0] * r, p[1] * r, p[2] * r, p[2] * r * 0.7, p[0], 0, TAU); g.fill(); }); };
+  function grad(g, P, x0, y0, x1, y1) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, P[2]); gr.addColorStop(0.45, P[0]); gr.addColorStop(1, P[1]); return gr; }
+  // a relic, upright, its cells u wide, from 0, 0
+  function relicArt(g, kind, u) {
+    g.save(); g.scale(u, u); g.lineJoin = 'round'; g.lineCap = 'round';
+    const lw = w => { g.lineWidth = w; };
+    const outline = P => { g.strokeStyle = K.mix(P[1], '#000000', 0.35); lw(0.045); g.stroke(); };
     switch (kind) {
-      case 'lamp': {
-        fill(); g.beginPath(); g.ellipse(-r * 0.1, r * 0.1, r * 0.62, r * 0.42, 0, 0, TAU); g.fill(); g.stroke();
-        g.beginPath(); g.moveTo(r * 0.35, -r * 0.12); g.quadraticCurveTo(r * 0.85, -r * 0.05, r * 0.95, r * 0.08); g.quadraticCurveTo(r * 0.85, r * 0.28, r * 0.4, r * 0.3); g.closePath(); g.fill(); g.stroke();
-        g.beginPath(); g.arc(-r * 0.78, -r * 0.05, r * 0.24, Math.PI * 0.4, Math.PI * 1.7); g.lineWidth = r * 0.12; g.strokeStyle = flat ? '#7a6a55' : P[1]; g.stroke(); g.lineWidth = Math.max(1, r * 0.045);
-        if (!flat) { g.fillStyle = K.mix(P[1], '#000', 0.5); g.beginPath(); g.ellipse(-r * 0.1, -r * 0.05, r * 0.16, r * 0.09, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(r * 0.86, r * 0.08, r * 0.06, r * 0.05, 0, 0, TAU); g.fill(); g.strokeStyle = K.alpha(P[2], 0.7); g.beginPath(); g.ellipse(-r * 0.1, r * 0.1, r * 0.4, r * 0.25, 0, Math.PI * 0.1, Math.PI * 0.9); g.stroke(); g.fillStyle = '#1d140c'; g.beginPath(); g.ellipse(r * 0.95, -r * 0.25, r * 0.05, r * 0.12, 0, 0, TAU); g.fillStyle = 'rgba(0,0,0,0)'; }
-        patina([[0.2, 0.3, 0.12], [-0.4, 0.2, 0.08]]);
+      case 'shield': {
+        const P = PAL.bronze, W = PAL.wood;
+        g.beginPath(); g.arc(1, 1, 0.94, 0, TAU); g.fillStyle = grad(g, W, 0.1, 0.1, 1.9, 1.9); g.fill();
+        g.save(); g.clip(); g.strokeStyle = K.alpha(W[1], 0.5); lw(0.03); for (let x = 0.2; x < 2; x += 0.27) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 2); g.stroke(); } g.restore();
+        g.beginPath(); g.arc(1, 1, 0.88, 0, TAU); g.strokeStyle = grad(g, P, 0, 0, 2, 2); lw(0.13); g.stroke();
+        g.beginPath(); g.arc(1, 1, 0.94, 0, TAU); outline(P);
+        for (let k = 0; k < 10; k++) { const a = k / 10 * TAU; g.beginPath(); g.arc(1 + Math.cos(a) * 0.68, 1 + Math.sin(a) * 0.68, 0.055, 0, TAU); g.fillStyle = P[2]; g.fill(); }
+        g.beginPath(); g.arc(1, 1, 0.3, 0, TAU); g.fillStyle = grad(g, P, 0.7, 0.7, 1.3, 1.3); g.fill(); outline(P);
+        g.beginPath(); g.arc(0.92, 0.9, 0.1, 0, TAU); g.fillStyle = K.alpha('#ffffff', 0.55); g.fill();
+        break;
+      }
+      case 'sword': case 'hilt': case 'blade': {
+        const P = PAL.iron, H = PAL.wood, G2 = PAL.bronze, off = kind === 'blade' ? -2 : 0, len = kind === 'sword' ? 4 : 5;
+        g.save(); g.translate(off, 0);
+        if (kind !== 'sword') { g.beginPath(); kind === 'hilt' ? g.rect(-1, -1, 2.0, 3) : g.rect(2.0, -1, 4, 3); g.clip(); }
+        const gx = kind === 'sword' ? 0.95 : 1.25;
+        // blade
+        g.beginPath(); g.moveTo(gx + 0.08, 0.36); g.lineTo(len - 0.38, 0.38); g.lineTo(len - 0.05, 0.5); g.lineTo(len - 0.38, 0.62); g.lineTo(gx + 0.08, 0.64); g.closePath();
+        g.fillStyle = grad(g, P, 0, 0.3, 0, 0.7); g.fill(); outline(P);
+        g.beginPath(); g.moveTo(gx + 0.2, 0.5); g.lineTo(len - 0.6, 0.5); g.strokeStyle = K.alpha(P[1], 0.55); lw(0.035); g.stroke();
+        // grip, guard, pommel
+        g.beginPath(); K.rr(g, 0.26, 0.41, gx - 0.24, 0.18, 0.05); g.fillStyle = grad(g, H, 0, 0.4, 0, 0.6); g.fill(); outline(H);
+        g.strokeStyle = K.alpha(H[1], 0.8); lw(0.025); for (let x = 0.34; x < gx; x += 0.1) { g.beginPath(); g.moveTo(x, 0.42); g.lineTo(x + 0.06, 0.58); g.stroke(); }
+        g.beginPath(); K.rr(g, gx - 0.04, 0.1, 0.14, 0.8, 0.06); g.fillStyle = grad(g, G2, gx - 0.1, 0, gx + 0.1, 1); g.fill(); outline(G2);
+        g.beginPath(); g.arc(0.17, 0.5, 0.13, 0, TAU); g.fillStyle = grad(g, G2, 0.05, 0.38, 0.3, 0.62); g.fill(); outline(G2);
+        g.restore();
+        if (kind !== 'sword') { // the break: a jagged edge
+          const bx = kind === 'hilt' ? 1.96 : 0.04;
+          g.beginPath(); g.moveTo(bx, 0.3); g.lineTo(bx + 0.06, 0.42); g.lineTo(bx - 0.04, 0.5); g.lineTo(bx + 0.05, 0.58); g.lineTo(bx, 0.7); g.strokeStyle = '#2a2420'; lw(0.04); g.stroke();
+        }
+        break;
+      }
+      case 'spear': {
+        const P = PAL.iron, H = PAL.wood;
+        g.beginPath(); K.rr(g, 0.06, 0.44, 3.95, 0.12, 0.06); g.fillStyle = grad(g, H, 0, 0.44, 0, 0.56); g.fill(); outline(H);
+        g.beginPath(); g.moveTo(3.85, 0.5); g.quadraticCurveTo(4.2, 0.2, 4.95, 0.5); g.quadraticCurveTo(4.2, 0.8, 3.85, 0.5); g.fillStyle = grad(g, P, 3.9, 0.25, 4.6, 0.75); g.fill(); outline(P);
+        g.beginPath(); g.moveTo(3.95, 0.5); g.lineTo(4.75, 0.5); g.strokeStyle = K.alpha(P[1], 0.6); lw(0.03); g.stroke();
+        g.fillStyle = PAL.bronze[0]; [3.7, 3.78].forEach(x => { g.fillRect(x, 0.4, 0.05, 0.2); });
+        g.fillStyle = '#b8362a'; g.beginPath(); g.moveTo(3.6, 0.55); g.lineTo(3.4, 0.9); g.lineTo(3.55, 0.85); g.lineTo(3.68, 0.58); g.fill();
+        break;
+      }
+      case 'amphora': {
+        const P = PAL.clay, B = '#2a1a10';
+        g.beginPath(); g.moveTo(0.72, 0.2); g.lineTo(0.74, 0.7); g.bezierCurveTo(0.2, 0.9, 0.08, 1.4, 0.18, 1.8); g.bezierCurveTo(0.3, 2.3, 0.75, 2.5, 0.9, 2.72); g.lineTo(1, 2.96); g.lineTo(1.1, 2.72);
+        g.bezierCurveTo(1.25, 2.5, 1.7, 2.3, 1.82, 1.8); g.bezierCurveTo(1.92, 1.4, 1.8, 0.9, 1.26, 0.7); g.lineTo(1.28, 0.2); g.closePath();
+        g.fillStyle = grad(g, P, 0.2, 0.6, 1.8, 2.6); g.fill(); outline(P);
+        g.beginPath(); K.rr(g, 0.6, 0.08, 0.8, 0.16, 0.06); g.fillStyle = P[0]; g.fill(); outline(P);
+        g.strokeStyle = grad(g, P, 0, 0, 2, 1); lw(0.1); [[0.72, 0.3, 0.3, 0.42, 0.42, 0.95], [1.28, 0.3, 1.7, 0.42, 1.58, 0.95]].forEach(h => { g.beginPath(); g.moveTo(h[0], h[1]); g.quadraticCurveTo(h[2], h[3], h[4], h[5]); g.stroke(); });
+        g.fillStyle = B; g.fillRect(0.2, 1.12, 1.6, 0.07); g.fillRect(0.26, 2.06, 1.48, 0.06);
+        g.save(); g.beginPath(); g.rect(0.1, 1.24, 1.8, 0.74); g.clip();
+        g.beginPath(); for (let k = 0; k < 7; k++) { const x = 0.12 + k * 0.26; g.moveTo(x, 1.95); g.lineTo(x + 0.13, 1.6); g.lineTo(x + 0.26, 1.95); } g.fillStyle = B; g.fill();
+        g.beginPath(); g.arc(1, 1.42, 0.12, 0, TAU); g.fill(); g.restore();
+        g.beginPath(); g.moveTo(0.45, 1.3); g.quadraticCurveTo(0.35, 1.7, 0.55, 2.1); g.strokeStyle = K.alpha(P[2], 0.5); lw(0.06); g.stroke();
         break;
       }
       case 'mask': {
-        fill(); g.beginPath(); g.moveTo(0, -r * 0.95); g.bezierCurveTo(r * 0.75, -r * 0.95, r * 0.8, -r * 0.1, r * 0.62, r * 0.35); g.bezierCurveTo(r * 0.45, r * 0.85, r * 0.15, r * 0.98, 0, r * 0.98); g.bezierCurveTo(-r * 0.15, r * 0.98, -r * 0.45, r * 0.85, -r * 0.62, r * 0.35); g.bezierCurveTo(-r * 0.8, -r * 0.1, -r * 0.75, -r * 0.95, 0, -r * 0.95); g.fill(); g.stroke();
-        if (!flat) {
-          g.fillStyle = '#1b120a'; [[-1, 1], [1, 1.25]].forEach(e => { g.beginPath(); g.ellipse(e[0] * r * 0.3, -r * 0.18, r * 0.15 * e[1], r * 0.08 * e[1], 0, 0, TAU); g.fill(); });
-          g.strokeStyle = K.mix(P[1], '#000', 0.2); g.beginPath(); g.moveTo(0, -r * 0.15); g.quadraticCurveTo(r * 0.08, r * 0.2, 0, r * 0.32); g.stroke();
-          g.beginPath(); g.moveTo(-r * 0.55, -r * 0.4); g.quadraticCurveTo(-r * 0.3, -r * 0.55, -r * 0.08, -r * 0.38); g.moveTo(r * 0.55, -r * 0.4); g.quadraticCurveTo(r * 0.3, -r * 0.55, r * 0.08, -r * 0.38); g.stroke();
-          g.fillStyle = '#1b120a'; g.beginPath(); g.ellipse(0, r * 0.55, r * 0.2, r * 0.05, 0, 0, TAU); g.fill();
-          g.strokeStyle = K.alpha(P[2], 0.6); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-r * 0.5 + i * r * 0.25, -r * 0.72, r * 0.05, 0, TAU); g.stroke(); }
-        }
-        patina([[0.4, 0.5, 0.1], [-0.45, 0.1, 0.07]]);
-        break;
-      }
-      case 'bowl': {
-        fill(); g.beginPath(); g.moveTo(-r * 0.95, -r * 0.3); g.lineTo(r * 0.95, -r * 0.3); g.bezierCurveTo(r * 0.9, r * 0.35, r * 0.45, r * 0.55, r * 0.2, r * 0.58); g.lineTo(r * 0.32, r * 0.85); g.lineTo(-r * 0.32, r * 0.85); g.lineTo(-r * 0.2, r * 0.58); g.bezierCurveTo(-r * 0.45, r * 0.55, -r * 0.9, r * 0.35, -r * 0.95, -r * 0.3); g.closePath(); g.fill(); g.stroke();
-        if (!flat) { g.fillStyle = K.mix(P[1], '#000', 0.45); g.beginPath(); g.ellipse(0, -r * 0.3, r * 0.95, r * 0.16, 0, 0, TAU); g.fill(); g.strokeStyle = K.mix(P[1], '#000', 0.4); g.beginPath(); for (let i = 0; i < 9; i++) { const bx = -r * 0.72 + i * r * 0.18; g.moveTo(bx, -r * 0.05); g.lineTo(bx + r * 0.09, r * 0.12); g.lineTo(bx + r * 0.18, -r * 0.05); } g.stroke(); g.strokeStyle = K.alpha(P[2], 0.55); g.beginPath(); g.moveTo(-r * 0.75, -r * 0.15); g.quadraticCurveTo(-r * 0.6, r * 0.2, -r * 0.3, r * 0.4); g.stroke(); }
-        patina([[0.45, 0.25, 0.1]]);
-        break;
-      }
-      case 'figure': {
-        fill(); g.beginPath(); g.arc(0, -r * 0.68, r * 0.24, 0, TAU); g.fill(); g.stroke();
-        g.beginPath(); g.moveTo(-r * 0.22, -r * 0.42); g.lineTo(r * 0.22, -r * 0.42); g.lineTo(r * 0.36, r * 0.75); g.lineTo(-r * 0.36, r * 0.75); g.closePath(); g.fill(); g.stroke();
-        g.lineWidth = r * 0.13; g.strokeStyle = flat ? '#7a6a55' : P[0]; g.beginPath(); g.moveTo(-r * 0.2, -r * 0.3); g.quadraticCurveTo(-r * 0.55, -r * 0.05, -r * 0.4, r * 0.25); g.moveTo(r * 0.2, -r * 0.3); g.quadraticCurveTo(r * 0.6, -r * 0.45, r * 0.55, -r * 0.8); g.stroke();
-        g.lineWidth = Math.max(1, r * 0.045);
-        g.fillStyle = flat ? '#7a6a55' : P[1]; g.fillRect(-r * 0.45, r * 0.75, r * 0.9, r * 0.18);
-        if (!flat) { g.fillStyle = '#1b120a'; g.beginPath(); g.arc(-r * 0.08, -r * 0.7, r * 0.03, 0, TAU); g.arc(r * 0.08, -r * 0.7, r * 0.03, 0, TAU); g.fill(); g.strokeStyle = K.alpha(P[1], 0.9); g.lineWidth = Math.max(1, r * 0.03); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-r * 0.26 + i * 0.02 * r, -r * 0.1 + i * r * 0.2); g.lineTo(r * 0.26 + i * 0.03 * r, -r * 0.1 + i * r * 0.2); g.stroke(); } }
-        patina([[0.1, 0.3, 0.1]]);
-        break;
-      }
-      case 'mirror': {
-        fill(); g.fillRect(-r * 0.12, r * 0.45, r * 0.24, r * 0.5); g.strokeRect(-r * 0.12, r * 0.45, r * 0.24, r * 0.5);
-        g.beginPath(); g.arc(0, -r * 0.18, r * 0.72, 0, TAU); g.fill(); g.stroke();
-        if (!flat) { g.strokeStyle = K.mix(P[1], '#000', 0.2); g.beginPath(); g.arc(0, -r * 0.18, r * 0.6, 0, TAU); g.stroke(); g.lineWidth = Math.max(1, r * 0.05); g.beginPath(); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; g.moveTo(Math.cos(a) * r * 0.4, -r * 0.18 + Math.sin(a) * r * 0.4); g.bezierCurveTo(Math.cos(a + 1) * r * 0.55, -r * 0.18 + Math.sin(a + 1) * r * 0.55, Math.cos(a + 2) * r * 0.1, -r * 0.18 + Math.sin(a + 2) * r * 0.1, Math.cos(a + 2.1) * r * 0.4, -r * 0.18 + Math.sin(a + 2.1) * r * 0.4); } g.stroke(); g.fillStyle = K.alpha(P[2], 0.5); g.beginPath(); g.ellipse(-r * 0.28, -r * 0.45, r * 0.16, r * 0.07, -0.6, 0, TAU); g.fill(); }
-        patina([[0.4, 0.1, 0.12], [-0.3, 0.2, 0.06]]);
+        const P = PAL.gold, Bl = '#2f4f8f';
+        g.beginPath(); g.moveTo(1.5, 0.08); g.bezierCurveTo(2.5, 0.08, 2.92, 0.6, 2.88, 1.25); g.bezierCurveTo(2.85, 1.7, 2.35, 1.95, 2.05, 2.25); g.bezierCurveTo(1.95, 2.6, 1.75, 2.94, 1.5, 2.95);
+        g.bezierCurveTo(1.25, 2.94, 1.05, 2.6, 0.95, 2.25); g.bezierCurveTo(0.65, 1.95, 0.15, 1.7, 0.12, 1.25); g.bezierCurveTo(0.08, 0.6, 0.5, 0.08, 1.5, 0.08); g.closePath();
+        g.fillStyle = grad(g, P, 0.3, 0.2, 2.6, 2.6); g.fill(); outline(P);
+        g.save(); g.clip(); g.fillStyle = Bl; for (let k = 0; k < 6; k++) { g.fillRect(0, 0.18 + k * 0.17, 0.42, 0.08); g.fillRect(2.58, 0.18 + k * 0.17, 0.42, 0.08); } g.restore();
+        g.beginPath(); g.moveTo(0.55, 0.55); g.quadraticCurveTo(1.5, 0.3, 2.45, 0.55); g.strokeStyle = Bl; lw(0.12); g.stroke();
+        g.fillStyle = '#fbf3dc'; [[1.0, 1.08], [2.0, 1.08]].forEach(e => { g.beginPath(); g.ellipse(e[0], e[1], 0.3, 0.13, 0, 0, TAU); g.fill(); });
+        g.fillStyle = '#1b120a'; [[1.0, 1.08], [2.0, 1.08]].forEach(e => { g.beginPath(); g.arc(e[0], e[1], 0.09, 0, TAU); g.fill(); });
+        g.strokeStyle = '#1b120a'; lw(0.06); [[0.62, 0.86, 1.0, 0.8, 1.32, 0.88], [1.68, 0.88, 2.0, 0.8, 2.38, 0.86]].forEach(b => { g.beginPath(); g.moveTo(b[0], b[1]); g.quadraticCurveTo(b[2], b[3], b[4], b[5]); g.stroke(); });
+        g.beginPath(); g.moveTo(1.5, 1.2); g.quadraticCurveTo(1.62, 1.6, 1.5, 1.78); g.strokeStyle = K.mix(P[1], '#000', 0.2); lw(0.05); g.stroke();
+        g.beginPath(); g.moveTo(1.24, 2.22); g.quadraticCurveTo(1.5, 2.36, 1.76, 2.22); g.strokeStyle = '#7a2a1a'; lw(0.08); g.stroke();
+        g.beginPath(); K.rr(g, 1.38, 2.52, 0.24, 0.36, 0.08); g.fillStyle = Bl; g.fill();
+        g.beginPath(); g.ellipse(1.1, 0.55, 0.3, 0.1, -0.3, 0, TAU); g.fillStyle = K.alpha('#ffffff', 0.4); g.fill();
         break;
       }
       case 'torc': {
-        g.lineWidth = r * 0.26; g.strokeStyle = flat ? '#7a6a55' : P[0]; g.beginPath(); g.arc(0, 0, r * 0.66, Math.PI * 0.62, Math.PI * 2.38); g.stroke();
-        if (!flat) { g.lineWidth = Math.max(1, r * 0.05); g.strokeStyle = K.mix(P[1], '#000', 0.25); for (let k = 0; k < 22; k++) { const a = Math.PI * 0.66 + k / 22 * Math.PI * 1.68; g.beginPath(); g.moveTo(Math.cos(a) * r * 0.54, Math.sin(a) * r * 0.54); g.lineTo(Math.cos(a + 0.12) * r * 0.78, Math.sin(a + 0.12) * r * 0.78); g.stroke(); } g.strokeStyle = K.alpha(P[2], 0.6); g.beginPath(); g.arc(0, 0, r * 0.72, Math.PI * 1.1, Math.PI * 1.6); g.stroke(); }
-        g.lineWidth = Math.max(1, r * 0.045); fill(); [Math.PI * 0.62, Math.PI * 0.38].forEach(a => { g.beginPath(); g.arc(Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66, r * 0.2, 0, TAU); g.fill(); g.stroke(); });
+        const P = PAL.gold;
+        const a0 = Math.PI * 0.62, a1 = Math.PI * 2.38;
+        g.beginPath(); g.arc(1.5, 1.5, 1.0, a0, a1); g.strokeStyle = K.mix(P[1], '#000', 0.3); lw(0.5); g.stroke();
+        g.beginPath(); g.arc(1.5, 1.5, 1.0, a0, a1); g.strokeStyle = grad(g, P, 0.4, 0.4, 2.6, 2.6); lw(0.42); g.stroke();
+        g.strokeStyle = K.alpha(P[1], 0.75); lw(0.05);
+        for (let k = 0; k <= 34; k++) { const a = a0 + k / 34 * (a1 - a0); g.beginPath(); g.moveTo(1.5 + Math.cos(a) * 0.8, 1.5 + Math.sin(a) * 0.8); g.lineTo(1.5 + Math.cos(a + 0.14) * 1.2, 1.5 + Math.sin(a + 0.14) * 1.2); g.stroke(); }
+        [a0, a1].forEach(a => { g.beginPath(); g.arc(1.5 + Math.cos(a) * 1.0, 1.5 + Math.sin(a) * 1.0, 0.27, 0, TAU); g.fillStyle = grad(g, P, 1, 2.2, 2, 2.8); g.fill(); outline(P); g.beginPath(); g.arc(1.5 + Math.cos(a) * 1.0, 1.5 + Math.sin(a) * 1.0, 0.12, 0, TAU); g.fillStyle = '#b8362a'; g.fill(); });
+        g.beginPath(); g.arc(1.5, 1.5, 1.08, Math.PI * 1.1, Math.PI * 1.5); g.strokeStyle = K.alpha('#ffffff', 0.45); lw(0.06); g.stroke();
         break;
       }
-      case 'horn': {
-        fill(); g.beginPath(); g.moveTo(-r * 0.9, -r * 0.55); g.quadraticCurveTo(-r * 0.2, r * 0.9, r * 0.85, r * 0.2); g.lineTo(r * 0.9, r * 0.55); g.quadraticCurveTo(-r * 0.3, r * 1.25, -r * 0.92, -r * 0.4); g.closePath(); g.fill(); g.stroke();
-        g.beginPath(); g.ellipse(r * 0.88, r * 0.38, r * 0.08, r * 0.18, 0.2, 0, TAU); g.fillStyle = flat ? '#7a6a55' : '#2a1a0c'; g.fill();
-        if (!flat) { g.strokeStyle = PAL.gold[1]; g.lineWidth = r * 0.08; [[-0.5, 0.2], [0.05, 0.65], [0.55, 0.55]].forEach(b => { g.beginPath(); g.moveTo(b[0] * r - r * 0.06, b[1] * r - r * 0.16); g.lineTo(b[0] * r + r * 0.06, b[1] * r + r * 0.12); g.stroke(); }); }
+      case 'ship': {
+        const W = PAL.wood, S2 = '#efe3c6', R = '#b8402e';
+        g.beginPath(); g.moveTo(2.5, 1.3); g.lineTo(2.5, 0.06); g.strokeStyle = W[1]; lw(0.08); g.stroke();
+        g.beginPath(); g.moveTo(2.08, 0.16); g.lineTo(2.92, 0.16); g.lineTo(2.96, 0.98); g.quadraticCurveTo(2.5, 0.9, 2.04, 0.98); g.closePath(); g.fillStyle = S2; g.fill(); g.strokeStyle = '#6a5a40'; lw(0.04); g.stroke();
+        g.save(); g.clip(); g.fillStyle = R; for (let k = 0; k < 3; k++) g.fillRect(2.12 + k * 0.28, 0.1, 0.14, 1); g.restore();
+        g.beginPath(); g.moveTo(0.06, 1.02); g.quadraticCurveTo(0.1, 1.3, 0.42, 1.32); g.lineTo(4.58, 1.32); g.quadraticCurveTo(4.9, 1.3, 4.94, 1.02);
+        g.quadraticCurveTo(4.98, 1.6, 4.3, 1.88); g.lineTo(0.7, 1.88); g.quadraticCurveTo(0.02, 1.6, 0.06, 1.02); g.closePath();
+        g.fillStyle = grad(g, W, 0, 1.0, 0, 1.9); g.fill(); outline(W);
+        g.strokeStyle = K.alpha(W[1], 0.6); lw(0.03); [1.5, 1.68].forEach(y => { g.beginPath(); g.moveTo(0.3, y); g.lineTo(4.7, y); g.stroke(); });
+        ['#b8402e', '#e3b94a', '#3d72b8', '#e3b94a', '#b8402e', '#e3b94a', '#3d72b8'].forEach((c, k) => { const x = 0.95 + k * 0.52; g.beginPath(); g.arc(x, 1.42, 0.13, 0, TAU); g.fillStyle = c; g.fill(); g.strokeStyle = '#3a2412'; lw(0.03); g.stroke(); });
+        [[0.06, 1.02, -1], [4.94, 1.02, 1]].forEach(e => { g.beginPath(); g.arc(e[0] + e[2] * 0.08, e[1] - 0.1, 0.12, 0, TAU); g.strokeStyle = W[1]; lw(0.07); g.stroke(); });
         break;
       }
       case 'crown': {
-        fill(); g.beginPath(); g.moveTo(-r * 0.9, r * 0.5); g.lineTo(-r * 0.9, -r * 0.1); for (let k = 0; k < 5; k++) { const x0 = -r * 0.9 + k * r * 0.36; g.lineTo(x0 + r * 0.18, -r * 0.75); g.lineTo(x0 + r * 0.36, -r * 0.1); } g.lineTo(r * 0.9, r * 0.5); g.closePath(); g.fill(); g.stroke();
-        if (!flat) { g.fillStyle = K.mix(P[1], '#000', 0.25); g.fillRect(-r * 0.9, r * 0.18, r * 1.8, r * 0.1); ['#b8362a', '#3a6fa6', '#3f8a5f', '#b8362a', '#3a6fa6'].forEach((c, k) => { g.fillStyle = c; g.beginPath(); g.arc(-r * 0.72 + k * r * 0.36, r * 0.34, r * 0.08, 0, TAU); g.fill(); g.fillStyle = P[2]; g.beginPath(); g.arc(-r * 0.72 + k * r * 0.36, -r * 0.62, r * 0.06, 0, TAU); g.fill(); }); }
+        const P = PAL.gold;
+        g.beginPath(); g.moveTo(0.1, 1.9); g.lineTo(0.1, 1.1); g.lineTo(0.52, 0.18); g.lineTo(0.94, 1.1); g.quadraticCurveTo(1.5, 0.9, 2.06, 1.1); g.lineTo(2.5, 0.18); g.lineTo(2.94, 1.1);
+        g.quadraticCurveTo(3.5, 0.9, 4.06, 1.1); g.lineTo(4.48, 0.18); g.lineTo(4.9, 1.1); g.lineTo(4.9, 1.9); g.closePath();
+        g.fillStyle = grad(g, P, 0.2, 0.2, 4.8, 1.9); g.fill(); outline(P);
+        g.fillStyle = K.mix(P[1], '#000', 0.15); g.fillRect(0.1, 1.24, 4.8, 0.08); g.fillRect(0.1, 1.72, 4.8, 0.06);
+        ['#b8362a', '#3a6fa6', '#3f8a5f', '#b8362a', '#3a6fa6', '#3f8a5f', '#b8362a'].forEach((c, k) => { g.beginPath(); g.ellipse(0.5 + k * 0.67, 1.5, 0.14, 0.11, 0, 0, TAU); g.fillStyle = c; g.fill(); g.beginPath(); g.arc(0.46 + k * 0.67, 1.46, 0.04, 0, TAU); g.fillStyle = K.alpha('#ffffff', 0.7); g.fill(); });
+        [0.52, 2.5, 4.48].forEach(x => { g.beginPath(); g.arc(x, 0.2, 0.12, 0, TAU); g.fillStyle = P[2]; g.fill(); outline(P); });
         break;
       }
-      case 'wheel': case 'case': {
-        const teeth = kind === 'wheel' ? 30 : 0;
-        fill(); g.beginPath();
-        if (teeth) for (let k = 0; k <= teeth * 2; k++) { const a = k / (teeth * 2) * TAU, rr = k % 2 ? r * 0.84 : r * 0.95; k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-        else g.arc(0, 0, r * 0.9, 0, TAU);
-        g.closePath(); g.fill(); g.stroke();
-        if (!flat) {
-          if (teeth) { g.fillStyle = K.mix(P[1], '#000', 0.3); for (let k = 0; k < 5; k++) { const a0 = k / 5 * TAU + 0.25, a1 = a0 + TAU / 5 - 0.5; g.beginPath(); g.arc(0, 0, r * 0.66, a0, a1); g.arc(0, 0, r * 0.3, a1, a0, true); g.closePath(); g.fill(); } g.fillStyle = '#1b120a'; g.fillRect(-r * 0.1, -r * 0.1, r * 0.2, r * 0.2); }
-          else { g.strokeStyle = K.mix(P[1], '#000', 0.2); g.beginPath(); g.arc(0, 0, r * 0.75, 0, TAU); g.stroke(); g.fillStyle = K.mix(P[1], '#000', 0.2); g.fillRect(-r * 0.12, -r * 0.98, r * 0.24, r * 0.14); g.font = 'italic 700 ' + Math.max(8, r * 0.36) + 'px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = K.mix(P[1], '#000', 0.35); g.fillText('I.P.', 0, -r * 0.12); g.font = Math.max(7, r * 0.2) + 'px Georgia'; g.fillText('1611', 0, r * 0.25); }
-          g.strokeStyle = K.alpha(P[2], 0.6); g.lineWidth = Math.max(1, r * 0.04); g.beginPath(); g.arc(0, 0, r * 0.8, Math.PI * 1.1, Math.PI * 1.45); g.stroke();
-        }
-        patina([[0.5, 0.35, 0.1], [-0.3, -0.5, 0.07]]);
+      case 'serpent': {
+        const P = PAL.jade;
+        const body = () => { g.beginPath(); g.moveTo(0.12, 0.42); g.bezierCurveTo(0.8, 0.2, 1.5, 0.3, 1.5, 0.9); g.bezierCurveTo(1.5, 1.5, 1.9, 1.5, 2.3, 1.5); g.bezierCurveTo(2.7, 1.5, 2.5, 2.4, 3.2, 2.5); };
+        body(); g.strokeStyle = K.mix(P[1], '#000', 0.3); lw(0.5); g.stroke();
+        body(); g.strokeStyle = grad(g, P, 0, 0, 4, 3); lw(0.4); g.stroke();
+        body(); g.strokeStyle = '#e9d48a'; g.setLineDash([0.06, 0.12]); lw(0.12); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.ellipse(3.42, 2.5, 0.42, 0.3, 0.05, 0, TAU); g.fillStyle = grad(g, P, 3, 2.2, 3.8, 2.8); g.fill(); outline(P);
+        g.beginPath(); g.arc(3.55, 2.4, 0.07, 0, TAU); g.fillStyle = '#e9d48a'; g.fill(); g.beginPath(); g.arc(3.56, 2.4, 0.035, 0, TAU); g.fillStyle = '#111'; g.fill();
+        g.beginPath(); g.moveTo(3.82, 2.52); g.lineTo(3.98, 2.5); g.moveTo(3.9, 2.5); g.lineTo(3.97, 2.42); g.moveTo(3.9, 2.51); g.lineTo(3.97, 2.6); g.strokeStyle = '#b8362a'; lw(0.035); g.stroke();
         break;
       }
-      case 'hand': {
-        fill(); g.beginPath(); g.moveTo(0, -r * 0.98); g.lineTo(r * 0.2, -r * 0.55); g.lineTo(r * 0.07, -r * 0.5); g.lineTo(r * 0.1, r * 0.4); g.lineTo(-r * 0.1, r * 0.4); g.lineTo(-r * 0.07, -r * 0.5); g.lineTo(-r * 0.2, -r * 0.55); g.closePath(); g.fill(); g.stroke();
-        g.beginPath(); g.arc(0, r * 0.55, r * 0.2, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.arc(0, -r * 0.2, r * 0.13, 0, TAU); g.fill(); g.stroke();
-        g.beginPath(); g.moveTo(-r * 0.07, r * 0.72); g.lineTo(-r * 0.12, r * 0.98); g.lineTo(r * 0.12, r * 0.98); g.lineTo(r * 0.07, r * 0.72); g.fill(); g.stroke();
-        if (!flat) { g.fillStyle = '#1b120a'; g.fillRect(-r * 0.06, r * 0.49, r * 0.12, r * 0.12); g.beginPath(); g.arc(0, -r * 0.2, r * 0.05, 0, TAU); g.fill(); }
+      case 'horn': {
+        const P = PAL.bone || PAL.bronze, B = ['#e6d6b0', '#8f7a56', '#fbf1d8'], G2 = PAL.gold;
+        g.beginPath(); g.moveTo(0.42, 0.1); g.bezierCurveTo(0.22, 0.5, 0.2, 1.1, 0.5, 1.35); g.bezierCurveTo(0.9, 1.65, 2.3, 1.55, 3.82, 1.08); g.lineTo(3.9, 1.94);
+        g.bezierCurveTo(2.4, 1.98, 0.8, 1.95, 0.42, 1.55); g.bezierCurveTo(0.08, 1.2, 0.18, 0.5, 0.42, 0.1); g.closePath();
+        g.fillStyle = grad(g, B, 0.2, 0.2, 3.9, 1.9); g.fill(); outline(B);
+        g.strokeStyle = grad(g, G2, 0, 0, 4, 2); lw(0.1); [[1.4, 1.52, 1.5, 1.96], [2.6, 1.32, 2.68, 1.97]].forEach(b => { g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[2], b[3]); g.stroke(); });
+        g.beginPath(); g.ellipse(3.86, 1.51, 0.1, 0.44, 0, 0, TAU); g.fillStyle = '#3a2412'; g.fill(); g.strokeStyle = G2[0]; lw(0.08); g.stroke();
+        g.beginPath(); g.arc(0.42, 0.12, 0.08, 0, TAU); g.fillStyle = G2[0]; g.fill();
         break;
       }
-      case 'bob': {
-        fill(); g.fillRect(-r * 0.05, -r * 0.98, r * 0.1, r * 0.9); g.strokeRect(-r * 0.05, -r * 0.98, r * 0.1, r * 0.9);
-        g.beginPath(); g.arc(0, r * 0.3, r * 0.6, 0, TAU); g.fill(); g.stroke();
-        if (!flat) { g.strokeStyle = K.mix(P[1], '#000', 0.2); g.beginPath(); g.arc(0, r * 0.3, r * 0.44, 0, TAU); g.stroke(); g.beginPath(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; g.moveTo(Math.cos(a) * r * 0.44, r * 0.3 + Math.sin(a) * r * 0.44); g.lineTo(Math.cos(a) * r * 0.36, r * 0.3 + Math.sin(a) * r * 0.36); } g.stroke(); g.fillStyle = K.alpha(P[2], 0.55); g.beginPath(); g.ellipse(-r * 0.2, r * 0.08, r * 0.18, r * 0.08, -0.6, 0, TAU); g.fill(); }
-        patina([[0.3, 0.55, 0.1]]);
+      case 'boot': {
+        const P = PAL.leather;
+        g.beginPath(); g.moveTo(0.22, 0.1); g.lineTo(0.92, 0.1); g.lineTo(0.95, 1.2); g.quadraticCurveTo(1.6, 1.25, 1.88, 1.62); g.lineTo(1.9, 1.9); g.lineTo(0.18, 1.9); g.lineTo(0.2, 1.1); g.closePath();
+        g.fillStyle = grad(g, P, 0.2, 0.1, 1.9, 1.9); g.fill(); outline(P);
+        g.fillStyle = '#2a2018'; g.fillRect(0.16, 1.8, 1.76, 0.12);
+        g.strokeStyle = '#d8c8a8'; lw(0.035); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(0.4, 0.4 + k * 0.2); g.lineTo(0.75, 0.5 + k * 0.2); g.stroke(); }
+        g.beginPath(); g.arc(1.4, 1.55, 0.09, 0, TAU); g.fillStyle = '#1b120a'; g.fill();
         break;
       }
-      case 'key': {
-        fill(); g.beginPath(); g.ellipse(0, -r * 0.5, r * 0.5, r * 0.38, 0, 0, TAU); g.fill(); g.stroke();
-        if (!flat) { g.fillStyle = '#1b120a'; g.beginPath(); g.ellipse(0, -r * 0.5, r * 0.26, r * 0.1, 0, 0, TAU); g.fill(); g.fillStyle = P[2]; g.beginPath(); g.arc(0, -r * 0.5, r * 0.06, 0, TAU); g.fill(); }
-        fill(); g.fillRect(-r * 0.1, -r * 0.14, r * 0.2, r * 0.9); g.strokeRect(-r * 0.1, -r * 0.14, r * 0.2, r * 0.9);
-        g.fillRect(-r * 0.22, r * 0.7, r * 0.44, r * 0.24); g.strokeRect(-r * 0.22, r * 0.7, r * 0.44, r * 0.24);
-        if (!flat) { g.fillStyle = '#1b120a'; g.fillRect(-r * 0.08, r * 0.76, r * 0.16, r * 0.12); }
-        patina([[0.25, -0.3, 0.08]]);
-        break;
-      }
-      case 'spring': {
-        g.lineWidth = r * 0.12; g.strokeStyle = flat ? '#7a6a55' : P[0]; g.beginPath();
-        for (let k = 0; k <= 160; k++) { const a = k / 160 * TAU * 4.2, rr = r * (0.12 + 0.8 * k / 160); k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-        g.stroke();
-        if (!flat) { g.lineWidth = Math.max(1, r * 0.035); g.strokeStyle = K.alpha(P[2], 0.75); g.beginPath(); for (let k = 0; k <= 160; k++) { const a = k / 160 * TAU * 4.2, rr = r * (0.1 + 0.8 * k / 160); k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr - r * 0.03) : g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.stroke(); fill(); g.fillRect(r * 0.82, -r * 0.1, r * 0.16, r * 0.2); }
-        g.lineWidth = Math.max(1, r * 0.045);
+      case 'kettle': {
+        const P = PAL.tin;
+        g.beginPath(); g.moveTo(1.2, 0.5); g.quadraticCurveTo(1.6, 0.42, 1.92, 0.2); g.lineTo(1.95, 0.3); g.quadraticCurveTo(1.7, 0.6, 1.3, 0.72); g.closePath(); g.fillStyle = P[0]; g.fill(); outline(P);
+        g.beginPath(); g.ellipse(0.75, 0.6, 0.6, 0.34, 0, 0, TAU); g.fillStyle = grad(g, P, 0.2, 0.3, 1.3, 0.95); g.fill(); outline(P);
+        g.beginPath(); g.arc(0.75, 0.36, 0.42, Math.PI * 1.1, Math.PI * 1.9); g.strokeStyle = P[1]; lw(0.06); g.stroke();
+        g.beginPath(); g.arc(0.62, 0.72, 0.1, 0, TAU); g.fillStyle = K.alpha('#000', 0.25); g.fill();
         break;
       }
     }
+    g.restore();
+  }
+  // pictures of the relics, once per size: the drawing and its silhouette
+  const ART = new Map();
+  function artOf(kind, u, flat) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1), key = kind + ':' + Math.round(u * dpr) + (flat ? ':f' : '');
+    if (ART.has(key)) return ART.get(key);
+    const sz = G.sizeOf(kind, 0), c = document.createElement('canvas');
+    c.width = Math.ceil(sz[0] * u * dpr); c.height = Math.ceil(sz[1] * u * dpr);
+    const g = c.getContext('2d'); g.scale(dpr, dpr); relicArt(g, kind, u);
+    if (flat) { g.globalCompositeOperation = 'source-in'; g.fillStyle = flat; g.fillRect(0, 0, c.width, c.height); }
+    if (ART.size > 80) ART.clear();
+    ART.set(key, c); return c;
+  }
+  // the ground of one tile: sand, clay or rock, three of each
+  const TEX = new Map();
+  function texOf(soil, v, u) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1), key = soil + ':' + v + ':' + Math.round(u * dpr);
+    if (TEX.has(key)) return TEX.get(key);
+    const c = document.createElement('canvas'), s = Math.ceil(u * dpr); c.width = c.height = s;
+    const g = c.getContext('2d'), col = SOILC[soil], r = K.rng('tex' + soil + v);
+    g.scale(dpr, dpr); g.fillStyle = col[0]; g.fillRect(0, 0, u, u);
+    for (let k = 0; k < 26; k++) { g.fillStyle = K.alpha(r() < 0.5 ? col[1] : col[2], 0.55); g.beginPath(); g.arc(r() * u, r() * u, u * (0.01 + r() * 0.03), 0, TAU); g.fill(); }
+    if (soil === 3) { g.strokeStyle = K.alpha('#4a4744', 0.6); g.lineWidth = Math.max(1, u * 0.02); for (let k = 0; k < 2; k++) { let x = r() * u, y = r() * u; g.beginPath(); g.moveTo(x, y); for (let s2 = 0; s2 < 3; s2++) { x += (r() - 0.5) * u * 0.4; y += (r() - 0.3) * u * 0.3; g.lineTo(x, y); } g.stroke(); } }
+    if (soil === 2) { g.fillStyle = K.alpha(col[1], 0.6); for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(r() * u, r() * u, u * (0.08 + r() * 0.08), u * (0.04 + r() * 0.04), r() * 3, 0, TAU); g.fill(); } }
+    if (soil === 1) for (let k = 0; k < 3; k++) { g.fillStyle = K.alpha('#8a6a40', 0.5); g.beginPath(); g.ellipse(r() * u, r() * u, u * 0.05, u * 0.035, r() * 3, 0, TAU); g.fill(); }
+    if (TEX.size > 60) TEX.clear();
+    TEX.set(key, c); return c;
+  }
+  // a little hourglass: the price of a tile, one each hour
+  function glass(g, x, y, s, c) {
+    g.fillStyle = c; g.strokeStyle = c; g.lineWidth = Math.max(1, s * 0.22);
+    g.fillRect(x - s * 0.95, y - s * 1.25, s * 1.9, s * 0.3); g.fillRect(x - s * 0.95, y + s * 0.95, s * 1.9, s * 0.3);
+    g.beginPath(); g.moveTo(x - s * 0.75, y - s * 0.95); g.lineTo(x + s * 0.75, y - s * 0.95); g.lineTo(x + s * 0.12, y); g.lineTo(x + s * 0.75, y + s * 0.95); g.lineTo(x - s * 0.75, y + s * 0.95); g.lineTo(x - s * 0.12, y); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(x - s * 0.5, y - s * 0.75); g.lineTo(x + s * 0.5, y - s * 0.75); g.lineTo(x, y - s * 0.1); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x - s * 0.6, y + s * 0.95); g.quadraticCurveTo(x, y + s * 0.2, x + s * 0.6, y + s * 0.95); g.fill();
+  }
+  // a digger: body in the player's shape and color, hat, spade; swing 0..1
+  function digger(g, x, y, s, look, o) {
+    o = o || {};
+    const L2 = LOOKS[look % 4], c = L2[0], sw = o.swing || 0, hop = o.hop || 0;
+    g.save(); g.translate(x, y - hop * s * 0.25); if (o.flip) g.scale(-1, 1);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, s * 0.48 + hop * s * 0.25, s * 0.32, s * 0.08, 0, 0, TAU); g.fill();
+    g.strokeStyle = '#3a2a1c'; g.lineWidth = Math.max(1.5, s * 0.08); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-s * 0.1, s * 0.18); g.lineTo(-s * 0.14, s * 0.46); g.moveTo(s * 0.1, s * 0.18); g.lineTo(s * 0.14, s * 0.46); g.stroke();
+    // the spade, swinging
+    g.save(); g.translate(s * 0.22, -s * 0.02); g.rotate(-0.5 + sw * 1.3);
+    g.strokeStyle = '#7a5230'; g.lineWidth = Math.max(1.5, s * 0.06); g.beginPath(); g.moveTo(0, -s * 0.3); g.lineTo(0, s * 0.36); g.stroke();
+    g.fillStyle = '#9aa1a8'; g.beginPath(); g.moveTo(-s * 0.09, s * 0.3); g.lineTo(s * 0.09, s * 0.3); g.lineTo(s * 0.07, s * 0.5); g.lineTo(0, s * 0.55); g.lineTo(-s * 0.07, s * 0.5); g.closePath(); g.fill();
+    g.restore();
+    shapePath(g, L2[1], 0, s * 0.02, s * 0.22); g.fillStyle = c; g.fill(); g.strokeStyle = K.mix(c, '#000000', 0.45); g.lineWidth = Math.max(1, s * 0.04); g.stroke();
+    g.beginPath(); g.arc(0, -s * 0.3, s * 0.13, 0, TAU); g.fillStyle = '#f0c9a0'; g.fill();
+    g.fillStyle = '#5a3d22'; g.beginPath(); g.ellipse(0, -s * 0.37, s * 0.22, s * 0.05, 0, 0, TAU); g.fill(); g.beginPath(); K.rr(g, -s * 0.12, -s * 0.52, s * 0.24, s * 0.15, s * 0.05); g.fill();
+    g.fillStyle = c; g.fillRect(-s * 0.12, -s * 0.42, s * 0.24, s * 0.035);
+    g.restore();
+  }
+  // things on the track
+  function token(g, kind, x, y, s, alpha) {
+    g.save(); g.globalAlpha = alpha == null ? 1 : alpha; g.translate(x, y); g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath(); g.arc(0, 0, s, 0, TAU); g.fillStyle = '#fbf4e2'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    const k = s / 10;
+    if (kind === 'mule') {
+      g.fillStyle = '#8a6a4a'; g.beginPath(); g.ellipse(0, k * 1.5, k * 4, k * 5.2, 0, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(-k * 2.6, -k * 4, k * 1.3, k * 4, -0.35, 0, TAU); g.ellipse(k * 2.6, -k * 4, k * 1.3, k * 4, 0.35, 0, TAU); g.fill();
+      g.fillStyle = '#d8c0a0'; g.beginPath(); g.ellipse(0, k * 4.5, k * 2.8, k * 2.2, 0, 0, TAU); g.fill();
+      g.fillStyle = '#1b120a'; g.beginPath(); g.arc(-k * 1.6, 0, k * 0.8, 0, TAU); g.arc(k * 1.6, 0, k * 0.8, 0, TAU); g.fill();
+    } else if (kind === 'lamp') {
+      g.fillStyle = '#ffd86a'; g.beginPath(); g.arc(0, k * 0.5, k * 3.4, 0, TAU); g.fill();
+      g.strokeStyle = '#3a2a1c'; g.lineWidth = k * 1.1; g.strokeRect(-k * 3, -k * 3, k * 6, k * 7.5); g.beginPath(); g.moveTo(-k * 2, -k * 3); g.lineTo(0, -k * 6); g.lineTo(k * 2, -k * 3); g.stroke();
+      g.fillStyle = '#e8792a'; g.beginPath(); g.ellipse(0, k * 1.2, k * 1.2, k * 2.2, 0, 0, TAU); g.fill();
+    } else if (kind === 'tele') {
+      g.fillStyle = '#e9e2cc'; g.fillRect(-k * 5.5, -k * 3.5, k * 11, k * 7); g.strokeStyle = '#3a2a1c'; g.lineWidth = k * 0.9; g.strokeRect(-k * 5.5, -k * 3.5, k * 11, k * 7);
+      g.beginPath(); g.moveTo(-k * 5.5, -k * 3.5); g.lineTo(0, k * 0.8); g.lineTo(k * 5.5, -k * 3.5); g.stroke();
+      g.fillStyle = '#b8362a'; g.beginPath(); g.arc(0, k * 0.8, k * 1.4, 0, TAU); g.fill();
+    } else if (kind === 'rain') {
+      g.fillStyle = '#7c8ea6'; g.beginPath(); g.arc(-k * 2.5, -k * 1.5, k * 2.6, 0, TAU); g.arc(k * 1.2, -k * 2.4, k * 3.2, 0, TAU); g.arc(k * 3.6, -k * 0.6, k * 2.2, 0, TAU); g.fill(); g.fillRect(-k * 5, -k * 1.5, k * 9, k * 2.6);
+      g.strokeStyle = '#3d72b8'; g.lineWidth = k * 1.1; [-3, 0, 3].forEach(d => { g.beginPath(); g.moveTo(d * k, k * 2.6); g.lineTo(d * k - k, k * 5.6); g.stroke(); });
+    }
+    g.restore();
+  }
+  function cracks(g, x, y, u, seed) {
+    const r = K.rng('crack' + seed); g.save(); g.strokeStyle = 'rgba(25,14,6,.8)'; g.lineWidth = Math.max(1.2, u * 0.03); g.lineCap = 'round';
+    for (let k = 0; k < 2; k++) { let px = x + u * (0.2 + r() * 0.6), py = y + u * 0.08; g.beginPath(); g.moveTo(px, py); for (let s = 0; s < 4; s++) { px += (r() - 0.5) * u * 0.3; py += u * 0.22; g.lineTo(px, py); } g.stroke(); }
+    g.restore();
   }
 
   // =========================================================================
   // The widget
   // =========================================================================
   Cade.loadCSS('borrowedtime.css');
-  const ID = 'borrowedtime', STORY_URL = './txt/widgets/borrowedtime/borrowedtime-story.js';
-  let STORY = null;
-  const loadStory = () => (STORY ? Promise.resolve(STORY) : K.load(STORY_URL).then(() => (STORY = window.__borrowedtimeStory)));
-  const SVG = {
-    dig: '<path d="M12 2v9M9 11h6l-1 8-2 3-2-3z"/><path d="M10 4h4"/>', brush: '<path d="M12 2v8M9.5 10h5v2h-5z"/><path d="M9.5 12l-1 9h7l-1-9"/><path d="M11 15v5M13 15v5"/>',
-    sound: '<path d="M12 2v15"/><path d="M8 21l4-4 4 4"/><path d="M5 9c2-1.5 4-1.5 7 0s5 1.5 7 0"/>', shore: '<path d="M4 4v17M20 4v17M4 8h16M4 16h16"/>',
-    pump: '<path d="M7 21V9h6v12M10 9V4h7M17 4v4"/><path d="M15 15c0 1.5 1 2.5 2 2.5s2-1 2-2.5c0-1-2-3.5-2-3.5s-2 2.5-2 3.5z"/>', repair: '<path d="M14.5 5.5a4 4 0 0 0 4 5.5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-1-2.5z"/>',
-    read: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/>', sell: '<circle cx="9" cy="14" r="5"/><circle cx="15" cy="9" r="5"/>', trade: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
-    wait: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/>', bag: '<path d="M5 9h14l-1 11H6z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/>', pack: '<path d="M6 21V3M6 4h11l-2 4 2 4H6"/>',
-    walk: '<path d="M8 20l2-6 3 2 1 4M10 14l1-5 3 1 2 3M11 9l-3 2-1 3"/><circle cx="12" cy="5" r="2"/>', wind: '<circle cx="8" cy="8" r="4"/><path d="M11 11l8 8M16 16l2-2M18 18l2-2"/>',
-    cancel: '<path d="M6 6l12 12M18 6L6 18"/>'
-  };
-  const ic = n => '<svg class="ck-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (SVG[n] || '') + '</svg>';
-  const LABEL = { dig: 'Dig', brush: 'Brush', sound: 'Sound', shore: 'Shore up', pump: 'Pump', repair: 'Repair', read: 'Read', sell: 'Sell', trade: 'Trade', wait: 'Wait', pack: 'Pack up', walk: 'Walk', wind: 'Wind back' };
-  const EVN = { night: 'Nightfall', rain: 'Rain', train: 'Supply train', robbers: 'Robbers', hi: 'High tide', lo: 'Low tide', thaw: 'Thaw', brine: 'Brine' };
-  const CREW = ['You', 'Bets', 'Amos', 'June'];
+  const ID = 'borrowedtime', HOLD = 380;
+  const G = Game;
 
   function open() {
+    const today = K.dayKey();
     const F = K.panel({
-      id: ID, title: '⛏️ Borrowed Time', game: true, sound: true, size: [1000, 740],
-      html: `
-        <div class="bt-top" role="list"></div>
-        <div class="ck-stage bt-stage"><canvas class="ck-hold" role="img" aria-label="Dig site"></canvas><div class="bt-say" hidden><div class="bt-who"></div><div class="bt-text"></div><div class="bt-say-btns"><button class="ck-b sm bare" data-act="skip">Skip</button><button class="ck-b sm go" data-act="more">Next</button></div></div></div>
-        <div class="bt-line" aria-live="polite"></div>
-        <div class="bt-order" aria-label="Who goes next"></div>
-        <div class="ck-bar bt-bar"></div>`,
-      head: [{ id: 'map', icon: 'grid', title: 'Expeditions', run: () => mapSheet() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      id: ID, title: '⛏️ Borrowed Time', game: true, sound: true, size: [470, 780],
+      html: '<div class="bt-stage"><canvas class="ck-hold" role="img" aria-label="Dig site"></canvas></div>',
+      head: [{ id: 'levels', icon: 'grid', title: 'Digs', run: () => levels() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
-        { label: 'Journal', icon: 'list', run: () => journal('story') },
-        { label: 'Cabinet of finds', icon: 'star', run: () => journal('cabinet') },
-        { label: 'Free game', icon: 'user', run: () => freeSheet() },
-        { label: D.state.d[K.dayKey()] != null ? 'Daily dig: done' : 'Daily dig', icon: 'calendar', run: () => startDaily() },
-        '-',
-        { label: 'Wait one hour', icon: 'restart', off: !mine(), run: () => doHuman({ k: 'wait' }) },
-        { label: 'Pack up early', icon: 'next', off: !mine(), run: () => packUp() },
-        { label: 'Show the odds', icon: 'eye', on: !!P.odds, run: () => { P.set('odds', P.odds ? 0 : 1); draw(); } }
-      ],
-      help: `<p>Every action costs hours. The marker on the track around the board shows what each player has spent. <b>Whoever has spent the least goes next</b>, so a long job lets the others go two or three times.</p>
-        <p>Tap a tile to walk there, then dig. A <b>stained</b> top layer holds a find: <b>Brush</b> it out whole (two hours more), or <b>Dig</b> and chip it.</p>
-        <p>An open pit shows how many finds are still buried in the eight tiles around it. <b>Sound</b> shows the depth under your tile and its neighbors. A lettered stone shows its whole row and column.</p>
-        <p>Night, rain, the supply train and the robbers are on the track: they hit whoever passes them first. At nightfall, pits three deep without props cave in.</p>
-        <p>At camp you can sell a small find: your marker goes back that many hours.</p>
-        <p>The dig ends when the relic is complete or the season runs out. Points: finds (chipped ones are worth half), relic parts, three different kinds make a set, field notes, and one point for every three hours left.</p>`,
-      layout, save, close: () => { ambience(false); },
-      pause: () => ambience(false), resume: () => ambience(true),
-      back: () => { if (sel) { select(null); return true; } return false; },
-      keys
+        { label: 'Dig again', icon: 'restart', run: () => again() },
+        { label: M && M.mode === 'run' ? 'Endless run: on' : 'Endless run', icon: 'flame', run: () => startRun() },
+        { label: D.state.d[today] != null ? 'Daily dig: done' : 'Daily dig', icon: 'calendar', run: () => go({ mode: 'day', day: today }) },
+        { label: 'Two at one device', icon: 'users', run: () => go({ mode: 'two', seed: K.uid() }) },
+        { label: 'Cabinet', icon: 'trophy', run: () => cabinet() }],
+      help: `<p>Tap a tile: your digger walks there and digs. The hourglasses on a tile are the hours it costs.</p>
+        <p>Whoever has spent the fewest hours goes next: the track on top shows who.</p>
+        <p>More shards in a hole: the relic is closer. A piece shows where the rest lies.</p>
+        <p><b>Hold</b> to dig carefully: one hour more, the piece stays whole (3 points; cracked: 1).</p>
+        <p>What lies on the track goes to whoever reaches it first.</p>`,
+      layout: () => layout(), save: () => save(),
+      back: () => (press ? (press = null, draw(), true) : false),
+      keys(k, e) {
+        if (S && S.over && (k === 'Enter' || k === 'n')) { next(); return true; }
+        if (k === 'r') { again(); return true; }
+        if (!S) return false;
+        const go2 = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+        if (go2) { if (cursor < 0) cursor = S.P[viewer()].at >= 0 ? S.P[viewer()].at : (S.h - 1) * S.w + (S.w >> 1); else { const x = K.clamp(cursor % S.w + go2[0], 0, S.w - 1), y = K.clamp(((cursor / S.w) | 0) + go2[1], 0, S.h - 1); cursor = y * S.w + x; } hover = cursor; draw(); return true; }
+        if ((k === 'Enter' || k === ' ' || k === 'c' || k === 'C') && cursor >= 0) { flush(); dig(cursor, k === 'c' || k === 'C' || !!(e && e.shiftKey)); return true; }
+        return false;
+      }
     });
     if (!F) return;
 
-    const D = F.follow(K.data(ID, { clean, merge }), () => { hud(); });
-    const P = K.prefs(ID, { game: null, lvl: 1, speed: 1, confirm: 1, big: 0, amb: 0, odds: 0, left: 0, free: null, at: 0 });
-    const C = F.canvas(F.q('canvas')), L = F.loop(step, false);
-    let S = null, setup = null, sel = null, cursor = -1, fx = [], disp = null, busy = false, thinkT = 0, Gm = null, said = [], sayDone = null, lastHuman = -1, ended = false, base = null;
-    const exps = () => STORY.exps;
-    const expOf = id => exps().find(e => e.id === id);
-    const regOf = S2 => STORY.regions.find(r => r.id === S2.site.region) || STORY.regions[0];
-    const nm = p => (p.kind === 'human' ? p.name : (STORY.chars[p.char] || {}).name || p.name);
-    const human = () => (S ? S.P.findIndex(p => p.kind === 'human') : -1);
-    const mine = () => S && !S.over && !busy && current(S) >= 0 && S.P[current(S)].kind === 'human';
-    const speed = () => [1.6, 1, 0.5, 0][K.clamp(P.speed | 0, 0, 3)] * (K.still() ? 0 : 1);
-    F.root.classList.toggle('bt-big', !!P.big); F.root.classList.toggle('bt-left', !!P.left);
+    const D = F.follow(K.data(ID, { clean, merge }), () => draw());
+    const P = K.prefs(ID, { game: null, lvl: 1, fast: 0, pips: 1, run: null });
+    const C = F.canvas(F.q('canvas')), LOOP = F.loop(step, false);
+    const still = () => K.still();
+    let S = null, M = null;                 // the dig and how it came: { mode: 'lv' n att | 'run' id k sum | 'day' day | 'two' seed, lvl }
+    let V = null;                           // what is shown: { at[] (x, y of each digger), t[] (on the track), shown[] (lifted tiles shown) }
+    let Q = [], cur = null, fx = [], press = null, hover = -1, cursor = -1, Lo = null, streak = 0, endAt = 0, freeze = 0, intents = [], beliefsFor = null;
 
-    // ---- a game
-    function begin(su, log, quiet) {
-      F.stop(thinkT); setup = su; S = replay(su, log || []); sel = null; fx = []; busy = false; ended = false;
-      disp = { t: S.P.map(p => p.t), at: S.P.map(p => p.at) };
-      base = null; F.unsheet(); layout(); hud(); save();
-      if (!quiet) ambience(true);
-      if (S.over) { F.later(() => over(), 300); return; }
-      F.later(next, 260);
+    // ---- a dig
+    function go(m, log) {
+      let spec, seed; const o = { lvl: m.lvl != null ? m.lvl : P.lvl };
+      if (m.mode === 'lv') { m.n = K.clamp(m.n | 0, 1, LEVELS.length); spec = LEVELS[m.n - 1]; seed = 'L' + m.n + ':' + (m.att | 0); }
+      else if (m.mode === 'run') { spec = freeSpec(m.id, m.k); seed = 'run:' + m.id + ':' + m.k; }
+      else if (m.mode === 'day') { spec = dailySpec(m.day); seed = 'day:' + m.day; o.lvl = 1; }
+      else { m.mode = 'two'; spec = freeSpec(m.seed, 1); seed = 'two:' + m.seed; o.two = 1; }
+      m.lvl = o.lvl;
+      S = log ? replay(spec, seed, o, log) : build(spec, seed, o);
+      M = m; Q = []; cur = null; fx = []; press = null; hover = -1; cursor = -1; streak = 0; endAt = 0;
+      V = { at: S.P.map(() => null), t: S.P.map(p => p.t), shown: S.dug.map(d => !!d), a: 0 };
+      F.unsheet(); layout(); think2(); save(); coachNow(); draw();
     }
-    function save() { if (S && setup) P.set('game', S.over ? null : { setup, log: S.log }); }
-    function startExp(id, fresh) {
-      const e = expOf(id) || exps()[0], kit = (D.state.pick || []).filter(k => D.state.kit.indexOf(k) >= 0).slice(0, STORY.regions[e.r].slots);
-      const su = expSetup(Object.assign({}, e, { salt: (STORY.salts || {})[e.id] || 0 }), { name: 'You', kit }, K.clamp(P.lvl | 0, 0, 2));
-      P.set('at', exps().indexOf(e));
-      begin(su, []);
-      const beats = (fresh || []).slice();
-      if (!D.state.seen[e.id]) { D.state.seen[e.id] = 1; D.save(); beats.push(['note', STORY.regions[e.r].name + ' · ' + e.name + '. ' + (e.r !== (exps()[exps().indexOf(e) - 1] || {}).r ? STORY.regions[e.r].rule : e.goal.text + '.')].concat([])); e.pre.forEach(b => beats.push(b)); }
-      if (beats.length) say(beats);
-      if (exps().indexOf(e) === 0 && !D.state.ex[e.id]) F.coach('Tap a stained tile to walk there', 'bt-walk');
-    }
-    function startDaily() { const day = K.dayKey(); begin(dailySetup(day), []); F.flash('Daily dig · ' + new Date(day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 1400, 0.3); }
-
-    // the next turn: a robot thinks (in a moment), a person is asked
+    function save() { if (S) P.set('game', S.over ? null : { m: M, log: S.log }); }
+    const viewer = () => { const c = current(S); return S.P[c].hum ? c : S.P.findIndex(p => p.hum); };
+    function again() { if (!M) return; const m = Object.assign({}, M); if (m.mode === 'lv') m.att = (m.att | 0) + 1; if (m.mode === 'two') m.seed = K.uid(); if (m.mode === 'run') { startRun(); return; } delete m.lvl; go(m); }
     function next() {
-      if (!S || !F.open) return;
-      hud();
-      if (S.over) { over(); return; }
-      const pi = current(S); if (pi < 0) return;
-      const p = S.P[pi];
-      if (p.kind === 'ai') {
-        busy = true; hud();
-        const S0 = S; F.stop(thinkT); thinkT = F.later(() => { if (S !== S0 || S.over || current(S) !== pi) return; const a = think(S, { seed: setup.exp || setup.daily || (setup.site && setup.site.seed) }); play(a); }, 140 + 420 * speed());
-      } else {
-        busy = false;
-        const many = S.P.filter(q => q.kind === 'human').length > 1;
-        if (many && lastHuman !== pi) F.flash(nm(p) + '’s turn', 900, 0.42);
-        lastHuman = pi; hud(); draw();
-      }
+      if (!M) return;
+      if (M.mode === 'lv') { const won = stars(S, 0) > 0; go(won ? { mode: 'lv', n: Math.min(LEVELS.length, M.n + 1), att: 0 } : { mode: 'lv', n: M.n, att: (M.att | 0) + 1 }); }
+      else if (M.mode === 'run') { if (stars(S, 0) > 0) go({ mode: 'run', id: M.id, k: M.k + 1, sum: (M.sum | 0) + S.P[0].pts }); else startRun(); }
+      else again();
     }
-    function play(a) {
-      if (!S || S.over || current(S) < 0) return;
-      const pi = current(S), p = S.P[pi], was = { t: p.t, at: p.at, x: S.site.T.map(t => t.x) };
-      const out = act(S, a);
-      if (!out) { if (p.kind === 'ai') play({ k: 'wait' }); return; }
-      sel = null; save(); animate(out, pi, was);
+    function startRun() { go({ mode: 'run', id: K.uid(), k: 0, sum: 0 }); }
+
+    // ---- a dig of yours: the digger runs, digs; the rivals answer at once
+    function dig(i, care) {
+      if (!S || S.over || F.busy) return;
+      const pi = current(S);
+      if (!S.P[pi].hum) return;
+      if (!diggable(S, i)) { F.play('bad'); fx.push({ k: 'no', i, t: 0, d: 0.3 }); LOOP.start(); return; }
+      const ev = act(S, i, care);
+      if (!ev) return;
+      if (care) F.coach.done();
+      Q.push(ev);
+      rivals(S).forEach(e => Q.push(e));
+      F.play(care ? 'slide' : 'tap', { up: 0 }); F.buzz(6);
+      press = null; think2(); save(); LOOP.start();
+      if (still()) flush();
     }
-    function doHuman(a) { if (!mine()) return; busy = true; F.coach.done(); play(a); }
-    function packUp() {
-      if (!mine()) return;
-      const pi = current(S), left = S.site.season - S.P[pi].t;
-      F.confirm({ title: 'Pack up early?', text: 'You stop digging for this season and keep ' + Math.floor(left / 3) + ' points for the ' + left + ' hours left.', ok: 'Pack up' }).then(ok => { if (ok) doHuman({ k: 'pack' }); });
+    // what each rival is after right now (shown as a little mark on that tile)
+    function think2() {
+      intents = [];
+      if (!S || S.over) return;
+      S.P.forEach((p, i) => { if (!p.hum) { const m = think(S, i); if (m[0] >= 0) intents.push([i, m[0]]); } });
+    }
+    function coachNow() {
+      if (!S || S.over || !M) return;
+      if (M.mode === 'lv' && M.n === 1 && !S.P[0].digs) { F.coach('Tap a tile: your digger digs there', 'tap'); return; }
+      const lifted = S.dug.some((d, i) => d && V.shown[i] && !S.pc[i] && S.sh[i] > 0);
+      if (lifted && S.P[0].digs) F.coach('More shards in a hole: closer to the relic', 'shards');
+      const known = S.R.some(q => !q.junk && q.cells.some(c => S.dug[c] && V.shown[c]) && q.cells.some(c => !S.dug[c]));
+      if (known && (M.mode !== 'lv' || M.n >= 3)) F.coach('Hold a tile to dig it carefully', 'hold');
+      if (S.tk.length && S.P[0].digs >= 1) F.coach('Track things go to whoever comes first', 'track');
     }
 
-    // ---- where things are
-    function layout() {
-      if (!S) return;
-      const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
-      if (!w || !h) return;
-      C.size(w, h);
-      const site = S.site, big = Math.min(w, h);
-      const tk = K.clamp(Math.round(big * 0.085), 24, 50), pad = Math.max(5, Math.round(tk * 0.25));
-      let s = Math.floor(Math.min((w - 2 * tk - 2 * pad - 8) / site.w, (h - 2 * tk - 2 * pad - 8) / site.h, 78));
-      // room left below the map: a tray for the relic and what is still buried
-      let spare = h - (s * site.h + 2 * tk + 2 * pad + 12), tray = spare > 74 ? Math.min(124, spare - 6) : 0;
-      if (!tray && h > 420 && w < h * 1.2) { s = Math.floor(Math.min(s, (h - 2 * tk - 2 * pad - 12 - 78) / site.h)); tray = 72; }
-      const bw = s * site.w, bh = s * site.h, bx = Math.round((w - bw) / 2), by = Math.round((h - tray - bh) / 2) + (tray ? 2 : 0);
-      const rx = bx - pad - tk / 2, ry = by - pad - tk / 2, rw = bw + 2 * pad + tk, rh = bh + 2 * pad + tk, N = site.season + 1;
-      // cells per side, one on each corner
-      const nx = Math.max(2, Math.round(N * rw / (2 * (rw + rh)))), ny = Math.max(2, Math.floor((N - 2 * nx) / 2)), nb = N - nx - 2 * ny;
-      const pts = [];
-      for (let i = 0; i < nx; i++) pts.push([rx + i * rw / nx, ry]);
-      for (let i = 0; i < ny; i++) pts.push([rx + rw, ry + i * rh / ny]);
-      for (let i = 0; i < nb; i++) pts.push([rx + rw - i * rw / nb, ry + rh]);
-      for (let i = 0; i < ny; i++) pts.push([rx, ry + rh - i * rh / ny]);
-      const gap = Math.min(rw / nx, rw / nb, rh / ny);
-      Gm = { w, h, s, bw, bh, bx, by, tk, pad, rx, ry, rw, rh, N, pts, tray, cs: Math.max(14, Math.min(tk - 5, gap * 0.86)) };
-      base = null; draw();
-    }
-    // a point on the track at hour t (fractions glide between cells)
-    function onTrack(t) {
-      const p = Gm.pts, k = K.clamp(Math.floor(t), 0, p.length - 1), f = K.clamp(t - k, 0, 1), a = p[k], b = p[Math.min(p.length - 1, k + 1)];
-      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
-    }
-    const tileXY = i => [Gm.bx + (i % S.site.w) * Gm.s, Gm.by + ((i / S.site.w) | 0) * Gm.s];
-    const tileAt = (x, y) => { const c = Math.floor((x - Gm.bx) / Gm.s), r = Math.floor((y - Gm.by) / Gm.s); return c < 0 || r < 0 || c >= S.site.w || r >= S.site.h ? -1 : r * S.site.w + c; };
-
-    // ---- the picture
-    function draw() {
-      if (!S || !Gm) return;
-      const g = C.clear(), site = S.site, s = Gm.s;
-      if (!base) base = still();
-      g.drawImage(base, 0, 0, Gm.w, Gm.h);
-      const odds = P.odds && mine() ? beliefs(S, 2) : null;
-      site.T.forEach((t, i) => tile(g, t, i, odds));
-      // the way to where you'd walk
-      if (sel && sel.k === 'walk' && sel.path) {
-        g.strokeStyle = 'rgba(255,248,230,.95)'; g.lineWidth = 3; g.setLineDash([2, 6]); g.lineCap = 'round'; g.beginPath();
-        sel.path.forEach((j, k) => { const q = tileXY(j); k ? g.lineTo(q[0] + s / 2, q[1] + s / 2) : g.moveTo(q[0] + s / 2, q[1] + s / 2); }); g.stroke(); g.setLineDash([]);
-      }
-      const mark = sel && sel.tile != null ? sel.tile : -1;
-      if (mark >= 0) { const q = tileXY(mark); g.strokeStyle = '#ffe6a3'; g.lineWidth = 3; K.rr(g, q[0] + 2, q[1] + 2, s - 4, s - 4, 5); g.stroke(); }
-      if (cursor >= 0 && cursor !== mark) { const q = tileXY(cursor); g.strokeStyle = 'rgba(255,230,163,.7)'; g.lineWidth = 2; g.setLineDash([4, 3]); K.rr(g, q[0] + 3, q[1] + 3, s - 6, s - 6, 5); g.stroke(); g.setLineDash([]); }
-      // effects under the pieces: layers lifting off
-      fx.forEach(e => { if (e.k === 'layer') liftFx(g, e); });
-      // explorers, by tile
-      const here = {};
-      S.P.forEach((p, k) => { const a = disp.at[k], key = typeof a === 'number' ? a : -1; (here[key] = here[key] || []).push(k); });
-      S.P.forEach((p, k) => {
-        const a = disp.at[k]; let x, y;
-        if (typeof a === 'number') { const q = tileXY(a), list = here[a], n = list.length, j = list.indexOf(k); x = q[0] + s / 2 + (n > 1 ? (j - (n - 1) / 2) * s * 0.26 : 0); y = q[1] + s * 0.78 + (n > 1 ? (j % 2) * s * 0.06 : 0); }
-        else { x = a[0] + s / 2; y = a[1] + s * 0.78; }
-        const now = !S.over && current(S) === k;
-        if (!p.done || !p.packed) pawn(g, x, y, s * (n2(here, a) > 2 ? 0.62 : 0.74), k, { ring: now ? '#fff3c4' : null });
-      });
-      fx.forEach(e => { if (e.k === 'find') findFx(g, e); if (e.k === 'pop') popFx(g, e); });
-      trackPieces(g);
-      if (Gm.tray) trayDraw(g);
-    }
-    // under the map: the relic of this dig, its parts where they are, and what is still in the ground
-    function trayDraw(g) {
-      const y0 = Gm.ry + Gm.rh + Gm.tk / 2 + 10, h = Gm.h - y0 - 4, cx = Gm.w / 2;
-      if (h < 50) return;
-      const e = setup && setup.exp ? expOf(setup.exp) : null, R = e ? e.relic : { draw: ['mask', 'bowl', 'lamp', 'figure', 'mirror', 'torc'][K.hash(String(setup.site.seed)) % 6], pal: ['bronze', 'gold', 'silver', 'jade'][K.hash(String(setup.site.seed)) % 4], name: 'The relic' };
-      const r = Math.min(h * 0.42, 46), rx = cx - r * 2.2, ry = y0 + h / 2;
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(rx + 2, ry + 4, r * 1.25, r * 1.15, 0, 0, TAU); g.fill();
-      g.fillStyle = '#e9dfc6'; g.beginPath(); g.ellipse(rx, ry, r * 1.22, r * 1.12, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
-      const got = []; S.P.forEach(p => p.bag.forEach(f => { if (f.c === 'relic') got.push(f.part); }));
-      drawRelic(g, R.draw, R.pal, rx, ry, r * 0.92, got.length >= S.site.parts ? null : got, S.site.parts, false);
-      const fs = Math.max(12, Math.round(Math.min(15, h * 0.17)));
-      g.fillStyle = '#f3e9d2'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = '700 ' + fs + 'px Georgia, serif';
-      const tx = rx + r * 1.5, buried = S.site.T.filter(t => t.f).length;
-      g.fillText(R.name, tx, ry - fs * 1.15);
-      g.font = fs + 'px Georgia, serif'; g.fillStyle = 'rgba(243,233,210,.85)';
-      g.fillText('Parts lifted ' + S.lifted + ' of ' + S.site.parts, tx, ry + 0.1 * fs);
-      g.fillText('Still buried ' + Math.max(0, buried), tx, ry + fs * 1.35);
-    }
-    const n2 = (here, a) => (typeof a === 'number' && here[a] ? here[a].length : 1);
-    // what does not move: the table, the linen, the track (redrawn on size and theme)
-    function still() {
-      const c = document.createElement('canvas'), k = Math.min(2, window.devicePixelRatio || 1);
-      c.width = Math.round(Gm.w * k); c.height = Math.round(Gm.h * k);
-      const g = c.getContext('2d'); g.scale(k, k);
-      const site = S.site, region = site.region;
-      // the table: walnut with grain
-      const tg = g.createLinearGradient(0, 0, Gm.w, Gm.h); tg.addColorStop(0, '#6a4529'); tg.addColorStop(1, '#4a2f1c');
-      g.fillStyle = tg; g.fillRect(0, 0, Gm.w, Gm.h);
-      const r = K.rng('table');
-      for (let i = 0; i < 70; i++) { const y = r() * Gm.h; g.strokeStyle = 'rgba(' + (r() < 0.5 ? '30,16,6' : '140,96,58') + ',' + (0.12 + r() * 0.16) + ')'; g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(Gm.w * 0.3, y + (r() - 0.5) * 18, Gm.w * 0.7, y + (r() - 0.5) * 18, Gm.w, y + (r() - 0.5) * 10); g.stroke(); }
-      // the linen map, a little larger than the track, with a soft shadow
-      const lx = Gm.rx - Gm.tk / 2 - 6, ly = Gm.ry - Gm.tk / 2 - 6, lw = Gm.rw + Gm.tk + 12, lh = Gm.rh + Gm.tk + 12;
-      g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 14; g.shadowOffsetY = 4; g.fillStyle = LINEN; g.fillRect(lx, ly, lw, lh); g.restore();
-      g.save(); g.beginPath(); g.rect(lx, ly, lw, lh); g.clip();
-      g.strokeStyle = 'rgba(120,100,70,.10)'; g.lineWidth = 1;
-      for (let x = lx; x < lx + lw; x += 3) { g.beginPath(); g.moveTo(x + 0.5, ly); g.lineTo(x + 0.5, ly + lh); g.stroke(); }
-      for (let y = ly; y < ly + lh; y += 3) { g.beginPath(); g.moveTo(lx, y + 0.5); g.lineTo(lx + lw, y + 0.5); g.stroke(); }
-      for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(150,120,80,' + (0.03 + r() * 0.05) + ')'; g.beginPath(); g.arc(lx + r() * lw, ly + r() * lh, 4 + r() * 22, 0, TAU); g.fill(); }
-      g.restore();
-      g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(lx + 3.5, ly + 3.5, lw - 7, lh - 7); g.lineWidth = 0.6; g.strokeRect(lx + 6.5, ly + 6.5, lw - 13, lh - 13);
-      // the board's own ground, printed
-      g.fillStyle = K.alpha(INK, 0.08); g.fillRect(Gm.bx - 3, Gm.by - 3, Gm.bw + 6, Gm.bh + 6);
-      g.strokeStyle = K.alpha(INK, 0.55); g.lineWidth = 1; g.strokeRect(Gm.bx - 3.5, Gm.by - 3.5, Gm.bw + 7, Gm.bh + 7);
-      // grid letters along the edge (when there is room)
-      // the track
-      const cs = Gm.cs, big = F.root.classList.contains('bt-big');
-      for (let k = 0; k < Gm.N; k++) {
-        const q = onTrack(k), night = isNight(S, k), x = q[0] - cs / 2, y = q[1] - cs / 2;
-        g.fillStyle = night ? NIGHT : k === site.season ? '#c9b78f' : '#f4ecd9'; K.rr(g, x, y, cs, cs, 3); g.fill();
-        g.strokeStyle = K.alpha(INK, night ? 0.9 : 0.6); g.lineWidth = 1; g.stroke();
-        if (night && !site.ev.some(e => e.at === k)) { g.fillStyle = '#e8e2c8'; g.beginPath(); g.arc(q[0] + cs * 0.06, q[1], cs * 0.2, 0, TAU); g.fill(); g.fillStyle = NIGHT; g.beginPath(); g.arc(q[0] + cs * 0.16, q[1] - cs * 0.06, cs * 0.18, 0, TAU); g.fill(); }
-        const ev = site.ev.find(e => e.at === k && e.k !== 'night');
-        if (ev) evIcon(g, ev.k, q[0], q[1], cs * 0.78, night);
-        else if (k % 3 === 0 && k < site.season && !night) { g.fillStyle = K.alpha(INK, 0.85); g.font = '700 ' + Math.max(12, Math.round(cs * (big ? 0.55 : 0.48))) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k), q[0], q[1] + 1); }
-        if (k === site.season) flagIcon(g, q[0], q[1], cs * 0.7);
-        const nightEv = site.ev.find(e => e.at === k && e.k === 'night');
-        if (nightEv && !ev) { g.strokeStyle = '#e8e2c8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + 2, y + cs - 3); g.lineTo(x + cs - 2, y + cs - 3); g.stroke(); }
-      }
-      return c;
-    }
-    function flagIcon(g, x, y, s) { g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - s * 0.3, y + s * 0.45); g.lineTo(x - s * 0.3, y - s * 0.45); g.stroke(); g.fillStyle = '#a83a2a'; g.beginPath(); g.moveTo(x - s * 0.28, y - s * 0.45); g.lineTo(x + s * 0.4, y - s * 0.25); g.lineTo(x - s * 0.28, y - s * 0.02); g.fill(); }
-    function evIcon(g, k, x, y, s, night) {
-      const ink = night ? '#efe8d2' : INK; g.save(); g.translate(x, y); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = Math.max(1.2, s * 0.09); g.lineCap = 'round'; g.lineJoin = 'round';
-      if (k === 'rain' || k === 'brine') { g.beginPath(); g.arc(-s * 0.12, -s * 0.08, s * 0.2, Math.PI, 0); g.arc(s * 0.14, -s * 0.05, s * 0.16, Math.PI * 1.3, 0.2); g.lineTo(-s * 0.32, s * 0.08); g.closePath(); g.fillStyle = k === 'rain' ? '#7d93a8' : '#b9c3c0'; g.fill(); g.stroke(); g.strokeStyle = '#3b6aa6'; [-0.18, 0, 0.18].forEach(d => { g.beginPath(); g.moveTo(d * s, s * 0.18); g.lineTo(d * s - s * 0.06, s * 0.38); g.stroke(); }); }
-      else if (k === 'train') { g.fillStyle = '#3a3a3a'; g.fillRect(-s * 0.4, -s * 0.12, s * 0.55, s * 0.3); g.fillRect(s * 0.05, -s * 0.32, s * 0.3, s * 0.5); g.fillRect(-s * 0.3, -s * 0.34, s * 0.1, s * 0.22); g.fillStyle = '#a83a2a'; g.beginPath(); g.arc(-s * 0.25, s * 0.25, s * 0.1, 0, TAU); g.arc(s * 0.2, s * 0.25, s * 0.1, 0, TAU); g.fill(); }
-      else if (k === 'robbers') { g.fillStyle = '#2b2522'; g.beginPath(); g.ellipse(0, 0, s * 0.42, s * 0.2, 0, 0, TAU); g.fill(); g.fillStyle = night ? NIGHT : '#f4ecd9'; g.beginPath(); g.ellipse(-s * 0.17, 0, s * 0.1, s * 0.07, 0, 0, TAU); g.ellipse(s * 0.17, 0, s * 0.1, s * 0.07, 0, 0, TAU); g.fill(); }
-      else if (k === 'hi' || k === 'lo') { g.strokeStyle = '#2f6c96'; [-0.15, 0.12].forEach(d => { g.beginPath(); for (let i = 0; i <= 8; i++) { const xx = -s * 0.4 + i * s * 0.1, yy = d * s + Math.sin(i * 1.6) * s * 0.06; i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); }); g.fillStyle = '#2f6c96'; g.beginPath(); if (k === 'hi') { g.moveTo(s * 0.3, -s * 0.42); g.lineTo(s * 0.42, -s * 0.26); g.lineTo(s * 0.18, -s * 0.26); } else { g.moveTo(s * 0.3, s * 0.42); g.lineTo(s * 0.42, s * 0.26); g.lineTo(s * 0.18, s * 0.26); } g.fill(); }
-      else if (k === 'thaw') { g.fillStyle = '#e0b64a'; g.beginPath(); g.arc(0, -s * 0.05, s * 0.16, 0, TAU); g.fill(); g.strokeStyle = '#e0b64a'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.beginPath(); g.moveTo(Math.cos(a) * s * 0.24, -s * 0.05 + Math.sin(a) * s * 0.24); g.lineTo(Math.cos(a) * s * 0.36, -s * 0.05 + Math.sin(a) * s * 0.36); g.stroke(); } }
-      g.restore();
-    }
-    // the markers on the track, a ghost where an action would take you, and who'd go before you
-    function trackPieces(g) {
-      const cs = Gm.cs, r = cs * 0.42, stack = {}, order = queue(S);
-      S.P.forEach((p, k) => { const key = Math.round(disp.t[k] * 4); (stack[key] = stack[key] || []).push(k); });
-      Object.keys(stack).forEach(key => stack[key].sort((a, b) => S.P[a].q - S.P[b].q));
-      // fired events are crossed out
-      S.site.ev.forEach((e, k) => { if (S.fired[k] >= 0 && e.k !== 'night') { const q = onTrack(e.at); g.strokeStyle = 'rgba(70,54,36,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q[0] - cs * 0.36, q[1] + cs * 0.36); g.lineTo(q[0] + cs * 0.36, q[1] - cs * 0.36); g.stroke(); } });
-      if (sel && sel.cost != null && current(S) >= 0) {
-        const pi = current(S), t0 = S.P[pi].t, t1 = K.clamp(t0 + sel.cost, 0, S.site.season);
-        g.strokeStyle = K.alpha(PAINT[pi % 4], 0.9); g.lineWidth = Math.max(3, cs * 0.18); g.lineCap = 'round'; g.beginPath();
-        const a = Math.min(t0, t1), b = Math.max(t0, t1);
-        for (let t = a; t <= b + 0.001; t += 0.25) { const q = onTrack(t); t === a ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); }
-        g.stroke();
-        // the ones who will go before you
-        S.P.forEach((p, k) => { if (k === pi || p.done || p.t >= t1) return; const qq = onTrack(disp.t[k]); g.strokeStyle = '#fff3c4'; g.lineWidth = 2.5; g.beginPath(); g.arc(qq[0], qq[1] - 2, r + 4, 0, TAU); g.stroke(); });
-      }
-      Object.keys(stack).forEach(key => stack[key].forEach((k, j) => {
-        const q = onTrack(disp.t[k]), p = S.P[k];
-        marker(g, q[0] - j * 2, q[1] - 2 - j * Math.min(6, r * 0.5), r, k, nm(p)[0], { ring: !S.over && order[0] === k ? '#fff3c4' : null });
-      }));
-      // where your marker would land: lifted off the track toward the table, with the hours on it
-      if (sel && sel.cost != null && current(S) >= 0) {
-        const pi = current(S), t1 = K.clamp(S.P[pi].t + sel.cost, 0, S.site.season), q = onTrack(t1);
-        const cx = Gm.rx + Gm.rw / 2, cy = Gm.ry + Gm.rh / 2, dx = q[0] - cx, dy = q[1] - cy;
-        const side = Math.abs(dx) / Gm.rw > Math.abs(dy) / Gm.rh ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
-        const room = Math.max(0, Math.min(Gm.tk * 0.9 + r, side[0] ? Math.min(q[0], Gm.w - q[0]) - r - 2 : Math.min(q[1], Gm.h - q[1]) - r - 2));
-        const gx = q[0] + side[0] * room, gy = q[1] + side[1] * room;
-        g.strokeStyle = K.alpha(PAINT[pi % 4], 0.95); g.lineWidth = 2; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(gx, gy); g.stroke(); g.setLineDash([]);
-        g.strokeStyle = '#fff3c4'; g.lineWidth = 2; g.beginPath(); g.arc(q[0], q[1] - 2, r * 0.55, 0, TAU); g.stroke();
-        marker(g, gx, gy, r * 1.08, pi, '+' + sel.cost, { ring: '#fff3c4' });
-      }
-    }
-    // one tile of the site
-    function tile(g, t, i, odds) {
-      const q = tileXY(i), s = Gm.s, x = q[0], y = q[1], site = S.site, reg = site.region, m = 1.5;
-      if (t.blk) { block(g, t, i, x, y, s); return; }
-      // the slab and its edge
-      g.fillStyle = 'rgba(0,0,0,.28)'; K.rr(g, x + m + 1, y + m + 2, s - 2 * m, s - 2 * m, 4); g.fill();
-      const surf = t.L.length ? t.L[0] : 'loam', sc = t.stele || t.camp ? '#cdbf9c' : SOIL[surf].c;
-      g.fillStyle = K.mix(sc, '#000000', 0.35); K.rr(g, x + m, y + m + s * 0.04, s - 2 * m, s - 2 * m, 4); g.fill();
-      g.fillStyle = sc; K.rr(g, x + m, y + m, s - 2 * m, s - 2 * m - s * 0.03, 4); g.fill();
-      speckle(g, x + m + 2, y + m + 2, s - 2 * m - 4, s - 2 * m - 6, surf, i, Math.round(s * 0.5));
-      if (t.rough && !t.x) roughMarks(g, reg, x, y, s, i);
-      if (t.camp) { tent(g, x, y, s); return; }
-      if (t.stele) { stele(g, t, x, y, s); return; }
-      // the pit: the walls show each layer taken off
-      if (t.x > 0) {
-        // walls in perspective: the far wall in shadow, the near wall in light; each layer a band
-        const n = t.x, step = Math.min(s * 0.1, s * 0.34 / n), o = k => s * 0.08 + k * step;
-        const shade = [0.42, 0.3, 0.12, -0.06];                 // top, left, right, bottom
-        for (let k = 0; k < n; k++) {
-          const a = o(k), b = o(k + 1), soil = SOIL[t.L[k]].c, A = [x + a, y + a, x + s - a, y + s - a], Bq = [x + b, y + b, x + s - b, y + s - b];
-          const walls = [[[A[0], A[1]], [A[2], A[1]], [Bq[2], Bq[1]], [Bq[0], Bq[1]]], [[A[0], A[1]], [Bq[0], Bq[1]], [Bq[0], Bq[3]], [A[0], A[3]]], [[A[2], A[1]], [A[2], A[3]], [Bq[2], Bq[3]], [Bq[2], Bq[1]]], [[A[0], A[3]], [Bq[0], Bq[3]], [Bq[2], Bq[3]], [A[2], A[3]]]];
-          walls.forEach((wl, j) => { pathPoly(g, wl); g.fillStyle = shade[j] > 0 ? K.mix(soil, '#000000', shade[j] + k * 0.04) : K.mix(soil, '#ffffff', -shade[j]); g.fill(); });
-          if (t.L[k] === 'peat' || t.L[k] === 'loam' || t.L[k] === 'fill') rootLines(g, x + a, y + a, s - 2 * a, step, i * 7 + k);
-        }
-        const ins = o(n), sz = s - 2 * ins;
-        const fl = t.x < t.L.length ? t.L[t.x] : null;
-        g.fillStyle = fl ? K.mix(SOIL[fl].c, '#000000', 0.12 + n * 0.03) : '#4b4743'; g.fillRect(x + ins, y + ins, sz, sz);
-        if (fl) speckle(g, x + ins, y + ins, sz, sz, fl, i * 3 + t.x, Math.round(sz * 0.4));
-        else { g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + ins + 2, y + ins + sz * 0.4); g.lineTo(x + ins + sz - 2, y + ins + sz * 0.6); g.stroke(); }
-        g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + ins, y + ins, sz, Math.max(2, step * 0.6));
-        g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1; g.strokeRect(x + s * 0.08 + 0.5, y + s * 0.08 + 0.5, s - s * 0.16 - 1, s - s * 0.16 - 1);
-        if (t.sh) { g.strokeStyle = '#8a6136'; g.lineWidth = Math.max(2, s * 0.05); g.strokeRect(x + s * 0.09, y + s * 0.09, s * 0.82, s * 0.82); g.strokeStyle = '#5a3c1e'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + s * 0.09, y + s * 0.09); g.lineTo(x + s * 0.2, y + s * 0.2); g.moveTo(x + s * 0.91, y + s * 0.09); g.lineTo(x + s * 0.8, y + s * 0.2); g.moveTo(x + s * 0.09, y + s * 0.91); g.lineTo(x + s * 0.2, y + s * 0.8); g.moveTo(x + s * 0.91, y + s * 0.91); g.lineTo(x + s * 0.8, y + s * 0.8); g.stroke(); }
-      }
-      // a stain on the top layer: dark earth with flecks of charcoal and rust
-      if (stained(t) && !t.fl) {
-        const ins = t.x > 0 ? s * 0.08 + t.x * Math.min(s * 0.1, s * 0.34 / t.x) : s * 0.12, c = [x + s / 2, y + s / 2], rr = (s / 2 - ins) * 0.8, rg = K.rng('st' + i + ':' + t.x);
-        g.fillStyle = 'rgba(28,18,10,.5)'; g.beginPath(); for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU, d = rr * (0.62 + rg() * 0.38); k ? g.lineTo(c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d * 0.9) : g.moveTo(c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d * 0.9); } g.closePath(); g.fill();
-        for (let k = 0; k < 9; k++) { g.fillStyle = k % 3 ? '#1a120b' : '#a5482a'; g.beginPath(); g.arc(c[0] + (rg() - 0.5) * rr * 1.3, c[1] + (rg() - 0.5) * rr * 1.2, 0.8 + rg() * s * 0.025, 0, TAU); g.fill(); }
-      }
-      if (t.low) { g.strokeStyle = 'rgba(47,108,150,.75)'; g.lineWidth = 1.4; g.beginPath(); for (let k = 0; k <= 6; k++) { const xx = x + s * 0.18 + k * s * 0.11, yy = y + s * 0.86 + (k % 2 ? -2 : 1); k ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke(); }
-      if (t.fl) {
-        const ins = t.x > 0 ? s * 0.08 : s * 0.06;
-        g.fillStyle = 'rgba(58,108,146,.72)'; g.fillRect(x + ins, y + ins, s - 2 * ins, s - 2 * ins);
-        g.strokeStyle = 'rgba(220,240,255,.55)'; g.lineWidth = 1.2; for (let k = 0; k < 3; k++) { const yy = y + s * (0.32 + k * 0.18); g.beginPath(); g.moveTo(x + s * 0.22, yy); g.quadraticCurveTo(x + s * 0.4, yy - 3, x + s * 0.55, yy); g.quadraticCurveTo(x + s * 0.7, yy + 3, x + s * 0.8, yy); g.stroke(); }
-      }
-      if (t.lamp) { const gl = g.createRadialGradient(x + s / 2, y + s / 2, 2, x + s / 2, y + s / 2, s * 1.4); gl.addColorStop(0, 'rgba(255,214,120,.35)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(x - s, y - s, s * 3, s * 3); lampIcon(g, x + s * 0.2, y + s * 0.22, s * 0.3); }
-      if (site.dark && !t.lamp) { g.fillStyle = 'rgba(12,10,8,.16)'; g.fillRect(x + m, y + m, s - 2 * m, s - 2 * m); }
-      // the help of odds
-      if (odds && diggable(t) && !t.snd) { const p = odds.p[i]; g.fillStyle = 'rgba(255,240,180,' + (p * 0.5).toFixed(2) + ')'; K.rr(g, x + 4, y + 4, s - 8, s - 8, 4); g.fill(); }
-      // tags: how many finds lie around an open pit; what a sounding found
-      const fs = Math.max(12, Math.round(s * (F.root.classList.contains('bt-big') ? 0.34 : 0.28)));
-      if (opened(t)) { const n = count(S, i); tag(g, x + s - fs * 0.62 - 2, y + fs * 0.62 + 2, fs, String(n), n ? '#fbf3dc' : 'rgba(251,243,220,.6)'); }
-      if (t.snd && diggable(t)) {
-        const px = x + fs * 0.55 + 2, py = y + fs * 0.6 + 2;
-        if (t.f) { const d = t.f.d - t.x + 1; peg(g, px, py, fs, '#a83a2a'); g.fillStyle = '#fff8ea'; g.font = '700 ' + Math.round(fs * 0.8) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(d), px + fs * 0.32, py - fs * 0.05); }
-        else { g.strokeStyle = 'rgba(40,28,16,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(px - fs * 0.25, py - fs * 0.25); g.lineTo(px + fs * 0.25, py + fs * 0.25); g.moveTo(px + fs * 0.25, py - fs * 0.25); g.lineTo(px - fs * 0.25, py + fs * 0.25); g.stroke(); }
-      }
-    }
-    function tag(g, x, y, fs, text, bg) { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(x + 1, y + 1.5, fs * 0.58, 0, TAU); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(x, y, fs * 0.58, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.fillStyle = INK; g.font = '700 ' + fs + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 1); }
-    function peg(g, x, y, fs, col) { g.strokeStyle = '#3b2a18'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - fs * 0.25, y + fs * 0.5); g.lineTo(x - fs * 0.25, y - fs * 0.5); g.stroke(); g.fillStyle = col; g.beginPath(); g.moveTo(x - fs * 0.25, y - fs * 0.5); g.lineTo(x + fs * 0.75, y - fs * 0.5); g.lineTo(x + fs * 0.6, y + fs * 0.05); g.lineTo(x + fs * 0.75, y + fs * 0.4); g.lineTo(x - fs * 0.25, y + fs * 0.4); g.closePath(); g.fill(); }
-    function rootLines(g, x, y, sz, step, seed) { const r = K.rng('rt' + seed); g.strokeStyle = 'rgba(40,26,12,.55)'; g.lineWidth = 0.8; for (let k = 0; k < 2; k++) { const sx = x + r() * sz, sy = y + r() * Math.max(2, step); g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(sx + (r() - 0.5) * 8, sy + step * 0.5, sx + (r() - 0.5) * 6, sy + step); g.stroke(); } }
-    function roughMarks(g, reg, x, y, s, i) {
-      const r = K.rng('rg' + i);
-      for (let k = 0; k < 4; k++) {
-        const px = x + s * (0.2 + r() * 0.6), py = y + s * (0.2 + r() * 0.6);
-        if (reg === 'barrow') { g.fillStyle = 'rgba(250,252,255,.85)'; g.beginPath(); g.ellipse(px, py, s * 0.12, s * 0.06, 0, 0, TAU); g.fill(); }
-        else if (reg === 'tide') { g.strokeStyle = 'rgba(60,90,110,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px - s * 0.08, py); g.quadraticCurveTo(px, py - 3, px + s * 0.08, py); g.stroke(); }
-        else { g.fillStyle = 'rgba(70,64,58,.55)'; g.beginPath(); g.moveTo(px - s * 0.06, py + s * 0.03); g.lineTo(px, py - s * 0.05); g.lineTo(px + s * 0.07, py + s * 0.03); g.fill(); }
-      }
-    }
-    function tent(g, x, y, s) {
-      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(x + s * 0.12, y + s * 0.82); g.lineTo(x + s * 0.92, y + s * 0.82); g.lineTo(x + s * 0.62, y + s * 0.3); g.fill();
-      g.fillStyle = '#e9dcb8'; g.beginPath(); g.moveTo(x + s * 0.1, y + s * 0.8); g.lineTo(x + s * 0.5, y + s * 0.2); g.lineTo(x + s * 0.9, y + s * 0.8); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
-      g.fillStyle = '#6b5636'; g.beginPath(); g.moveTo(x + s * 0.42, y + s * 0.8); g.lineTo(x + s * 0.5, y + s * 0.48); g.lineTo(x + s * 0.58, y + s * 0.8); g.fill();
-      g.strokeStyle = INK; g.beginPath(); g.moveTo(x + s * 0.5, y + s * 0.2); g.lineTo(x + s * 0.5, y + s * 0.06); g.stroke(); g.fillStyle = '#a83a2a'; g.beginPath(); g.moveTo(x + s * 0.5, y + s * 0.06); g.lineTo(x + s * 0.68, y + s * 0.1); g.lineTo(x + s * 0.5, y + s * 0.15); g.fill();
-      g.fillStyle = INK; g.font = '700 ' + Math.max(12, Math.round(s * 0.2)) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      if (s >= 46) g.fillText('Camp', x + s / 2, y + s * 0.97);
-    }
-    function stele(g, t, x, y, s) {
-      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x + s * 0.55, y + s * 0.84, s * 0.32, s * 0.08, 0, 0, TAU); g.fill();
-      const sx = x + s * 0.28, sy = y + s * 0.14, sw = s * 0.44, sh = s * 0.7;
-      g.fillStyle = '#8f8a80'; g.beginPath(); g.moveTo(sx, sy + sh); g.lineTo(sx, sy + sw * 0.4); g.quadraticCurveTo(sx + sw / 2, sy - sw * 0.2, sx + sw, sy + sw * 0.4); g.lineTo(sx + sw, sy + sh); g.closePath(); g.fill();
-      g.fillStyle = '#aaa59a'; g.fillRect(sx + 2, sy + sw * 0.4, sw * 0.18, sh - sw * 0.4);
-      g.strokeStyle = '#4c473f'; g.lineWidth = 1; for (let k = 0; k < 5; k++) { const yy = sy + sh * 0.32 + k * sh * 0.12; g.beginPath(); g.moveTo(sx + sw * 0.18, yy); for (let j = 1; j <= 4; j++) g.lineTo(sx + sw * (0.18 + j * 0.16), yy + (j % 2 ? -2 : 1)); g.stroke(); }
-      if (t.read.length) { g.fillStyle = '#fbf3dc'; g.beginPath(); g.arc(x + s * 0.82, y + s * 0.2, s * 0.1, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + s * 0.77, y + s * 0.2); g.lineTo(x + s * 0.81, y + s * 0.25); g.lineTo(x + s * 0.88, y + s * 0.15); g.stroke(); }
-    }
-    function lampIcon(g, x, y, s) { g.strokeStyle = '#2b2018'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y - s * 0.6); g.lineTo(x, y - s * 0.3); g.stroke(); g.fillStyle = '#ffd27a'; g.beginPath(); g.moveTo(x - s * 0.22, y - s * 0.3); g.lineTo(x + s * 0.22, y - s * 0.3); g.lineTo(x + s * 0.16, y + s * 0.2); g.lineTo(x - s * 0.16, y + s * 0.2); g.closePath(); g.fill(); g.stroke(); }
-    // what cannot be dug: an unfinished giant, a salt pillar, a fallen wall
-    function block(g, t, i, x, y, s) {
-      const reg = S.site.region, w = S.site.w, same = j => j >= 0 && S.site.T[j] && S.site.T[j].blk === t.blk;
-      const l = i % w > 0 && same(i - 1), r = i % w < w - 1 && same(i + 1), u = same(i - w), d = same(i + w);
-      const col = reg === 'mine' ? '#dcd6ca' : reg === 'barrow' ? '#8e959a' : reg === 'quarry' ? '#b3aa98' : '#8b7d6c';
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 3, y + 5, s - 2, s - 2);
-      const x0 = x + (l ? 0 : s * 0.08), y0 = y + (u ? 0 : s * 0.08), x1 = x + s - (r ? 0 : s * 0.08), y1 = y + s - (d ? 0 : s * 0.08);
-      g.fillStyle = K.mix(col, '#000000', 0.3); g.fillRect(x0, y0 + s * 0.05, x1 - x0, y1 - y0);
-      g.fillStyle = col; g.fillRect(x0, y0, x1 - x0, y1 - y0 - s * 0.03);
-      const rr = K.rng('bk' + i); g.strokeStyle = 'rgba(60,50,40,.45)'; g.lineWidth = 1;
-      for (let k = 0; k < 6; k++) { const px = x0 + rr() * (x1 - x0), py = y0 + rr() * (y1 - y0); g.beginPath(); g.moveTo(px, py); g.lineTo(px + 4, py + 2); g.stroke(); }
-      if (reg === 'quarry' && !l && !u) { // the giant's head: brow, closed eye, nose
-        g.strokeStyle = 'rgba(50,40,30,.7)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x + s * 0.5, y + s * 0.5, s * 0.3, Math.PI * 0.95, Math.PI * 2.05); g.moveTo(x + s * 0.32, y + s * 0.45); g.quadraticCurveTo(x + s * 0.4, y + s * 0.5, x + s * 0.47, y + s * 0.45); g.moveTo(x + s * 0.55, y + s * 0.45); g.quadraticCurveTo(x + s * 0.62, y + s * 0.5, x + s * 0.69, y + s * 0.45); g.moveTo(x + s * 0.5, y + s * 0.5); g.lineTo(x + s * 0.46, y + s * 0.64); g.lineTo(x + s * 0.53, y + s * 0.64); g.moveTo(x + s * 0.42, y + s * 0.74); g.lineTo(x + s * 0.58, y + s * 0.74); g.stroke();
-      } else if (reg === 'mine') { g.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 4; k++) { const px = x0 + rr() * (x1 - x0 - 6), py = y0 + rr() * (y1 - y0 - 8); pathPoly(g, [[px, py + 6], [px + 3, py], [px + 6, py + 6]]); g.fill(); } }
-    }
-    // ---- moving pictures
-    function liftFx(g, e) {
-      const q = tileXY(e.at), s = Gm.s, k = e.k2, ins = s * 0.1;
-      g.save(); g.globalAlpha = Math.max(0, 1 - k * 1.1); g.translate(q[0] + s / 2 + k * s * 0.3, q[1] + s / 2 - k * s * 0.8); g.rotate(k * 0.35);
-      g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(-s / 2 + ins + 3, -s / 2 + ins + 5, s - 2 * ins, s - 2 * ins);
-      g.fillStyle = SOIL[e.soil].c; g.fillRect(-s / 2 + ins, -s / 2 + ins, s - 2 * ins, s - 2 * ins);
-      g.fillStyle = K.mix(SOIL[e.soil].c, '#000', 0.35); g.fillRect(-s / 2 + ins, s / 2 - ins, s - 2 * ins, s * 0.07);
-      speckle(g, -s / 2 + ins, -s / 2 + ins, s - 2 * ins, s - 2 * ins, e.soil, e.at, 12);
-      g.restore();
-      if (e.how === 'brush') { g.fillStyle = 'rgba(255,240,210,' + (0.5 * (1 - k)) + ')'; for (let j = 0; j < 6; j++) { const a = j + k * 4; g.beginPath(); g.arc(q[0] + s / 2 + Math.cos(a) * s * 0.4 * k, q[1] + s / 2 + Math.sin(a) * s * 0.3 * k, 1.5, 0, TAU); g.fill(); } }
-    }
-    function findFx(g, e) {
-      const q = tileXY(e.at), s = Gm.s, k = e.k2, up = Math.min(1, k * 2.2);
-      const x = q[0] + s / 2, y = q[1] + s / 2 - up * s * 0.9;
-      g.save(); g.globalAlpha = k > 0.8 ? (1 - k) * 5 : 1;
-      g.fillStyle = 'rgba(255,246,220,.9)'; g.beginPath(); g.arc(x, y, s * 0.55, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
-      drawFind(g, e.f, x, y, s * 0.82, STORY);
-      g.restore();
-    }
-    function popFx(g, e) { const k = e.k2; g.save(); g.globalAlpha = 1 - k; g.fillStyle = e.col || '#fff3c4'; g.font = '700 ' + Math.max(13, Math.round(Gm.s * 0.3)) + 'px Georgia, serif'; g.textAlign = 'center'; g.fillText(e.text, e.x, e.y - k * Gm.s * 0.6); g.restore(); }
-
-    const ease = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
-    let after = null;
-    // turn what happened into movement; then the next turn
-    function animate(out, pi, was) {
-      const p = S.P[pi], sp = speed(), from = disp.t[pi];
-      out.forEach(e => {
-        if (e.k === 'walk') { if (sp) fx.push({ k: 'walkfx', p: pi, path: e.path, t: 0, dur: (110 + 95 * e.path.length) * sp / 1000 }); sfx('step'); }
-        if (e.k === 'layer') { if (sp) fx.push({ k: 'layer', at: e.at, soil: e.soil, how: e.how, t: 0, dur: 0.55 * Math.max(0.6, sp) }); sfx(e.how === 'brush' ? 'brush' : 'spade'); }
-        if (e.k === 'find') {
-          if (sp) fx.push({ k: 'find', at: e.at, f: Object.assign({ exp: setup.exp, parts: S.site.parts }, e.f), t: 0, dur: 1.2 * Math.max(0.7, sp) });
-          F.later(() => { F.play(e.f.c === 'relic' ? 'win' : 'star', { loud: 0.8 }); }, 160 * sp);
-          if (S.P[e.p].kind === 'human') F.say('Found ' + findName(e.f) + (e.f.cond === 2 ? ', whole' : ', chipped'));
-        }
-        if (e.k === 'sound') sfx('tap3');
-        if (e.k === 'read') { F.play('card'); if (S.P[pi].kind === 'human') F.flash('+' + (e.first ? 3 : 1) + ' notes', 900, 0.4); }
-        if (e.k === 'sell') { F.play('coin'); flashFx(pi, '−' + e.back + 'h'); }
-        if (e.k === 'trade') F.play('card');
-        if (e.k === 'shore' || e.k === 'repair' || e.k === 'pump') F.play(e.k === 'pump' ? 'pour' : 'thud');
-        if (e.k === 'broke' && S.P[e.p].kind === 'human') F.flash('Your spade is bent: dig costs 2h more until you repair it', 1800, 0.35);
-        if (e.k === 'wind') { F.play('pop'); F.flash('Three hours back', 1100, 0.4); }
-        if (e.k === 'event') eventFx(e);
-      });
-      // the marker glides along the track
-      if (sp && Math.abs(p.t - from) > 0.01) fx.push({ k: 'glide', p: pi, a: from, b: p.t, t: 0, dur: (160 + 38 * Math.abs(p.t - from)) * sp / 1000 });
-      else disp.t[pi] = p.t;
-      if (!sp) { disp.at[pi] = p.at; }
-      sfx('clack', 0.16 * sp);
-      after = () => { disp.t = S.P.map(q => q.t); disp.at = S.P.map(q => q.at); busy = false; hud(); draw(); F.later(next, 60 + 160 * sp); };
-      hud();
-      if (fx.length) L.start(); else { const a = after; after = null; a(); }
-    }
-    function flashFx(pi, text) { const q = onTrack(S.P[pi].t); fx.push({ k: 'pop', text, x: q[0], y: q[1] - 10, t: 0, dur: 0.9 }); L.start(); }
-    function eventFx(e) {
-      const k = e.e.k, you = S.P[e.p].kind === 'human' && S.P.filter(q => q.kind === 'human').length === 1, who = you ? 'you' : nm(S.P[e.p]), Who = you ? 'You' : who, v = (a, b) => (you ? b : a);
-      const what = { night: 'Nightfall: deep pits without props cave in', rain: 'Rain: pits flood. ' + Who + ' ' + v('loses', 'lose') + ' an hour', brine: 'Brine: pits flood. ' + Who + ' ' + v('loses', 'lose') + ' an hour', thaw: 'The thaw: ice turns to mud', hi: 'High tide: the low ground floods', lo: 'Low tide: the low ground drains',
-        train: 'Supply train: ' + Who + ' ' + v('gets', 'get') + ' ' + (KIT[e.e.arg] ? (S.P[e.p].kit.indexOf(e.e.arg) >= 0 && e.e.arg ? 'a ' + KIT[e.e.arg].n.toLowerCase() : 'supplies') : 'supplies'), robbers: e.e.took ? 'Robbers take ' + (you ? 'your' : who + '’s') + ' ' + findName(e.e.took).toLowerCase() : 'Robbers find nothing on ' + who }[k];
-      F.flash(what, 1700, 0.3);
-      F.play({ night: 'tock', rain: 'pour', brine: 'pour', thaw: 'slide', hi: 'pour', lo: 'slide', train: 'go', robbers: 'bad' }[k] || 'tick');
-      if (e.hit && e.hit.length && speed()) e.hit.forEach(j => { const q = tileXY(j); fx.push({ k: 'pop', text: k === 'night' ? '▾' : '≈', col: k === 'night' ? '#ffd9a0' : '#bfe3ff', x: q[0] + Gm.s / 2, y: q[1] + Gm.s / 2, t: 0, dur: 0.9 }); });
-    }
+    // ---- the movie of what happened: one event after another, each tap skips to the end
+    function speed() { const base = P.fast ? 0.55 : 1; return base * (Q.length > 2 ? 0.6 : Q.length > 0 ? 0.8 : 1); }
     function step(dt) {
-      fx = fx.filter(e => {
-        e.t += dt; const k = Math.min(1, e.t / e.dur); e.k2 = k;
-        if (e.k === 'glide') disp.t[e.p] = e.a + (e.b - e.a) * ease(k);
-        if (e.k === 'walkfx') { const n = e.path.length - 1, u = ease(k) * n, j = Math.min(n - 1, Math.floor(u)), f = u - j, a = tileXY(e.path[Math.max(0, j)]), b = tileXY(e.path[Math.min(n, j + 1)]); disp.at[e.p] = n ? [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] : e.path[0]; }
-        return e.t < e.dur;
-      });
-      draw();
-      if (!fx.length) { L.stop(); if (after) { const a = after; after = null; a(); } }
-    }
-
-    // ---- what you can do: the line and the bar
-    function hud() {
-      if (!S) return;
-      const top = F.q('.bt-top'), cur = S.over ? -1 : current(S);
-      top.innerHTML = S.P.map((p, k) => {
-        const sc = score(S, k).total, shape = SHAPES[k % 4], col = PAINT[k % 4];
-        const svg = { disc: '<circle cx="9" cy="9" r="7.5"/>', square: '<rect x="2" y="2" width="14" height="14" rx="3"/>', hex: '<path d="M9 1.5l6.5 3.75v7.5L9 16.5l-6.5-3.75v-7.5z"/>', tri: '<path d="M9 1.5l7.5 14h-15z"/>' }[shape];
-        return `<button class="bt-chip" role="listitem" data-p="${k}"${k === cur ? ' aria-current="true"' : ''}${p.done ? ' data-done="1"' : ''} title="${K.esc(nm(p))}" aria-label="${K.esc(nm(p))}, ${p.t} hours, ${sc} points"><svg viewBox="0 0 18 18" aria-hidden="true"><g fill="${col}" stroke="rgba(0,0,0,.35)">${svg}</g></svg><b>${K.esc(nm(p))}</b><span class="bt-h">${p.done ? 'done' : p.t + 'h'}</span><span class="bt-pts">${sc}</span></button>`;
-      }).join('');
-      const q = S.over ? [] : queue(S), t0 = q.length ? S.P[q[0]].t : 0;
-      F.q('.bt-order').innerHTML = q.length ? '<b>Who goes next</b>' + q.map((k, j) => '<div><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="' + PAINT[k % 4] + '"/></svg>' + K.esc(nm(S.P[k])) + '<span>' + S.P[k].t + 'h' + (j ? ' · +' + (S.P[k].t - t0) : '') + '</span></div>').join('') : '';
-      bar(); line();
-    }
-    const findName = f => { if (f.c === 'relic') { const e = setup && setup.exp ? expOf(setup.exp) : null; return e ? 'a part of the ' + e.relic.name.replace(/^The /, '') : 'a relic part'; } if (f.tool) return (STORY.tools[f.tool] || [f.tool])[0]; const r = STORY.finds[S ? S.site.region : 'quarry'] || STORY.finds.quarry; return (r[f.c] || [f.c])[0]; };
-    function bar() {
-      const b = F.q('.bt-bar'), cur = S.over ? -1 : current(S), p = cur >= 0 ? S.P[cur] : null, my = mine();
-      if (S.over) { b.innerHTML = `<button class="ck-tool go" data-tool="result">${K.icon('star')}<span>Result</span></button><button class="ck-tool" data-tool="again">${K.icon('restart')}<span>Again</span></button><button class="ck-tool" data-tool="map">${K.icon('grid')}<span>Expeditions</span></button>`; return; }
-      if (my && sel && sel.k === 'walk') { b.innerHTML = `<button class="ck-tool go" data-tool="go-walk" aria-pressed="true">${ic('walk')}<span>Walk · ${sel.cost}h</span></button><button class="ck-tool" data-tool="cancel">${ic('cancel')}<span>Cancel</span></button>`; return; }
-      const o = cur >= 0 ? options(S, cur) : [], by = k => o.find(x => x.k === k);
-      const tools = ['dig', 'brush', 'sound'];
-      const extra = ['read', 'pump', 'shore', 'repair'].find(k => by(k)) || (by('sell') ? 'sell' : by('wind') ? 'wind' : 'wait');
-      tools.push(extra);
-      let h = tools.map(k => { const x = k === 'sell' ? by('sell') : by(k), cost = x ? (k === 'sell' ? '' : x.cost + 'h') : ''; return `<button class="ck-tool" data-tool="${k}"${!my || !x ? ' disabled' : ''}${sel && sel.a && sel.a.k === k ? ' aria-pressed="true"' : ''}>${ic(k)}<span>${LABEL[k]}</span><small>${cost}</small></button>`; }).join('');
-      h += `<button class="ck-tool" data-tool="bag">${ic('bag')}<span>Finds</span><small>${p && p.kind === 'human' ? p.bag.length : (human() >= 0 ? S.P[human()].bag.length : '')}</small></button>`;
-      b.innerHTML = h;
-    }
-    function line() {
-      const el = F.q('.bt-line'); if (!S) return;
-      if (S.over) { el.textContent = S.why === 'relic' ? 'The relic is complete. The dig is over.' : 'The season is over.'; return; }
-      const cur = current(S), p = S.P[cur];
-      if (!mine()) { el.innerHTML = '<span class="bt-who-now">' + K.esc(nm(p)) + '</span> ' + (busy && p.kind === 'ai' ? 'is working…' : ''); return; }
-      if (sel && sel.cost != null) { el.innerHTML = preview(sel.label, sel.cost); return; }
-      el.innerHTML = '<b>' + K.esc(nm(p)) + '</b> · hour ' + p.t + ' of ' + S.site.season + ' · ' + tileInfo(p.at);
-    }
-    // what an action does to the order: where your marker would go, who goes before you
-    function preview(label, cost) {
-      const pi = current(S), p = S.P[pi], t1 = K.clamp(p.t + cost, 0, S.site.season);
-      const first = S.P.map((q, k) => k).filter(k => k !== pi && !S.P[k].done && S.P[k].t < t1).sort((a, b) => S.P[a].t - S.P[b].t);
-      const pass = S.site.ev.filter((e, k) => S.fired[k] < 0 && e.at > p.t && e.at <= t1).map(e => EVN[e.k]);
-      let h = '<b>' + K.esc(label) + '</b> · ' + (cost >= 0 ? cost + 'h' : '−' + -cost + 'h') + ' → hour ' + t1 + '. ';
-      h += first.length ? 'Then ' + first.map(k => K.esc(nm(S.P[k])) + ' <span class="bt-gap">+' + (t1 - S.P[k].t) + 'h</span>').join(', ') + ' before you.' : 'You go again.';
-      if (pass.length) h += ' <span class="bt-pass">You pass: ' + pass.join(', ') + '.</span>';
-      return h;
-    }
-    function tileInfo(i) {
-      const t = S.site.T[i];
-      if (t.camp) return 'Camp: sell, trade, repair for 1h';
-      if (t.stele) return t.read.length ? 'A lettered stone (read)' : 'A lettered stone: read it for notes';
-      if (t.blk) return 'Solid stone';
-      if (t.x >= t.L.length) return 'Dug to the bottom';
-      let s = SOIL[top(t)].n + ', layer ' + (t.x + 1) + ' of ' + t.L.length;
-      if (stained(t)) s += ' · <b>stained</b>';
-      if (opened(t)) s += ' · ' + count(S, i) + ' around';
-      if (t.snd) s += t.f ? ' · a find ' + (t.f.d - t.x + 1) + ' down' : ' · nothing here';
-      if (t.fl) s += ' · flooded'; if (t.sh) s += ' · shored';
-      return s;
-    }
-    function select(o) { sel = o; hud(); draw(); }
-    function tool(k) {
-      if (k === 'bag') { bagSheet(human() >= 0 ? human() : 0); return; }
-      if (k === 'result') { over(); return; }
-      if (k === 'again') { again(); return; }
-      if (k === 'map') { mapSheet(); return; }
-      if (k === 'cancel') { select(null); return; }
-      if (k === 'go-walk') { if (sel && sel.k === 'walk') doHuman({ k: 'walk', to: sel.tile }); return; }
-      if (!mine()) return;
-      const pi = current(S), o = options(S, pi);
-      if (k === 'sell') { sellSheet(); return; }
-      const x = o.find(q => q.k === k); if (!x) return;
-      const a = { k };
-      if (P.confirm && !(sel && sel.a && sel.a.k === k)) { select({ k: 'act', a, cost: x.cost, label: LABEL[k], tile: S.P[pi].at }); F.play('tap'); return; }
-      doHuman(a);
-    }
-    F.on(F.q('.bt-bar'), 'click', e => { const b = e.target.closest('[data-tool]'); if (b && !b.disabled) tool(b.dataset.tool); });
-    // without confirming: the preview shows while the finger is down
-    F.on(F.q('.bt-bar'), 'pointerdown', e => { const b = e.target.closest('[data-tool]'); if (!b || b.disabled || P.confirm || !mine()) return; const o = options(S, current(S)).find(q => q.k === b.dataset.tool); if (o) { sel = { k: 'act', a: { k: o.k }, cost: o.cost, label: LABEL[o.k], tile: S.P[current(S)].at }; line(); draw(); } });
-    F.on(F.q('.bt-bar'), 'pointerleave pointercancel', () => { if (!P.confirm && sel && sel.k === 'act') select(null); });
-    F.on(F.q('.bt-top'), 'click', e => { const b = e.target.closest('[data-p]'); if (b) bagSheet(+b.dataset.p); });
-    F.on(F.panel, 'pointerdown', () => { if (P.amb && F.soundOn && !amb) ambience(true); }, { passive: true });
-
-    function tapTile(i) {
-      if (i < 0 || !S) return;
-      cursor = -1;
-      if (!mine()) { F.q('.bt-line').innerHTML = tileInfo(i); return; }
-      const pi = current(S), p = S.P[pi];
-      if (i === p.at) { select(null); F.q('.bt-line').innerHTML = '<b>Here</b> · ' + tileInfo(i); return; }
-      const t = S.site.T[i];
-      if (t.blk) { F.play('bad'); F.q('.bt-line').textContent = 'Solid stone: no way through.'; return; }
-      const W = walks(S, p), c = W.cost[i];
-      if (c >= 1e9 || c > S.site.season - p.t) { F.play('bad'); F.q('.bt-line').textContent = 'Not enough hours left to get there.'; return; }
-      if (!P.confirm || (sel && sel.k === 'walk' && sel.tile === i)) { doHuman({ k: 'walk', to: i }); return; }
-      F.play('tap');
-      select({ k: 'walk', tile: i, cost: c, path: pathTo(W, i), label: 'Walk' });
-      F.q('.bt-line').innerHTML = preview('Walk', c) + ' <span class="bt-tile">' + tileInfo(i) + '</span>';
-    }
-    F.off(K.drag(C.el, {
-      down() { return true; },
-      up(p) {
-        if (p.moved || !Gm) return;
-        // a marker on the track: that player's finds
-        const hit = S.P.findIndex((q, k) => { const o = onTrack(disp.t[k]); return Math.hypot(o[0] - p.x, o[1] - p.y) < Gm.cs * 0.6; });
-        const i = tileAt(p.x, p.y);
-        if (i < 0 && hit >= 0) { bagSheet(hit); return; }
-        tapTile(i);
+      if (freeze > 0) { freeze -= dt; draw(); return; }
+      if (!cur && Q.length) { const ev = Q.shift(), mine = S.P[ev.pi].hum, k = speed() * (mine ? 0.8 : 1); cur = { ev, t: 0, walk: Math.min(0.26, 0.05 * Math.max(1, ev.steps)) * k, dig: 0.17 * k }; F.play(ev.steps > 1 ? 'move' : 'tick', { up: -3 }); }
+      if (cur) {
+        cur.t += dt;
+        const e = cur.ev;
+        V.t[e.pi] = e.t0 + (e.t1 - e.t0) * K.clamp(cur.t / (cur.walk + cur.dig), 0, 1);
+        if (cur.t >= cur.walk + cur.dig) { land(e); if (!Q.length) coachNow(); }
       }
-    }));
-    function keys(k) {
-      if (!S) return false;
-      if (!F.q('.bt-say').hidden && (k === 'Enter' || k === ' ')) { sayNext(); return true; }
-      const w = S.site.w, n = S.site.T.length;
-      if (/^Arrow/.test(k)) { if (cursor < 0) cursor = S.P[Math.max(0, current(S))].at; const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -w, ArrowDown: w }[k], j = cursor + d; if (j >= 0 && j < n && !(d === -1 && cursor % w === 0) && !(d === 1 && cursor % w === w - 1)) cursor = j; F.q('.bt-line').innerHTML = tileInfo(cursor); draw(); return true; }
-      if (k === 'Enter' || k === ' ') { if (sel && sel.k === 'act' && sel.a) { doHuman(sel.a); return true; } if (cursor >= 0) { tapTile(cursor); return true; } if (sel && sel.k === 'walk') { doHuman({ k: 'walk', to: sel.tile }); return true; } return false; }
-      const map = { d: 'dig', b: 'brush', s: 'sound', r: 'read', p: 'pump', h: 'shore', m: 'repair', w: 'wait', f: 'bag' };
-      if (map[k]) { tool(map[k] === 'wait' ? (options(S, current(S)).some(o => o.k === 'wait') ? 'wait' : '') : map[k]); return true; }
-      return false;
+      fx = fx.filter(f => (f.t += dt) < f.d);
+      if (!cur && !Q.length && S && S.over && !endAt) endAt = performance.now() + 450;
+      if (endAt > 0 && performance.now() >= endAt) { endAt = -1; finish(); }
+      draw();
+      if (!cur && !Q.length && !fx.length && !press && freeze <= 0 && endAt <= 0) LOOP.stop();
     }
-
-    // ---- words from the people on the dig, one line at a time
-    function say(beats, done) {
-      said = beats.slice(); sayDone = done || null;
-      const box = F.q('.bt-say'); box.hidden = false; sayNext(true);
+    // an event ends: the tile shows what it held
+    function land(e, quiet) {
+      cur = null; V.shown[e.i] = true; V.t[e.pi] = e.t1; V.at[e.pi] = null;
+      const pc = e.piece, real = pc && !S.R[pc.r].junk, mine = S.P[e.pi].hum;
+      if (quiet) return;
+      fx.push({ k: 'dust', i: e.i, t: 0, d: 0.45, seed: e.i * 7 + e.t1 });
+      if (real) {
+        streak = mine ? streak + 1 : 0;
+        F.play(e.crack ? 'hit' : 'coin', { up: mine ? Math.min(12, streak * 2) : -5 });
+        if (e.crack) { F.play('bad', { after: 0.05, loud: 0.5 }); fx.push({ k: 'shake', t: 0, d: 0.18 }); }
+        fx.push({ k: 'pts', i: e.i, pi: e.pi, n: e.gain, t: 0, d: 0.75 });
+        fx.push({ k: 'shine', i: e.i, t: 0, d: 0.5 });
+        freeze = 0.06;
+        if (mine) F.buzz(e.crack ? 18 : 10);
+      } else if (pc) { F.play('thud', { up: -6 }); fx.push({ k: 'junk', i: e.i, t: 0, d: 0.7 }); }
+      else { F.play('thud', { up: S.sh[e.i] * 2 - 2 }); if (mine) streak = 0; }
+      e.took.forEach((k, n) => { F.play('pop', { up: 5, after: 0.05 * n }); fx.push({ k: 'took', tk: k, pi: e.pi, t: 0, d: 0.9 }); });
+      if (e.tele >= 0 && S.P[e.pi].hum) fx.push({ k: 'tele', i: e.tele, t: 0, d: 1.2 });
     }
-    function sayNext(first) {
-      const box = F.q('.bt-say');
-      if (!first) F.play('card', { loud: 0.6 });
-      const b = said.shift();
-      if (!b) { box.hidden = true; const d = sayDone; sayDone = null; if (d) d(); else if (S && !busy && !S.over) next(); return; }
-      const c = STORY.chars[b[0]] || {};
-      box.dataset.who = b[0];
-      box.querySelector('.bt-who').innerHTML = c.name ? '<b>' + K.esc(c.name) + '</b>' + (c.role ? ' <span>' + K.esc(c.role) + '</span>' : '') : '';
-      box.querySelector('.bt-text').textContent = b[1];
-      box.querySelector('[data-act="more"]').textContent = said.length ? 'Next' : 'Dig';
+    function flush() {
+      let any = false;
+      if (cur) { land(cur.ev, true); any = true; }
+      while (Q.length) { land(Q.shift(), true); any = true; }
+      freeze = 0;
+      if (any) { fx = fx.filter(f => f.k === 'pts' || f.k === 'took'); coachNow(); LOOP.start(); }
+      return any;
     }
-    F.acts({ more: () => sayNext(), skip: () => { said = []; sayNext(); } });
-    F.on(F.q('.bt-say'), 'click', e => { if (!e.target.closest('button')) sayNext(); });
 
     // ---- the end of a dig
-    function over() {
+    function finish() {
       if (!S || !S.over) return;
-      const me = human() >= 0 ? human() : 0, rank = ranking(S), e = setup.exp ? expOf(setup.exp) : null, sc = score(S, me);
-      const rows = rank.map(k => [nm(S.P[k]) + (k === rank[0] ? ' ★' : ''), score(S, k).total + ' pts']);
-      const parts = ['finds', 'relic', 'credit', 'sets', 'notes', 'time', 'debt'].filter(k => sc[k]).map(k => ({ finds: 'Finds', relic: 'Relic parts', credit: 'Most parts', sets: 'Sets', notes: 'Notes', time: 'Hours left', debt: 'Key debt' }[k] + ' ' + sc[k]));
-      let html = '<p class="bt-break">' + K.esc(nm(S.P[me])) + ': ' + parts.join(' · ') + '</p>';
-      let stars = null, title, buttons = [];
-      const first = !ended; ended = true;
-      if (e) {
-        stars = starsOf(S, e.goal, me);
-        html += '<p class="bt-goal">' + (goalMet(S, e.goal, me) ? '✓ ' : '✗ ') + K.esc(e.goal.text) + '</p>';
-        if (first) record(e, stars, sc.total, me);
-        title = stars ? e.name + ': won' : e.name + ': ' + nm(S.P[rank[0]]) + ' wins';
-        const i = exps().indexOf(e), nx = exps()[i + 1];
-        if (stars && e.finale) buttons.push({ label: 'Decide', go: true, run: () => { F.later(ending, 50); } });
-        else if (stars && nx) buttons.push({ label: 'Next', go: true, icon: 'next', run: () => { F.later(() => onward(e, nx), 30); } });
-        buttons.unshift({ label: 'Again', icon: 'restart', go: !stars, run: () => { F.later(again, 30); } });
-      } else {
-        const won = rank[0] === me && S.P[me].kind === 'human';
-        title = S.P.filter(q => q.kind === 'human').length > 1 ? nm(S.P[rank[0]]) + ' wins' : won ? 'You win' : nm(S.P[rank[0]]) + ' wins';
-        if (setup.daily && first) { const best = D.state.d[setup.daily]; if (best == null || sc.total > best) { D.state.d[setup.daily] = sc.total; D.save(); } K.daily(ID, sc.total + ' pts', { day: setup.daily, failed: !won }); }
-        if (first) cabinet(me);
-        buttons = [{ label: 'Again', icon: 'restart', run: () => { F.later(again, 30); } }, { label: 'Campaign', go: true, run: () => { F.later(() => startExp(exps()[K.clamp(P.at | 0, 0, exps().length - 1)].id), 30); } }];
+      const rank = ranking(S), me = 0, mine = S.P[me], tot = total(S);
+      F.coach.done();
+      if (M.mode === 'two') {
+        const w = S.P[rank[0]];
+        F.play('win');
+        F.result({ title: w.n + ' wins', rows: S.P.map(p => [p.n, p.pts + ' points']), party: true, buttons: [{ label: 'Again', icon: 'restart', go: true, run: () => { again(); return false; } }] });
+        return;
       }
-      if (first) F.play(rank[0] === me ? 'win' : 'lose');
-      F.result({ title, stars, rows, html, buttons, party: rank[0] === me && first });
-    }
-    function record(e, stars, total, me) {
-      const st = D.state;
-      st.st.games++; if (stars) st.st.wins++;
-      st.st.brush += S.P[me].st.brush; st.st.dig += S.P[me].st.dig;
-      if (stars > (st.ex[e.id] || 0)) st.ex[e.id] = stars;
-      if (stars && (st.best[e.id] == null || total > st.best[e.id])) st.best[e.id] = total;
-      if (stars && e.kit && st.kit.indexOf(e.kit) < 0) { st.kit.push(e.kit); if (st.pick.length < STORY.regions[Math.min(5, e.r + 1)].slots) st.pick.push(e.kit); F.later(() => K.toast('New tool for the kit: ' + KIT[e.kit].n, 'success', 2600), 900); }
-      if (stars && e.reck) { const pr = S.P[me].bag.filter(f => f.c === 'relic'); if (pr.length && pr.every(f => f.cond === 2)) st.seen['ri-' + e.reck] = 1; }
-      cabinet(me, e);
-      D.save();
-    }
-    function cabinet(me, e) {
-      const st = D.state, reg = S.site.region;
-      S.P[me].bag.forEach(f => { const id = f.c === 'relic' ? (e ? 'r-' + e.id : '') : f.tool ? 't-' + f.tool : 'f-' + reg + '-' + f.c; if (id) st.cab[id] = (st.cab[id] || 0) + 1; });
-      D.save();
-    }
-    function onward(e, nx) {
-      const beats = !D.state.seen[e.id + '-post'] ? e.post.slice() : [];
-      D.state.seen[e.id + '-post'] = 1; D.save();
-      startExp(nx.id, beats);
-    }
-    function again() { if (!setup) return; const su = setup; begin(su, []); }
-    function ending() {
-      const e = exps()[exps().length - 1];
-      const post = e.post.slice(), all = ['wheel', 'hand', 'bob', 'key', 'case', 'spring'].every(k => D.state.seen['ri-' + k]);
-      D.state.seen[e.id + '-post'] = 1; D.save();
-      say(post, () => {
-        F.sheet({ title: 'The Reckoner is whole', html: '<p class="bt-quiet">It ticks on the camp table. Sixty-one seconds a minute.</p>', stay: true,
-          buttons: STORY.endings.map(en => ({ label: en.name + (en.need && !all ? ' (locked)' : ''), go: en.id === 'wind', run: () => { if (en.need && !all) { K.toast('Needs ' + en.need, 'info', 2400); return false; } D.state.end[en.id] = 1; D.save(); F.later(() => say(en.lines.concat([['note', en.title + '. ' + Object.keys(D.state.end).length + ' of ' + STORY.endings.length + ' endings found.']])), 60); } })) });
-      });
+      const st = stars(S, me), won = st > 0, D2 = D.state;
+      D2.st.games++; if (won) D2.st.wins++;
+      if (won) S.R.forEach(q => { const k = q.kind === 'hilt' || q.kind === 'blade' ? 'sword' : q.kind; if (!q.junk && q.kind !== 'blade' && q.cells.filter(c => S.dug[c] === 1).length * 2 >= q.cells.length) D2.cab[k] = (D2.cab[k] || 0) + 1; });
+      const lead = S.P[rank[0]], who = won ? '' : lead.n;
+      const rival = S.P[rank[0] === me ? rank[1] : rank[0]];
+      let title, rows = [['Points', String(mine.pts)], [rival.n, String(rival.pts)]], btns, newBest = false;
+      if (M.mode === 'lv') {
+        const id = levelId(M.n);
+        if (won) { D2.ex[id] = Math.max(D2.ex[id] || 0, st); newBest = mine.pts > (D2.best[id] || 0); D2.best[id] = Math.max(D2.best[id] || 0, mine.pts); }
+        title = won ? 'Dig ' + M.n + ' won' : who + ' wins dig ' + M.n;
+        rows = [['Points', String(mine.pts), won && newBest && M.att > 0], [rival.n, String(rival.pts)]];
+        btns = [{ label: 'Again', icon: 'restart', go: !won, run: () => { again(); return false; } }].concat(won && M.n < LEVELS.length ? [{ label: 'Next', icon: 'next', go: true, run: () => { next(); return false; } }] : []);
+      } else if (M.mode === 'run') {
+        const digs = M.k + (won ? 1 : 0), sum = (M.sum | 0) + mine.pts;
+        if (!won) { newBest = digs > D2.run; D2.run = Math.max(D2.run, digs); }
+        title = won ? 'Run: dig ' + (M.k + 1) + ' won' : who + ' ends the run';
+        rows = [['Digs won', String(digs), !won && newBest && digs > 0], ['Points', String(sum)]];
+        btns = won ? [{ label: 'Next dig', icon: 'next', go: true, run: () => { next(); return false; } }] : [{ label: 'New run', icon: 'restart', go: true, run: () => { startRun(); return false; } }];
+      } else {
+        const was = D2.d[M.day];
+        D2.d[M.day] = Math.max(was || 0, won ? mine.pts : 0);
+        K.daily(ID, mine.pts + ' points', { day: M.day, failed: !won });
+        title = won ? 'Daily dig won' : who + ' wins the daily';
+        rows = [['Points', String(mine.pts)], ['Streak', K.plural(K.streak(Object.keys(D2.d).reduce((o, k) => { if (D2.d[k] > 0) o[k] = 1; return o; }, {}), today).cur, 'day')]];
+        btns = [{ label: 'Again', icon: 'restart', run: () => { again(); return false; } }, { label: 'Digs', icon: 'grid', go: true, run: () => { go({ mode: 'lv', n: reach(D.state), att: 0 }); return false; } }];
+      }
+      D.save(); save();
+      F.play(won ? 'win' : 'lose');
+      F.result({ title, stars: M.mode === 'lv' || M.mode === 'day' ? st : null, rows, party: won && st >= 2, buttons: btns });
     }
 
     // ---- sheets
-    const unlocked = i => i === 0 || (D.state.ex[exps()[i - 1].id] || 0) > 0 || (D.state.ex[exps()[i].id] || 0) > 0;
-    function mapSheet() {
-      const cur = setup && setup.exp, total = exps().reduce((s, e) => s + (D.state.ex[e.id] || 0), 0);
-      const html = '<p class="bt-quiet">' + total + ' of ' + exps().length * 3 + ' stars</p>' + STORY.regions.map((r, ri) => '<h3 class="bt-reg">' + K.esc(r.name) + ' <span>' + K.esc(r.place) + '</span></h3><div class="ck-cells bt-cells">' +
-        exps().map((e, i) => ({ e, i })).filter(x => x.e.r === ri).map(({ e, i }) => { const st = D.state.ex[e.id] || 0, ok = unlocked(i); return `<button class="ck-cell${st ? ' done' : ''}" data-e="${e.id}"${e.id === cur ? ' aria-current="true"' : ''}${ok ? '' : ' disabled'} aria-label="${K.esc(e.name)}"><span class="bt-cn">${i + 1}</span>${st ? K.stars(st) : ok ? '' : K.icon('lock')}</button>`; }).join('') + '</div>').join('');
-      const s = F.sheet({ title: 'Expeditions', html, full: true });
-      s.body.addEventListener('click', ev => { const b = ev.target.closest('[data-e]'); if (b && !b.disabled) { s.close(); expSheet(expOf(b.dataset.e)); } });
+    function levels() {
+      const at = reach(D.state);
+      const s = F.sheet({ title: 'Digs', html: '<div class="ck-cells">' + LEVELS.map((l, k) => {
+        const n = k + 1, st = D.state.ex[levelId(n)], locked = n > at;
+        return `<button class="ck-cell${st ? ' done' : ''}" data-n="${n}"${M && M.mode === 'lv' && M.n === n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Dig ${n}">${n}${st ? K.stars(st) : locked ? K.icon('lock') : ''}</button>`;
+      }).join('') + '</div>' });
+      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && !b.disabled) go({ mode: 'lv', n: +b.dataset.n, att: 0 }); });
       const here = s.q('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' });
     }
-    function expSheet(e) {
-      const r = STORY.regions[e.r], slots = r.slots, kit = D.state.kit;
-      const riv = e.riv.map(c => { const ch = STORY.chars[c] || {}; return '<li><b>' + K.esc(ch.name || c) + '</b> · ' + K.esc(ch.role || '') + '</li>'; }).join('');
-      const html = `<p class="bt-quiet">${K.esc(r.name)} · ${K.esc(r.rule)}</p><p><b>Goal:</b> ${K.esc(e.goal.text)}</p><ul class="bt-riv">${riv}</ul>` +
-        (kit.length ? `<p class="bt-k">Kit · ${slots} ${slots > 1 ? 'tools' : 'tool'}</p><div class="ck-chips bt-kit">${kit.map(k => `<button class="ck-chip" data-k="${k}" aria-pressed="${D.state.pick.indexOf(k) >= 0}" title="${K.esc(KIT[k].d)}">${K.esc(KIT[k].n)}</button>`).join('')}</div><p class="bt-quiet bt-kitd"></p>` : '') +
-        (D.state.best[e.id] != null ? `<p class="bt-quiet">Best: ${D.state.best[e.id]} points · ${K.stars(D.state.ex[e.id] || 0)}</p>` : '');
-      const s = F.sheet({ title: (exps().indexOf(e) + 1) + '. ' + e.name, html, buttons: [{ label: D.state.ex[e.id] ? 'Dig again' : 'Start', go: true, run: () => { F.later(() => startExp(e.id), 30); } }] });
-      s.body.addEventListener('click', ev => {
-        const b = ev.target.closest('[data-k]'); if (!b) return;
-        const k = b.dataset.k, pick = D.state.pick.filter(x => x !== k);
-        if (pick.length === D.state.pick.length) { pick.push(k); while (pick.length > slots) pick.shift(); }
-        D.state.pick = pick; D.save();
-        s.qa('[data-k]').forEach(x => x.setAttribute('aria-pressed', pick.indexOf(x.dataset.k) >= 0));
-        s.q('.bt-kitd').textContent = KIT[k].d;
-      });
-    }
-    function bagSheet(k) {
-      if (!S || !S.P[k]) return;
-      const p = S.P[k], sc = score(S, k);
-      const items = p.bag.map((f, i) => `<div class="bt-find"><canvas data-f="${i}" width="44" height="44"></canvas><div><b>${K.esc(findName(f))}</b><span>${f.c === 'relic' ? 'Relic part' : catName(f.c)} · ${valueOf(f)} ${valueOf(f) === 1 ? 'point' : 'points'}${f.cond === 1 ? ' · chipped' : ''}</span></div></div>`).join('');
-      const kit = p.kit.length ? '<p class="bt-quiet">Kit: ' + p.kit.map(x => KIT[x].n).join(', ') + (p.wear >= 3 ? ' · spade bent' : '') + '</p>' : (p.wear >= 3 ? '<p class="bt-quiet">Spade bent</p>' : '');
-      const ch = p.kind === 'ai' ? STORY.chars[p.char] : null;
-      const html = (ch ? '<p class="bt-quiet">' + K.esc(ch.bio || '') + '</p>' : '') + kit +
-        '<p class="bt-break">Finds ' + sc.finds + ' · Relic ' + (sc.relic + sc.credit) + ' · Sets ' + sc.sets + ' · Notes ' + sc.notes + ' · Hours left ' + sc.time + (sc.debt ? ' · Key ' + sc.debt : '') + ' = <b>' + sc.total + '</b></p>' +
-        (items || '<p class="bt-quiet">No finds yet.</p>');
-      const s = F.sheet({ title: nm(p) + ' · ' + p.t + 'h', html });
-      s.qa('canvas[data-f]').forEach(cv => thumb(cv, Object.assign({ exp: setup.exp, parts: S.site.parts }, p.bag[+cv.dataset.f]), 44));
-    }
-    const catName = c => ({ pot: 'Pottery', met: 'Metal', bone: 'Bone', bead: 'Ornament', mark: 'Writing' }[c] || c);
-    function thumb(cv, f, size) {
-      const k = Math.min(2, window.devicePixelRatio || 1); cv.width = size * k; cv.height = size * k; cv.style.width = size + 'px'; cv.style.height = size + 'px';
-      const g = cv.getContext('2d'); g.scale(k, k);
-      g.fillStyle = '#efe6cf'; K.rr(g, 0, 0, size, size, 6); g.fill(); g.strokeStyle = 'rgba(70,54,36,.35)'; g.stroke();
-      if (f.relicDraw) drawRelic(g, f.relicDraw, f.pal, size / 2, size / 2, size * 0.4, null, 1);
-      else drawFind(g, f, size / 2, size / 2, size * 0.78, STORY);
-    }
-    function sellSheet() {
-      const pi = current(S), p = S.P[pi], o = options(S, pi), st = S.site.stall;
-      const rows = p.bag.map((f, i) => ({ f, i })).filter(x => x.f.c !== 'relic').map(({ f, i }) => `<div class="bt-find"><canvas data-f="${i}" width="44" height="44"></canvas><div><b>${K.esc(findName(f))}</b><span>${valueOf(f)} pts · ${catName(f.c)}</span></div><button class="ck-b sm" data-sell="${i}">Sell · back ${valueOf(f)}h</button>${st && o.some(x => x.k === 'trade' && x.i === i) ? `<button class="ck-b sm soft" data-trade="${i}">Trade</button>` : ''}</div>`).join('');
-      const html = (st ? '<p class="bt-quiet">Teodor’s stall has ' + K.esc(findName(st).toLowerCase()) + ' (' + catName(st.c).toLowerCase() + ', 2 pts) to trade for one of yours. Selling takes an hour and gives back the find’s worth in hours.</p>' : '') + (rows || '<p class="bt-quiet">Nothing to sell.</p>');
-      const s = F.sheet({ title: 'At camp', html });
-      s.qa('canvas[data-f]').forEach(cv => thumb(cv, p.bag[+cv.dataset.f], 44));
-      s.body.addEventListener('click', ev => { const b = ev.target.closest('[data-sell],[data-trade]'); if (!b) return; s.close(); if (b.dataset.sell != null) doHuman({ k: 'sell', i: +b.dataset.sell }); else doHuman({ k: 'trade', i: +b.dataset.trade }); });
-    }
-    // the cabinet: every kind of find there is, and what you have
-    function catalog() {
-      const out = [];
-      STORY.regions.forEach(r => {
-        CATS.forEach(c => { const f = STORY.finds[r.id][c]; out.push({ id: 'f-' + r.id + '-' + c, name: f[0], d: f[1], f: { c, cond: 2 }, reg: r.name }); });
-        exps().filter(e => e.r === STORY.regions.indexOf(r)).forEach(e => out.push({ id: 'r-' + e.id, name: e.relic.name, d: e.relic.d, f: { relicDraw: e.relic.draw, pal: e.relic.pal }, reg: r.name, rel: 1 }));
-      });
-      Object.keys(STORY.tools).forEach(t => out.push({ id: 't-' + t, name: STORY.tools[t][0], d: STORY.tools[t][1], f: { c: 'met', tool: t, cond: 2 }, reg: 'Our own things' }));
-      return out;
-    }
-    function journal(tab) {
-      const s = F.sheet({ title: 'Journal', html: '<div class="bt-jtabs"></div><div class="bt-jbody"></div>', full: true });
-      const tabs = K.seg({ options: [['story', 'Story'], ['people', 'People'], ['cabinet', 'Cabinet'], ['endings', 'Endings']], value: tab, cls: 'tabs', onChange: v => show(v) });
-      s.q('.bt-jtabs').append(tabs);
-      const body = s.q('.bt-jbody');
-      const beat = b => { const c = STORY.chars[b[0]] || {}; return '<p class="bt-beat">' + (c.name ? '<b>' + K.esc(c.name) + '</b> ' : '') + K.esc(b[1]) + '</p>'; };
-      function show(v) {
-        if (v === 'story') {
-          let h = '';
-          STORY.regions.forEach((r, ri) => {
-            const list = exps().filter(e => e.r === ri && D.state.seen[e.id]);
-            if (!list.length) return;
-            h += '<h3 class="bt-reg">' + K.esc(r.name) + '</h3>' + list.map(e => '<div class="bt-entry"><h4>' + K.esc(e.name) + '</h4>' + e.pre.map(beat).join('') + (D.state.seen[e.id + '-post'] ? e.post.map(beat).join('') : '') + '</div>').join('');
-          });
-          body.innerHTML = h || '<p class="bt-quiet">Nothing written yet.</p>';
-        } else if (v === 'people') {
-          const met = new Set(['bets', 'amos', 'june', 'parrish']);
-          exps().forEach(e => { if (D.state.seen[e.id]) e.riv.forEach(c => met.add(c)); });
-          body.innerHTML = '<div class="ck-list">' + Object.keys(STORY.chars).filter(c => met.has(c)).map(c => { const ch = STORY.chars[c]; return '<div class="ck-row"><div class="main"><b>' + K.esc(ch.full) + '</b> · ' + K.esc(ch.role) + '</div><div class="sub">' + K.esc(ch.bio) + '</div></div>'; }).join('') + '</div>';
-        } else if (v === 'cabinet') {
-          const all = catalog(), have = all.filter(x => D.state.cab[x.id]).length;
-          body.innerHTML = '<p class="bt-quiet">' + have + ' of ' + all.length + ' found</p><div class="bt-cab"></div><div class="bt-cabd" aria-live="polite"></div>';
-          const grid = body.querySelector('.bt-cab'); let reg = '';
-          all.forEach((x, i) => {
-            if (x.reg !== reg) { reg = x.reg; grid.insertAdjacentHTML('beforeend', '<h4 class="bt-cabh">' + K.esc(reg) + '</h4>'); }
-            const got = !!D.state.cab[x.id];
-            grid.insertAdjacentHTML('beforeend', `<button class="bt-cabi${got ? '' : ' no'}" data-i="${i}" aria-label="${got ? K.esc(x.name) : 'Not found yet'}"><canvas></canvas><span>${got ? K.esc(x.name) : '?'}</span></button>`);
-            const cv = grid.lastElementChild.querySelector('canvas');
-            if (got) thumb(cv, x.f, 56); else { thumb(cv, { c: 'x' }, 56); }
-          });
-          grid.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (!b) return; const x = all[+b.dataset.i]; body.querySelector('.bt-cabd').innerHTML = D.state.cab[x.id] ? '<b>' + K.esc(x.name) + '</b> ' + K.esc(x.d) + (D.state.cab[x.id] > 1 ? ' <span class="bt-quiet">×' + D.state.cab[x.id] + '</span>' : '') : 'Not found yet.'; });
-        } else {
-          const got = STORY.endings.filter(en => D.state.end[en.id]);
-          body.innerHTML = '<p class="bt-quiet">' + got.length + ' of ' + STORY.endings.length + ' endings</p>' + got.map(en => '<div class="bt-entry"><h4>' + K.esc(en.title) + '</h4>' + en.lines.map(beat).join('') + '</div>').join('');
-        }
-      }
-      show(tab);
-    }
     function settings() {
-      const s = F.sheet({ title: 'Settings', html: '<div class="bt-form bt-set"></div>' }), box = s.q('.bt-set');
-      const row = (label, node) => { const d = document.createElement('div'); d.className = 'ck-field'; if (label) { const l = document.createElement('span'); l.className = 'ck-k'; l.textContent = label; d.append(l); } d.append(node); box.append(d); };
-      row('', K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); ambience(v); } }));
-      row('', K.toggle({ label: 'Wind and weather', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); ambience(v); } }));
-      row('Rivals', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.lvl | 0, onChange: v => { P.set('lvl', v); } }));
-      row('Animation', K.seg({ options: [[0, 'Slow'], [1, 'Normal'], [2, 'Fast'], [3, 'Off']], value: P.speed | 0, onChange: v => P.set('speed', v) }));
-      row('', K.toggle({ label: 'Confirm moves (tap twice)', value: !!P.confirm, onChange: v => { P.set('confirm', v ? 1 : 0); select(null); } }));
-      row('', K.toggle({ label: 'Show the odds on tiles', value: !!P.odds, onChange: v => { P.set('odds', v ? 1 : 0); draw(); } }));
-      row('', K.toggle({ label: 'Larger text', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('bt-big', v); base = null; layout(); } }));
-      row('', K.toggle({ label: 'Buttons for the left hand', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); F.root.classList.toggle('bt-left', v); } }));
-      const sv = document.createElement('p'); sv.className = 'bt-quiet'; sv.textContent = 'Rivals: new digs use the new strength.'; box.append(sv);
-      const rs = document.createElement('button'); rs.className = 'ck-b no'; rs.textContent = 'Start over'; box.append(rs);
-      rs.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'Every expedition, star, find and ending is cleared on all your devices.', ok: 'Start over', no: true }).then(ok => { if (!ok) return; D.state = clean({}); D.save(); P.set('game', null); P.set('at', 0); F.unsheet(); startExp(exps()[0].id); }); });
+      const wrap = K.el('div', { class: 'bt-set ck-fields' });
+      const row = (label, node) => K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), node]);
+      wrap.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => F.setSound(v) }));
+      wrap.append(row('Rivals', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Sharp']], value: P.lvl, onChange: v => { P.set('lvl', +v); if (S && M && M.mode !== 'day') { S.lvl = +v; M.lvl = +v; save(); think2(); draw(); } } })));
+      wrap.append(row('Rivals move', K.seg({ options: [[0, 'Calm'], [1, 'Quick']], value: P.fast, onChange: v => P.set('fast', +v) })));
+      wrap.append(K.toggle({ label: 'Hourglasses on tiles', value: !!P.pips, onChange: v => { P.set('pips', v ? 1 : 0); draw(); } }));
+      const rs = K.el('button', { class: 'ck-b no full', type: 'button' }, 'Start over');
+      rs.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'Every star, best and relic is cleared on all your devices.', ok: 'Start over', no: true }).then(ok => { if (!ok) return; D.state = clean({}); D.save(); P.set('game', null); go({ mode: 'lv', n: 1, att: 0 }); }); });
+      wrap.append(rs);
+      F.sheet({ title: 'Settings', node: wrap });
     }
-    function freeSheet() {
-      const f = Object.assign({ n: 3, seats: [['human', 'You'], ['ai', 'prue'], ['ai', 'dobbs'], ['ai', 'teodor']], size: 'm', region: 'quarry', events: true, lvl: 1, seed: '' }, P.free || {});
-      if (!/^\d{4}$/.test(f.seed)) f.seed = String(1000 + Math.floor(Math.random() * 9000));
-      const s = F.sheet({ title: 'Free game', html: '<div class="bt-form bt-free"></div>', buttons: [{ label: 'Share seed', icon: 'share', run: () => { K.share({ text: 'Borrowed Time · site ' + f.seed + ' · ' + STORY.regions.find(r => r.id === f.region).name + ' · ' + { s: 'small', m: 'medium', l: 'large' }[f.size] }); return false; } }, { label: 'Dig', go: true, run: () => { P.set('free', f); go(); } }] });
-      const box = s.q('.bt-free');
-      const row = (label, node) => { const d = document.createElement('div'); d.className = 'ck-field'; const l = document.createElement('span'); l.className = 'ck-k'; l.textContent = label; d.append(l, node); box.append(d); return d; };
-      row('Players', K.seg({ options: [[2, '2'], [3, '3'], [4, '4']], value: f.n, onChange: v => { f.n = v; seatsUi(); } }));
-      const seatBox = document.createElement('div'); seatBox.className = 'bt-seats'; box.append(seatBox);
-      const robots = Object.keys(STORY.chars).filter(c => CHARS[c] && c !== 'plain');
-      function seatsUi() {
-        seatBox.innerHTML = '';
-        for (let k = 0; k < f.n; k++) {
-          const st = f.seats[k] || ['ai', robots[k]], b = document.createElement('button');
-          b.className = 'ck-b soft bt-seat'; b.innerHTML = '<i style="background:' + PAINT[k] + '"></i>' + K.esc(st[0] === 'human' ? st[1] + ' · person' : (STORY.chars[st[1]] || {}).name + ' · robot');
-          b.addEventListener('click', () => F.menu(b, CREW.map(c => ({ label: c + ' (person)', run: () => { f.seats[k] = ['human', c]; seatsUi(); } })).concat(['-']).concat(robots.map(c => ({ label: STORY.chars[c].name + ' · ' + STORY.chars[c].role.replace(/^Rivals?: /, ''), run: () => { f.seats[k] = ['ai', c]; seatsUi(); } })))));
-          seatBox.append(b);
+    function cabinet() {
+      const kinds = Object.keys(RELICS).filter(k => !RELICS[k].junk && k !== 'hilt' && k !== 'blade');
+      const s = F.sheet({ title: 'Cabinet', html: '<div class="bt-cab">' + kinds.map(k => `<figure><canvas data-k="${k}"></canvas><figcaption>${K.esc(RELICS[k].n)}${D.state.cab[k] ? ' ×' + D.state.cab[k] : ''}</figcaption></figure>`).join('') + '</div>' });
+      s.qa('canvas').forEach(cv => {
+        const k = cv.dataset.k, sz = G.sizeOf(k, 0), u = Math.min(92 / sz[0], 64 / sz[1]), dpr = Math.min(3, window.devicePixelRatio || 1);
+        cv.width = 96 * dpr; cv.height = 68 * dpr; cv.style.width = '96px'; cv.style.height = '68px';
+        const g = cv.getContext('2d'); g.scale(dpr, dpr);
+        g.drawImage(artOf(k, u, D.state.cab[k] ? null : 'rgba(120,105,85,.45)'), (96 - sz[0] * u) / 2, (68 - sz[1] * u) / 2, sz[0] * u, sz[1] * u);
+      });
+    }
+
+    // ---- where everything stands
+    function layout() {
+      const st = F.q('.bt-stage'), w = st.clientWidth, h = st.clientHeight;
+      if (!w || !h || !S) return;
+      C.size(w, h);
+      // wide: the site turned a quarter, the camp at its left, the track and the card beside it
+      const side = w > h * 1.15, rot = side && S.h > S.w, cols = rot ? S.h : S.w, rows = rot ? S.w : S.h;
+      let rib, card, u, bx, by, camp;
+      if (!side) {
+        rib = { x: 8, y: 6, w: w - 16, h: K.clamp(Math.round(h * 0.085), 50, 66) };
+        card = { x: 8, y: rib.y + rib.h + 6, w: w - 16, h: K.clamp(Math.round(h * 0.095), 56, 84) };
+        const top = card.y + card.h + 8, room = h - top - 50;
+        u = Math.floor(Math.min((w - 12) / cols, room / rows, 86));
+        const spare = Math.max(0, Math.floor((room - u * rows - 30) / 3));
+        if (spare > 4) { rib.y += spare; card.y += spare; }
+        bx = Math.round((w - u * cols) / 2); by = Math.round(top + (spare > 4 ? spare : 0));
+        camp = { x: bx, y: by + u * rows, w: u * cols, h: Math.min(h - by - u * rows - 4, Math.max(50, Math.round(u * 1.1))) };
+      } else {
+        const col = K.clamp(Math.round(w * 0.34), 200, 360), cw = rot ? K.clamp(Math.round(h * 0.14), 34, 54) : 0, ch = rot ? 0 : K.clamp(Math.round(h * 0.08), 28, 44);
+        u = Math.floor(Math.min((w - col - 28 - cw) / cols, (h - 12 - ch) / rows, 86));
+        bx = Math.round(8 + cw + Math.max(0, (w - col - 24 - cw - u * cols) / 2)); by = Math.round(6 + Math.max(0, (h - 12 - ch - u * rows) / 2));
+        camp = rot ? { x: bx - cw, y: by, w: cw, h: u * rows } : { x: bx, y: by + u * rows, w: u * cols, h: ch };
+        rib = { x: w - col - 8, y: 8, w: col, h: 62 };
+        card = { x: w - col - 8, y: rib.y + rib.h + 8, w: col, h: K.clamp(Math.round(h * 0.28), 76, 130) };
+      }
+      Lo = { w, h, side, rot, cols, rows, rib, card, u, bx, by, camp };
+      F.root.classList.toggle('bt-side', side);
+      draw();
+    }
+    // a tile on the screen (turned: the bottom of the site at the left)
+    const tileXY = i => { const x = i % S.w, y = (i / S.w) | 0; return Lo.rot ? [Lo.bx + (S.h - 1 - y) * Lo.u, Lo.by + x * Lo.u] : [Lo.bx + x * Lo.u, Lo.by + y * Lo.u]; };
+    const campXY = pi => { const c = Lo.camp, d = (pi - (S.P.length - 1) / 2) * Math.min(Lo.u * 0.55, 34); return Lo.rot ? [c.x + c.w * 0.5, c.y + c.h / 2 + d] : [c.x + c.w / 2 + d, c.y + Math.min(c.h * 0.55, Lo.u * 0.5)]; };
+    function tileAt(x, y) {
+      if (!Lo || !S) return -1;
+      const c = Math.floor((x - Lo.bx) / Lo.u), r = Math.floor((y - Lo.by) / Lo.u);
+      if (c < 0 || r < 0 || c >= Lo.cols || r >= Lo.rows) return -1;
+      return Lo.rot ? (S.h - 1 - c) * S.w + r : r * S.w + c;
+    }
+    // a digger's spot: its tile (several on one tile stand side by side), or the camp
+    function spot(pi, at) {
+      if (at == null) at = S.P[pi].at;
+      if (at < 0) return campXY(pi);
+      const [x, y] = tileXY(at), same = S.P.map((p, j) => j).filter(j => S.P[j].at === at && (V.shown[at] || j === pi)), k = same.indexOf(pi), n = same.length;
+      return [x + Lo.u * (n > 1 ? 0.62 + (k - (n - 1) / 2) * 0.3 : 0.74), y + Lo.u * 0.72];
+    }
+
+    // ---- the picture
+    function draw() {
+      if (!Lo || !S || !F.open) return;
+      const g = C.clear(), u = Lo.u, cols = K.colors(), now = performance.now() / 1000;
+      const sh = fx.find(f => f.k === 'shake');
+      g.save();
+      if (sh && !still()) g.translate(Math.sin(sh.t * 90) * 3 * (1 - sh.t / sh.d), 0);
+      drawBoard(g, u, now, cols);
+      drawRibbon(g, cols);
+      drawCard(g, cols);
+      g.restore();
+      C.el.setAttribute('aria-label', describe());
+    }
+    function drawBoard(g, u, now, cols) {
+      const { bx, by, camp } = Lo, W = Lo.cols * u, H = Lo.rows * u, me = viewer(), myTurn = S.P[current(S)].hum && !cur && !Q.length && !S.over;
+      // the site: a frame of trodden earth, the camp below (or at the left)
+      const x0 = Math.min(bx, camp.x), y0 = by, x1 = Math.max(bx + W, camp.x + camp.w), y1 = Math.max(by + H, camp.y + camp.h);
+      g.fillStyle = '#5a4128'; K.rr(g, x0 - 6, y0 - 6, x1 - x0 + 12, y1 - y0 + 10, 10); g.fill();
+      g.fillStyle = '#6b8a46'; g.fillRect(camp.x, camp.y, camp.w, camp.h);
+      g.fillStyle = K.alpha('#4f6b32', 0.8); for (let k = 0; k < (camp.w * camp.h) / 160; k++) g.fillRect(camp.x + 3 + ((k * 73) % 97) / 97 * (camp.w - 8), camp.y + 3 + ((k * 41) % 89) / 89 * (camp.h - 10), 2, 5);
+      // tents in the players' colors, at the back of the camp
+      S.P.forEach((p, i) => { const ts = Math.min(13, (Lo.rot ? camp.w : camp.h) * 0.3), tx = Lo.rot ? camp.x + camp.w / 2 : camp.x + 10 + i * Math.min(30, camp.w / 6), ty = Lo.rot ? camp.y + camp.h - 8 - i * ts * 2.2 : camp.y + camp.h - 6; g.fillStyle = K.mix(LOOKS[p.look % 4][0], '#e8dcc0', 0.45); g.beginPath(); g.moveTo(tx, ty - ts * 1.4); g.lineTo(tx + ts, ty); g.lineTo(tx - ts, ty); g.closePath(); g.fill(); g.fillStyle = K.alpha('#000', 0.35); g.beginPath(); g.moveTo(tx, ty - ts * 1.2); g.lineTo(tx + ts * 0.3, ty); g.lineTo(tx - ts * 0.3, ty); g.fill(); });
+      const B = me >= 0 && S.P[me].know.length ? S.P[me].know : [];
+      for (let i = 0; i < S.n; i++) {
+        const [x, y] = tileXY(i), shown = V.shown[i] && S.dug[i];
+        if (S.water[i]) {
+          g.fillStyle = '#4d7fa8'; g.fillRect(x, y, u, u);
+          g.strokeStyle = K.alpha('#d8ecf8', 0.55); g.lineWidth = Math.max(1, u * 0.03);
+          for (let k = 0; k < 2; k++) { const yy = y + u * (0.35 + k * 0.35), ph = now * (still() ? 0 : 1.5) + i; g.beginPath(); for (let s = 0; s <= 8; s++) { const xx = x + u * s / 8; g.lineTo(xx, yy + Math.sin(s + ph) * u * 0.04); } g.stroke(); }
+          if (S.water[i] === 2) { g.fillStyle = '#9a7048'; g.fillRect(x + u * 0.18, y, u * 0.64, u); g.strokeStyle = '#5a3d22'; g.lineWidth = 1; for (let k = 1; k < 5; k++) { g.beginPath(); g.moveTo(x + u * 0.18, y + u * k / 5); g.lineTo(x + u * 0.82, y + u * k / 5); g.stroke(); } }
+          continue;
+        }
+        if (!shown) {
+          g.drawImage(texOf(S.soil[i], i % 3, u), x, y, u, u);
+          g.fillStyle = K.alpha('#ffffff', 0.16); g.fillRect(x, y, u, 2); g.fillRect(x, y, 2, u);
+          g.fillStyle = K.alpha('#000000', 0.22); g.fillRect(x, y + u - 2, u, 2); g.fillRect(x + u - 2, y, 2, u);
+          continue;
+        }
+        // a hole: earth with shards, or a piece of the drawing
+        g.fillStyle = '#3e2b1b'; g.fillRect(x, y, u, u);
+        g.fillStyle = '#5a3f27'; g.fillRect(x + 3, y + 3, u - 6, u - 6);
+        g.fillStyle = K.alpha('#000', 0.35); g.fillRect(x + 3, y + 3, u - 6, Math.max(3, u * 0.08));
+        const pc = S.pc[i];
+        if (pc) {
+          const R = S.R[pc.r];
+          g.save(); g.beginPath(); g.rect(x + 3, y + 3, u - 6, u - 6); g.clip();
+          if (R.junk) g.globalAlpha = 0.85;
+          placeArt(g, R, u);
+          g.restore();
+          if (S.cr[i]) cracks(g, x, y, u, i);
+          if (!R.junk) { const L2 = LOOKS[S.P[S.dug[i] - 1].look % 4]; shapePath(g, L2[1], x + u * 0.15, y + u * 0.15, Math.max(4, u * 0.08)); g.fillStyle = L2[0]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.stroke(); }
+        } else {
+          const fogged = S.fog && S.dug[i] !== me + 1;
+          if (fogged) { g.fillStyle = K.alpha('#d8d4cc', 0.28); [[0.35, 0.4, 0.3], [0.62, 0.6, 0.26], [0.45, 0.72, 0.2]].forEach(m => { g.beginPath(); g.ellipse(x + u * m[0], y + u * m[1], u * m[2], u * m[2] * 0.45, 0, 0, TAU); g.fill(); }); }
+          else { const r = K.rng('sh' + i); for (let k = 0; k < S.sh[i]; k++) shard(g, x + u * (0.25 + 0.5 * ((k * 0.37 + r()) % 1)), y + u * (0.3 + 0.18 * k + r() * 0.1), u * 0.13, r() * 6); }
         }
       }
-      seatsUi();
-      row('Site', K.seg({ options: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], value: f.size, onChange: v => { f.size = v; } }));
-      const regs = document.createElement('div'); regs.className = 'ck-chips line';
-      STORY.regions.forEach(r => { const b = document.createElement('button'); b.className = 'ck-chip'; b.textContent = r.name; b.setAttribute('aria-pressed', r.id === f.region); b.addEventListener('click', () => { f.region = r.id; [...regs.children].forEach(x => x.setAttribute('aria-pressed', x === b)); }); regs.append(b); });
-      row('Region', regs);
-      row('Rivals', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: f.lvl, onChange: v => { f.lvl = v; } }));
-      const ev = K.toggle({ label: 'Events on the track', value: f.events, onChange: v => { f.events = v; } }); row('', ev);
-      const seedRow = document.createElement('div'); seedRow.className = 'bt-seed';
-      const digits = f.seed.split('').map((d, i) => K.stepper({ value: +d, min: 0, max: 9, label: 'Digit ' + (i + 1), onChange: v => { const a = f.seed.split(''); a[i] = String(v); f.seed = a.join(''); } }));
-      digits.forEach(x => seedRow.append(x));
-      const rnd = document.createElement('button'); rnd.className = 'ck-b sm soft'; rnd.innerHTML = K.icon('shuffle'); rnd.setAttribute('aria-label', 'Random site');
-      rnd.addEventListener('click', () => { f.seed = String(1000 + Math.floor(Math.random() * 9000)); f.seed.split('').forEach((d, i) => digits[i].set(+d)); });
-      seedRow.append(rnd);
-      row('Site number (the same site for everyone)', seedRow);
-      function go() {
-        const seats = [];
-        for (let k = 0; k < f.n; k++) { const st = f.seats[k] || ['ai', robots[k]]; seats.push(st[0] === 'human' ? { kind: 'human', name: st[1], char: 'you', kit: [] } : { kind: 'ai', char: st[1], lvl: f.lvl, kit: CHARS[st[1]].kit || [], name: st[1] }); }
-        if (!seats.some(x => x.kind === 'human')) seats[0] = { kind: 'human', name: 'You', char: 'you', kit: [] };
-        F.later(() => begin(freeSetup({ seed: 'free:' + f.seed, region: f.region, size: f.size, events: f.events, seats }), []), 30);
+      // telegram tips (only for the one who read them)
+      B.forEach(i => { if (S.dug[i] && V.shown[i]) return; const [x, y] = tileXY(i); g.save(); g.setLineDash([4, 3]); g.strokeStyle = '#fff3b0'; g.lineWidth = 2.5; g.strokeRect(x + 4, y + 4, u - 8, u - 8); g.restore(); token(g, 'tele', x + u * 0.78, y + u * 0.24, Math.max(7, u * 0.13)); });
+      // prices: an hourglass for each hour, for whoever plays at this device now
+      if (P.pips && me >= 0 && !S.over) {
+        const p = S.P[me];
+        for (let i = 0; i < S.n; i++) {
+          if (!diggable(S, i) || (V.shown[i] === false && S.dug[i])) continue;
+          const c = price(S, me, i, false), [x, y] = tileXY(i), fs = Math.round(K.clamp(u * 0.24, 12, 16)), s = fs * 0.36;
+          g.font = '800 ' + fs + 'px ' + cols.font; g.textAlign = 'left'; g.textBaseline = 'middle';
+          const tw = g.measureText(String(c)).width, bw2 = s * 2.9 + tw + 6, by2 = y + u - fs - 4;
+          g.fillStyle = K.alpha('#fff8e6', myTurn ? 0.78 : 0.4); K.rr(g, x + 3, by2, bw2, fs + 2, (fs + 2) / 2); g.fill();
+          const col = myTurn ? '#2a1c10' : K.alpha('#2a1c10', 0.5);
+          glass(g, x + 4 + s * 1.4, by2 + (fs + 2) / 2, s, col);
+          g.fillStyle = col; g.fillText(String(c), x + 4 + s * 2.9, by2 + (fs + 2) / 2 + 0.5);
+        }
       }
+      // what the rivals are after
+      if (myTurn && !S.fog) intents.forEach(([pi, i]) => { const [x, y] = tileXY(i), L2 = LOOKS[S.P[pi].look % 4]; shapePath(g, L2[1], x + u * 0.82, y + u * 0.2, Math.max(4, u * 0.075)); g.strokeStyle = L2[0]; g.lineWidth = 2; g.stroke(); g.fillStyle = K.alpha('#ffffff', 0.5); g.fill(); });
+      // your finger: the tile under it; held, a ring fills: careful
+      const hi = press ? press.i : hover;
+      if (hi >= 0 && myTurn && diggable(S, hi)) {
+        const [x, y] = tileXY(hi);
+        g.strokeStyle = '#fff6d8'; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, u - 3, u - 3);
+        if (press) {
+          const k = K.clamp((performance.now() - press.t0 - 90) / (HOLD - 90), 0, 1);
+          if (k > 0) { g.beginPath(); g.arc(x + u / 2, y + u / 2, u * 0.32, -Math.PI / 2, -Math.PI / 2 + k * TAU); g.strokeStyle = k >= 1 ? '#ffd24a' : '#fff6d8'; g.lineWidth = Math.max(3, u * 0.07); g.stroke(); }
+          if (k >= 1) brush(g, x + u / 2, y + u / 2, u * 0.22);
+        }
+      }
+      // the diggers
+      const order = S.P.map((p, i) => i).sort((a, b) => spot(a)[1] - spot(b)[1]);
+      order.forEach(pi => {
+        let [x, y] = spot(pi), o = {};
+        if (cur && cur.ev.pi === pi) {
+          const e = cur.ev, a = spot(pi, e.from < 0 ? -1 : e.from), b = spot(pi, e.i), k = K.clamp(cur.t / cur.walk, 0, 1), m = k * k * (3 - 2 * k);
+          x = a[0] + (b[0] - a[0]) * m; y = a[1] + (b[1] - a[1]) * m;
+          o.hop = k < 1 ? Math.abs(Math.sin(k * Math.PI * Math.max(1, Math.min(4, e.steps)))) : 0;
+          o.swing = k >= 1 ? Math.sin(K.clamp((cur.t - cur.walk) / cur.dig, 0, 1) * Math.PI) : 0;
+          o.flip = b[0] < a[0];
+        } else if (Q.some(e => e.pi === pi)) { const e = Q.find(q => q.pi === pi); [x, y] = spot(pi, e.from); }
+        const isCur = current(S) === pi && !cur && !Q.length && !S.over;
+        if (isCur && !still()) o.hop = Math.max(o.hop || 0, Math.abs(Math.sin(now * 3)) * 0.25);
+        digger(g, x, y, Math.min(u * 0.62, 48), S.P[pi].look, o);
+      });
+      // effects on the board
+      fx.forEach(f => {
+        const k = f.t / f.d;
+        if (f.k === 'dust') { const [x, y] = tileXY(f.i), r = K.rng('d' + f.seed); g.fillStyle = K.alpha('#c9a77a', 0.7 * (1 - k)); for (let n = 0; n < 9; n++) { const a = r() * TAU, d = u * (0.15 + 0.45 * k) * (0.5 + r()); g.beginPath(); g.arc(x + u / 2 + Math.cos(a) * d, y + u / 2 + Math.sin(a) * d * 0.7 - k * u * 0.2, u * 0.05 * (1 - k * 0.5), 0, TAU); g.fill(); } }
+        if (f.k === 'shine') { const [x, y] = tileXY(f.i); g.strokeStyle = K.alpha('#fff2a8', 1 - k); g.lineWidth = 3; g.strokeRect(x + 2 - k * 6, y + 2 - k * 6, u - 4 + k * 12, u - 4 + k * 12); }
+        if (f.k === 'no') { const [x, y] = tileXY(f.i); g.strokeStyle = K.alpha('#ff6a50', 1 - k); g.lineWidth = 3; g.strokeRect(x + 2, y + 2, u - 4, u - 4); }
+        if (f.k === 'tele') { const [x, y] = tileXY(f.i); g.strokeStyle = K.alpha('#fff3b0', 1 - k); g.lineWidth = 4; g.beginPath(); g.arc(x + u / 2, y + u / 2, u * (0.3 + k * 0.9), 0, TAU); g.stroke(); }
+        if (f.k === 'pts') {
+          const [x, y] = tileXY(f.i), to = scoreAt(f.pi), m = K.clamp((k - 0.25) / 0.75, 0, 1), e2 = m * m;
+          const px = x + u / 2 + (to[0] - x - u / 2) * e2, py = y + u * 0.3 - (1 - m) * u * 0.25 * Math.min(1, k * 4) + (to[1] - y - u * 0.3) * e2;
+          g.font = '800 ' + Math.round(Math.max(16, u * 0.36) * (1 - e2 * 0.4)) + 'px ' + cols.font; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,8,.8)'; g.strokeText('+' + f.n, px, py); g.fillStyle = f.n > 1 ? '#ffe07a' : '#f3e6cc'; g.fillText('+' + f.n, px, py);
+        }
+      });
+    }
+    function brush(g, x, y, s) { g.save(); g.translate(x, y); g.rotate(-0.6); g.fillStyle = '#7a5230'; g.fillRect(-s * 0.12, -s, s * 0.24, s * 1.1); g.fillStyle = '#e8d6a8'; K.rr(g, -s * 0.38, s * 0.05, s * 0.76, s * 0.7, s * 0.15); g.fill(); g.restore(); }
+    function shard(g, x, y, s, a) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-s, -s * 0.4); g.lineTo(s * 0.8, -s * 0.6); g.lineTo(s, s * 0.5); g.lineTo(-s * 0.5, s * 0.6); g.closePath(); g.fillStyle = '#d0784a'; g.fill(); g.strokeStyle = '#f6d0a8'; g.lineWidth = 1.2; g.stroke(); g.restore(); }
+    // the drawing of relic R, laid where it lies, turned; the caller clips
+    function placeArt(g, R, u) {
+      const bb = G.sizeOf(R.kind, R.rot), [x, y] = tileXY(Lo.rot ? (R.y + bb[1] - 1) * S.w + R.x : R.y * S.w + R.x), sz = G.sizeOf(R.kind, 0), img = artOf(R.kind, u), rot = (R.rot + (Lo.rot ? 1 : 0)) % 4;
+      g.save(); g.translate(x, y);
+      if (rot === 1) { g.translate(sz[1] * u, 0); g.rotate(Math.PI / 2); } else if (rot === 2) { g.translate(sz[0] * u, sz[1] * u); g.rotate(Math.PI); } else if (rot === 3) { g.translate(0, sz[0] * u); g.rotate(-Math.PI / 2); }
+      g.drawImage(img, 0, 0, sz[0] * u, sz[1] * u);
+      g.restore();
     }
 
-    // ---- sound: spade, brush, wooden clack; wind made from noise
-    function sfx(name, after) {
-      if (!F.soundOn) return;
-      const a = K.audio(); if (!a) return;
-      const t0 = a.currentTime + 0.005 + (after || 0);
-      const noise = (f0, f1, dur, loud, q, at) => { const n = Math.ceil(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = t0 + (at || 0); src.buffer = b; fl.type = 'bandpass'; fl.Q.value = q || 1.2; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t); src.stop(t + dur + 0.02); };
-      const tone = (type, f0, f1, dur, loud, at) => { const o = a.createOscillator(), g = a.createGain(), t = t0 + (at || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02); };
-      try {
-        if (name === 'spade') { noise(1400, 380, 0.16, 0.16, 0.9); tone('sine', 150, 60, 0.16, 0.18, 0.02); }
-        else if (name === 'brush') { [0, 0.09, 0.18].forEach(d => noise(3200, 2200, 0.08, 0.05, 0.7, d)); }
-        else if (name === 'step') { [0, 0.11].forEach(d => noise(700, 400, 0.04, 0.05, 1, d)); }
-        else if (name === 'clack') { noise(2400, 1800, 0.03, 0.12, 2.5); tone('triangle', 760, 520, 0.05, 0.06); }
-        else if (name === 'tap3') { [0, 0.12, 0.24].forEach(d => tone('sine', 1250, 1150, 0.05, 0.06, d)); }
-      } catch (e) {}
+    // ---- the track: hours along a tape, the players' markers on it, what lies there
+    let ribA = 0;
+    function ribScale() {
+      const r = Lo.rib, span = K.clamp(Math.round(r.w / 30), 8, 18), lo = Math.min.apply(null, V.t);
+      const want = Math.max(0, Math.floor(lo) - 1); ribA = cur || Q.length ? ribA + (want - ribA) * 0.15 : want;
+      if (Math.abs(ribA - want) < 0.02) ribA = want;
+      return { a: ribA, k: (r.w - 28) / span, x0: r.x + 16 };
     }
-    let amb = null;
-    function ambience(on) {
-      if (amb) { try { amb.g.gain.setTargetAtTime(0.0001, amb.a.currentTime, 0.2); const x = amb; F.later(() => { try { x.src.stop(); } catch (e) {} }, 600); } catch (e) {} F.stop(amb.timer); amb = null; }
-      if (!on || !P.amb || !F.soundOn || !S || F.min) return;
-      const a = K.audio(); if (!a || a.state !== 'running') return;
-      try {
-        const n = a.sampleRate * 3, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0); let last = 0;
-        for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
-        const src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), reg = S.site.region;
-        src.buffer = b; src.loop = true; fl.type = 'lowpass'; fl.frequency.value = { quarry: 520, barrow: 900, tide: 380, mine: 240, under: 300, camp: 600 }[reg] || 500;
-        g.gain.value = 0.0001; src.connect(fl); fl.connect(g); g.connect(a.destination); src.start();
-        g.gain.setTargetAtTime(0.05, a.currentTime, 1.2);
-        amb = { a, src, g, timer: F.every(() => { if (!amb) return; const t = amb.a.currentTime; amb.g.gain.setTargetAtTime(0.025 + Math.random() * (reg === 'tide' ? 0.07 : 0.04), t, reg === 'tide' ? 1.6 : 0.9); if (reg === 'mine' && Math.random() < 0.4) K.sound('tick', { up: -12 + Math.floor(Math.random() * 6), loud: 0.3 }); if (reg === 'camp' && Math.random() < 0.25) K.sound('tap', { up: 14 + Math.floor(Math.random() * 6), loud: 0.4 }); }, 2400) };
-      } catch (e) { amb = null; }
+    function drawRibbon(g, cols) {
+      const r = Lo.rib, sc = ribScale(), X = t => sc.x0 + (t - sc.a) * sc.k, ty = r.y + r.h * 0.62;
+      g.save();
+      g.fillStyle = 'rgba(0,0,0,.18)'; K.rr(g, r.x + 1, r.y + r.h * 0.42 + 2, r.w, r.h * 0.56, 8); g.fill();
+      g.fillStyle = PAPER; K.rr(g, r.x, r.y + r.h * 0.42, r.w, r.h * 0.56, 8); g.fill();
+      g.beginPath(); K.rr(g, r.x, r.y, r.w, r.h, 8); g.clip();
+      // hours
+      g.strokeStyle = K.alpha(INK, 0.55); g.fillStyle = INK; g.font = '600 12px ' + cols.font; g.textAlign = 'center'; g.textBaseline = 'middle';
+      for (let t = Math.floor(sc.a); X(t) < r.x + r.w; t++) { const x = X(t); if (x < r.x) continue; g.lineWidth = t % 2 ? 1 : 1.5; g.beginPath(); g.moveTo(x, r.y + r.h * 0.42); g.lineTo(x, r.y + r.h * (t % 2 ? 0.5 : 0.56)); g.stroke(); if (!(t % 2)) { g.fillStyle = K.alpha(INK, 0.7); g.fillText(String(t), x, r.y + r.h * 0.84); } }
+      // the lead you have: the band to the next rival
+      const c = current(S), mine = S.P[c].hum && !S.over;
+      if (mine && !cur && !Q.length) {
+        const nt = Math.min.apply(null, S.P.map((p, i) => (i === c ? 1e9 : p.t)));
+        if (nt < 1e9) { const ex = Math.min(X(nt), S.end ? X(S.end) : 1e9); g.fillStyle = K.alpha(LOOKS[S.P[c].look % 4][0], 0.22); g.fillRect(X(S.P[c].t), r.y + r.h * 0.42, Math.max(3, ex - X(S.P[c].t)), r.h * 0.56);
+          const lead = Math.min(nt, S.end || 1e9) - S.P[c].t, bx2 = (X(S.P[c].t) + ex) / 2;
+          if (lead > 0 && ex - X(S.P[c].t) > 40 && !press && hover < 0) { g.font = '800 12px ' + cols.font; g.textAlign = 'left'; g.textBaseline = 'middle'; const tw = g.measureText(String(lead)).width; glass(g, bx2 - tw / 2 - 3, r.y + r.h * 0.6, 3.6, INK); g.fillStyle = INK; g.fillText(String(lead), bx2 - tw / 2 + 3, r.y + r.h * 0.6 + 0.5); } }
+      }
+      // the end of the day
+      if (S.end) { const xe = X(S.end); if (xe < r.x + r.w) { g.fillStyle = 'rgba(40,30,60,.55)'; g.fillRect(xe, r.y + r.h * 0.42, r.x + r.w - xe, r.h * 0.56); g.fillStyle = '#2a2040'; g.fillRect(xe - 1.5, r.y + r.h * 0.08, 3, r.h * 0.9); for (let k = 0; k < 6; k++) { g.fillStyle = (k + (k >> 1)) % 2 ? '#fff' : '#2a2040'; g.fillRect(xe + 1.5 + (k % 2) * 6, r.y + r.h * 0.08 + (k >> 1) * 6, 6, 6); } } }
+      // things on the track
+      S.tk.forEach(k => { if (k.by >= 0) return; const x = X(k.h); if (x < r.x - 10 || x > r.x + r.w + 10) return; token(g, k.k, x, r.y + r.h * 0.63, Math.min(10, r.h * 0.15)); });
+      // a pressed tile: where your marker would land, and who goes then
+      const pi2 = press ? press.i : hover;
+      let ghost = null;
+      if (mine && pi2 >= 0 && diggable(S, pi2) && !cur && !Q.length) {
+        const care = press && performance.now() - press.t0 >= HOLD, cost = price(S, c, pi2, care), nx = nextAfter(S, c, cost);
+        ghost = { x: X(S.P[c].t + cost), nx, cost };
+      }
+      // markers: stacked when they share an hour
+      const seen = {};
+      S.P.map((p, i) => i).sort((a, b) => V.t[a] - V.t[b]).forEach(pi => {
+        const t = V.t[pi], key = Math.round(t * 4), n = seen[key] = (seen[key] || 0) + 1, x0 = Math.min(r.x + r.w - 10, X(t)), x = x0 + (n - 1) * 15, L2 = LOOKS[S.P[pi].look % 4];
+        const big = current(S) === pi && !S.over, s = Math.min(r.h * (big ? 0.2 : 0.16), big ? 12 : 10);
+        g.beginPath(); g.moveTo(x, r.y + r.h * 0.25); g.lineTo(x0, r.y + r.h * 0.5); g.strokeStyle = K.alpha(cols.text, 0.6); g.lineWidth = 1.5; g.stroke();
+        shapePath(g, L2[1], x, r.y + r.h * 0.25, s); g.fillStyle = L2[0]; g.fill(); g.strokeStyle = big ? '#fff' : K.mix(L2[0], '#000', 0.4); g.lineWidth = big ? 2.5 : 1.5; g.stroke();
+        g.fillStyle = '#fff'; g.font = '800 ' + Math.round(s * 1.05) + 'px ' + cols.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(S.P[pi].n[0], x, r.y + r.h * 0.25 + (L2[1] === 'tri' ? s * 0.2 : 0) + 0.5);
+      });
+      if (ghost) {
+        const L2 = LOOKS[S.P[c].look % 4], x = Math.min(r.x + r.w - 10, ghost.x);
+        g.save(); g.setLineDash([3, 3]); shapePath(g, L2[1], x, r.y + r.h * 0.25, 11); g.strokeStyle = L2[0]; g.lineWidth = 2; g.stroke(); g.restore();
+        const who = ghost.nx < 0 ? 'day ends' : ghost.nx === c ? 'again' : 'then ' + S.P[ghost.nx].n;
+        g.font = '700 12px ' + cols.font; const tw = g.measureText(who).width + 10, lx = K.clamp(x + 16, r.x + 2, r.x + r.w - tw - 2);
+        g.fillStyle = K.alpha(PAPER, 0.95); K.rr(g, lx, r.y + r.h * 0.08, tw, 18, 9); g.fill(); g.fillStyle = INK; g.textAlign = 'left'; g.fillText(who, lx + 5, r.y + r.h * 0.08 + 9.5);
+      } else if (mine && !cur && !Q.length && S.P.filter(p => p.hum).length > 1) {
+        g.font = '700 12px ' + cols.font; g.fillStyle = INK; g.textAlign = 'left'; g.fillText(S.P[c].n + "'s go", X(S.P[c].t) + 14, r.y + r.h * 0.12 + 6);
+      }
+      g.restore();
     }
 
-    F.onTheme(() => { base = null; draw(); });
-    // for tests
-    F.peek = () => ({ ready: !!S, turn: S && S.turn, cur: S ? current(S) : -1, mine: mine(), busy, over: S && S.over, why: S && S.why, exp: setup && setup.exp, daily: setup && setup.daily, site: S && { w: S.site.w, h: S.site.h, season: S.site.season },
-      P: S ? S.P.map(p => ({ t: p.t, at: p.at, kind: p.kind, bag: p.bag.length, done: p.done })) : [], story: !F.q('.bt-say').hidden, sel: sel && { k: sel.k, cost: sel.cost, tile: sel.tile },
-      tile: i => { const r = C.el.getBoundingClientRect(), q = tileXY(i); return [r.left + q[0] + Gm.s / 2, r.top + q[1] + Gm.s / 2]; },
-      plan: () => (S && !S.over ? think(S, { seed: 'peek' }) : null), opts: () => (S && current(S) >= 0 ? options(S, current(S)).map(o => o.k) : []), log: S ? S.log.length : 0 });
+    // ---- the card: the relic as it will be, the pieces found; the points
+    let scorePos = [];
+    const scoreAt = pi => scorePos[pi] || [Lo.card.x + Lo.card.w - 20, Lo.card.y + 20];
+    function drawCard(g, cols) {
+      const c = Lo.card, real = S.R.filter(q => !q.junk);
+      g.fillStyle = PAPER; K.rr(g, c.x, c.y, c.w, c.h, 10); g.fill(); g.strokeStyle = PAPER2; g.lineWidth = 2; g.stroke();
+      // the scores, at the right
+      const n = S.P.length, rows = n > 2 && c.h > 70 ? 2 : 1, per = Math.ceil(n / rows), fsz = Math.round(Math.min(22, c.h / rows * 0.4)), ss = Math.min(9, c.h / rows * 0.17);
+      g.font = '800 ' + fsz + 'px ' + cols.font;
+      const chip = ss * 2 + 8 + g.measureText('88').width + 8, sx = c.x + c.w - 6 - per * chip, lead = ranking(S)[0];
+      scorePos = [];
+      S.P.forEach((p, i) => {
+        const row = Math.floor(i / per), col = i % per, x0 = sx + col * chip, y = c.y + (row + 0.5) * c.h / rows, L2 = LOOKS[p.look % 4], cx = x0 + ss + 2;
+        shapePath(g, L2[1], cx, y, ss); g.fillStyle = L2[0]; g.fill(); g.strokeStyle = current(S) === i && !S.over ? INK : 'transparent'; g.lineWidth = 2; g.stroke();
+        g.fillStyle = INK; g.font = '800 ' + fsz + 'px ' + cols.font; g.textAlign = 'left'; g.textBaseline = 'middle';
+        const shown = p.pts - fx.filter(f => f.k === 'pts' && f.pi === i && f.t < f.d * 0.95).reduce((a, f) => a + f.n, 0) - Q.concat(cur ? [cur.ev] : []).filter(e => e.pi === i).reduce((a, e) => a + e.gain, 0);
+        g.fillText(String(shown), cx + ss + 5, y + 1);
+        if (lead === i && p.pts > 0) { g.fillStyle = '#d9a628'; g.beginPath(); g.moveTo(cx - ss, y - ss - 2); g.lineTo(cx - ss * 0.5, y - ss - 7); g.lineTo(cx, y - ss - 3); g.lineTo(cx + ss * 0.5, y - ss - 7); g.lineTo(cx + ss, y - ss - 2); g.fill(); }
+        scorePos[i] = [cx + ss, y];
+      });
+      // the relics: silhouettes, found pieces drawn, with the finder's mark
+      const label = M.mode === 'lv' ? 'Dig ' + M.n : M.mode === 'run' ? 'Run ' + (M.k + 1) : M.mode === 'day' ? 'Daily' : '';
+      if (label) { g.font = '700 12px ' + cols.font; g.fillStyle = K.alpha(INK, 0.6); g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(label, c.x + 8, c.y + 5); }
+      const top = c.y + (label ? 19 : 6), left = c.x + 10, room = sx - left - 8, sizes = real.map(q => G.sizeOf(q.kind, 0)), sumW = sizes.reduce((a, s) => a + s[0], 0) + (real.length - 1) * 0.5, maxH = Math.max.apply(null, sizes.map(s => s[1]));
+      const cs = Math.max(6, Math.min((c.y + c.h - 5 - top) / maxH, room / sumW, 34));
+      let x = left + Math.max(0, (room - sumW * cs) / 2);
+      real.forEach((q, k) => {
+        const sz = sizes[k], y = top + (c.y + c.h - 5 - top - sz[1] * cs) / 2;
+        g.drawImage(artOf(q.kind, cs, 'rgba(70,52,34,.28)'), x, y, sz[0] * cs, sz[1] * cs);
+        const img = artOf(q.kind, cs);
+        G.cellsOf(q.kind).forEach((cc, ci) => {
+          const tile = q.cells[ci];
+          if (!S.dug[tile] || !V.shown[tile]) return;
+          const px = x + cc[0] * cs, py = y + cc[1] * cs;
+          g.drawImage(img, cc[0] * cs * img.width / (sz[0] * cs), cc[1] * cs * img.height / (sz[1] * cs), img.width / sz[0], img.height / sz[1], px, py, cs, cs);
+          if (S.cr[tile]) { g.strokeStyle = 'rgba(25,14,6,.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px + cs * 0.3, py); g.lineTo(px + cs * 0.5, py + cs * 0.5); g.lineTo(px + cs * 0.4, py + cs); g.stroke(); }
+          const L2 = LOOKS[S.P[S.dug[tile] - 1].look % 4]; shapePath(g, L2[1], px + cs * 0.8, py + cs * 0.8, Math.max(2.5, cs * 0.16)); g.fillStyle = L2[0]; g.fill();
+        });
+        x += (sz[0] + 0.5) * cs;
+      });
+    }
+    function describe() {
+      const me = viewer(), real = S.R.filter(q => !q.junk);
+      return 'Dig site, ' + S.w + ' by ' + S.h + '. ' + real.map(q => RELICS[q.kind].n + ': ' + q.cells.filter(c => S.dug[c]).length + ' of ' + q.cells.length + ' pieces lifted').join('. ') + '. ' +
+        S.P.map(p => p.n + ' ' + p.pts + ' points, ' + p.t + ' hours').join('; ') + '. ' + (S.over ? 'Over.' : S.P[current(S)].n + ' to go.') + (me >= 0 && cursor >= 0 ? ' Tile ' + (cursor % S.w + 1) + ', ' + (((cursor / S.w) | 0) + 1) + ': ' + (diggable(S, cursor) ? price(S, me, cursor, false) + ' hours' : 'lifted') : '');
+    }
+
+    // ---- the finger: tap digs, hold digs carefully; the mouse: hover shows, Shift digs carefully
+    F.off(K.drag(C.el, {
+      down(p) {
+        if (!S) return false;
+        const was = flush();
+        if (S.over) { if (endAt > 0) { endAt = performance.now(); LOOP.start(); } return false; }
+        const i = tileAt(p.x, p.y);
+        if (i < 0 || !S.P[current(S)].hum) return was;
+        press = { i, t0: performance.now(), shift: !!(p.e && p.e.shiftKey) }; hover = -1; cursor = -1;
+        LOOP.start(); return true;
+      },
+      move(p) { if (!press) return; const i = tileAt(p.x, p.y); if (i !== press.i) { press.i = i; press.t0 = performance.now(); } },
+      up(p, e) {
+        if (!press) return;
+        const i = press.i, care = performance.now() - press.t0 >= HOLD || (e && e.shiftKey);
+        press = null;
+        if (i >= 0) dig(i, care); else draw();
+      },
+      cancel() { press = null; draw(); }
+    }));
+    F.on(C.el, 'pointermove', e => { if (e.pointerType !== 'mouse' || press) return; const r = C.el.getBoundingClientRect(), i = tileAt(e.clientX - r.left, e.clientY - r.top); if (i !== hover) { hover = i; draw(); } });
+    F.on(C.el, 'pointerleave', () => { if (hover >= 0) { hover = -1; draw(); } });
+    F.onTheme(() => draw());
+
+    F.peek = () => ({
+      mode: M && M.mode, n: M && M.n, over: !!(S && S.over), turn: S ? current(S) : -1, mine: !!(S && !S.over && S.P[current(S)].hum), busy: !!(cur || Q.length),
+      P: S ? S.P.map(p => ({ n: p.n, t: p.t, pts: p.pts, at: p.at })) : [], log: S ? S.log.length : 0,
+      tile: i => { const [x, y] = tileXY(i), r = C.el.getBoundingClientRect(); return [r.left + x + Lo.u / 2, r.top + y + Lo.u / 2]; },
+      best: () => { if (!S || S.over) return -1; const b = beliefs(S, viewer()); let m = -1, v = -1; for (let i = 0; i < S.n; i++) if (diggable(S, i) && b[i] / price(S, viewer(), i, false) > v) { v = b[i] / price(S, viewer(), i, false); m = i; } return m; },
+      pieces: () => S ? S.R.filter(q => !q.junk).reduce((a, q) => a.concat(q.cells.filter(c => !S.dug[c])), []) : [],
+      w: S && S.w, h: S && S.h, u: Lo && Lo.u,
+      play: (n, att) => go({ mode: 'lv', n, att: att | 0 })
+    });
 
     // ---- go on where it was left
-    loadStory().then(() => {
-      if (!F.open) return;
-      const was = P.game;
-      if (was && was.setup && Array.isArray(was.log)) { try { begin(was.setup, was.log, true); return; } catch (e) { P.set('game', null); } }
-      let at = exps().findIndex(e => !D.state.ex[e.id]); if (at < 0) at = exps().length - 1;
-      startExp(exps()[at].id);
-    }).catch(() => { F.q('.bt-line').textContent = 'The story file could not be loaded.'; });
+    const was = P.game;
+    let ok = false;
+    if (was && was.m && Array.isArray(was.log) && /^(lv|run|day|two)$/.test(was.m.mode)) { try { go(was.m, was.log); ok = true; } catch (e) { P.set('game', null); } }
+    if (!ok) go({ mode: 'lv', n: reach(D.state), att: 0 });
   }
 
   Cade.registerWidget({
     name: 'Borrowed Time',
-    description: 'A dig-site race on a time track: whoever has spent the least time goes next — 42 expeditions in six regions, ten rivals, a relic hidden in the wrong centuries',
+    description: 'Race rival diggers to a buried relic: tap a tile to dig, and whoever has spent the fewest hours goes next',
     icon: '⛏️',
-    tags: 'game,board game,strategy,dig,relic,ai,story,archaeology,time track,campaign,pass and play,daily,tabletop',
+    tags: 'game,board game,strategy,dig,relic,archaeology,time track,deduction,race,pass and play,daily,endless',
     open
   });
 })();

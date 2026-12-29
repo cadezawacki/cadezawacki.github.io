@@ -549,6 +549,9 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
                                      // page is idle (rare)
       "offline": "always",           // widget: download with the app, so it works
                                      // offline even if never opened (important widgets)
+      "pictures": "widgets/foo/img/",// widget: a folder with hundreds of .webp pictures that
+                                     // aren't in `precache` (section 11)
+      "offlineNote": "…",            // widget: a few words behind its row in Storage Insights
       "solo": false,                 // widget: it works on the note itself, so its own link
                                      // (?widget=<id>) opens the whole app with it switched on
       "scripts": [                   // script-pack only: one palette row per entry;
@@ -578,7 +581,8 @@ the `entry`, `css`, and `precache` files of the modules **kept offline**:
 - widgets marked `"offline": "always"`: use it for an important widget that
   must work offline even if it has never been opened (Storage Insights, the
   Widget Library, and Reminders, whose alert screen shows every module's alerts);
-- widgets the user pinned ("Keep offline" in Storage Insights);
+- widgets the user pinned ("Keep offline" in Storage Insights), or all of them, new
+  ones included ("Keep all widgets" there); one unticked by hand stays out;
 - on an update, widgets the previous version had cached that were opened in the
   last 90 days.
 
@@ -586,9 +590,18 @@ Any other widget is cached the first time it's opened: what it loads right away,
 and a few seconds later the rest of what it lists, so list every file it needs in
 `css` / `precache`. Pins and last-opened times live in the page
 (`Cade.offline`) and are mirrored to the `cade-meta` cache for the worker.
+What is kept and not all here (a download cut short, something the browser threw
+out) is brought soon after the next start.
+
+A widget with **a folder full of pictures** (Birding, Crystals) names it in
+`"pictures"`, its `list.json` in `precache`, and the folder in `PICTURES_PATH`
+(`sw.js`). `node tools/release.js` writes that list. The pictures live in
+`cade-pictures-v1`, which updates leave alone: those looked at, and all of them
+when the widget is kept. A picture of another version is brought again.
+
 **Force reload** empties the app cache and downloads again only what is kept
 offline; Storage Insights lists what is cached, its size, and clears one widget
-or all of them (`Cade.offline.scan / keep / download / clear / clearAll`).
+or all of them (`Cade.offline.scan / keep / keepAll / download / clear / clearAll`).
 
 **Everything is answered from the cache, at once; the network never holds up a
 page.** What is new comes in afterwards:
@@ -634,6 +647,10 @@ node -e "JSON.parse(require('fs').readFileSync('txt/manifest.json','utf8')); con
 node tools/release.js --check
 # (if you DID edit sw.js) offline copies and updates
 node txt/core/sw-offline.test.js
+# (…or Storage Insights) in a browser: keep all widgets, take the server away, open them
+node tools/widgets-offline/test.js [all | <id>,<id>…]
+# (a widget with text fields) can what is typed be seen above a phone's keyboard?
+node tools/keyboard/test.js <id>,<id>…
 # (if you DID edit the bars, the classes of <body> or the start) the start picture
 node txt/core/startpic.test.js
 # (if you DID edit how rooms are synced, section 16) two devices, bad connections

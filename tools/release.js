@@ -16,6 +16,16 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), crypto = r
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const SW = 'sw.js', MANIFEST = 'txt/manifest.json', LIST = 'txt/files.json';
+const hash = (data, n) => crypto.createHash('sha256').update(data).digest('hex').slice(0, n);
+
+// A widget's "pictures" (its folder, "widgets/birding/img/"): too many to name in the manifest.
+// The folder's list.json does: { bytes, files: { name: start of its SHA-256 } }.
+function pictures(m) {
+  const dir = path.join(ROOT, 'txt', m.pictures), files = {};
+  let bytes = 0;
+  for (const f of fs.readdirSync(dir).filter(n => n !== 'list.json').sort()) { const data = fs.readFileSync(path.join(dir, f)); files[f] = hash(data, 6); bytes += data.length; }
+  return { file: 'txt/' + m.pictures + 'list.json', bytes, text: JSON.stringify({ bytes, files }).replace(/","/g, '",\n"') + '\n' };
+}
 
 // The lists at the top of sw.js, by running it: it only registers its handlers.
 function worker() {
@@ -26,20 +36,26 @@ function worker() {
 }
 function build() {
   const w = worker(), manifest = JSON.parse(read(MANIFEST)), files = {}, missing = [];
-  const urls = new Set(w.PRECACHE);
+  const lists = manifest.modules.filter(m => m.pictures).map(pictures);
+  const urls = new Set(w.PRECACHE), widgets = new Set();
   for (const m of manifest.modules) {
     const own = w.moduleFiles(m);
-    for (const u of own) urls.add(u);
+    for (const u of own) { urls.add(u); if (m.type === 'widget') widgets.add(u); }
     // ("needs" picks from the files the entry lists: what isn't listed isn't kept offline either)
     for (const f of Array.isArray(m.needs) ? m.needs : []) if (!own.includes('./txt/' + f)) missing.push(`txt/${f} ("needs" of ${m.id}, not in its "precache")`);
   }
+  let widgetBytes = lists.reduce((n, l) => n + l.bytes, 0);   // (Storage Insights says how much all widgets take)
   for (const u of [...urls].sort()) {
     const f = path.join(ROOT, u.replace(/[?#].*$/, ''));
-    if (!fs.existsSync(f)) { missing.push(u); continue; }
-    files[u] = crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 12);
+    const list = lists.find(l => './' + l.file === u);
+    if (!list && !fs.existsSync(f)) { missing.push(u); continue; }
+    const data = list ? Buffer.from(list.text) : fs.readFileSync(f);
+    files[u] = hash(data, 12);
+    if (widgets.has(u)) widgetBytes += data.length;
   }
   // (one file a line: a release shows as the lines of the files it changed)
-  return { missing, count: Object.keys(files).length, sw: w.CACHE_VERSION, version: manifest.version, text: JSON.stringify({ sw: w.CACHE_VERSION, version: manifest.version, files }, null, 1) + '\n' };
+  for (const l of lists) if (!files['./' + l.file]) missing.push(l.file + ' (the list of its "pictures": it belongs into "precache")');
+  return { lists, missing, count: Object.keys(files).length, sw: w.CACHE_VERSION, version: manifest.version, text: JSON.stringify({ sw: w.CACHE_VERSION, version: manifest.version, widgetBytes, files }, null, 1) + '\n' };
 }
 function raise() {
   const sw = read(SW).replace(/^const CACHE_VERSION = (\d+);/m, (_, n) => `const CACHE_VERSION = ${+n + 1};`);
@@ -61,9 +77,11 @@ if (require.main === module) {
   if (now.missing.length) { console.error('Listed, but not there:\n  ' + now.missing.join('\n  ')); process.exitCode = 1; }
   if (what === '--check') {
     let old = ''; try { old = read(LIST); } catch (e) { /* none yet */ }
-    if (old === now.text) console.log(LIST + ' is right for these files');
+    const late = now.lists.filter(l => { try { return read(l.file) !== l.text; } catch (e) { return true; } });
+    if (old === now.text && !late.length) console.log(LIST + ' is right for these files');
     else { console.error(LIST + ' is out of date: node tools/release.js --list (or without --list for a new version)'); process.exitCode = 1; }
   } else {
+    for (const l of now.lists) fs.writeFileSync(path.join(ROOT, l.file), l.text);
     fs.writeFileSync(path.join(ROOT, LIST), now.text);
     console.log(`cade-v${now.sw}, ${now.version}: ${now.count} files in ${LIST}`);
   }

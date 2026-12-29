@@ -334,15 +334,12 @@
     }
 
     // ---- offline widgets (Cade.offline.scan() modules) --------------------------
-    // Kept offline (part of the app / kept with the app / always keep) is a
-    // different thing from cached when opened: the badge says which.
-    var OFF_BADGE = {
-      app: ['Part of the app', 'neutral'], always: ['Kept with the app', 'teal'], pinned: ['Always keep', 'blue'],
-      used: ['Cached when opened', 'plain'], none: ['Not saved', 'none'],
-    };
+    // The badge says one thing: is it on this device? Whether it stays there is
+    // what the "Keep" switch next to it shows.
+    var OFF_BADGE = { app: ['Part of the app', 'neutral'], full: ['Saved', 'teal'], partial: ['Partly saved', 'caut'], none: ['Not saved', 'none'] };
     function isWidget(m) { return !!m && (!m.type || m.type === 'widget'); }
     function offCached(m) { return !!m && (m.state === 'full' || m.state === 'partial'); }
-    function offKept(m) { return !!m && (m.keep === 'always' || m.keep === 'pinned'); }
+    function offKept(m) { return !!m && (m.keep === 'always' || m.keep === 'pinned' || m.keep === 'all'); }
     // Bytes clearing it would free: the core's `freeable` (its own files that
     // nothing kept or cached still needs), else its own bytes less any
     // shared byte count.
@@ -353,13 +350,13 @@
     }
     function offBadge(m) {
       if (!m) return null;
-      var k = m.keep === 'app' ? 'app' : m.keep === 'always' ? 'always' : m.keep === 'pinned' ? 'pinned' : offCached(m) ? 'used' : 'none';
-      return { key: k, label: OFF_BADGE[k][0], fam: OFF_BADGE[k][1], partial: m.state === 'partial' };
+      var k = m.state === 'partial' ? 'partial' : m.state !== 'full' ? 'none' : m.keep === 'app' ? 'app' : 'full';
+      return { key: k, label: OFF_BADGE[k][0], fam: OFF_BADGE[k][1] };
     }
-    // The argument for Cade.offline.keep(id, ·) when the "Always keep offline"
-    // switch turns on/off: a manifest-flagged widget goes back to its default
-    // (null) when turned on and stores an override (false) when turned off;
-    // any other widget is pinned (true) or goes back to the default (null).
+    // The argument for Cade.offline.keep(id, ·) when the "Keep" switch turns
+    // on/off: a widget that is kept by itself (flagged in the manifest, or all
+    // are) goes back to that (null) when turned on and stores an override (false)
+    // when turned off; any other is pinned (true) or goes back to the default (null).
     function keepArg(m, on) {
       var flagged = !!(m && m.flagged);
       return on ? (flagged ? null : true) : (flagged ? false : null);
@@ -369,6 +366,12 @@
       var t = String(icon || '').trim();
       if (/^<svg[\s>]/i.test(t)) return t;
       return (t || '\u25a2').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    // The line under "Keep all widgets": what is really here.
+    function allLine(s) {
+      var n = s.saveIds.length;
+      if (!n) return s.all || !s.clearIds.length ? 'All ' + s.total + ' are on this device' : 'All ' + s.total + ' are on this device for now';
+      return (s.total - n) + ' of ' + s.total + ' are on this device';
     }
     function offMatch(m, q) {
       q = String(q || '').trim().toLowerCase();
@@ -390,8 +393,9 @@
     }
     function offSummary(off) {
       var s = { cached: 0, widgets: 0, total: 0, kept: 0, partial: 0, bytes: 0, addons: 0, addonBytes: 0,
-        appBytes: 0, opaque: 0, free: 0, clearIds: [], saveIds: [] };
+        appBytes: 0, opaque: 0, free: 0, clearIds: [], saveIds: [], all: false, left: [] };
       if (!off) return s;
+      s.all = !!off.all;
       (off.modules || []).forEach(function (m) {
         if (!m || !m.id) return;
         if (!isWidget(m)) {                       // plugins, script packs, config: part of the app
@@ -403,7 +407,7 @@
         if (offKept(m)) s.kept++;
         if (m.state === 'partial') s.partial++;
         if (m.keep == null && (offCached(m) || +m.files > 0)) { s.clearIds.push(m.id); s.free += offOwnBytes(m); }
-        if (m.state !== 'full') s.saveIds.push(m.id);
+        if (m.state !== 'full') { s.saveIds.push(m.id); if (offKept(m)) s.left.push(m.id); }
       });
       // Everything else in the app caches: core files, add-ons, libraries, fonts.
       s.appBytes = Math.max(0, (+off.total || 0) - s.bytes);
@@ -418,7 +422,7 @@
       fileMeta: fileMeta, valueSize: valueSize, relDays: relDays, moduleData: moduleData,
       level: level, pctLabel: pctLabel, fullness: fullness, fmtTrim: fmtTrim, fmtOf: fmtOf, capLine: capLine,
       segments: segments, groupRooms: groupRooms, roomBytes: roomBytes,
-      isWidget: isWidget, offCached: offCached, offKept: offKept, offOwnBytes: offOwnBytes, offBadge: offBadge, keepArg: keepArg,
+      isWidget: isWidget, offCached: offCached, offKept: offKept, offOwnBytes: offOwnBytes, offBadge: offBadge, allLine: allLine, keepArg: keepArg,
       iconHtml: iconHtml, offMatch: offMatch, offRows: offRows, offSummary: offSummary,
     };
   })();
@@ -1276,20 +1280,19 @@
       '</div>';
     // `updating` is also true while widgets download (ours included).
     if (off.updating && !S.dl) h += '<div class="si-note si-note-box">' + spin('') + '<span>The app is updating or downloading widgets. The list refreshes when it\u2019s done.</span></div>';
-    if (s.partial) h += '<div class="si-note">' + esc(plural(s.partial, 'widget is', 'widgets are')) + ' only partly saved. Turn on <b>Always keep</b> or open ' + (s.partial === 1 ? 'it' : 'them') + ' online to finish.</div>';
+    var busy = !!S.offWorking || (!!off.updating && !S.dl), on = S.offWorking === 'save' || s.all;
+    h += '<label class="si-all"><span class="si-all-t">Keep all widgets<span class="si-all-s">' + esc(Logic.allLine(s)) + '</span></span>' +
+      '<input type="checkbox" role="switch" class="si-switch" data-act="keep-all"' + (on ? ' checked' : '') + (busy ? ' disabled' : '') + ' aria-label="Keep all widgets offline"></label>';
     if (S.dl) {
       var pct = S.dl.total ? (S.dl.done / S.dl.total) * 100 : 0;
       h += '<div class="si-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + S.dl.total + '" aria-valuenow="' + S.dl.done + '" aria-label="Saving widgets for offline">' +
-        '<div class="si-prog-top"><span>Saving widgets for offline\u2026</span><span class="si-num">' + (S.dl.total ? S.dl.done + ' / ' + plural(S.dl.total, 'file') : 'starting') + '</span></div>' +
+        '<div class="si-prog-top"><span>Saving widgets\u2026</span><span class="si-num">' + (S.dl.total ? S.dl.done + ' / ' + plural(S.dl.total, 'file') : 'starting') + '</span></div>' +
         '<div class="si-prog-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>';
     }
-    var busy = !!S.offWorking || (!!off.updating && !S.dl);
-    h += '<div class="si-bulk">' +
-      '<button type="button" class="si-btn ix" data-act="off-clear-all"' + (s.clearIds.length && !busy ? '' : ' disabled') + '>' +
-      (s.clearIds.length ? 'Clear widgets you haven\u2019t kept <span class="si-btn-sub">~' + esc(fmt(s.free)) + ' \u00b7 ' + esc(plural(s.clearIds.length, 'widget')) + '</span>' : 'Nothing to clear') + '</button>' +
-      '<button type="button" class="si-btn ix" data-act="off-save-all"' + (s.saveIds.length && !busy ? '' : ' disabled') + '>' +
-      (s.saveIds.length ? 'Save all widgets for offline <span class="si-btn-sub">' + esc(plural(s.saveIds.length, 'widget')) + ' not saved yet</span>' : 'Every widget is saved') + '</button>' +
-      '</div>';
+    var bulk = '';
+    if (s.left.length && !S.dl) bulk += '<button type="button" class="si-btn ix" data-act="off-save-left"' + (busy ? ' disabled' : '') + '>Download the missing ' + esc(plural(s.left.length, 'widget')) + '</button>';
+    if (s.clearIds.length) bulk += '<button type="button" class="si-btn ix" data-act="off-clear-all"' + (busy ? ' disabled' : '') + '>Clear widgets you haven\u2019t kept <span class="si-btn-sub">~' + esc(fmt(s.free)) + ' \u00b7 ' + esc(plural(s.clearIds.length, 'widget')) + '</span></button>';
+    if (bulk) h += '<div class="si-bulk">' + bulk + '</div>';
     var old = oldAppBuckets();
     if (old && old.length) {
       var ob = 0;
@@ -1304,8 +1307,7 @@
       '<label class="si-search">' + SVG.search + '<input type="search" data-ctl="off-q" placeholder="Filter widgets" aria-label="Filter widgets" autocomplete="off" spellcheck="false"></label>' +
       '<label class="si-swl"><span>Show all</span><input type="checkbox" role="switch" class="si-switch" data-ctl="off-all"' + (prefs.offAll ? ' checked' : '') + '></label>' +
       '</div>' +
-      '<p class="si-wl-note"><b>Kept offline</b> widgets (kept with the app, or set to always keep) stay saved and update with the app. ' +
-      '<b>Cached when opened</b>: widgets you open are cached for offline use; an update keeps those opened in the last 90 days.</p>';
+      '<p class="si-wl-note"><b>Keep</b> on: always on this device, updated with the app. Off: saved when you open it, dropped after 90 days without use.</p>';
   }
 
   function offListHtml() {
@@ -1320,7 +1322,7 @@
     var h = '<div class="si-wl-cap" aria-hidden="true"><span>Widget</span><span>Size</span><span>Keep</span><span></span></div>';
     if (!rows.length) {
       h += '<div class="si-empty">' + (S.ui.q ? 'No widget matches \u201c' + esc(S.ui.q) + '\u201d.' + (prefs.offAll ? '' : ' Turn on <b>Show all</b> to search every widget.')
-        : 'No widgets saved for offline yet. They\u2019re cached the first time you open them, or turn on <b>Show all</b> to pick some to keep.') + '</div>';
+        : 'No widgets saved for offline yet. They\u2019re saved when you open them, or turn on <b>Keep all widgets</b>.') + '</div>';
       return h;
     }
     h += '<div class="si-wl" role="list">' + shown.map(function (m) { return offRowHtml(m, max, t); }).join('') + '</div>';
@@ -1336,9 +1338,9 @@
     var name = m.name || m.id, id = esc(m.id);
     var on = busy && busy.on != null ? busy.on : Logic.offKept(m);
     var chips = '<span class="si-chip" data-fam="' + b.fam + '">' + (b.key === 'app' ? SVG.lock : '') + esc(b.label) + '</span>';
-    if (b.partial) chips += '<span class="si-chip" data-fam="caut" title="Some of its files aren\u2019t saved yet">Partly saved</span>';
     var sub = [];
     if (m.usedAt) sub.push('opened ' + Logic.relDays(m.usedAt, t));
+    if (m.note) sub.push(m.note);
     var own = +m.bytes || 0, free = Logic.offOwnBytes(m), borrowed = +m.borrowedBytes || 0;
     var sizeTitle = cached ? fmt(own) + ' in ' + plural(+m.files || 0, 'file') +
       (m.keep !== 'app' && free < own ? '; clearing it frees ' + fmt(free) + ' (other saved widgets use the rest)' : '') +
@@ -1353,8 +1355,8 @@
     if (m.keep === 'app') {
       h += '<span class="si-w-keep si-w-lock" title="Needed when the app starts, so it\u2019s always saved">' + SVG.lock + '<span class="si-sr">Always saved</span></span><span class="si-w-clr"></span>';
     } else {
-      h += '<label class="si-w-keep" title="Always keep offline"><input type="checkbox" role="switch" class="si-switch" data-act="keep" data-id="' + id + '"' +
-        (on ? ' checked' : '') + (busy ? ' disabled' : '') + ' aria-label="Always keep ' + esc(name) + ' offline"></label>';
+      h += '<label class="si-w-keep" title="Keep offline"><input type="checkbox" role="switch" class="si-switch" data-act="keep" data-id="' + id + '"' +
+        (on ? ' checked' : '') + (busy ? ' disabled' : '') + ' aria-label="Keep ' + esc(name) + ' offline"></label>';
       h += '<span class="si-w-clr">' + (busy ? spin('') : cached || +m.files > 0 ? '<button type="button" class="si-btn si-btn-sm si-btn-ghost ix" data-act="off-clear" data-id="' + id +
         '" aria-label="Clear ' + esc(name) + ' from offline storage">Clear</button>' : '') + '</span>';
     }
@@ -1416,8 +1418,8 @@
     if (offApi() && S.off && S.off.supported !== false) {
       var s = Logic.offSummary(S.off);
       h += actRow('offw', 'Offline widgets you haven\u2019t kept', s.clearIds.length
-        ? plural(s.clearIds.length, 'widget') + ' cached when you opened ' + (s.clearIds.length === 1 ? 'it' : 'them') + '. Each downloads again the next time you open it online.'
-        : 'None. Every saved widget is part of the app or set to stay offline.',
+        ? plural(s.clearIds.length, 'widget') + '. Each downloads again the next time you open it online.'
+        : 'None. Every saved widget is part of the app or kept.',
         runBtn('off-clear-all', s.clearIds.length ? 'Free ~' + esc(fmt(s.free)) : 'Nothing to free', !!s.clearIds.length && !S.offWorking && !S.off.updating, false), { muted: !s.clearIds.length });
     }
 
@@ -1934,31 +1936,53 @@
       },
     });
   }
-  function actOffSaveAll() {
+  // Runs a download (all of them, or what is missing) and says how it went.
+  function saveRun(start) {
+    S.offWorking = 'save';
+    S.dl = { done: 0, total: 0 };
+    render();
+    Promise.resolve().then(function () {
+      return start(function (done, total) {
+        if (!panelEl) return;
+        S.dl = { done: +done || 0, total: +total || 0 };
+        soon();
+      });
+    }).then(function () { return offApi().scan(); }).then(function (after) {
+      if (panelEl && after) { S.off = after; S.offSeq++; }
+      var left = Logic.offSummary(after).left.length;
+      toast(left ? plural(left, 'widget') + ' couldn\u2019t be downloaded yet. The app tries again the next time you open it online.' : 'All widgets are on this device', left ? 'info' : 'success', left ? 5200 : 3200);
+    }, function (e) { offFail(e, 'Couldn\u2019t save the widgets'); }).then(function () { S.offWorking = ''; S.dl = null; offDone(); render(); });
+  }
+  function actKeepAll(on, box) {
     var api = offApi(), s = offSum();
-    if (!api || !s || !s.saveIds.length || S.offWorking) return;
-    if (navigator.onLine === false) { toast('You\u2019re offline. Saving widgets needs an internet connection.', 'info', 3200); return; }
-    var ids = s.saveIds.slice();
-    askConfirm({
-      title: 'Save all widgets for offline?', ok: 'Save ' + plural(ids.length, 'widget'), safe: true,
-      body: 'This downloads about <b>' + esc(plural(ids.length, 'widget')) + '</b> that aren\u2019t saved yet. Their size isn\u2019t known until they\u2019ve downloaded: ' +
-        'most are small, but a few games and tools are a few MB each. Needs an internet connection; you can clear them again any time.',
-      run: function () {
-        S.offWorking = 'save';
-        S.dl = { done: 0, total: 0 };
-        render();
-        Promise.resolve().then(function () {
-          return api.download(ids, function (done, total) {
-            if (!panelEl) return;
-            S.dl = { done: +done || 0, total: +total || 0 };
-            soon();
-          });
-        }).then(function (r) {
-          var ok = (r && +r.ok) || 0, failed = (r && +r.failed) || 0;
-          toast('Saved ' + plural(ok, 'widget') + ' for offline' + (failed ? '; ' + failed + ' couldn\u2019t be downloaded' : ''), failed ? 'info' : 'success', 3600);
-        }, function (e) { offFail(e, 'Couldn\u2019t save the widgets'); }).then(function () { S.offWorking = ''; S.dl = null; offDone(); });
-      },
+    if (!api || !api.keepAll || !s || S.offWorking) { box.checked = !on; return; }
+    if (!on) {
+      S.offWorking = 'keep';
+      Promise.resolve().then(function () { return api.keepAll(false); }).then(function () {
+        toast('Saved widgets stay until you clear them. New ones are saved when you open them.', 'success', 4200);
+      }, function (e) { offFail(e, 'Couldn\u2019t change that'); }).then(function () { S.offWorking = ''; offDone(); });
+      return;
+    }
+    var n = s.saveIds.length;
+    if (n && navigator.onLine === false) { box.checked = false; toast('You\u2019re offline. Saving widgets needs an internet connection.', 'info', 3200); return; }
+    if (n < 10) { saveRun(function (p) { return api.keepAll(true, p); }); return; }
+    box.checked = false;   // (it turns on when it's confirmed)
+    fetch('./txt/files.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (l) {
+      if (!panelEl) return;
+      var size = l && +l.widgetBytes ? Math.max(0, +l.widgetBytes - s.bytes) : 0;
+      askConfirm({
+        title: 'Keep all widgets offline?', ok: 'Download ' + plural(n, 'widget'), safe: true,
+        body: (size ? 'About <b>' + esc(fmt(size)) + '</b>. ' : '') + 'New widgets are saved when the app updates.',
+        run: function () { saveRun(function (p) { return api.keepAll(true, p); }); },
+      });
     });
+  }
+  function actOffSaveLeft() {
+    var api = offApi(), s = offSum();
+    if (!api || !s || !s.left.length || S.offWorking) return;
+    if (navigator.onLine === false) { toast('You\u2019re offline. Saving widgets needs an internet connection.', 'info', 3200); return; }
+    var ids = s.left.slice();
+    saveRun(function (p) { return api.download(ids, p); });
   }
 
   // The core modals sit below floating panels, so hand over by closing first.
@@ -2009,12 +2033,13 @@
     }
     else if (act === 'off-clear') actOffClear(id);
     else if (act === 'off-clear-all') actOffClearAll();
-    else if (act === 'off-save-all') actOffSaveAll();
+    else if (act === 'off-save-left') actOffSaveLeft();
     else if (act === 'off-more') { S.ui.offMore = !S.ui.offMore; render(); }
   }
   function onChange(e) {
     var t = e.target;
     if (t.getAttribute('data-act') === 'keep') { actKeep(t.getAttribute('data-id'), !!t.checked); return; }
+    if (t.getAttribute('data-act') === 'keep-all') { actKeepAll(!!t.checked, t); return; }
     if (t.getAttribute('data-ctl') === 'off-all') { prefs.offAll = !!t.checked; S.ui.offMore = false; savePrefs(); render(); return; }
     if (t.getAttribute('data-pref') === 'snapDays') { prefs.snapDays = +t.value || 30; savePrefs(); render(); }
     else if (t.getAttribute('data-setting')) {

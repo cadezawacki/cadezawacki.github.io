@@ -1,162 +1,135 @@
 /* Indent Kingdom without a page — run with: node txt/widgets/indentkingdom/indentkingdom.test.js
- * The outline rules (what an edit moves, what can't be written), every law on small trees, all 112 pages (each won by
- * its stored way through the real rules, and proved to have no shorter one; the crown-keeping way too), the story's
- * references, dailies and the endless roll, and what is kept when two devices meet or the data is nonsense. */
+ * What a drop moves, who may not move or be moved under, the three laws, all 60 trees (won by their stored way through
+ * the real rules, and proved to have no shorter one), a careless player, the rush and the daily, and what is kept. */
 'use strict';
 const assert = require('assert');
 const G = require('./indentkingdom.js');
-const LV = require('./indentkingdom-levels.js');
-const ST = require('./indentkingdom-story.js');
 let n = 0;
 const t0 = Date.now();
 const test = (name, fn) => { fn(); n++; console.log('ok   ' + name); };
-const tree = (spec, em) => G.unpack({ rows: spec.join(';'), em: (em || ['crown:eldest']).map(e => e + ':1').join(' '), ink: 4, min: 1 });
-const names = (L, h) => h.map(i => (i >= 0 ? L.rows[i].n : '-'));
+// a tree from lines 'Name/f/depth/flags'
+const tree = (rows, em, tw) => G.unpack(['King/m/0/'].concat(rows).join(';') + '|' + (em || ['crown']).map(k => k + ':1').join(' ') + '|' + (tw || '') + '|1|');
+const who = (L, d) => G.heirs(L, d || L.d).map(i => (i >= 0 ? L.rows[i].n : '-'));
 
-test('an edit moves a row and everything under it; outdenting adopts the younger siblings', () => {
-  const L = tree(['F/m/0/x', 'A/f/1', 'B/m/2', 'C/f/2', 'D/m/1']);
-  assert.deepEqual(G.edit(L, L.d, 1, 1), null);                       // the first child has nobody above to go under
-  assert.deepEqual(G.edit(L, L.d, 4, 1), [0, 1, 2, 2, 2]);             // D goes under A
-  assert.deepEqual(G.edit(L, L.d, 2, -1), [0, 1, 1, 2, 1]);            // B steps out, and C becomes B's child
+test('a drop moves a row and everything under it; stepping out adopts the younger siblings', () => {
+  const L = tree(['A/f/1', 'B/m/2', 'C/f/2', 'D/m/1']);
+  assert.deepEqual(G.move(L, L.d, 1, 2), null);                        // the first one has nobody above to go under
+  assert.deepEqual(G.move(L, L.d, 4, 2), [0, 1, 2, 2, 2]);             // D goes under A
+  assert.deepEqual(G.move(L, L.d, 4, 3), [0, 1, 2, 2, 3]);             // or two steps at once, under C
+  assert.deepEqual(G.move(L, L.d, 2, 1), [0, 1, 1, 2, 1]);             // B steps out, and C becomes B's child
   assert.deepEqual(G.shape([0, 1, 1, 2, 1]).par, [-1, 0, 0, 2, 0]);
-  assert.deepEqual(G.edit(L, L.d, 3, 1), [0, 1, 2, 3, 1]);             // C under B
-  assert.deepEqual(G.edit(L, [0, 1, 2, 3, 1], 2, -1), [0, 1, 1, 2, 1]); // B takes C along
-  assert.equal(G.edit(L, L.d, 0, 1), null);
-  assert(G.sound(L.d) && !G.sound([0, 2]) && !G.sound([0, 1, 0]));
+  assert.deepEqual(G.move(L, [0, 1, 2, 3, 1], 2, 1), [0, 1, 1, 2, 1]); // B takes C along
+  assert.equal(G.move(L, L.d, 0, 1), null);
+  assert.equal(G.move(L, L.d, 3, 5), null);                            // no deeper than four
+  assert.deepEqual(G.reach(L, L.d, 3), [1, 3]);
 });
 
-test('seals, ties and the kept king', () => {
-  const L = tree(['F/m/0/x', 'A/f/1', 'B/m/2/z', 'C/f/1', 'D/m/1']);
-  assert.equal(G.edit(L, L.d, 2, -1), null);                           // sealed itself
-  assert.equal(G.edit(L, [0, 1, 1, 2, 1], 3, -1) === null, false);
-  const L2 = tree(['F/m/0/x', 'A/f/1', 'B/m/1', 'C/f/2', 'D/m/1']); L2.rows[3].z = 1;
-  assert.equal(G.edit(L2, L2.d, 2, 1), null);                          // would carry the sealed C along
-  const T = tree(['F/m/0/x', 'A/f/1', 'B/m/1', 'C/f/1', 'D/m/1']); T.tie = [[2, 4]];
-  assert.deepEqual(G.edit(T, T.d, 2, 1), [0, 1, 2, 1, 2]);             // married: both go in
-  assert.deepEqual(G.edit(T, T.d, 4, 1), [0, 1, 2, 1, 2]);
-  assert.equal(G.edit(T, T.d, 2, 1, 4), null);                         // but not when the king must stay
+test('chains, nuns and twins', () => {
+  const L = tree(['A/f/1', 'B/m/2/z', 'C/f/1', 'D/m/1']);
+  const why = {};
+  assert.equal(G.move(L, L.d, 2, 1, why), null); assert.equal(why.no, 'exile');   // chained
+  const L2 = tree(['A/f/1', 'B/m/1', 'C/f/2/z', 'D/m/1']);
+  assert.equal(G.move(L2, L2.d, 2, 2), null);                          // would carry the chained C along
+  assert.notEqual(G.move(L2, L2.d, 4, 2), null);
+  const N = tree(['A/f/1/u', 'B/m/1', 'C/f/1']), w2 = {};
+  assert.equal(G.move(N, N.d, 2, 2, w2), null); assert.equal(w2.no, 'nun');       // nobody under a nun
+  assert.deepEqual(G.move(N, N.d, 3, 2), [0, 1, 1, 2]);                 // but under her sister, yes
+  const T = tree(['A/f/1', 'B/m/1', 'C/f/2', 'D/m/1'], ['crown'], '2-4');
+  assert.deepEqual(G.move(T, T.d, 2, 2), [0, 1, 2, 3, 2]);              // twins move together, children too
+  assert.deepEqual(G.move(T, T.d, 4, 2), [0, 1, 2, 3, 2]);
 });
 
-test('the laws on one small tree', () => {
-  const L = tree(['F/m/0/x', 'Ann/f/1/x', 'Abe/m/2', 'Bea/f/3', 'Cal/m/2', 'Dot/f/1', 'Dan/m/2'],
-    ['crown:eldest', 'debt:youngest', 'curse:grand', 'ring:deep', 'debt:childless', 'curse:only', 'crown:daughter', 'debt:sibling', 'debt:letter', 'curse:uncle', 'debt:most', 'curse:outside']);
-  const h = names(L, G.heirs(L, L.d, -1));
-  // eldest child: Ann is dead, so the eldest living child is Dot; youngest: Dot; eldest grandchild: Abe; deepest: Bea
-  assert.deepEqual(h.slice(0, 4), ['Dot', 'Dot', 'Abe', 'Bea']);
-  // no children: Bea; only child: Bea (Abe has a brother); eldest daughter: Dot (Ann is dead); Dot's sibling: none living → Ann dead → nobody
-  assert.deepEqual(h.slice(4, 8), ['Bea', 'Bea', 'Dot', '-']);
-  // a parent's letter: Abe, son of Ann (her death doesn't matter); the crown's aunt or uncle: Dot's parent is the founder → nobody; most children: Abe (Ann is dead); outside: Abe
-  assert.deepEqual(h.slice(8), ['Abe', '-', 'Abe', 'Abe']);
-  // after Dan steps out: youngest is Dan; Dot is childless but Bea is elder; the letter still finds Abe
-  const d = G.edit(L, L.d, 6, -1), h2 = names(L, G.heirs(L, d, 6));
-  assert.deepEqual([h2[1], h2[4], h2[8]], ['Dan', 'Bea', 'Abe']);
+test('the three laws, and who they pass over', () => {
+  const L = tree(['Ann/f/1/x', 'Abe/m/2', 'Bea/f/3', 'Cal/m/2', 'Dot/f/1', 'Dan/m/2'], ['crown', 'bag', 'bat']);
+  // crown: top of generation 1 (Ann is a ghost) → Dot; bag: bottom of generation 1 → Dot; bat: top of generation 2 → Abe
+  assert.deepEqual(who(L), ['Dot', 'Dot', 'Abe']);
+  const d = G.move(L, L.d, 6, 1);                                       // Dan steps out: bottom of generation 1
+  assert.deepEqual(who(L, d), ['Dot', 'Dan', 'Abe']);
+  const d2 = G.move(L, L.d, 5, 2);                                      // Dot goes under Ann: generation 1 is only the ghost now
+  assert.deepEqual(who(L, d2), ['Abe', 'Dot', 'Abe']);                   // so the crown and the bag look in generation 2, as the bat does
+  const M = tree(['Ann/f/1/m', 'Abe/m/1/u', 'Cat/c/2/c', 'Bo/m/2'], ['crown', 'bag', 'bat']);
+  assert.deepEqual(who(M), ['Cat', 'Ann', 'Bo']);                       // the masked gets the bag, not the crown; the nun nothing; a cat may be crowned, but the bat avoids it
+  const E = tree(['Ann/f/1/x'], ['crown', 'bag', 'bat']);
+  assert.deepEqual(who(E), ['-', '-', '-']);
 });
 
-test('dog, sword, and those the laws pass over', () => {
-  const L = tree(['F/m/0/x', 'A/f/1', 'B/m/2/t', 'C/f/2/t', 'D/m/1/a', 'E/f/1/b', 'Q/m/2/o'], ['crown:eldest', 'dog:dog', 'sword:sword', 'curse:grand']);
-  L.dog0 = 5; L.sw0 = 0;
-  assert.deepEqual(names(L, G.heirs(L, L.d, -1)), ['A', 'E', 'F', 'B']);
-  const d = G.edit(L, L.d, 6, -1);                                     // Q steps out
-  assert.deepEqual(names(L, G.heirs(L, d, 6)), ['A', 'Q', 'F', 'B']);
-  const L2 = tree(['F/m/0/x', 'A/f/1/x', 'B/m/2/t', 'C/f/2/t', 'D/m/1/a', 'E/f/1/b', 'Q/m/1/o']);
-  assert.deepEqual(names(L2, G.heirs(L2, L2.d, -1)), ['Q']);           // dead, twins, abdicated and base-born passed over
-});
-
-const levels = LV.levels.map((p, i) => Object.assign(G.unpack(p), { id: p.id, realm: p.r, no: p.no, ix: i }));
-test('112 pages in 8 realms, 14 each, numbered in order', () => {
-  assert.equal(levels.length, 112);
-  G.REALMS.forEach((R, r) => { const ls = levels.filter(L => L.realm === r); assert.equal(ls.length, 14, R.name); ls.forEach((L, i) => { assert.equal(L.no, i + 1); assert.equal(L.id, R.id + (i + 1)); }); });
-  assert.equal(new Set(levels.map(L => L.id)).size, 112);
-});
-
-test('every page: a sound roll, unique names, heirs that exist, ink 1 to 6, not solved at the start', () => {
-  levels.forEach(L => {
-    assert(G.sound(L.d), L.id);
-    assert.equal(new Set(L.rows.map(r => r.n)).size, L.rows.length, L.id + ' names');
-    L.em.forEach(e => { assert(G.KINDS[e.k] && G.LAWS[e.law], L.id); assert(e.to > 0 && e.to < L.rows.length, L.id); });
-    assert(L.ink >= 1 && L.ink <= 6 && L.min <= L.ink && L.kmin <= L.ink, L.id + ' ink');
-    const h = G.heirs(L, L.d, -1);
-    assert(!h.every((x, i) => x === L.em[i].to), L.id + ' already solved');
-    (L.tie || []).forEach(t => assert(t[0] > 0 && t[1] > t[0] && t[1] < L.rows.length));
+const LV = G.levels();
+test('60 trees, each won by its stored way through the real rules', () => {
+  assert.equal(LV.length, 60);
+  LV.forEach(L => {
+    assert(G.sound(L, L.d), L.id + ' sound');
+    const p = G.play(L, L.sol);
+    assert(p.ok && G.same(p.heirs, G.goalOf(L)), L.id + ' wins');
+    assert.equal(L.sol.length, L.min, L.id + ' min');
+    assert(!G.same(G.heirs(L, L.d), G.goalOf(L)), L.id + ' not won at the start');
+    assert(L.em.every(e => e.to > 0 && G.ok(e.k, L.rows[e.to])), L.id + ' goals can hold their things');
+    assert(L.rows.every((r, i) => !i || (r.n && r.n.length <= 8)), L.id + ' names');
   });
 });
 
-test('every page is won by its stored way, played through the real rules (and by the crown-keeping way)', () => {
-  levels.forEach(L => {
-    const r = G.play(L, L.sol);
-    assert(r.ok && r.heirs.every((x, i) => x === L.em[i].to), L.id);
-    assert.equal(L.sol.length, L.min, L.id);
-    if (L.king > 0) { const k = G.play(L, L.ksol, L.king); assert(k.ok && k.heirs.every((x, i) => x === L.em[i].to) && L.ksol.length === L.kmin, L.id + ' kept'); }
-    if (L.alt) { const B = LV.levels[L.ix].solB.map(x => [Math.abs(x), x > 0 ? 1 : -1]), rb = G.play(L, B); assert(rb.ok && rb.heirs.every((x, i) => x === L.alt[1][i]), L.id + ' B'); assert(L.alt[0].every((x, i) => x === L.em[i].to)); }
+test('and none has a shorter way', () => {
+  LV.forEach(L => { assert.equal(G.search(L, { ink: L.min - 1 }), null, L.id); });
+});
+
+test('first trees are quick, later ones longer; the ink always leaves the fewest way open', () => {
+  LV.slice(0, 5).forEach(L => assert(L.min <= 2 && L.rows.length <= 5, L.id));
+  assert(LV.slice(40).every(L => L.min >= 4), 'late ones take four or five');
+  LV.forEach(L => [0, 1, 2].forEach(df => assert(G.inkFor(L.min, df, L.no) >= L.min)));
+  assert.equal(G.inkFor(3, 1, 20), 4); assert.equal(G.inkFor(3, 2, 20), 3); assert.equal(G.inkFor(3, 0, 20), 5);
+});
+
+test('a careless player (random drops until the ink is gone) seldom wins a later tree', () => {
+  const K = require('../../core/widget-kit.js'), r = K.rng('careless');
+  let tries = 0, wins = 0;
+  LV.slice(20).forEach(L => {
+    for (let t = 0; t < 30; t++) {
+      let d = L.d.slice(); tries++;
+      for (let q = 0; q < L.min + 1; q++) {
+        const opts = []; for (let i = 1; i < d.length; i++) G.reach(L, d, i).forEach(v => opts.push([i, v]));
+        if (!opts.length) break;
+        const m = r.pick(opts); d = G.move(L, d, m[0], m[1]);
+        if (G.same(G.heirs(L, d), G.goalOf(L))) { wins++; break; }
+      }
+    }
+  });
+  console.log('     careless wins ' + wins + ' of ' + tries);
+  assert(wins / tries < 0.06, 'too easy by chance: ' + wins + '/' + tries);
+});
+
+test('pack and unpack keep a tree', () => {
+  LV.forEach(L => { const B = G.unpack(G.pack(L)); assert.deepEqual(B.d, L.d); assert.deepEqual(B.em, L.em); assert.deepEqual(B.tw, L.tw); assert.deepEqual(B.sol, L.sol); });
+});
+
+test('the rush makes small trees fast, each one winnable', () => {
+  const t = Date.now();
+  for (let i = 0; i < 24; i++) {
+    const L0 = G.run(G.rushGen('test', i)); assert(L0, 'rush ' + i);
+    const L = G.unpack(G.pack(L0)), p = G.play(L, L.sol);
+    assert(p.ok && G.same(p.heirs, G.goalOf(L)) && L.min >= 1 && L.min <= 2, 'rush ' + i + ' wins');
+  }
+  assert(Date.now() - t < 2000, 'rush too slow: ' + (Date.now() - t));
+});
+
+test('a daily tree for each day, the same for everybody', () => {
+  ['2026-12-29', '2027-01-01', '2027-02-14', '2027-07-04'].forEach(day => {
+    const t = Date.now(), L = G.run(G.dailyGen(day)), L2 = G.run(G.dailyGen(day));
+    assert(L && G.pack(L) === G.pack(L2), day);
+    const p = G.play(L, L.sol); assert(p.ok && G.same(p.heirs, G.goalOf(L)) && L.min === 3, day + ' wins in 3');
+    assert(Date.now() - t < 1500, day + ' slow');
   });
 });
 
-test('no page has a shorter way than its fewest', () => {
-  let states = 0;
-  levels.forEach(L => {
-    if (L.min > 1) assert.equal(G.search(L, { ink: L.min - 1, goals: L.alt || undefined }), null, L.id + ' shorter');
-    const X = G.explore(L, L.min, -1); states += X.nodes.size;
-    if (L.king > 0 && L.kmin > 1) assert.equal(G.search(L, { ink: L.kmin - 1, king: L.king }), null, L.id + ' kept shorter');
-  });
-  console.log('     ' + states + ' trees looked at');
-});
-
-test('the pages grow: more rows and more ink as the realms go on', () => {
-  const avg = r => { const ls = levels.filter(L => L.realm === r); return ls.reduce((a, L) => a + L.rows.length + L.min * 2, 0) / ls.length; };
-  for (let r = 1; r < 8; r++) assert(avg(r) >= avg(0), G.REALMS[r].name);
-  G.REALMS.forEach((R, r) => { const ls = levels.filter(L => L.realm === r); assert(ls[13].min >= ls[0].min && ls[13].rows.length > ls[0].rows.length, R.name); });
-  assert(levels.filter(L => L.min >= 4).length >= 60);
-});
-
-test('the story: a request and an entry for every page, every name and placeholder there', () => {
-  assert.equal(ST.realms.length, 8);
-  let words = 0;
-  const count = s => { words += String(s || '').split(/\s+/).filter(Boolean).length; };
-  ST.realms.forEach(R => { assert(R.intro && R.intro.split(/\s+/).length <= 62, R.name); count(R.intro); });
-  levels.forEach(L => {
-    const s = ST.levels[L.id];
-    assert(s && s.t && s.who && s.ask && (s.done || (s.doneA && s.doneB)), L.id);
-    [s.ask, s.done, s.doneA, s.doneB, s.kept, s.moved, s.coach, s.coach2].forEach(x => {
-      if (!x) return;
-      count(x);
-      (x.match(/\{(\w+)\}/g) || []).forEach(m => { const k = m.slice(1, -1); assert(k === 'king' || k === 'founder' || L.em.some(e => e.k === k), L.id + ' ' + m); if (k === 'king') assert(L.king > 0); });
-    });
-    assert(s.ask.split(/\s+/).length <= 62 && (s.done || s.doneA).split(/\s+/).length <= 62, L.id + ' too long');
-    if (s.coach) assert(s.coach.length <= 80, L.id);
-    // a name the request mentions as the one to move is on the page
-    if (/Tap (\w+)’s row/.test(s.coach || '')) assert(L.rows.some(r => r.n === RegExp.$1), L.id);
-  });
-  Object.keys(ST.levels).forEach(id => assert(levels.some(L => L.id === id), 'story for a page that does not exist: ' + id));
-  ['write', 'keep'].forEach(k => { assert(ST.endings[k].title && ST.endings[k].text); count(ST.endings[k].text); });
-  assert(ST.endings.light && ST.endings.heavy && ST.margin.neat.length && ST.margin.messy.length);
-  // the people the story names are where it says
-  const has = (id, kind, name) => { const L = levels.find(x => x.id === id); return L.rows[kind === 'king' ? L.king : L.em.find(e => e.k === kind).to].n === name; };
-  assert(has('quill1', 'crown', 'Hob') && has('quill4', 'crown', 'Hawise') && has('quill10', 'crown', 'Hob') && has('brine1', 'crown', 'Loveday') && has('brine12', 'crown', 'Jinny'));
-  assert(has('quill5', 'king', 'Hawise') && has('brine13', 'king', 'Jinny') && levels.find(x => x.id === 'quill3').rows.some(r => r.n === 'Wat'));
-  const last = levels[111]; assert(last.alt && last.rows[last.alt[0][3]].n === 'Pim' && last.rows[last.alt[1][1]].n === 'Pim');
-  assert(!/Elara|Thorne|Blackwood|Raven|Evergreen|Whispering/.test(JSON.stringify(ST) + JSON.stringify(LV)));
-  console.log('     ' + words + ' words of story');
-});
-
-test('dailies and the endless roll: the same for everybody, won within their ink', () => {
-  const a = G.run(G.dailyGen('2026-12-29')), b = G.run(G.dailyGen('2026-12-29'));
-  assert.deepEqual(G.pack(a), G.pack(b));
-  ['2027-01-01', '2027-01-02', '2027-03-15'].forEach(day => { const L = G.run(G.dailyGen(day)); assert(L && L.min >= 3); const r = G.play(L, L.sol); assert(r.ok && r.heirs.every((x, i) => x === L.em[i].to)); assert.equal(G.search(L, { ink: L.min - 1 }), null); });
-  for (let k = 1; k <= 6; k++) { const L = G.run(G.rollGen('endless:' + k, k % 8, Math.min(5, 1 + Math.floor(k / 2)))); assert(L, 'endless ' + k); assert(G.play(L, L.sol).ok); }
-});
-
-test('what is kept: the best of two devices, whichever comes first; nonsense is thrown out', () => {
-  const a = G.clean({ at: 5, s: { quill1: 7, quill2: 1, bad: 3, 'x y': 1 }, b: { quill1: 1, quill2: 4 }, c: { quill1: 'kf' }, d: { '2026-12-28': 5, nope: 1 }, e: 3, end: 'keep' });
-  const b = G.clean({ at: 9, s: { quill2: 4, quill3: 9 }, b: { quill2: 2 }, c: { quill2: 'm' }, d: { '2026-12-28': 4 }, e: 1 });
-  const m = G.merge(a, b);
-  assert.deepEqual(m, G.merge(b, a)); assert.deepEqual(G.merge(m, a), m);
-  assert.equal(m.at, 9); assert.equal(m.s.quill2, 5); assert.equal(m.s.quill1, 7); assert(!m.s.quill3); assert.equal(m.b.quill2, 2); assert.equal(m.d['2026-12-28'], 4); assert.equal(m.e, 3); assert.equal(m.end, 'keep');
-  [null, undefined, 7, 'x', [], { at: 'many', s: 'no', b: [1], c: 5, d: null }].forEach(x => { const c = G.clean(x); assert.equal(c.at, 1); assert.deepEqual(c.s, {}); });
-  assert.equal(G.starsOf(7), 3); assert.equal(G.starsOf(5), 2); assert.equal(G.starsOf(1), 1);
-});
-
-test('a page packed and unpacked is the same page', () => {
-  levels.slice(0, 30).forEach((L, i) => { const p = G.pack(L), q = G.unpack(p); assert.deepEqual(q.d, L.d); assert.deepEqual(q.em, L.em); assert.deepEqual(G.heirs(q, q.d, -1), G.heirs(L, L.d, -1)); void i; });
+test('kept data: nonsense, the old version, two devices', () => {
+  assert.deepEqual(G.clean(null), { at: 1, s: {}, d: {}, r: 0, e: 0 });
+  assert.deepEqual(G.clean('x'), G.clean({}));
+  const old = { at: 111, s: { quill1: 7, margin13: 3, k5: 3, k99: 1, k7: 'no' }, b: { quill1: 2 }, c: { quill1: 'a' }, end: 'pim', d: { '2026-12-28': 4, nope: 3 }, e: 5 };
+  const c = G.clean(old);
+  assert.deepEqual(c, { at: 60, s: { k5: 3 }, d: { '2026-12-28': 4 }, r: 0, e: 5 });
+  assert.deepEqual(G.clean({ at: -4, s: { k1: 9 }, r: 'lots' }), { at: 1, s: {}, d: {}, r: 0, e: 0 });
+  const a = G.clean({ at: 5, s: { k1: 1, k2: 7 }, d: { '2026-12-01': 5 }, r: 4 }), b = G.clean({ at: 9, s: { k1: 6 }, d: { '2026-12-01': 3, '2026-12-02': 4 }, r: 2 });
+  assert.deepEqual(G.merge(a, b), G.merge(b, a));
+  assert.deepEqual(G.merge(a, b), { at: 9, s: { k1: 7, k2: 7 }, d: { '2026-12-01': 3, '2026-12-02': 4 }, r: 4, e: 0 });
+  assert.equal(G.starsOf(7), 3); assert.equal(G.starsOf(1), 1);
 });
 
 console.log(n + ' right (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');

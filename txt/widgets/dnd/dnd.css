@@ -412,6 +412,8 @@
 @media (max-width: 360px) { .dnd .dn-fnow { display: none; } .dnd .dn-round { flex-direction: row; gap: 6px; width: auto; margin-right: auto; padding-left: 4px; } }
 .dnd .dn-dadv .ck-seg button, .dnd .dn-set .ck-seg button { padding: 0 3px; font-size: 12.5px; letter-spacing: 0; }
 .dnd.ck-low .dn-tabs { padding: 3px 8px; }
+/* (while something is typed on a phone, the room is for that) */
+.cade-typing .dnd.ck-low .dn-tabs { display: none; }
 .dnd.ck-low .dn-tabs .ck-tool { min-height: 36px; height: 36px; }
 .dnd.ck-low .dn-look-top { padding: 6px 0 4px; }
 .dnd.ck-low .dn-kinds { top: 46px; padding-bottom: 4px; }

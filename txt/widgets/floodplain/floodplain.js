@@ -1,13 +1,15 @@
-/* Floodplain — read a contour map, move a few shovelfuls of earth, then let it rain.
+/* Floodplain — a valley in relief: drag earth from one place to another, then let it rain.
+ * Keep the houses dry, give the fields their water, turn the wheels.
  * Ground in decimeters, water in centimeters, both whole numbers: the rain falls the same on every device.
- * Valleys are made from a recipe (floodplain-valleys.js) by the generator below; the generator also
- * proves them (doing nothing fails, its own fix wins). Story: floodplain-story.js.
+ * The valleys are made from a recipe (floodplain-valleys.js) by the generator below, which also proves them
+ * (doing nothing fails, its own fix wins); the daily valley is made and proved the same way.
  * Rules without a page: node txt/widgets/floodplain/floodplain.test.js
  */
 (function () {
   'use strict';
   const NODE = typeof module === 'object' && !!module.exports;
   const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
+
 
   // =========================================================================
   // The land and the water
@@ -750,18 +752,23 @@
 
 
   // =========================================================================
-  // What is kept on all devices: medals, fewest shovelfuls, choices, what was read, dailies
+  // The valleys played, in this order (ids of the builder's seventy: stars are kept by id)
   // =========================================================================
-  const VID = /^v[1-7]-(10|[1-9])$/, DAY = /^\d{4}-\d\d-\d\d$/;
+  const ORDER = ['v1-1', 'v1-2', 'v1-3', 'v1-4', 'v1-7', 'v2-2', 'v3-4', 'v2-3', 'v6-1', 'v4-1', 'v7-1', 'v3-1', 'v5-1', 'v4-2', 'v2-1',
+    'v3-2', 'v4-3', 'v6-2', 'v2-4', 'v5-5', 'v1-6', 'v3-7', 'v2-8', 'v4-4', 'v7-2', 'v5-9', 'v6-4', 'v3-3', 'v2-9', 'v6-5',
+    'v7-3', 'v1-9', 'v5-2', 'v4-5', 'v6-8', 'v3-8', 'v7-4', 'v5-3', 'v2-6', 'v4-8', 'v5-8', 'v6-10', 'v7-8', 'v4-10', 'v7-10'];
+  const DAY = /^\d{4}-\d\d-\d\d$/, KEPT = new Set(ORDER);
+  // valleys where even the best known way wets somebody's feet: there the star for dry feet is not asked
+  const WETFEET = new Set(['v2-3', 'v6-1', 'v7-1', 'v5-1', 'v3-2', 'v4-3', 'v3-7', 'v6-4', 'v7-3', 'v3-8']);
+
+  // What is kept on all devices: stars and fewest shovelfuls per valley, stars per daily valley.
+  // Older data (medals of valleys no longer played, story choices, pages read) falls away.
   function clean(o) {
     o = o && typeof o === 'object' ? o : {};
-    const s = { v: {}, u: {}, f: {}, s: [], d: {}, at: 0 }, num = (x, a, b) => (typeof x === 'number' && isFinite(x) ? K.clamp(Math.round(x), a, b) : null);
-    if (o.v && typeof o.v === 'object') Object.keys(o.v).forEach(k => { const v = num(o.v[k], 0, 3); if (VID.test(k) && v) s.v[k] = v; });
-    if (o.u && typeof o.u === 'object') Object.keys(o.u).forEach(k => { const v = num(o.u[k], 0, 8); if (VID.test(k) && v != null) s.u[k] = v; });
-    if (o.f && typeof o.f === 'object') Object.keys(o.f).forEach(k => { if (/^c[1-7]$/.test(k) && (o.f[k] === 'a' || o.f[k] === 'b')) s.f[k] = o.f[k]; });
-    if (Array.isArray(o.s)) { const seen = new Set(); o.s.forEach(k => { if (typeof k === 'string' && k.length < 16 && /^[a-z0-9-]+$/.test(k)) seen.add(k); }); s.s = [...seen].sort().slice(0, 400); }
+    const s = { v: {}, u: {}, d: {} }, num = (x, a, b) => (typeof x === 'number' && isFinite(x) ? K.clamp(Math.round(x), a, b) : null);
+    if (o.v && typeof o.v === 'object') Object.keys(o.v).forEach(k => { const v = num(o.v[k], 0, 3); if (KEPT.has(k) && v) s.v[k] = v; });
+    if (o.u && typeof o.u === 'object') Object.keys(o.u).forEach(k => { const v = num(o.u[k], 1, 9); if (KEPT.has(k) && v != null) s.u[k] = v; });
     if (o.d && typeof o.d === 'object') Object.keys(o.d).filter(k => DAY.test(k)).sort().slice(-400).forEach(k => { const v = num(o.d[k], 0, 3); if (v != null) s.d[k] = v; });
-    s.at = num(o.at, 0, 69) || 0;
     return s;
   }
   function merge(a, b) {
@@ -769,812 +776,928 @@
     const o = clean(a);
     Object.keys(b.v).forEach(k => { o.v[k] = Math.max(o.v[k] || 0, b.v[k]); });
     Object.keys(b.u).forEach(k => { o.u[k] = o.u[k] == null ? b.u[k] : Math.min(o.u[k], b.u[k]); });
-    Object.keys(b.f).forEach(k => { o.f[k] = o.f[k] && o.f[k] < b.f[k] ? o.f[k] : b.f[k]; });
-    o.s = [...new Set(a.s.concat(b.s))].sort();
     Object.keys(b.d).forEach(k => { o.d[k] = Math.max(o.d[k] == null ? -1 : o.d[k], b.d[k]); });
-    o.at = Math.max(a.at, b.at);
     return clean(o);
   }
-  // A valley from a word (or a day): one of the catalogue's kinds of valley, on ground of its own
+  // ★ saved, ★ nobody even got wet feet (where that can be done), ★ no more shovelfuls than needed
+  const stars = (j, used, L) => (j.win ? 1 + (j.damp && !L.wetOk && !WETFEET.has(L.id) ? 0 : 1) + (used <= L.par ? 1 : 0) : 0);
+  // shovelfuls one may use: easy one more, hard only as many as needed
+  const allowed = (L, diff) => (diff === 0 ? L.shovels + 1 : diff === 2 ? L.par : L.shovels);
+  // how many valleys are open: the first, and the one after any that was saved
+  function opened(st) { let n = 1; ORDER.forEach((id, i) => { if (st.v[id]) n = Math.max(n, i + 2); }); return Math.min(n, ORDER.length); }
+
+  // A valley from a word (or a day): one of the catalog's deeper kinds, on ground of its own
   function freeRecipe(list, word) {
-    // from the deeper valleys (no lessons, no choices): par 3 to 5, honestly looked at
     const deep = list.filter(x => x.st >= 2 && !x.ch && !(x.m || []).some(m => m[1] && m[1].any)), from = deep.length ? deep : list;
     const r = rnd('fp-free:' + word), base = from[r.int(from.length)], R = {};
     Object.keys(base).forEach(k => { if (k !== 'P' && k !== 'name' && k !== 'ch' && k !== 'when' && k !== 'id') R[k] = base[k]; });
     R.id = 'free'; R.seed = 'free:' + word; R.spare = 1; R.lo = 3; R.hi = 5; R.honest = 40;
     return R;
   }
-  // A story text: a string, { f, a, b } by an earlier choice, or a list of those
-  function told(x, flags) { if (!x) return ''; if (Array.isArray(x)) return x.map(y => told(y, flags)).join(''); if (typeof x === 'object') return flags[x.f] === 'b' ? x.b : flags[x.f] === 'a' ? x.a : ''; return String(x); }
-  // The sea: by how many of Fenn's hooks were kept
-  function ending(flags) { const a = Object.keys(flags).filter(k => flags[k] === 'a').length; return a >= 5 ? 'commons' : a <= 2 ? 'board' : 'two'; }
-  // The way a drop of water runs from a place: down to the lowest neighbor, until none is lower → cells
-  function dropPath(g, w0, i) {
-    const out = [i], seen = new Set([i]);
-    for (let n = 0; n < 200; n++) {
-      const x = i % W, y = (i / W) | 0, e = 10 * g[i] + (w0 ? w0[i] : 0);
-      let best = -1, be = e;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy || !inside(x + dx, y + dy)) continue; const j = ix(x + dx, y + dy), f = 10 * g[j] + (w0 ? w0[j] : 0), d = (e - f) / (dx && dy ? 1.41 : 1); if (d > 0 && f < be + 1e-9 && (best < 0 || d > (e - be) / 1)) { best = j; be = f; } }
-      if (best < 0 || seen.has(best)) break;
-      out.push(best); seen.add(best); i = best;
-      if (y + 0 === H - 1) break;
+  // The daily valley, made and proved here, in slices (a generator). → { R, k, L } or null
+  function* dailyMaking(list, day) {
+    const pool = list.filter(R => !R.when && !R.ch);
+    let k = 0, R = freeRecipe(pool, 'day:' + day);
+    while (k <= 40) {
+      const L = yield* making(R, k);
+      if (L) return { R, k, L };
+      k++; if (k % 6 === 0) R = freeRecipe(pool, 'day:' + day + '#' + k);
     }
-    return out;
+    return null;
   }
+  function daily(list, day) { const it = dailyMaking(list, day); let v; do { v = it.next(); } while (!v.done); return v.value; }
 
-  const Game = { sideOf, honest, clean, merge, freeRecipe, told, ending, dropPath, prepare, place, pack, unpack, fillLakes, get why() { return why; }, get last() { return last; }, W, H, N, STEPS, WET, DAMP, LOAM, ROCK, SAND, CLAY, STAMP, ix, rnd, seedOf, shovel, shovelNo, ground, newSim, step, run, judge, medals, tide, making, make, land, STYLE };
+  const Game = { ORDER, WETFEET, clean, merge, stars, allowed, opened, freeRecipe, dailyMaking, daily, sideOf, honest, prepare, place, pack, unpack, fillLakes, soakOf,
+    W, H, N, STEPS, WET, DAMP, ROADWET, LOAM, ROCK, SAND, CLAY, STAMP, ix, rnd, seedOf, shovel, shovelNo, ground, newSim, step, run, judge, tide, making, make, land, STYLE };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
 
   // =========================================================================
-  // The widget: a survey sheet of the valley, a spade, and the rain
+  // The widget: the valley in relief, a shovel in the finger, and the rain
   // =========================================================================
   Cade.loadCSS('floodplain.css');
   const ID = 'floodplain', DIR = './txt/widgets/floodplain/';
-  let VAL = null, STORY = null;
-  const loadAll = () => (VAL && STORY ? Promise.resolve() : Promise.all([K.load(DIR + 'floodplain-valleys.js'), K.load(DIR + 'floodplain-story.js')]).then(() => { VAL = window.__floodplainValleys; STORY = window.__floodplainStory; }));
-  const SPEEDS = [1, 2, 5], CIS = [5, 10, 20], DROPS = [99, 3, 1];
+  let VAL = null;
+  const loadVal = () => (VAL ? Promise.resolve() : K.load(DIR + 'floodplain-valleys.js').then(() => { VAL = window.__floodplainValleys; if (!VAL) throw new Error('no valleys'); }));
   const svg = d => '<svg class="ck-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const ICON = {
-    spade: svg('<path d="M14.5 3.5l6 6M17.5 6.5 10 14"/><path d="M10 14l-4.5-.5-2 2 .5 4.5 4.5.5 2-2z"/>'),
-    section: svg('<path d="M3 17l5-6 4 3 4-7 5 6"/><path d="M3 20h18" stroke-dasharray="2 3"/>'),
-    drop: svg('<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'),
+    spade: '<svg class="fp-spade" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6M17.5 6.5 10 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M10 14l-4.5-.5-2 2 .5 4.5 4.5.5 2-2z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
     rain: svg('<path d="M7 14a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 7.5 3.5 3.5 0 0 1 17.5 14z"/><path d="M8 17.5l-1 2.5M12 17.5l-1 2.5M16 17.5l-1 2.5"/>'),
+    skip: svg('<path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/>'),
+    stop: svg('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/>'),
+    land: svg('<path d="M3 18l5-7 4 4 3-3 6 6z"/><circle cx="16.5" cy="7" r="2"/>'),
+    box: svg('<path d="M3 17l4-5 3 3 4-6 7 8"/><path d="M3 20h18"/><path d="M14 3.5v3M12.5 5h3"/>'),
     gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>')
   };
+  const SPEED = 105, SLOW = 58, LS = 6, LW = W * LS, LH = H * LS, WS = 3, WW = W * WS, WH = H * WS;
+  const WAVE = new Float32Array(256); for (let q = 0; q < 256; q++) WAVE[q] = 0.5 + 0.5 * Math.sin(q / 256 * 6.2832);
+  // colors of the land, low to high: meadow, grass, dry grass, ocher, brown, pale rock, snow
+  const RAMP = [[0, 78, 128, 66], [0.18, 108, 152, 76], [0.36, 158, 176, 96], [0.54, 206, 178, 112], [0.72, 186, 152, 116], [0.88, 218, 208, 192], [1, 248, 246, 240]];
+  function ramp(t, o) {
+    t = t < 0 ? 0 : t > 1 ? 1 : t; let k = 1; while (k < RAMP.length - 1 && RAMP[k][0] < t) k++;
+    const a = RAMP[k - 1], b = RAMP[k], f = (t - a[0]) / (b[0] - a[0] || 1);
+    o[0] = a[1] + (b[1] - a[1]) * f; o[1] = a[2] + (b[2] - a[2]) * f; o[2] = a[3] + (b[3] - a[3]) * f; return o;
+  }
+  // per pixel of a picture s pixels to the cell: the cells it lies between, and how far
+  function grid(s) {
+    const w = W * s, h = H * s, o = { x0: new Int32Array(w), x1: new Int32Array(w), tx: new Float32Array(w), y0: new Int32Array(h), y1: new Int32Array(h), ty: new Float32Array(h) };
+    for (let p = 0; p < w; p++) { const f = (p + 0.5) / s - 0.5, a = K.clamp(Math.floor(f), 0, W - 1); o.x0[p] = a; o.x1[p] = Math.min(W - 1, a + 1); o.tx[p] = K.clamp(f - a, 0, 1); }
+    for (let p = 0; p < h; p++) { const f = (p + 0.5) / s - 0.5, a = K.clamp(Math.floor(f), 0, H - 1); o.y0[p] = a; o.y1[p] = Math.min(H - 1, a + 1); o.ty[p] = K.clamp(f - a, 0, 1); }
+    return o;
+  }
+  const GL = grid(LS), GW = grid(WS);
+  const hash = (a, b) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
   function open() {
     const F = K.panel({
-      id: ID, title: '🌊 Floodplain', game: true, sound: true, size: [980, 720],
+      id: ID, title: '🌊 Floodplain', game: true, sound: true, size: [520, 800],
       html: `
         <div class="ck-stats">
-          <div class="ck-stat"><span class="ck-k" data-k="what">Valley</span><b class="ck-v" data-v="what">…</b></div>
-          <div class="ck-stat"><span class="ck-k">Shovelfuls</span><b class="ck-v" data-v="left"></b></div>
-          <div class="ck-stat"><span class="ck-k">Medals</span><b class="ck-v" data-v="medals"></b></div>
+          <div class="ck-stat fp-what"><span class="ck-k" data-k="what">Level</span><b class="ck-v" data-v="what">…</b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="left">Shovelfuls</span><b class="ck-v fp-pips" data-v="left"></b></div>
+          <div class="ck-stat"><span class="ck-k">Best</span><b class="ck-v" data-v="best"></b></div>
         </div>
-        <div class="ck-stage fp-stage"><canvas class="ck-hold" role="img" aria-label="Contour map of the valley"></canvas>
-          <div class="fp-slip" hidden><p></p><button type="button" class="ck-x" aria-label="Close">${K.icon('x')}</button></div>
-          <div class="fp-wait" hidden><span>Surveying…</span></div>
+        <div class="ck-stage fp-stage"><canvas class="ck-hold" role="img" aria-label="Map of the valley"></canvas>
+          <div class="fp-end" hidden role="status"><div class="fp-got"></div><button type="button" class="ck-b soft" data-act="again">${K.icon('restart')}Again</button><button type="button" class="ck-b go" data-act="next">Next</button></div>
+          <div class="fp-wait" hidden><span></span></div>
         </div>
-        <div class="fp-after" hidden role="status"><p></p><button type="button" class="ck-btn" data-act="again">Try again</button></div>
-        <div class="fp-legend" aria-hidden="true"></div>
         <div class="ck-bar">
-          <button class="ck-tool" data-act="dig" aria-pressed="true">${ICON.spade}<span>Shovel</span></button>
-          <button class="ck-tool" data-act="cut" aria-pressed="false">${ICON.section}<span>Section</span></button>
-          <button class="ck-tool" data-act="drop" aria-pressed="false">${ICON.drop}<span data-l="drop">Drop</span></button>
-          <button class="ck-tool" data-act="undo">${K.icon('undo')}<span data-l="undo">Undo</span></button>
-          <button class="ck-tool fp-go" data-act="rain">${ICON.rain}<span data-l="rain">Rain</span></button>
+          <button class="ck-tool" data-act="undo">${K.icon('undo')}<span>Undo</span></button>
+          <button class="ck-tool fp-go" data-act="rain"><i class="fp-ic">${ICON.rain}</i><span data-l="rain">Rain</span></button>
+          <button class="ck-tool" data-act="third"><i class="fp-ic">${K.icon('restart')}</i><span data-l="third">Reset</span></button>
         </div>`,
-      head: [{ id: 'journey', icon: 'route', title: 'River journey', run: () => journey() }, { id: 'settings', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      head: [{ id: 'levels', icon: 'grid', title: 'Levels', run: () => levels() }, { id: 'settings', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
         { label: VAL && D.state.d[K.dayKey()] != null ? 'Daily valley: done' : 'Daily valley', icon: 'calendar', run: () => startDaily() },
-        { label: 'Free play from a word', icon: 'edit', run: () => askWord() },
-        { label: 'Field book', icon: 'book', run: () => book() },
-        cur && cur.mode !== 'v' ? { label: 'Back to the river', icon: 'left', run: () => startValley(D.state.at) } : null,
-        { label: 'Clear this valley', icon: 'restart', off: !cur || !cur.moves.length, run: () => clearMoves() }],
-      help: `<p>Brown lines join places of the same height. Water runs across them, downhill.</p>
-        <p><b>Shovel</b>: drag from where to dig to where to pile. Each drag is one shovelful.</p>
-        <p><b>Rain</b> shows where the water goes. Keep houses dry; give fields enough water but not too much.</p>
-        <p><b>Section</b> draws the ground along a line. <b>Drop</b> shows the way one drop runs.</p>
-        <p>Tap a sluice while it rains to open it, once.</p>
-        <p>Medals: the valley kept, no more shovelfuls than needed, nobody even damp.</p>`,
-      layout: () => layout(), save: () => save(), back,
-      keys
+        { label: 'Sandbox', icon: 'plus', run: () => startSandbox() },
+        cur && cur.mode !== 'v' ? { label: 'Back to the levels', icon: 'left', run: () => startLevel(lastLevel()) } : null],
+      help: `<p>Drag on the map: earth comes out where you start and lands where you let go.</p>
+        <p>The blue drops show where water runs right now.</p>
+        <p><b>Rain</b>: keep the houses dry, fill the fields' gauges, turn the wheels.</p>
+        <p>Tap a sluice while it rains to open it.</p>
+        <p>Stars: saved · no wet feet · few shovelfuls.</p>`,
+      layout: () => layout(), save: () => save(), back, keys,
+      pause: () => { quiet(); }, resume: () => { wake(); }
     });
     if (!F) return;
     F.head.settings.innerHTML = ICON.gear;
 
-    const D = F.follow(K.data(ID, { clean, merge }), () => { hud(); });
-    const P = K.prefs(ID, { game: null, diff: 1, speed: 1, ci: 1, help: 0, amb: 1 });
-    const C = F.canvas(F.q('canvas')), LP = F.loop(tick, false), stage = F.q('.ck-stage'), slip = F.q('.fp-slip'), wait = F.q('.fp-wait');
-    // cur: { mode 'v' | 'd' | 'f', idx, id, day, word, R, L, moves, drops }
-    let cur = null, gr = null, disp = null, S = null, phase = 'plan', tool = 'dig', paused = false, prev = null, prevJob = null, making2 = null;
-    let M = { x: 0, y: 0, cs: 10, rot: false }, base = null, wcan = null, wimg = null, drag = null, cut = null, path = null, cursor = null, marks = null, hint = -1, rainT = 0, drops = [];
-    let theme = null, sound = null, keyA = -1;
+    const D = F.follow(K.data(ID, { clean, merge }), () => hud());
+    const P = K.prefs(ID, { game: null, diff: 1, lines: 1, day: null });
+    const stage = F.q('.ck-stage'), C = F.canvas(F.q('canvas')), LP = F.loop(tick, false), endBar = F.q('.fp-end'), waitEl = F.q('.fp-wait');
+    const LC = document.createElement('canvas'), LG = LC.getContext('2d');           // the contour lines, at the size of the screen
+    const TC = document.createElement('canvas'); TC.width = LW; TC.height = LH; const TG = TC.getContext('2d'), IMG = TG.createImageData(LW, LH);   // the land
+    const WC = document.createElement('canvas'); WC.width = WW; WC.height = WH; const WG = WC.getContext('2d'), WIMG = WG.createImageData(WW, WH);   // the water
+    let wet = false;                                                                 // is there water to draw
+    const still = K.still();
+    // cur: { mode 'v' | 'd' | 's', idx, id, day, name, L, moves, allow }
+    let cur = null, gr = null, show = null, disp = new Float32Array(N), moving = false, lo = 0, hi = 1, S = null, phase = 'plan', res = null, stain = null;
+    let V = { rot: false, cs: 8, ox: 0, oy: 0 }, downDirty = false, linesDirty = true, landDirty = true, waterDirty = true;
+    let drag = null, cursor = null, pick = null, drops = [], dust = [], clods = [], shake = 0, lastTouch = 0, acc = 0, spawnAcc = 0, streak = 0, ghostT = 0;
+    let dn = new Int32Array(N), seen = null, lit = new Uint8Array(0), rainOn = false, sandL = null, idleSteps = 0, job = null, sound = null, made = null;
+    let hold = 0, rise = [], flooded = new Uint8Array(0), filled = new Uint8Array(0), lastIdx = 0, qs = [0, 1], acc8 = new Float32Array(N), LUT = new Float32Array(3), lutLo = 0;
 
     // ---- the valleys
-    loadAll().then(() => {
+    loadVal().then(() => {
       if (!F.open) return;
       const g = P.game;
-      if (g && g.mode === 'd' && g.day === K.dayKey()) startDaily(g.moves);
-      else if (g && g.mode === 'f' && typeof g.word === 'string') startFree(g.word, g.moves);
-      else startValley(g && g.mode === 'v' && typeof g.idx === 'number' ? K.clamp(g.idx, 0, D.state.at) : D.state.at, g && g.mode === 'v' ? g.moves : null);
+      if (g && g.mode === 'd' && g.day === K.dayKey() && P.day && P.day.day === g.day) startDaily(g.moves);
+      else if (g && g.mode === 's' && typeof g.idx === 'number') startSandbox(g.idx, g.moves);
+      else {
+        const top = opened(D.state);
+        let idx = g && g.mode === 'v' ? ORDER.indexOf(g.id) : -1;
+        if (idx < 0 || idx >= top) idx = Math.min(top - 1, firstUnsaved());
+        startLevel(idx, g && g.mode === 'v' && g.id === ORDER[idx] ? g.moves : null);
+      }
+      F.later(() => prepareDaily(), 1500);
     }, () => { if (F.open) F.flash('The valleys didn’t load. Try again later.', 4000); });
 
-    function valley(idx) { const R = VAL.list[idx]; return unpack(R, R.P); }
+    const byId = id => VAL.list.find(R => R.id === id);
+    function firstUnsaved() { const i = ORDER.findIndex(id => !D.state.v[id]); return i < 0 ? ORDER.length - 1 : i; }
+    function lastLevel() { return K.clamp(lastIdx, 0, opened(D.state) - 1); }
     function setUp(o, L, moves) {
-      cur = Object.assign({ moves: [], drops: 0 }, o, { L });
-      (Array.isArray(moves) ? moves : []).forEach(m => { if (Array.isArray(m) && m.length === 4 && m.every(v => Number.isInteger(v)) && cur.moves.length < L.shovels) { const g0 = ground(L, cur.moves); if (!shovelNo(L, g0.g, g0.mat, m)) cur.moves.push(m); } });
-      S = null; phase = 'plan'; paused = false; cut = null; path = null; drag = null; marks = null; hint = -1; prev = null;
-      F.q('.fp-after').hidden = true; F.unsheet(); regrade(); hud(); tools(); save(); legend();
-      C.el.setAttribute('aria-label', 'Contour map of ' + (o.name || 'the valley'));
+      cur = Object.assign({ moves: [] }, o, { L });
+      cur.allow = cur.mode === 's' ? 99 : allowed(L, P.diff);
+      (Array.isArray(moves) ? moves : []).forEach(m => { if (Array.isArray(m) && m.length === 4 && m.every(v => Number.isInteger(v)) && cur.moves.length < cur.allow) { const g0 = ground(L, cur.moves); if (!shovelNo(L, g0.g, g0.mat, m)) cur.moves.push(m); } });
+      // colors by rank: as much meadow as rock on every map, so valley and ridge always differ
+      const hs = Array.from(L.h).sort((x, y) => x - y); lo = hs[0]; hi = Math.max(lo + 20, hs[N - 1]);
+      qs = []; for (let q = 0; q <= 16; q++) qs.push(hs[Math.min(N - 1, Math.round(q / 16 * (N - 1)))]);
+      // the color of every height, a quarter of a decimeter apart, from well below the lowest to well above the highest
+      lutLo = lo - 40; const n = Math.ceil((hi + 60 - lutLo) * 4), c = [0, 0, 0]; LUT = new Float32Array(n * 3);
+      for (let q = 0; q < n; q++) { const h = lutLo + q / 4, band = Math.floor(h / 10) * 10 + 5; ramp(rank(band * 0.75 + h * 0.25), c); LUT[q * 3] = c[0]; LUT[q * 3 + 1] = c[1]; LUT[q * 3 + 2] = c[2]; }
+      S = null; phase = 'plan'; res = null; stain = null; drag = null; pick = null; drops = []; dust = []; clods = []; rainOn = false; sandL = null; idleSteps = 0;
+      flooded = new Uint8Array(L.objs.length); filled = new Uint8Array(L.objs.length); seen = null;
+      regrade(true); waterDirty = true;
+      endBar.hidden = true; waitEl.hidden = true; F.unsheet();
+      if (cur.mode === 's') { sandL = sandbox(L); S = newSim(sandL, { moves: cur.moves, open: L.gates.map(() => null) }); }
+      hud(); save(); layout();
+      C.el.setAttribute('aria-label', 'Map of ' + (o.name || 'the valley'));
+      teach();
+      wake();
     }
-    function startValley(idx, moves) {
-      idx = K.clamp(idx | 0, 0, VAL.list.length - 1);
-      const R = VAL.list[idx];
-      setUp({ mode: 'v', idx, id: R.id, R, name: R.name }, valley(idx), moves);
-      tell();
-      teach(0);
+    function startLevel(idx, moves) {
+      idx = K.clamp(idx | 0, 0, ORDER.length - 1); lastIdx = idx;
+      const R = byId(ORDER[idx]);
+      setUp({ mode: 'v', idx, id: R.id, name: R.name }, unpack(R, R.P), moves);
     }
-    function startDaily(moves) { const day = K.dayKey(); survey({ mode: 'd', day, name: 'Daily valley' }, 'day:' + day, moves); }
-    function startFree(word, moves) { survey({ mode: 'f', word, name: word }, 'word:' + word.toLowerCase(), moves); }
-    // a valley made here and now, in slices between pictures
-    function survey(o, word, moves) {
-      if (making2) making2.stop = true;
-      const job = making2 = { stop: false }, list = VAL.list.filter(R => !R.when);
-      wait.hidden = false; F.unsheet();
-      let k = 0, R = freeRecipe(list, word), it = making(R, 0);
+    function startSandbox(idx, moves) {
+      idx = K.clamp(idx == null ? (cur && cur.mode === 'v' ? cur.idx : lastLevel()) : idx, 0, ORDER.length - 1);
+      const R = byId(ORDER[idx]);
+      setUp({ mode: 's', idx, id: R.id, name: R.name }, unpack(R, R.P), moves);
+    }
+    // the daily valley: made in slices soon after the panel opens, kept for the day
+    function prepareDaily(then) {
+      const day = K.dayKey();
+      if (P.day && P.day.day === day && P.day.P) { if (then) then(); return; }
+      if (job) { job.then = then || job.then; return; }
+      const it = dailyMaking(VAL.list, day), me = job = { then };
       const slice = () => {
-        if (job.stop || !F.open) return;
+        if (job !== me || !F.open) return;
         const t0 = performance.now();
-        while (performance.now() - t0 < 9) {
-          const v = it.next();
-          if (!v.done) continue;
-          if (v.value) { making2 = null; wait.hidden = true; setUp(Object.assign(o, { R }), v.value, moves); slipText(STORY.back[seedOf(word) % STORY.back.length]); return; }
-          k++;
-          if (k % 6 === 0) R = freeRecipe(list, word + '#' + k);
-          it = making(R, k);
-          if (k > 60) { making2 = null; wait.hidden = true; F.flash('No valley in that word. Try another.'); if (!cur) startValley(D.state.at); return; }
+        while (performance.now() - t0 < 8) {
+          const v = it.next(); if (!v.done) continue;
+          job = null;
+          if (!v.value) { if (me.then) { waitEl.hidden = true; F.flash('No daily valley today. Try the sandbox.'); } return; }
+          const L = v.value.L; P.set('day', { day, R: v.value.R, P: L.pack, wet: judge(L, run(L, L.sol)).damp ? 1 : 0 });
+          if (me.then) me.then();
+          return;
         }
-        F.later(slice, 0);
+        F.later(slice, me.then ? 0 : 30);
       };
-      slice();
+      F.later(slice, 0);
     }
-    function save() { if (cur) P.set('game', { mode: cur.mode, idx: cur.idx, day: cur.day, word: cur.word, moves: cur.moves.map(m => m.slice()) }); }
+    function startDaily(moves) {
+      const day = K.dayKey();
+      if (!(P.day && P.day.day === day && P.day.P)) { waitEl.hidden = false; waitEl.firstChild.textContent = 'Drawing today’s valley…'; prepareDaily(() => { waitEl.hidden = true; startDaily(moves); }); return; }
+      let L = null; try { L = unpack(P.day.R, P.day.P); } catch (e) { L = null; }
+      if (!L) { P.set('day', null); return startDaily(moves); }
+      L.wetOk = !!P.day.wet;
+      setUp({ mode: 'd', day, name: 'Daily valley' }, L, moves);
+    }
+    function save() { if (cur) P.set('game', { mode: cur.mode, id: cur.id, idx: cur.idx, day: cur.day, moves: cur.moves.map(m => m.slice()) }); }
 
-    // the ground as the shovelfuls left it; what is drawn is the same a little smoothed
-    function regrade(extra) {
-      const L = cur.L, mv = extra ? cur.moves.concat([extra]) : cur.moves;
-      gr = ground(L, mv);
-      disp = new Float32Array(N);
+    // ---- the ground as the shovelfuls left it (and as the finger would leave it)
+    function regrade(jump) {
+      gr = ground(cur.L, cur.moves); setShow(gr.g, jump);
+    }
+    function setShow(g, jump) {
+      show = g; if (jump) disp = Float32Array.from(g); moving = true; landDirty = true; linesDirty = true;
+      if (jump || !LP.on) downhill(); else downDirty = true;
+      wake();
+    }
+    // where a drop goes from every cell: down the steepest of its eight neighbors; across flat ground toward where it
+    // can leave (a flood from the bottom edge finds that way); nowhere, at the bottom of a real hollow
+    function downhill() {
+      const L = cur.L, s = new Float32Array(N), w0 = L.w0, sea = !!L.sea;
+      for (let i = 0; i < N; i++) s[i] = 10 * (show[i] + (L.gate[i] >= 0 && !(S && S.open[L.gate[i]] >= 0) ? L.gates[L.gate[i]].up : 0));
+      if (w0 && phase === 'plan' && !S) for (let q = 0; q < w0.length; q += 2) s[w0[q]] += w0[q + 1];
+      // the flood: from the bottom row up, each cell reached from the lowest way out
+      const F = new Float32Array(N).fill(Infinity), via = new Int32Array(N).fill(-2), heap = [];
+      const push = i => { heap.push(i); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (F[heap[p]] <= F[heap[k]]) break; const t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; } };
+      const pop = () => { const top = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (;;) { const a = 2 * k + 1, b = a + 1; let m = k; if (a < heap.length && F[heap[a]] < F[heap[m]]) m = a; if (b < heap.length && F[heap[b]] < F[heap[m]]) m = b; if (m === k) break; const t = heap[m]; heap[m] = heap[k]; heap[k] = t; k = m; } } return top; };
+      for (let x = 0; x < W; x++) { const i = ix(x, H - 1); F[i] = s[i]; push(i); }
+      const order = new Int32Array(N); let no = 0;
+      while (heap.length) { const i = pop(); order[no++] = i; for (let k = 0; k < 4; k++) { const j = NB[i * 4 + k]; if (j < 0 || F[j] !== Infinity) continue; F[j] = Math.max(s[j], F[i] + 0.01); via[j] = i; push(j); } }
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        let s = 0, n = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!inside(x + dx, y + dy)) continue; const k = dx || dy ? (dx && dy ? 1 : 2) : 4; s += k * gr.g[ix(x + dx, y + dy)]; n += k; }
-        disp[ix(x, y)] = s / n;
+        const i = ix(x, y); let best = -1, bd = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy || !inside(x + dx, y + dy)) continue;
+          const j = ix(x + dx, y + dy), d = (s[i] - s[j]) / (dx && dy ? 1.414 : 1);
+          if (d > bd) { bd = d; best = j; }
+        }
+        if (best < 0) best = F[i] - s[i] >= 15 ? -1 : via[i];
+        dn[i] = y === H - 1 && !sea && bd < 6 ? -2 : best;
       }
-      base = null;
-      if (!extra) preview();
-      draw();
-    }
-    // Relaxed: where the water would stand, worked out in slices
-    function preview() {
-      if (prevJob) prevJob.stop = true; prev = null;
-      if (P.diff !== 0 || !cur) return;
-      const job = prevJob = { stop: false }, Sx = newSim(cur.L, { moves: cur.moves.slice(), open: cur.L.gates.map(() => (cur.L.sol && cur.L.sol.open ? null : null)) });
-      const go = () => { if (job.stop || !F.open) return; const t0 = performance.now(); while (Sx.t < STEPS && performance.now() - t0 < 8) step(Sx); if (Sx.t < STEPS) F.later(go, 16); else { prev = Sx.mx; prevJob = null; draw(); } };
-      F.later(go, 30);
+      // how much water passes each cell: a little rain on every cell, the springs and the river on theirs, all sent downhill
+      // (the flood met the cells from low to high: taken the other way round, every cell comes before the one it drains to)
+      acc8.fill(1); sources().forEach(([i, n]) => { acc8[i] += n * 30; });
+      for (let q = no - 1; q >= 0; q--) { const i = order[q], j = dn[i]; if (j >= 0) acc8[j] += acc8[i]; }
     }
 
-    // ---- the story: one slip at a time, kept in the field book
-    function seen(k) { if (!D.state.s.includes(k)) { D.state.s.push(k); D.state.s.sort(); D.save(); } }
-    let queue = [], carry = '';
-    function slipText(t) { queue = t ? [t] : []; showSlip(); }
-    let coachWait = null;
-    function showSlip() { const t = queue.shift(); if (!t) { slip.hidden = true; if (coachWait != null) { const n = coachWait; coachWait = null; teach(n); } return; } slip.querySelector('p').textContent = t; slip.hidden = false; F.say(t); }
-    F.on(slip, 'click', () => showSlip());
-    function tell() {
-      const id = cur.id, r = cur.R.st - 1, first = cur.idx % 10 === 0;
-      const q = [];
-      if (carry) { q.push(carry); carry = ''; }
-      if (cur.idx === 0 && !D.state.s.includes('start')) { q.push(STORY.start); seen('start'); }
-      if (first && !D.state.s.includes('r' + (r + 1))) { q.push(told(STORY.regions[r].intro, D.state.f)); seen('r' + (r + 1)); }
-      if (!D.state.s.includes(id)) { q.push(STORY.notes[id]); seen(id); }
-      queue = q; showSlip();
+    // ---- where the map lies on the screen: upright, or turned so the river runs left to right on a wide screen
+    function layout() {
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      C.size(w, h);
+      const rot = w > h * 1.08, cw = rot ? H : W, ch = rot ? W : H, cs = Math.max(2, Math.min((w - 2) / cw, (h - 2) / ch));
+      V = { rot, cs, ox: Math.round((w - cw * cs) / 2), oy: Math.round(Math.min((h - ch * cs) / 2, 4)), bw: cw * cs, bh: ch * cs };
+      const k = C.k; LC.width = Math.round(w * k); LC.height = Math.round(h * k);
+      landDirty = true; linesDirty = true; draw();
     }
-    function teach(n) {
-      if (!cur || cur.mode !== 'v' || cur.idx !== 0) return;
-      const line = ['Drag from a high spot to a low one: one shovelful', 'Tap Rain to see where the water goes', 'Keep the houses dry. Undo takes a shovelful back'][n];
-      if (!line || (n && D.state.v['v1-1'])) return;
-      // the coach waits until the story slip is put away: on a small phone the two would cover the map
-      if (!slip.hidden) { coachWait = n; return; }
-      F.coach(line, n ? String(n) : '');
+    const toS = (x, y) => (V.rot ? [V.ox + y * V.cs, V.oy + (W - x) * V.cs] : [V.ox + x * V.cs, V.oy + y * V.cs]);
+    const toC = (X, Y) => (V.rot ? [W - (Y - V.oy) / V.cs, (X - V.ox) / V.cs] : [(X - V.ox) / V.cs, (Y - V.oy) / V.cs]);
+    const cellXY = i => toS(i % W + 0.5, ((i / W) | 0) + 0.5);
+    function inCells(g) { const k = C.k, c = V.cs; if (V.rot) g.setTransform(0, -c * k, c * k, 0, V.ox * k, (V.oy + W * c) * k); else g.setTransform(c * k, 0, 0, c * k, V.ox * k, V.oy * k); }
+
+    // ---- the land in relief: colored by height in bands of a meter, lit from the upper left of the screen
+    function paintLand() {
+      landDirty = false;
+      const sh = new Float32Array(N), ta = new Float32Array(N), tr = new Float32Array(N), tg = new Float32Array(N), tb = new Float32Array(N);
+      // fresh earth: dark where it was dug, brown where it was piled
+      const dug = new Float32Array(N), piled = new Float32Array(N), ms = cur.moves.concat(drag && drag.ok ? [drag.m] : []);
+      ms.forEach(m => STAMP.forEach(([ox, oy, v]) => { if (inside(m[0] + ox, m[1] + oy)) dug[ix(m[0] + ox, m[1] + oy)] += v; if (inside(m[2] + ox, m[3] + oy)) piled[ix(m[2] + ox, m[3] + oy)] += v; }));
+      const lx = V.rot ? 0.5 : -0.5, ly = -0.5, lz = 0.71, Z = 0.16;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = ix(x, y);
+        const gx = (disp[ix(Math.min(W - 1, x + 1), y)] - disp[ix(Math.max(0, x - 1), y)]) / (x && x < W - 1 ? 2 : 1);
+        const gy = (disp[ix(x, Math.min(H - 1, y + 1))] - disp[ix(x, Math.max(0, y - 1))]) / (y && y < H - 1 ? 2 : 1);
+        const nx = -gx * Z, ny = -gy * Z, nl = Math.sqrt(nx * nx + ny * ny + 1);
+        sh[i] = K.clamp(1 + 1.25 * ((nx * lx + ny * ly + lz) / nl - lz), 0.5, 1.35);
+        // kinds of earth, and where the last rain stood: a tint toward a color
+        const m = gr.mat[i]; let a = 0, r = 0, g = 0, b = 0;
+        if (m === ROCK) { a = 0.3; r = 150; g = 146; b = 138; } else if (m === SAND) { a = 0.22; r = 232; g = 214; b = 152; } else if (m === CLAY) { a = 0.12; r = 176; g = 116; b = 84; }
+        if (dug[i] || piled[i]) { const f = Math.min(0.55, (dug[i] + piled[i]) * 0.09), dr = dug[i] > piled[i]; const R2 = dr ? 84 : 150, G2 = dr ? 60 : 112, B2 = dr ? 40 : 72; r = (r * a + R2 * f) / (a + f); g = (g * a + G2 * f) / (a + f); b = (b * a + B2 * f) / (a + f); a = a + f - a * f; }
+        if (stain && stain[i]) { const s2 = 0.4 * stain[i] / 255; r = (r * a + 64 * s2) / (a + s2); g = (g * a + 70 * s2) / (a + s2); b = (b * a + 72 * s2) / (a + s2); a = a + s2 - a * s2; }
+        ta[i] = a; tr[i] = r * a; tg[i] = g * a; tb[i] = b * a;
+      }
+      const d = IMG.data, X0 = GL.x0, X1 = GL.x1, TX = GL.tx, top = LUT.length / 3 - 1;
+      let p = 0;
+      for (let py = 0; py < LH; py++) {
+        const y0 = GL.y0[py] * W, y1 = GL.y1[py] * W, ty = GL.ty[py];
+        for (let px = 0; px < LW; px++, p += 4) {
+          const tx = TX[px], A = y0 + X0[px], B = y0 + X1[px], Cc = y1 + X0[px], E = y1 + X1[px];
+          const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+          const h = disp[A] * w00 + disp[B] * w10 + disp[Cc] * w01 + disp[E] * w11;
+          let q = ((h - lutLo) * 4) | 0; q = q < 0 ? 0 : q > top ? top : q; q *= 3;
+          const s = sh[A] * w00 + sh[B] * w10 + sh[Cc] * w01 + sh[E] * w11, a = ta[A] * w00 + ta[B] * w10 + ta[Cc] * w01 + ta[E] * w11;
+          let r = LUT[q], g = LUT[q + 1], b = LUT[q + 2];
+          if (a > 0.01) { r = r * (1 - a) + tr[A] * w00 + tr[B] * w10 + tr[Cc] * w01 + tr[E] * w11; g = g * (1 - a) + tg[A] * w00 + tg[B] * w10 + tg[Cc] * w01 + tg[E] * w11; b = b * (1 - a) + tb[A] * w00 + tb[B] * w10 + tb[Cc] * w01 + tb[E] * w11; }
+          d[p] = r * s; d[p + 1] = g * s; d[p + 2] = b * s; d[p + 3] = 255;
+        }
+      }
+      TG.putImageData(IMG, 0, 0);
+    }
+    // where a height stands among all the map's heights, 0 to 1 (and a little beyond, for earth piled above the top)
+    function rank(h) {
+      if (h <= qs[0]) return 0; const n = qs.length - 1; if (h >= qs[n]) return 1;
+      let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; if (qs[m] <= h) a = m; else b = m; }
+      return (a + (h - qs[a]) / ((qs[b] - qs[a]) || 1)) / n;
+    }
+    // the water over it: depth between the cells, deeper is darker; where it runs fast, it shines
+    function paintWater(t) {
+      waterDirty = false;
+      const L = cur.L, d = WIMG.data, wd = new Float32Array(N), sp = new Float32Array(N);
+      let any = false;
+      if (S) for (let i = 0; i < N; i++) { wd[i] = S.w[i]; if (S.w[i] > 1) any = true; sp[i] = Math.min(1, (Math.abs(S.vx[i]) + Math.abs(S.vy[i])) / 14); }
+      else if (L.w0) { any = true; for (let q = 0; q < L.w0.length; q += 2) wd[L.w0[q]] = L.w0[q + 1]; }
+      wet = any; if (!any) return;
+      const ph = (t || 0) / 260, X0 = GW.x0, X1 = GW.x1, TX = GW.tx;
+      let p = 0;
+      for (let py = 0; py < WH; py++) {
+        const y0 = GW.y0[py] * W, y1 = GW.y1[py] * W, ty = GW.ty[py];
+        for (let px = 0; px < WW; px++, p += 4) {
+          const tx = TX[px], a = y0 + X0[px], b = y0 + X1[px], c = y1 + X0[px], e = y1 + X1[px];
+          const w00 = (1 - tx) * (1 - ty), w10 = tx * (1 - ty), w01 = (1 - tx) * ty, w11 = tx * ty;
+          const dep = wd[a] * w00 + wd[b] * w10 + wd[c] * w01 + wd[e] * w11;
+          if (dep <= 1.2) { d[p + 3] = 0; continue; }
+          const al = Math.min(0.88, (dep - 1.2) / 6 * 0.7 + 0.16), k = Math.min(1, dep / 70);
+          let wr = 110 - 84 * k, wg = 182 - 84 * k, wb = 236 - 56 * k;
+          const s = sp[a] * w00 + sp[b] * w10 + sp[c] * w01 + sp[e] * w11;
+          if (s > 0.05) { const hl = s * WAVE[((px * 0.9 + py * 0.6 - ph * (2 + 6 * s)) * 40.7) & 255] * 45; wr += hl; wg += hl; wb += hl * 0.5; }
+          d[p] = wr; d[p + 1] = wg; d[p + 2] = wb; d[p + 3] = al * 255;
+        }
+      }
+      WG.putImageData(WIMG, 0, 0);
+    }
+    // contour lines every meter, a darker one every five: marching squares over the cells' centers
+    function paintLines() {
+      linesDirty = false;
+      const g = LG; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, LC.width, LC.height);
+      if (!P.lines) return;
+      inCells(g);
+      const minor = new Path2D(), major = new Path2D();
+      const seg = (path, ax, ay, bx, by) => { path.moveTo(ax, ay); path.lineTo(bx, by); };
+      for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+        const a = disp[ix(x, y)], b = disp[ix(x + 1, y)], c = disp[ix(x + 1, y + 1)], d = disp[ix(x, y + 1)];
+        const mn = Math.min(a, b, c, d), mx = Math.max(a, b, c, d);
+        for (let lv = Math.ceil(mn / 10) * 10; lv < mx; lv += 10) {
+          if (lv === mn) continue;
+          const pts = [], cx = x + 0.5, cy = y + 0.5;
+          const e = (p, q, px, py, qx, qy) => { if ((p < lv) !== (q < lv)) { const t = (lv - p) / (q - p); pts.push(px + (qx - px) * t, py + (qy - py) * t); } };
+          e(a, b, cx, cy, cx + 1, cy); e(b, c, cx + 1, cy, cx + 1, cy + 1); e(c, d, cx + 1, cy + 1, cx, cy + 1); e(d, a, cx, cy + 1, cx, cy);
+          const path = lv % 50 === 0 ? major : minor;
+          if (pts.length === 4) seg(path, pts[0], pts[1], pts[2], pts[3]);
+          else if (pts.length === 8) { seg(path, pts[0], pts[1], pts[2], pts[3]); seg(path, pts[4], pts[5], pts[6], pts[7]); }
+        }
+      }
+      g.lineCap = 'round';
+      g.strokeStyle = 'rgba(60,40,20,0.30)'; g.lineWidth = 0.9 / V.cs; g.stroke(minor);
+      g.strokeStyle = 'rgba(60,38,18,0.55)'; g.lineWidth = 1.5 / V.cs; g.stroke(major);
     }
 
-    // ---- the legend, on a wide panel: only what this sheet shows
-    const SIGN = {
-      contour: ['Contour, every ' + '…', '<path d="M2 15c4-6 8 2 12-4s6-2 8-3" stroke="#a4743f"/>'],
-      stream: ['Where water runs', '<path d="M3 5c5 3 2 8 8 9s7 5 10 6" stroke="#2a6cb4" stroke-width="2"/>'],
-      house: ['House: keep it dry', '<path d="M5 13l7-7 7 7h-2v6H7v-6z" fill="currentColor" stroke="none"/>'],
-      field: ['Rice field: wet, not drowned', '<rect x="3" y="6" width="18" height="12" stroke="#5f8a2a"/><path d="M6 14l1.5-3 1.5 3M11 14l1.5-3 1.5 3M16 14l1.5-3 1.5 3" stroke="#5f8a2a"/>'],
-      mill: ['Mill: needs water past it', '<circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14M7 7l10 10M17 7 7 17"/>'],
-      road: ['Road: keep it above water', '<path d="M2 9h20M2 15h20M6 9v-2M12 9v-2M18 9v-2"/>'],
-      culvert: ['Culvert under the road', '<path d="M5 16a7 7 0 0 1 14 0M3 16h18"/>'],
-      sluice: ['Sluice: tap while it rains', '<rect x="4" y="9" width="16" height="6" fill="currentColor" stroke="none"/>'],
-      barrow: ['Burial mound: no water, no spade', '<circle cx="12" cy="12" r="8"/><path d="M12 9v6M10 12h4"/>'],
-      pond: ['Frog pond: full at the end', '<ellipse cx="12" cy="12" rx="8" ry="5" stroke="#2a6cb4" stroke-dasharray="2 2"/>'],
-      spring: ['Spring', '<circle cx="10" cy="10" r="4" stroke="#2a6cb4"/><path d="M13 12c3 2 3 5 1 7" stroke="#2a6cb4"/>'],
-      crack: ['Crack in the dike', '<path d="M5 5l6 6-3 2 10 6"/>'],
-      down: ['Village downstream: send it water', '<path d="M12 4v14M7 13l5 5 5-5"/>']
-    };
-    function legend() {
-      const el = F.q('.fp-legend'), have = new Set(['contour', 'stream']); cur.L.objs.forEach(o => have.add(o.t));
-      if (cur.L.objs.some(o => o.t === 'spring' && o.salt)) have.add('salt');
-      SIGN.contour[0] = 'Contour every ' + [0.5, 1, 2][P.ci] + ' m';
-      el.innerHTML = Object.keys(SIGN).filter(k => have.has(k)).map(k => '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' + SIGN[k][1] + '</svg><span>' + K.esc(SIGN[k][0]) + '</span></div>').join('');
-      placeLegend();
+    // ---- the picture
+    function draw(t, keep) {
+      if (!cur || !C.w) return;
+      t = t || performance.now();
+      if (landDirty && !keep) paintLand();
+      if (waterDirty) paintWater(t);
+      if (linesDirty) paintLines();
+      const g = C.clear(), k = C.k, sx = shake > 0 && !still ? (Math.random() - 0.5) * 6 * shake : 0, sy = shake > 0 && !still ? (Math.random() - 0.5) * 6 * shake : 0;
+      g.save(); g.translate(sx, sy);
+      // a frame, a shadow
+      g.fillStyle = 'rgba(0,0,0,0.18)'; K.rr(g, V.ox - 1, V.oy + 2, V.bw + 2, V.bh + 1, 6); g.fill();
+      g.save(); K.rr(g, V.ox, V.oy, V.bw, V.bh, 5); g.clip();
+      g.save(); inCells(g); g.imageSmoothingEnabled = true; g.drawImage(TC, 0, 0, W, H); if (wet) g.drawImage(WC, 0, 0, W, H); g.restore();
+      g.setTransform(k, 0, 0, k, sx * k, sy * k);
+      g.drawImage(LC, 0, 0, LC.width / k, LC.height / k);
+      if (phase === 'plan' && !(cur.mode === 's' && rainOn)) drawStreams(g);
+      drawThings(g, t);
+      drawDrops(g, t);
+      if (S && phase === 'rain' || (cur.mode === 's' && rainOn)) drawRain(g, t);
+      g.restore();
+      drawHand(g, t);
+      drawDust(g);
+      g.restore();
     }
 
-    // ---- what the bar shows
-    function hud() {
+    // ---- what stands on the land
+    const isDone = () => phase === 'done' && res;
+    function objState(o, k) {
+      // → { p: 0..1 how far a goal is, bad: lost, ok: met, wet: feet wet }
+      const L = cur.L;
+      if (!S) return { p: 0 };
+      const mx = c => c.reduce((m, i) => Math.max(m, cur.mode === 's' ? S.w[i] : S.mx[i]), 0);
+      if (o.t === 'house' || o.t === 'barrow') { const v = mx(o.c); return { bad: v >= WET, wet: v >= DAMP && v < WET }; }
+      if (o.t === 'road') return { bad: mx(o.c) >= ROADWET };
+      if (o.t === 'field') { const v = soakOf(S, o), top = mx(o.c); return { p: o.need ? Math.min(1.2, v / o.need) : 1, drown: !!(o.drown && top > o.drown), ok: v >= o.need }; }
+      if (o.t === 'pond') { const v = Math.floor(o.c.reduce((s, i) => s + S.w[i], 0) / o.c.length); return { p: o.need ? Math.min(1.2, v / o.need) : 1, ok: v >= o.need }; }
+      if (o.t === 'mill') { const v = S.fx[o.c[0]]; return { p: Math.min(1.2, v / (o.need || 1)), ok: v >= o.need }; }
+      if (o.t === 'down') { const v = S.out; return { p: Math.min(1.2, v / (o.need || 1)), ok: v >= o.need && (!o.most || v <= o.most) }; }
+      return {};
+    }
+    function drawThings(g, t) {
+      const L = cur.L, cs = V.cs, k = C.k, judged = isDone() ? res.items : null;
+      const verdict = q => { if (!judged) return null; const r = judged.find(x => x.k === q); return r ? r.ok : null; };
+      // trees where it stays dry
+      g.fillStyle = 'rgba(38,78,40,0.85)';
+      for (const i of L.trees) { if (S && S.w[i] > 6) continue; const [x, y] = cellXY(i), j = hash(i, 3); g.beginPath(); g.arc(x + (j - 0.5) * cs * 0.5, y + (hash(i, 5) - 0.5) * cs * 0.5, cs * (0.26 + j * 0.14), 0, 6.283); g.fill(); }
+      g.fillStyle = 'rgba(120,170,90,0.55)';
+      for (const i of L.trees) { if (S && S.w[i] > 6) continue; const [x, y] = cellXY(i), j = hash(i, 3); g.beginPath(); g.arc(x + (j - 0.5) * cs * 0.5 - cs * 0.08, y + (hash(i, 5) - 0.5) * cs * 0.5 - cs * 0.08, cs * 0.12, 0, 6.283); g.fill(); }
+      // rock: gray speckles that can't be dug
+      g.fillStyle = 'rgba(70,66,60,0.55)';
+      for (let i = 0; i < N; i++) { if (gr.mat[i] !== ROCK) continue; const [x, y] = cellXY(i); for (let n = 0; n < 3; n++) g.fillRect(x + (hash(i, n) - 0.5) * V.cs * 0.9, y + (hash(i, n + 7) - 0.5) * V.cs * 0.9, 1.6, 1.6); }
+      // roads and dikes under everything else
+      L.objs.forEach((o, q) => {
+        if (o.t === 'road') {
+          g.save(); inCells(g); g.fillStyle = 'rgba(120,112,100,0.9)'; o.c.forEach(i => g.fillRect(i % W, (i / W) | 0, 1, 1));
+          g.strokeStyle = 'rgba(245,240,220,0.8)'; g.lineWidth = 1.2 / cs; g.setLineDash([0.6, 0.6]); g.beginPath(); const y = ((o.c[0] / W) | 0) + 0.5; g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.restore();
+          const st = objState(o, q); if (st.bad) { g.save(); inCells(g); g.fillStyle = 'rgba(70,140,210,0.55)'; o.c.forEach(i => { if (S.mx[i] >= ROADWET) g.fillRect(i % W, (i / W) | 0, 1, 1); }); g.restore(); }
+        } else if (o.t === 'dike') {
+          g.save(); inCells(g); g.strokeStyle = 'rgba(92,70,44,0.85)'; g.lineWidth = 0.55; g.lineCap = 'round'; g.beginPath(); o.c.forEach((i, n) => { const x = i % W + 0.5, y = ((i / W) | 0) + 0.5; n ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.restore();
+        }
+      });
+      L.objs.forEach((o, q) => {
+        const st = objState(o, q), vd = verdict(q);
+        if (o.t === 'house') house(g, o.c[0], st, vd, t, q);
+        else if (o.t === 'barrow') barrow(g, o, st, vd);
+        else if (o.t === 'field' || o.t === 'pond') field(g, o, st, vd, t);
+        else if (o.t === 'mill') mill(g, o, st, vd, t);
+        else if (o.t === 'spring') spring(g, o, t);
+        else if (o.t === 'culvert') { const [x, y] = cellXY(o.c[0]); g.fillStyle = '#2b2620'; g.beginPath(); g.arc(x, y + cs * 0.15, cs * 0.42, Math.PI, 0); g.closePath(); g.fill(); }
+        else if (o.t === 'crack') { g.save(); inCells(g); g.strokeStyle = '#3a2a1a'; g.lineWidth = 0.16; g.beginPath(); o.c.forEach(i => { const x = i % W, y = (i / W) | 0; g.moveTo(x + 0.15, y + 0.2); g.lineTo(x + 0.45, y + 0.55); g.lineTo(x + 0.3, y + 0.7); g.lineTo(x + 0.8, y + 0.9); }); g.stroke(); g.restore(); }
+        else if (o.t === 'sluice') sluice(g, o, t);
+        else if (o.t === 'down') town(g, o, st, vd);
+      });
+      // where the river comes in
+      L.ins.forEach(f => { const [x, y] = toS(f.c[1] % W + 0.5, 0); chevron(g, x, y, t); });
+      if (L.sea) sea(g, t);
+      // the finger's shovelful: a ring where it digs, a ring where it piles
+      if (pick) ring(g, pick[0], pick[1], 'rgba(255,255,255,0.9)', t);
+      if (drag && drag.to) ring(g, drag.to[0], drag.to[1], drag.ok ? 'rgba(255,240,200,0.95)' : 'rgba(255,120,100,0.95)', t);
+      if (cursor && !drag) { const [x, y] = toS(cursor[0] + 0.5, cursor[1] + 0.5); g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.strokeRect(x - cs * 0.7, y - cs * 0.7, cs * 1.4, cs * 1.4); }
+    }
+    function ring(g, x, y, color, t) { const [X, Y] = toS(x + 0.5, y + 0.5), r = Math.max(26, V.cs * 2.2) + (still ? 0 : 2 * Math.sin(t / 140)); g.strokeStyle = color; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(X, Y, r, 0, 6.283); g.stroke(); g.setLineDash([]); }
+    function mark(g, x, y, ok, r) {
+      g.lineWidth = Math.max(2, r * 0.28); g.lineCap = 'round';
+      g.fillStyle = ok ? 'rgba(46,140,74,0.95)' : 'rgba(200,58,48,0.95)'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      g.strokeStyle = '#fff'; g.beginPath();
+      if (ok) { g.moveTo(x - r * 0.45, y); g.lineTo(x - r * 0.1, y + r * 0.38); g.lineTo(x + r * 0.5, y - r * 0.35); }
+      else { g.moveTo(x - r * 0.4, y - r * 0.4); g.lineTo(x + r * 0.4, y + r * 0.4); g.moveTo(x + r * 0.4, y - r * 0.4); g.lineTo(x - r * 0.4, y + r * 0.4); }
+      g.stroke();
+    }
+    function house(g, i, st, vd, t, q) {
+      const [x, y] = cellXY(i), s = Math.max(10, V.cs * 1.6), bob = st.bad && !still ? Math.sin(t / 180 + q) * 0.8 : 0;
+      if (st.wet || st.bad) { g.strokeStyle = 'rgba(220,240,255,0.85)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(x, y + s * 0.42, s * (0.7 + 0.1 * Math.sin(t / 200 + q)), s * 0.22, 0, 0, 6.283); g.stroke(); }
+      // walls, roof, door
+      g.fillStyle = '#f1e7d4'; g.fillRect(x - s * 0.42, y - s * 0.1, s * 0.84, s * 0.5);
+      g.fillStyle = st.bad ? '#8f3d2e' : '#b4523a'; g.beginPath(); g.moveTo(x - s * 0.56, y - s * 0.08); g.lineTo(x, y - s * 0.58); g.lineTo(x + s * 0.56, y - s * 0.08); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(40,24,16,0.7)'; g.lineWidth = 1; g.stroke(); g.strokeRect(x - s * 0.42, y - s * 0.1, s * 0.84, s * 0.5);
+      g.fillStyle = '#5b3a26'; g.fillRect(x - s * 0.1, y + s * 0.12, s * 0.2, s * 0.28);
+      if (st.bad) {
+        // water to the windows, and somebody on the roof, waving
+        g.fillStyle = 'rgba(70,140,210,0.75)'; g.fillRect(x - s * 0.5, y + s * 0.12, s, s * 0.3);
+        const hx = x + s * 0.05, hy = y - s * 0.62 + bob, wave = still ? 0 : Math.sin(t / 110 + q) * 0.5;
+        g.strokeStyle = '#2b2b2b'; g.lineWidth = Math.max(1.2, s * 0.09); g.lineCap = 'round'; g.beginPath();
+        g.moveTo(hx, hy); g.lineTo(hx, hy - s * 0.32);
+        g.moveTo(hx, hy - s * 0.24); g.lineTo(hx - s * 0.22, hy - s * (0.5 + wave * 0.3));
+        g.moveTo(hx, hy - s * 0.24); g.lineTo(hx + s * 0.22, hy - s * (0.5 - wave * 0.3)); g.stroke();
+        g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(hx, hy - s * 0.42, s * 0.11, 0, 6.283); g.fill(); g.stroke();
+        // a dog that swims round the first house that floods
+        if (q === firstFlooded()) { const a = still ? 0 : t / 900, dx = x + Math.cos(a) * s * 1.2, dy = y + s * 0.5 + Math.sin(a) * s * 0.5; g.fillStyle = '#7a5434'; g.beginPath(); g.arc(dx, dy, s * 0.16, 0, 6.283); g.fill(); g.beginPath(); g.ellipse(dx - s * 0.13, dy - s * 0.06, s * 0.06, s * 0.11, 0.5, 0, 6.283); g.ellipse(dx + s * 0.13, dy - s * 0.06, s * 0.06, s * 0.11, -0.5, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(230,245,255,0.8)'; g.lineWidth = 1; g.beginPath(); g.arc(dx, dy + s * 0.05, s * 0.26, 0.3, 2.8); g.stroke(); }
+      }
+      if (vd != null && (vd === false || phase === 'done')) mark(g, x + s * 0.5, y - s * 0.5, vd, Math.max(6, s * 0.3));
+    }
+    function firstFlooded() { for (let q = 0; q < cur.L.objs.length; q++) if (flooded[q]) return q; return -1; }
+    function barrow(g, o, st, vd) {
+      const [x, y] = cellXY(o.c[4] != null ? o.c[4] : o.c[0]), s = V.cs;
+      g.fillStyle = st.bad ? '#5f7f4c' : '#7d9a5a'; g.beginPath(); g.ellipse(x, y, s * 1.4, s * 1.1, 0, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(40,50,30,0.6)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#d6d1c4'; [[-0.6, 0.1], [0, -0.35], [0.6, 0.1]].forEach(([a, b]) => { g.fillRect(x + a * s - s * 0.15, y + b * s - s * 0.35, s * 0.3, s * 0.6); });
+      if (st.bad) { g.fillStyle = 'rgba(70,140,210,0.6)'; g.beginPath(); g.ellipse(x, y + s * 0.4, s * 1.4, s * 0.5, 0, 0, 6.283); g.fill(); }
+      if (vd != null && (vd === false || phase === 'done')) mark(g, x + s, y - s, vd, Math.max(6, s * 0.4));
+    }
+    function box(o) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; o.c.forEach(i => { const x = i % W, y = (i / W) | 0; [[x, y], [x + 1, y + 1]].forEach(([p, q]) => { const [X, Y] = toS(p, q); a = Math.min(a, X); b = Math.min(b, Y); c = Math.max(c, X); d = Math.max(d, Y); }); }); return [a, b, c - a, d - b]; }
+    function field(g, o, st, vd, t) {
+      const [x, y, w, h] = box(o), p = Math.min(1, st.p || 0), pond = o.t === 'pond';
+      const dry = pond ? [150, 140, 110] : [196, 176, 118], wet = pond ? [70, 140, 200] : [92, 170, 70];
+      g.fillStyle = 'rgb(' + dry.map((v, n) => Math.round(v + (wet[n] - v) * p)).join(',') + ')';
+      g.fillRect(x, y, w, h);
+      if (st.drown) { g.fillStyle = 'rgba(110,80,50,0.7)'; g.fillRect(x, y, w, h); }
+      // rows of rice (reeds round a pond)
+      g.strokeStyle = pond ? 'rgba(40,80,40,0.6)' : 'rgba(40,70,30,' + (0.25 + 0.5 * p) + ')'; g.lineWidth = 1; g.beginPath();
+      const along = w >= h, n = Math.max(2, Math.floor((along ? h : w) / 5));
+      for (let r = 1; r < n; r++) { if (along) { const yy = y + h * r / n; for (let xx = x + 2; xx < x + w - 1; xx += 4) { g.moveTo(xx, yy + 1); g.lineTo(xx + 1, yy - 2 - p * 2); } } else { const xx = x + w * r / n; for (let yy = y + 3; yy < y + h - 1; yy += 4) { g.moveTo(xx - 1, yy); g.lineTo(xx + 2 + p * 2, yy - 1); } } }
+      g.stroke();
+      g.strokeStyle = 'rgba(90,64,34,0.9)'; g.lineWidth = 1.5; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      // the gauge: how much it has drunk of what it needs
+      const gh = Math.max(4, Math.min(7, V.cs * 0.55)), gy = y + h + 2, gw = Math.max(w, 22), gx = x + (w - gw) / 2;
+      g.fillStyle = 'rgba(20,24,30,0.65)'; K.rr(g, gx - 1, gy - 1, gw + 2, gh + 2, 3); g.fill();
+      g.fillStyle = st.drown ? '#a0663a' : p >= 1 ? '#5ad07a' : '#58a8f0'; K.rr(g, gx, gy, Math.max(2, gw * p), gh, 2); g.fill();
+      if (vd != null && (vd === false || phase === 'done')) mark(g, x + w, y, vd, Math.max(6, V.cs * 0.55));
+      else if (p >= 1 && !still) { g.fillStyle = 'rgba(255,255,255,' + (0.4 + 0.3 * Math.sin(t / 120)) + ')'; g.beginPath(); g.arc(x + w - 3, y + 3, 2.2, 0, 6.283); g.fill(); }
+    }
+    function mill(g, o, st, vd, t) {
+      const [x, y] = cellXY(o.c[0]), r = Math.max(8, V.cs * 1.1), a = S ? (o.spin = (o.spin || 0) + Math.min(0.4, (Math.abs(S.vx[o.c[0]]) + Math.abs(S.vy[o.c[0]])) * 0.02)) : 0;
+      g.fillStyle = 'rgba(20,24,30,0.55)'; g.beginPath(); g.arc(x, y, r + 3, 0, 6.283); g.fill();
+      g.strokeStyle = st.ok ? '#5ad07a' : '#58a8f0'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 1.5, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, st.p || 0)); g.stroke();
+      g.strokeStyle = '#d9b98a'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y, r * 0.75, 0, 6.283);
+      for (let s = 0; s < 6; s++) { const b = a + s * Math.PI / 3; g.moveTo(x, y); g.lineTo(x + Math.cos(b) * r * 0.95, y + Math.sin(b) * r * 0.95); }
+      g.stroke();
+      if (vd != null && (vd === false || phase === 'done')) mark(g, x + r, y - r, vd, Math.max(6, V.cs * 0.5));
+    }
+    function spring(g, o, t) {
+      const [x, y] = cellXY(o.c[0]), r = V.cs * 0.45;
+      g.fillStyle = o.salt ? '#f4f4f0' : '#4aa6e8'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      g.strokeStyle = o.salt ? 'rgba(255,255,255,0.8)' : 'rgba(120,200,255,0.8)'; g.lineWidth = 1.2;
+      if (!still) { const f = (t / 1200) % 1; g.globalAlpha = 1 - f; g.beginPath(); g.arc(x, y, r + f * V.cs, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
+      if (o.salt) { g.strokeStyle = '#8a8a80'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - r * 0.6, y); g.lineTo(x + r * 0.6, y); g.moveTo(x, y - r * 0.6); g.lineTo(x, y + r * 0.6); g.stroke(); }
+    }
+    function sluice(g, o, t) {
+      const L = cur.L, gt = L.gates[o.k], [x, y] = toS(gt.x + 0.5, gt.y + 1), s = Math.max(10, V.cs * 1.2), open = S && S.open[o.k] >= 0;
+      if (phase === 'rain' && !open && !still) { g.strokeStyle = 'rgba(255,230,120,' + (0.5 + 0.4 * Math.sin(t / 150)) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, s * 1.3, 0, 6.283); g.stroke(); }
+      g.fillStyle = '#4a3a2a'; g.fillRect(x - s * 0.62, y - s * 0.55, s * 0.2, s * 1.1); g.fillRect(x + s * 0.42, y - s * 0.55, s * 0.2, s * 1.1);
+      g.fillStyle = open ? 'rgba(160,120,70,0.9)' : '#9a6a3a'; const lift = open ? s * 0.55 : 0; g.fillRect(x - s * 0.44, y - s * 0.35 - lift, s * 0.88, s * 0.6);
+      g.strokeStyle = 'rgba(40,24,10,0.8)'; g.lineWidth = 1; g.strokeRect(x - s * 0.44, y - s * 0.35 - lift, s * 0.88, s * 0.6);
+      g.fillStyle = '#4a3a2a'; g.fillRect(x - s * 0.62, y - s * 0.7, s * 1.24, s * 0.16);
+    }
+    function town(g, o, st, vd) {
+      // the town downstream that wants the river: at the bottom edge where the river leaves
+      let bx = 0, bv = 1e9; for (let x = 0; x < W; x++) { const v = show[ix(x, H - 1)]; if (v < bv) { bv = v; bx = x; } }
+      const [x, y] = toS(bx + 0.5, H - 1.4), s = Math.max(9, V.cs);
+      g.fillStyle = 'rgba(20,24,30,0.6)'; K.rr(g, x - s * 1.6, y - s * 0.9, s * 3.2, s * 1.5, 4); g.fill();
+      [[-0.8, 0], [0, -0.15], [0.8, 0]].forEach(([a, b]) => { g.fillStyle = '#f1e7d4'; g.fillRect(x + a * s - s * 0.3, y + b * s - s * 0.1, s * 0.6, s * 0.4); g.fillStyle = '#b4523a'; g.beginPath(); g.moveTo(x + a * s - s * 0.38, y + b * s - s * 0.1); g.lineTo(x + a * s, y + b * s - s * 0.45); g.lineTo(x + a * s + s * 0.38, y + b * s - s * 0.1); g.fill(); });
+      const p = Math.min(1, st.p || 0); g.fillStyle = p >= 1 ? '#5ad07a' : '#58a8f0'; g.fillRect(x - s * 1.4, y + s * 0.38, s * 2.8 * p, 3);
+      if (vd != null && (vd === false || phase === 'done')) mark(g, x + s * 1.6, y - s * 0.9, vd, Math.max(6, s * 0.4));
+    }
+    function chevron(g, x, y, t) {
+      const s = Math.max(7, V.cs * 0.9), o = still ? 0 : ((t / 400) % 1) * s * 0.5;
+      g.strokeStyle = 'rgba(40,120,210,0.95)'; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath();
+      for (let n = 0; n < 2; n++) { const d = n * s * 0.5 + o; if (V.rot) { g.moveTo(x + d - s * 0.3, y - s * 0.5); g.lineTo(x + d + s * 0.1, y); g.lineTo(x + d - s * 0.3, y + s * 0.5); } else { g.moveTo(x - s * 0.5, y + d - s * 0.3 + 3); g.lineTo(x, y + d + s * 0.1 + 3); g.lineTo(x + s * 0.5, y + d - s * 0.3 + 3); } }
+      g.stroke();
+    }
+    function sea(g, t) {
+      const L = cur.L, lvl = S ? tide(L, S.t) : L.sea.mean, k = K.clamp((lvl - (L.sea.mean - L.sea.amp)) / (2 * L.sea.amp || 1), 0, 1);
+      const [ax, ay] = toS(0, H), [bx, by] = toS(W, H), deep = V.cs * (0.4 + 0.6 * k);
+      g.fillStyle = 'rgba(40,110,190,0.8)';
+      if (V.rot) g.fillRect(ax - deep, Math.min(ay, by), deep, Math.abs(by - ay)); else g.fillRect(ax, ay - deep, bx - ax, deep);
+      g.strokeStyle = 'rgba(220,240,255,0.8)'; g.lineWidth = 1; g.beginPath();
+      for (let s = 0; s < 1; s += 0.05) { const [x, y] = toS(s * W, H), o = still ? 0 : Math.sin(t / 300 + s * 20) * 1.5; if (V.rot) { g.moveTo(x - deep + o, y); g.lineTo(x - deep + o, y + 4); } else { g.moveTo(x, y - deep + o); g.lineTo(x + 4, y - deep + o); } }
+      g.stroke();
+    }
+    function drawRain(g, t) {
+      const L = sandL || cur.L; let on = false, side = 'all';
+      if (S) for (const r of L.rain) if (S.t >= r.t0 && S.t < r.t1) { on = true; side = r.side; }
+      if (!on || still) return;
+      g.strokeStyle = 'rgba(225,238,255,0.7)'; g.lineWidth = 1.3; g.beginPath();
+      for (let n = 0; n < 110; n++) {
+        const a = hash(n, 1), b = hash(n, 2), sp = 0.9 + a * 0.4, ph = (t / 700 * sp + b) % 1;
+        let X = V.ox + a * V.bw, Y = V.oy + ph * V.bh;
+        const e = V.rot ? (Y - V.oy) / V.bh : (X - V.ox) / V.bw; if (side === 'w' && hash(n, 4) < e * 0.8) continue; if (side === 'e' && hash(n, 4) < (1 - e) * 0.8) continue;
+        if (V.rot && (side === 'w' || side === 'e')) { X = V.ox + ph * V.bw; Y = V.oy + a * V.bh; }
+        g.moveTo(X, Y); g.lineTo(X - 3, Y + 11);
+      }
+      g.stroke();
+    }
+
+    // ---- the drops that show where water runs now
+    function sources() {
+      const L = cur.L, out = [];
+      L.springs.forEach(f => out.push([f.c[0], 5]));
+      L.ins.forEach(f => f.c.forEach(i => out.push([i, 4])));
+      return out;
+    }
+    function moveDrops(dt) {
+      if (phase !== 'plan' || (cur.mode === 's' && rainOn) || still) { drops.length = 0; return; }
+      spawnAcc += dt;
+      const src = sources(), rr = Math.random;
+      while (spawnAcc > 0.016) {
+        spawnAcc -= 0.016;
+        if (drops.length > 420) break;
+        src.forEach(([i, n]) => { if (rr() < n * 0.016 * 1.4) drops.push(newDrop(i)); });
+        if (rr() < 0.35) { const i = ix(1 + ((rr() * (W - 2)) | 0), 1 + ((rr() * (H - 2)) | 0)); if (!cur.L.lock[i] && acc8[i] < 6) drops.push(newDrop(i)); }
+      }
+      for (let n = drops.length - 1; n >= 0; n--) {
+        const d = drops[n]; d.age += dt;
+        if (d.to === -2) { d.y += dt * 6; if (d.y > H + 0.5) drops.splice(n, 1); continue; }
+        if (d.to < 0) { d.rest += dt; if (d.rest > 3.2) drops.splice(n, 1); else { const nx = dn[d.i]; if (nx !== -1) { d.to = nx; d.rest = 0; } } continue; }
+        const tx = d.to % W + 0.5, ty = ((d.to / W) | 0) + 0.5, dx = tx - d.x, dy = ty - d.y, len = Math.hypot(dx, dy), step = dt * d.v;
+        d.px = d.x; d.py = d.y;
+        if (len <= step) { d.x = tx; d.y = ty; d.i = d.to; d.to = dn[d.i]; d.hops++; if (d.hops > 160) drops.splice(n, 1); }
+        else { d.x += dx / len * step; d.y += dy / len * step; }
+      }
+    }
+    function newDrop(i) { return { i, x: i % W + 0.3 + Math.random() * 0.4, y: ((i / W) | 0) + 0.3 + Math.random() * 0.4, px: 0, py: 0, to: dn[i], v: 5 + Math.random() * 3, age: 0, rest: 0, hops: 0 }; }
+    function drawDrops(g, t) {
+      if (!drops.length) return;
+      g.save(); inCells(g);
+      const r = Math.max(0.16, 1.5 / V.cs);
+      g.fillStyle = 'rgba(30,90,170,0.55)'; g.beginPath();
+      for (const d of drops) { const a = d.rest > 2 ? 1 - (d.rest - 2) / 1.2 : 1; if (a <= 0) continue; g.moveTo(d.x + r * 1.5, d.y + 0.1); g.arc(d.x, d.y + 0.1, r * 1.5, 0, 6.283); }
+      g.fill();
+      g.fillStyle = 'rgba(200,236,255,0.95)'; g.beginPath();
+      for (const d of drops) { const a = d.rest > 2 ? 1 - (d.rest - 2) / 1.2 : 1; if (a <= 0.3) continue; g.moveTo(d.x + r, d.y); g.arc(d.x, d.y, r, 0, 6.283); }
+      g.fill();
+      g.restore();
+    }
+    // the ways the water takes now: thin where little runs, wide where a stream gathers; a pool where it can't go on
+    function drawStreams(g) {
+      g.save(); inCells(g); g.lineCap = 'round'; g.lineJoin = 'round';
+      const wide = [new Path2D(), new Path2D(), new Path2D()], pools = new Path2D(), lake = new Uint8Array(N), w0 = cur.L.w0;
+      if (w0) for (let q = 0; q < w0.length; q += 2) if (w0[q + 1] > 4) lake[w0[q]] = 1;
+      for (let i = 0; i < N; i++) {
+        const a = acc8[i], j = dn[i]; if (a < (j === -1 ? 10 : 26) || lake[i]) continue;
+        const x = i % W + 0.5, y = ((i / W) | 0) + 0.5;
+        if (j === -1) { const r = Math.min(2.4, 0.35 + Math.sqrt(a) * 0.09); pools.moveTo(x + r, y); pools.arc(x, y, r, 0, 6.283); continue; }
+        const k = a < 60 ? 0 : a < 200 ? 1 : 2, p = wide[k];
+        if (j === -2) { p.moveTo(x, y); p.lineTo(x, y + 0.6); continue; }
+        p.moveTo(x, y); p.lineTo(j % W + 0.5, ((j / W) | 0) + 0.5);
+      }
+      g.strokeStyle = 'rgba(46,124,214,0.38)'; g.lineWidth = 0.14; g.stroke(wide[0]);
+      g.strokeStyle = 'rgba(40,118,210,0.65)'; g.lineWidth = 0.3; g.stroke(wide[1]);
+      g.strokeStyle = 'rgba(34,110,204,0.8)'; g.lineWidth = 0.5; g.stroke(wide[2]);
+      g.fillStyle = 'rgba(50,130,220,0.4)'; g.fill(pools);
+      g.restore();
+    }
+    // ---- dust, clods, the ghost of a finger
+    function puff(i, n, color) { if (still) return; const [x, y] = cellXY(i); for (let q = 0; q < n; q++) { const a = Math.random() * 6.283, v = 20 + Math.random() * 60; dust.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 0.5 + Math.random() * 0.3, t: 0, c: color }); } }
+    function moveDust(dt) {
+      for (let n = dust.length - 1; n >= 0; n--) { const d = dust[n]; d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 140 * dt; d.vx *= 0.92; if (d.t > d.life) dust.splice(n, 1); }
+      for (let n = clods.length - 1; n >= 0; n--) { const c = clods[n]; c.t += dt / 0.24; if (c.t >= 1) { clods.splice(n, 1); puff(c.to, 10, 'rgba(120,90,60,'); F.play('thud', { up: Math.min(12, streak * 2) }); shake = Math.max(shake, 0.35); } }
+      if (shake > 0) shake = Math.max(0, shake - dt * 3);
+    }
+    function drawDust(g) {
+      for (const d of dust) { g.fillStyle = d.c + (1 - d.t / d.life) * 0.8 + ')'; g.fillRect(d.x - 1.5, d.y - 1.5, 3, 3); }
+      for (const c of clods) { const [ax, ay] = cellXY(c.from), [bx, by] = cellXY(c.to), x = ax + (bx - ax) * c.t, y = ay + (by - ay) * c.t - Math.sin(c.t * Math.PI) * 30; g.fillStyle = '#7a5a3a'; g.beginPath(); g.arc(x, y, V.cs * 0.55, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(40,24,10,0.7)'; g.lineWidth = 1; g.stroke(); }
+    }
+    // the first valley shows the gesture once: a finger that digs and carries
+    function drawHand(g, t) {
+      if (!showHand()) return;
+      const m = cur.L.sol.moves[0], k = ((t - ghostT) / 2400) % 1, f = k < 0.15 ? 0 : k > 0.75 ? 1 : (k - 0.15) / 0.6, e = f * f * (3 - 2 * f);
+      const [ax, ay] = toS(m[0] + 0.5, m[1] + 0.5), [bx, by] = toS(m[2] + 0.5, m[3] + 0.5), x = ax + (bx - ax) * e, y = ay + (by - ay) * e;
+      const a = k < 0.05 ? k / 0.05 : k > 0.9 ? (1 - k) / 0.1 : 1;
+      g.globalAlpha = a * 0.9;
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(ax, ay); g.lineTo(x, y); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.beginPath(); g.arc(x, y, 16 + (k < 0.15 ? (0.15 - k) * 40 : 0), 0, 6.283); g.fill();
+      g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 12, 0, 6.283); g.stroke();
+      g.globalAlpha = 1;
+    }
+    const showHand = () => cur && cur.mode === 'v' && cur.idx === 0 && !cur.moves.length && phase === 'plan' && !drag && !D.state.v[ORDER[0]] && !still;
+
+    // ---- the loop: the ground settles, drops run, the rain falls
+    function tick(dt, t) {
       if (!cur) return;
-      const L = cur.L, left = L.shovels - cur.moves.length - (drag && drag.ok ? 1 : 0);
-      F.q('[data-k="what"]').textContent = cur.mode === 'd' ? 'Daily' : cur.mode === 'f' ? 'Free' : VAL.regions[cur.R.st - 1];
-      F.q('[data-v="what"]').textContent = cur.mode === 'v' ? (cur.idx % 10 + 1) + ' · ' + cur.R.name : cur.mode === 'd' ? new Date(cur.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : cur.word;
-      F.q('[data-v="left"]').textContent = left + ' of ' + L.shovels;
-      const best = cur.mode === 'v' ? D.state.v[cur.id] || 0 : cur.mode === 'd' ? D.state.d[cur.day] || 0 : 0;
-      F.q('[data-v="medals"]').innerHTML = K.stars(best);
+      // the ways of the water first, the picture of the land the frame after: never both in one frame
+      if (downDirty) { downDirty = false; downhill(); moveDrops(dt); moveDust(dt); draw(t, true); return; }
+      if (moving) {
+        let most = 0; const k = Math.min(1, dt * 22);
+        for (let i = 0; i < N; i++) { const d = show[i] - disp[i]; if (d) { if (Math.abs(d) < 0.05) disp[i] = show[i]; else disp[i] += d * k; most = Math.max(most, Math.abs(d)); } }
+        landDirty = linesDirty = true; if (most < 0.05) moving = false;
+      }
+      if (phase === 'rain') rainSteps(dt);
+      else if (cur.mode === 's') sandSteps(dt);
+      moveDrops(dt); moveDust(dt);
+      draw(t);
+      if (cur.mode === 's' && rainOn) ambience();
+      // nothing moves: stand still
+      const busy = moving || phase === 'rain' || dust.length || clods.length || shake > 0 || (phase === 'plan' && performance.now() - lastTouch < 25000) || (cur.mode === 's' && (rainOn || idleSteps < 200));
+      if (!busy) { LP.stop(); quietSound(); }
     }
-    function tools() {
-      const run = phase === 'run';
-      ['dig', 'cut', 'drop'].forEach(t => { const b = F.q('[data-act="' + t + '"]'); b.setAttribute('aria-pressed', String(tool === t)); b.disabled = run && t !== 'cut'; });
-      const dl = DROPS[P.diff] - (cur ? cur.drops : 0);
-      F.q('[data-l="drop"]').textContent = P.diff === 0 ? 'Drop' : 'Drop ' + Math.max(0, dl);
-      F.q('[data-l="undo"]').textContent = run ? 'Stop' : 'Undo';
-      F.q('[data-act="undo"]').disabled = !run && phase !== 'done' && !(cur && cur.moves.length);
-      F.q('[data-l="rain"]').textContent = run ? (paused ? 'Go on' : 'Pause') : 'Rain';
-    }
-    F.acts({
-      dig: () => pick('dig'), cut: () => pick('cut'), drop: () => pick('drop'),
-      undo: () => undo(), rain: () => rain(), again: () => backToPlan()
-    });
-    function pick(t) { tool = t; cut = t === 'cut' ? cut : null; path = null; cursor = null; F.play('tap'); tools(); draw(); }
-    function undo() {
-      if (!cur) return;
-      if (phase === 'run') { stopRain(); return; }
-      if (phase === 'done') { backToPlan(); return; }
-      if (!cur.moves.length) return;
-      cur.moves.pop(); F.play('slide'); backToPlan(); regrade(); hud(); tools(); save();
-    }
-    function clearMoves() { if (!cur) return; const was = cur.moves.slice(); cur.moves = []; backToPlan(); regrade(); hud(); tools(); save(); F.snack('Valley cleared', 'Undo', () => { cur.moves = was; regrade(); hud(); tools(); save(); }); }
-    function backToPlan() { if (phase === 'run') stopRain(); S = null; phase = 'plan'; marks = null; F.q('.fp-after').hidden = true; tools(); draw(); }
+    function wake() { lastTouch = performance.now(); if (F.open && !F.min) { LP.start(); if (!ghostT) ghostT = lastTouch; } }
+    function quiet() { quietSound(); }
 
     // ---- the rain
     function rain() {
-      if (!cur || making2) return;
-      if (phase === 'run') { paused = !paused; tools(); if (!paused) LP.start(); ambience(); return; }
-      slip.hidden = true; F.coach.done(); cut = null; path = null;
-      S = newSim(cur.L, { moves: cur.moves.slice(), open: cur.L.gates.map(() => null) });
-      phase = 'run'; paused = false; marks = null; drops = []; rainT = 0;
-      F.play('go'); tools(); LP.start(); ambience();
+      if (!cur) return;
+      if (cur.mode === 's') { rainOn = !rainOn; if (rainOn) sandRain(true); else sandRain(false); F.play(rainOn ? 'pour' : 'tap'); hud(); wake(); ambience(); return; }
+      if (phase === 'rain') { while (S.t < STEPS) { step(S); watch(true); } finish(); return; }
+      if (phase === 'done') dry();
+      F.coach.done();
+      S = newSim(cur.L, { moves: cur.moves.map(m => m.slice()), open: cur.L.gates.map(() => null) });
+      phase = 'rain'; acc = 0; hold = 0; rise = []; res = null; waterDirty = true; streak = 0; drops = []; flooded.fill(0); filled.fill(0);
+      endBar.hidden = true; downhill();
+      F.play('pour'); hud(); wake(); ambience();
+      if (cur.L.gates.length) F.coach('Tap the sluice while it rains', 'gate', { at: 'top' });
     }
-    function stopRain() { phase = 'plan'; S = null; paused = false; LP.stop(); ambience(); tools(); draw(); }
-    function tick(dt) {
-      let busy = false;
-      if (drag && drag.dirty) { drag.dirty = false; regrade(drag.ok ? drag.m : null); hud(); }
-      if (phase === 'run' && !paused && S) {
-        const n = K.still() ? 6 : SPEEDS[P.speed];
-        for (let q = 0; q < n && S.t < STEPS; q++) step(S);
-        if (S.t >= STEPS) finish(); else busy = true;
-        ambience();
-      }
-      if (phase === 'run' && !K.still()) { rainT += dt; busy = busy || !paused; }
-      if (path && path.k < 1) { path.k = Math.min(1, path.k + dt / 0.3); busy = true; }
-      draw();
-      if (!busy) LP.stop();
-    }
-    function raining() { if (!S) return 0; let a = 0; S.L.rain.forEach(r => { if (S.t >= r.t0 && S.t < r.t1) a += r.cm; }); return a; }
-    function finish() {
-      phase = 'done'; LP.stop(); ambience();
-      const L = cur.L, j = judge(L, S), used = cur.moves.length, md = medals(j, used, L);
-      cur.j = j;
-      marks = j.items;
-      tools(); draw();
-      if (!j.win) {
-        F.play('lose'); F.buzz(20);
-        const bad = {}; j.items.forEach(r => { if (!r.ok) bad[r.why] = (bad[r.why] || 0) + 1; });
-        const words = { wet: ['house wet', 'houses wet'], over: ['road under water', 'roads under water'], dry: ['field dry', 'fields dry'], drowned: ['field drowned', 'fields drowned'], salt: ['field salted', 'fields salted'], still: ['mill still', 'mills still'], short: ['too little downstream', 'too little downstream'], flood: ['too much downstream', 'too much downstream'] };
-        const t = Object.keys(bad).map(k => bad[k] + ' ' + (words[k] ? words[k][bad[k] > 1 ? 1 : 0] : k)).join(', ');
-        const msg = t.charAt(0).toUpperCase() + t.slice(1);
-        // on a wide panel the word sits in the side column, not over the map
-        if (F.root.classList.contains('ck-wide')) { const a = F.q('.fp-after'); a.querySelector('p').textContent = msg; a.hidden = false; F.say(msg); }
-        else F.snack(msg, 'Try again', () => backToPlan(), 7000);
-        if (P.help && L.sol && L.sol.moves.length) { const m = L.sol.moves[0]; hint = ix(m[0], m[1]); draw(); }
-        teach(2);
-        return;
-      }
-      F.play('win'); F.buzz(12); hint = -1;
-      if (cur.mode === 'v') {
-        const was = D.state.v[cur.id] || 0, wasU = D.state.u[cur.id];
-        D.state.v[cur.id] = Math.max(was, md);
-        D.state.u[cur.id] = wasU == null ? used : Math.min(wasU, used);
-        if (cur.idx + 1 > D.state.at) D.state.at = Math.min(VAL.list.length - 1, cur.idx + 1);
-        D.save(); hud();
-        const line = STORY.wins[cur.id], last = cur.idx === VAL.list.length - 1;
-        F.result({ title: cur.R.name + ' kept', stars: md, party: md === 3, html: line ? '<p class="ck-p fp-line">' + K.esc(line) + '</p>' : '',
-          rows: [['Shovelfuls', used + (used <= L.par ? ' (fewest)' : ' (' + L.par + ' would do)'), wasU != null && used < wasU], ['Nobody wet', j.damp ? 'Some damp' : 'Yes']],
-          buttons: [{ label: 'Again', icon: 'restart', run: () => { backToPlan(); } }, { label: last ? 'The sea' : 'Next', go: true, run: () => { F.later(onward, 0); } }] });
-      } else if (cur.mode === 'd') {
-        const was = D.state.d[cur.day]; D.state.d[cur.day] = Math.max(was == null ? 0 : was, md); D.save(); hud();
-        K.daily(ID, '★'.repeat(md) + ' ' + used + ' shovelful' + (used === 1 ? '' : 's'), { day: cur.day });
-        const st = K.streak(Object.keys(D.state.d).reduce((o, k) => { o[k] = 1; return o; }, {}), K.dayKey());
-        F.result({ title: 'Daily valley kept', stars: md, party: md === 3, rows: [['Shovelfuls', used + ' of ' + L.shovels], ['Streak', K.plural(st.cur, 'day')]],
-          buttons: [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Floodplain ' + cur.day + ': ' + '★'.repeat(md) + '☆'.repeat(3 - md) + ' in ' + used }); return false; } }, { label: 'The river', go: true, run: () => { F.later(() => startValley(D.state.at), 0); } }] });
-      } else {
-        F.result({ title: '“' + cur.word + '” kept', stars: md, rows: [['Shovelfuls', used + ' of ' + L.shovels]],
-          buttons: [{ label: 'Another word', icon: 'edit', run: () => { F.later(askWord, 0); } }, { label: 'The river', go: true, run: () => { F.later(() => startValley(D.state.at), 0); } }] });
-      }
-    }
-    // after a valley: the region's question, its farewell, the sea, then on down the river
-    function onward() {
-      const id = cur.id, r = cur.R.st - 1, ch = STORY.choices[id], endOfRegion = cur.idx % 10 === 9, next = cur.idx + 1;
-      const steps = [];
-      // a choice valley: what the river did decides it, the first time it is won
-      if (ch && !D.state.f[ch.f] && cur.j) {
-        const side = sideOf(cur.L, cur.j) || 'a', c = ch[side];
-        D.state.f[ch.f] = side; seen('k' + ch.f.slice(1)); D.save(); carry = c.book;
-        steps.push(done2 => F.sheet({ title: 'Who got the water', html: '<p class="ck-p fp-line">' + K.esc(c.line) + '</p>', buttons: [{ label: 'On', go: true }], closed: () => F.later(done2, 0) }));
-      }
-      if (endOfRegion) steps.push(done2 => { seen('e' + (r + 1)); F.sheet({ title: VAL.regions[r], html: '<p class="ck-p fp-line">' + K.esc(told(STORY.regions[r].end, D.state.f)) + '</p>', buttons: [{ label: next < VAL.list.length ? 'On down the river' : 'To Amity', go: true }], closed: () => F.later(done2, 0) }); });
-      if (next >= VAL.list.length) steps.push(() => { seen('end'); if (carry) { slipText(carry); carry = ''; } theEnd(); });
-      else steps.push(() => { startValley(next); });
-      const go = () => { const s = steps.shift(); if (s) s(go); };
-      go();
-    }
-    function theEnd() {
-      const e = STORY.endings, k = ending(D.state.f), dry = VAL.list.every(R => D.state.v[R.id] >= 3);
-      const t = e[k].text + (dry ? e.dry : e.wet) + (D.state.f.c6 === 'a' ? e.stade : '');
-      F.sheet({ title: e[k].title, html: '<p class="ck-p fp-line">' + K.esc(t) + '</p>', buttons: [{ label: 'Field book', icon: 'book', run: () => { F.later(book, 0); } }, { label: 'Daily valley', go: true, run: () => { F.later(startDaily, 0); } }] });
-    }
-
-    // ---- where the map lies on the stage: upright, or turned (the river from left to right) when that is larger
-    function layout() {
-      const w = stage.clientWidth, h = stage.clientHeight;
-      if (!w || !h) return;
-      C.size(w, h);
-      const up = Math.min(w / W, h / H), side = Math.min(w / H, h / W), rot = side > up * 1.12;
-      const cs = rot ? side : up;
-      M = { cs, rot, x: Math.round((w - (rot ? H : W) * cs) / 2), y: Math.min(Math.round((h - (rot ? W : H) * cs) / 2), 2), w: (rot ? H : W) * cs, h: (rot ? W : H) * cs };
-      base = null; draw(); placeLegend();
-    }
-    // the legend goes beside the map on a wide panel, under it where a phone has room
-    function placeLegend() {
-      const el = F.q('.fp-legend'), wide = F.root.classList.contains('ck-wide');
-      if (wide) { if (el.parentNode !== F.root) F.root.insertBefore(el, F.q(':scope > .ck-bar')); el.classList.remove('fp-under'); el.hidden = false; return; }
-      if (el.parentNode !== stage) stage.append(el);
-      el.classList.add('fp-under'); el.hidden = false;
-      el.hidden = stage.clientHeight - (M.y + M.h) < el.offsetHeight + 6;
-    }
-    // cell space (x across, y down the river) ↔ the canvas
-    const toS = (x, y) => (M.rot ? [M.x + y * M.cs, M.y + (W - x) * M.cs] : [M.x + x * M.cs, M.y + y * M.cs]);
-    const toC = (sx, sy) => (M.rot ? [W - (sy - M.y) / M.cs, (sx - M.x) / M.cs] : [(sx - M.x) / M.cs, (sy - M.y) / M.cs]);
-    const cellAt = (sx, sy) => { const [x, y] = toC(sx, sy), cx = Math.floor(x), cy = Math.floor(y); return inside(cx, cy) ? ix(cx, cy) : -1; };
-    function inMap(g) { if (M.rot) g.setTransform(C.k * M.cs * 0, -C.k * M.cs, C.k * M.cs, 0, C.k * M.x, C.k * (M.y + W * M.cs)); else g.setTransform(C.k * M.cs, 0, 0, C.k * M.cs, C.k * M.x, C.k * M.y); }
-
-    // ---- the look: a survey sheet, drawn in code
-    function look() {
-      const col = K.colors(), dark = !!col.dark;
-      return theme = dark
-        ? { dark, paper: '#2b2722', paper2: '#25211d', lo: '#2f3329', hi: '#3a3028', line: '#b48a5e', index: '#d6a26c', ink: '#eadfca', soft: 'rgba(234,223,202,.55)', water: [96, 160, 232], wash: '#5fa2e8', red: '#ff8a7a', field: '#a7c46a', font: col.font || 'system-ui', paperRGB: [43, 39, 34] }
-        : { dark, paper: '#f3ead6', paper2: '#e9dec5', lo: '#e8ead2', hi: '#eadcc0', line: '#a4743f', index: '#7c5128', ink: '#3a2e22', soft: 'rgba(58,46,34,.55)', water: [38, 104, 178], wash: '#2a6cb4', red: '#b8322a', field: '#5f8a2a', font: col.font || 'system-ui', paperRGB: [243, 234, 214] };
-    }
-    F.onTheme(() => { theme = null; base = null; draw(); });
-    const hsh = (i, s) => { let h = Math.imul(i + 1, 2654435761) ^ Math.imul(s + 7, 40503); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-
-    // everything that only changes with the ground: paper, shading, contours, symbols
-    function drawBase() {
-      const T = theme || look(), L = cur.L, k = C.k, cv = base || document.createElement('canvas');
-      cv.width = C.el.width; cv.height = C.el.height;
-      const g = cv.getContext('2d');
-      g.setTransform(k, 0, 0, k, 0, 0);
-      g.clearRect(0, 0, C.w, C.h);
-      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(M.x + 3, M.y + 4, M.w, M.h);
-      // the sheet
-      g.fillStyle = T.paper; g.fillRect(M.x, M.y, M.w, M.h);
-      inMap(g);
-      // shade: low ground greener, high ground warmer, slopes to the light lighter
-      const sh = document.createElement('canvas'); sh.width = W; sh.height = H;
-      const sg = sh.getContext('2d'), im = sg.createImageData(W, H);
-      let lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { lo = Math.min(lo, disp[i]); hi = Math.max(hi, disp[i]); }
-      const A = T.dark ? [60, 66, 48] : [214, 222, 186], B = T.dark ? [72, 58, 44] : [226, 204, 168];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const i = ix(x, y), t = (disp[i] - lo) / Math.max(1, hi - lo), gx = disp[ix(Math.min(W - 1, x + 1), y)] - disp[ix(Math.max(0, x - 1), y)], gy = disp[ix(x, Math.min(H - 1, y + 1))] - disp[ix(x, Math.max(0, y - 1))];
-        const lit = K.clamp(0.5 + (gx + gy) * (M.rot ? -0.04 : -0.04), 0, 1), q = i * 4;
-        for (let c = 0; c < 3; c++) im.data[q + c] = A[c] + (B[c] - A[c]) * t + (lit - 0.5) * (T.dark ? 30 : 46);
-        im.data[q + 3] = 150;
-      }
-      sg.putImageData(im, 0, 0);
-      g.imageSmoothingEnabled = true; g.drawImage(sh, 0, 0, W, H);
-      // what the ground is made of
-      for (let i = 0; i < N; i++) {
-        const x = i % W, y = (i / W) | 0, m = gr.mat[i];
-        if (m === ROCK) { g.fillStyle = T.soft; for (let q = 0; q < 2; q++) { const a = x + 0.2 + hsh(i, q) * 0.6, b = y + 0.2 + hsh(i, q + 5) * 0.6; g.beginPath(); g.moveTo(a, b - 0.16); g.lineTo(a + 0.15, b + 0.1); g.lineTo(a - 0.15, b + 0.1); g.closePath(); g.fill(); } }
-        else if (m === SAND) { g.fillStyle = T.soft; for (let q = 0; q < 3; q++) g.fillRect(x + hsh(i, q) * 0.9, y + hsh(i, q + 9) * 0.9, 0.08, 0.08); }
-        else if (m === CLAY) { g.strokeStyle = T.soft; g.lineWidth = 0.05; g.beginPath(); const a = y + 0.3 + hsh(i, 2) * 0.4; g.moveTo(x + 0.2, a); g.lineTo(x + 0.55, a); g.stroke(); }
-      }
-      // hachures where it is steep
-      g.strokeStyle = T.line; g.lineWidth = 0.06; g.globalAlpha = 0.55; g.beginPath();
-      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-        const i = ix(x, y), gx = (disp[i + 1] - disp[i - 1]) / 2, gy = (disp[i + W] - disp[i - W]) / 2, s = Math.hypot(gx, gy);
-        if (s < 5.5 || (x + y) % 2) continue;
-        const ux = -gx / s, uy = -gy / s, l = Math.min(0.8, s / 14);
-        g.moveTo(x + 0.5, y + 0.5); g.lineTo(x + 0.5 + ux * l, y + 0.5 + uy * l);
-      }
-      g.stroke(); g.globalAlpha = 1;
-      contours(g, T);
-      streams(g, T, L);
-      symbols(g, T, L);
-      // folds of the paper, and its edge
-      g.setTransform(k, 0, 0, k, 0, 0);
-      g.strokeStyle = T.dark ? 'rgba(0,0,0,.35)' : 'rgba(120,90,50,.16)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(M.x + M.w / 2, M.y); g.lineTo(M.x + M.w / 2, M.y + M.h); g.moveTo(M.x, M.y + M.h / 3); g.lineTo(M.x + M.w, M.y + M.h / 3); g.moveTo(M.x, M.y + M.h * 2 / 3); g.lineTo(M.x + M.w, M.y + M.h * 2 / 3); g.stroke();
-      g.strokeStyle = T.dark ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.55)';
-      g.beginPath(); g.moveTo(M.x + M.w / 2 + 1, M.y); g.lineTo(M.x + M.w / 2 + 1, M.y + M.h); g.moveTo(M.x, M.y + M.h / 3 + 1); g.lineTo(M.x + M.w, M.y + M.h / 3 + 1); g.stroke();
-      g.strokeStyle = T.ink; g.lineWidth = 1.2; g.strokeRect(M.x + 0.5, M.y + 0.5, M.w - 1, M.h - 1);
-      g.lineWidth = 0.6; g.strokeRect(M.x + 3.5, M.y + 3.5, M.w - 7, M.h - 7);
-      cartouche(g, T);
-      base = cv;
-    }
-    // marching squares on the smoothed ground; every fifth line heavier, with its height
-    function contours(g, T) {
-      const ci = CIS[P.ci], idx = ci * 5, f = disp;
-      let lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { lo = Math.min(lo, f[i]); hi = Math.max(hi, f[i]); }
-      const labels = [];
-      for (let v = Math.ceil(lo / ci) * ci; v <= hi; v += ci) {
-        const heavy = v % idx === 0, segs = [];
-        for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
-          const a = f[ix(x, y)], b = f[ix(x + 1, y)], c = f[ix(x + 1, y + 1)], d = f[ix(x, y + 1)];
-          const s = (a >= v ? 8 : 0) | (b >= v ? 4 : 0) | (c >= v ? 2 : 0) | (d >= v ? 1 : 0);
-          if (!s || s === 15) continue;
-          const T0 = [x + 0.5 + (v - a) / (b - a), y + 0.5], R0 = [x + 1.5, y + 0.5 + (v - b) / (c - b)], B0 = [x + 0.5 + (v - d) / (c - d), y + 1.5], L0 = [x + 0.5, y + 0.5 + (v - a) / (d - a)];
-          const add = (p, q) => segs.push(p[0], p[1], q[0], q[1]);
-          switch (s) {
-            case 1: case 14: add(L0, B0); break; case 2: case 13: add(B0, R0); break; case 3: case 12: add(L0, R0); break; case 4: case 11: add(T0, R0); break;
-            case 6: case 9: add(T0, B0); break; case 7: case 8: add(L0, T0); break;
-            case 5: add(L0, T0); add(B0, R0); break; case 10: add(T0, R0); add(L0, B0); break;
-          }
-        }
-        g.strokeStyle = heavy ? T.index : T.line; g.lineWidth = heavy ? 0.13 : 0.065; g.globalAlpha = heavy ? 0.95 : 0.8;
-        g.beginPath(); for (let q = 0; q < segs.length; q += 4) { g.moveTo(segs[q], segs[q + 1]); g.lineTo(segs[q + 2], segs[q + 3]); } g.stroke();
-        if (heavy && P.diff < 2) for (let q = 0; q < segs.length; q += 4 * 7) { const mx = (segs[q] + segs[q + 2]) / 2, my = (segs[q + 1] + segs[q + 3]) / 2; if (mx < 3 || mx > W - 3 || my < 3 || my > H - 3 || labels.some(l => Math.abs(l[0] - mx) + Math.abs(l[1] - my) < 9)) continue; labels.push([mx, my, v, Math.atan2(segs[q + 3] - segs[q + 1], segs[q + 2] - segs[q])]); }
-      }
-      g.globalAlpha = 1;
-      if (M.cs * 1.4 < 9) return;
-      labels.slice(0, 9).forEach(([x, y, v, a]) => {
-        const [sx, sy] = toS(x, y), px = Math.max(12, Math.round(M.cs * 1.25));
-        g.save(); g.setTransform(C.k, 0, 0, C.k, 0, 0); g.translate(sx, sy); let r = a + (M.rot ? -Math.PI / 2 : 0); if (r > Math.PI / 2) r -= Math.PI; if (r < -Math.PI / 2) r += Math.PI; g.rotate(r);
-        g.font = '600 ' + px + 'px ' + T.font; const t = String(v / 10), tw = g.measureText(t).width;
-        g.fillStyle = T.paper; g.fillRect(-tw / 2 - 2, -px / 2, tw + 4, px); g.fillStyle = T.index; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore();
-      });
-    }
-    // where water would run if it ran: each cell drains to its lowest neighbor; the more above it, the bolder the blue line
-    function streams(g, T, L) {
-      const e = new Float64Array(N), acc = new Float32Array(N).fill(1), to = new Int32Array(N).fill(-1), ord = [];
-      for (let i = 0; i < N; i++) { e[i] = 10 * gr.g[i]; ord.push(i); }
-      if (L.w0) for (let q = 0; q < L.w0.length; q += 2) e[L.w0[q]] += L.w0[q + 1];
-      L.ins.forEach(f => f.c.forEach(i => { acc[i] += 120; }));
-      L.springs.forEach(f => f.c.forEach(i => { acc[i] += 40; }));
-      ord.sort((a, b) => e[b] - e[a] || a - b);
-      ord.forEach(i => { const x = i % W, y = (i / W) | 0; let best = -1, be = e[i]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if ((!dx && !dy) || !inside(x + dx, y + dy)) continue; const j = ix(x + dx, y + dy); if (e[j] < be) { be = e[j]; best = j; } } if (best >= 0) { to[i] = best; acc[best] += acc[i]; } });
-      const up = new Int32Array(N).fill(-1), TH = 45;
-      for (let i = 0; i < N; i++) { const j = to[i]; if (j >= 0 && acc[i] >= TH && (up[j] < 0 || acc[i] > acc[up[j]])) up[j] = i; }
-      const cx = i => i % W + 0.5, cy = i => ((i / W) | 0) + 0.5;
-      g.strokeStyle = T.wash; g.globalAlpha = 0.75; g.lineCap = 'round';
-      for (let i = 0; i < N; i++) {
-        const j = to[i]; if (acc[i] < TH || j < 0) continue;
-        g.lineWidth = Math.min(0.38, 0.05 + Math.log(acc[i] / TH + 1) * 0.06);
-        const u = up[i], ax = u >= 0 ? (cx(u) + cx(i)) / 2 : cx(i), ay = u >= 0 ? (cy(u) + cy(i)) / 2 : cy(i);
-        g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(cx(i), cy(i), (cx(i) + cx(j)) / 2, (cy(i) + cy(j)) / 2); g.stroke();
-      }
-      g.globalAlpha = 1;
-    }
-    function text(g, T, x, y, t, px, colr, bold) {
-      const [sx, sy] = toS(x, y); g.save(); g.setTransform(C.k, 0, 0, C.k, 0, 0); g.font = (bold ? '700 ' : '600 ') + px + 'px ' + T.font; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const tw = g.measureText(t).width; g.fillStyle = K.alpha(T.paper, 0.82); g.fillRect(sx - tw / 2 - 2, sy - px / 2 - 1, tw + 4, px + 2); g.fillStyle = colr || T.ink; g.fillText(t, sx, sy + 0.5); g.restore();
-    }
-    // the things on the sheet, each its own sign
-    function symbols(g, T, L) {
-      const k = 1 / M.cs;
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      // trees
-      L.trees.forEach(i => { const x = i % W + 0.5 + (hsh(i, 1) - 0.5) * 0.4, y = ((i / W) | 0) + 0.5 + (hsh(i, 2) - 0.5) * 0.4; g.strokeStyle = T.field; g.lineWidth = 0.07; g.beginPath(); g.arc(x, y - 0.12, 0.26, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y + 0.14); g.lineTo(x, y + 0.36); g.stroke(); });
-      L.objs.forEach(o => {
-        const c0 = o.c[0], x0 = c0 % W, y0 = (c0 / W) | 0;
-        if (o.t === 'field') {
-          let a = W, b = H, c = 0, d = 0; o.c.forEach(i => { a = Math.min(a, i % W); c = Math.max(c, i % W); b = Math.min(b, (i / W) | 0); d = Math.max(d, (i / W) | 0); });
-          g.fillStyle = K.alpha(T.field, T.dark ? 0.18 : 0.14); g.fillRect(a + 0.1, b + 0.1, c - a + 0.8, d - b + 0.8);
-          g.strokeStyle = T.field; g.lineWidth = 0.08; g.strokeRect(a + 0.1, b + 0.1, c - a + 0.8, d - b + 0.8);
-          g.lineWidth = 0.05; g.beginPath(); for (let yy = b + 0.35; yy < d + 0.9; yy += 0.3) for (let xx = a + 0.3; xx < c + 0.9; xx += 0.42) { g.moveTo(xx - 0.08, yy + 0.08); g.lineTo(xx, yy - 0.06); g.lineTo(xx + 0.08, yy + 0.08); } g.stroke();
-        } else if (o.t === 'road') {
-          g.strokeStyle = T.ink; g.lineWidth = 0.07; const ys = o.c.map(i => (i / W) | 0), xs = o.c.map(i => i % W), y = ys[0];
-          g.beginPath(); g.moveTo(0, y + 0.3); g.lineTo(W, y + 0.3); g.moveTo(0, y + 0.7); g.lineTo(W, y + 0.7); g.stroke();
-          g.lineWidth = 0.05; g.beginPath(); xs.forEach(x => { g.moveTo(x + 0.5, y + 0.05); g.lineTo(x + 0.5, y + 0.3); }); g.stroke();
-        } else if (o.t === 'culvert') {
-          g.fillStyle = T.paper; g.fillRect(x0 + 0.1, y0 + 0.2, 0.8, 0.6); g.strokeStyle = T.ink; g.lineWidth = 0.07; g.beginPath(); g.arc(x0 + 0.5, y0 + 0.75, 0.3, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(x0 + 0.1, y0 + 0.75); g.lineTo(x0 + 0.9, y0 + 0.75); g.stroke();
-        } else if (o.t === 'house') {
-          g.save(); g.translate(x0 + 0.5, y0 + 0.5); if (M.rot) g.rotate(Math.PI / 2); g.scale(1.45, 1.45);
-          g.fillStyle = T.ink; g.strokeStyle = T.paper; g.lineWidth = 0.07;
-          g.beginPath(); g.moveTo(-0.4, 0); g.lineTo(0, -0.42); g.lineTo(0.4, 0); g.lineTo(0.3, 0); g.lineTo(0.3, 0.4); g.lineTo(-0.3, 0.4); g.lineTo(-0.3, 0); g.closePath(); g.fill(); g.stroke();
-          g.fillStyle = T.paper; g.fillRect(-0.08, 0.14, 0.16, 0.26); g.restore();
-        } else if (o.t === 'mill') {
-          g.strokeStyle = T.ink; g.lineWidth = 0.08; g.beginPath(); g.arc(x0 + 0.5, y0 + 0.5, 0.42, 0, 7); g.stroke();
-          g.lineWidth = 0.05; g.beginPath(); for (let a = 0; a < 8; a++) { const u = a * Math.PI / 4; g.moveTo(x0 + 0.5, y0 + 0.5); g.lineTo(x0 + 0.5 + Math.cos(u) * 0.42, y0 + 0.5 + Math.sin(u) * 0.42); } g.stroke();
-        } else if (o.t === 'barrow') {
-          const cx = x0 + 1.5, cy = y0 + 1.5; g.strokeStyle = T.ink; g.lineWidth = 0.08; g.beginPath(); g.arc(cx, cy, 1.25, 0, 7); g.stroke();
-          g.lineWidth = 0.05; g.beginPath(); for (let a = 0; a < 20; a++) { const u = a * Math.PI / 10; g.moveTo(cx + Math.cos(u) * 1.25, cy + Math.sin(u) * 1.25); g.lineTo(cx + Math.cos(u) * 0.8, cy + Math.sin(u) * 0.8); } g.stroke();
-          g.beginPath(); g.moveTo(cx - 0.25, cy); g.lineTo(cx + 0.25, cy); g.moveTo(cx, cy - 0.3); g.lineTo(cx, cy + 0.35); g.stroke();
-        } else if (o.t === 'pond') {
-          let a = W, b = H, c = 0, d = 0; o.c.forEach(i => { a = Math.min(a, i % W); c = Math.max(c, i % W); b = Math.min(b, (i / W) | 0); d = Math.max(d, (i / W) | 0); });
-          g.strokeStyle = T.wash; g.lineWidth = 0.08; g.setLineDash([0.18, 0.14]); g.beginPath(); g.ellipse((a + c + 1) / 2, (b + d + 1) / 2, (c - a + 1) / 2, (d - b + 1) / 2, 0, 0, 7); g.stroke(); g.setLineDash([]);
-          g.strokeStyle = T.field; g.lineWidth = 0.05; g.beginPath(); [[a - 0.1, d + 0.9], [c + 1.1, b + 0.2]].forEach(([x, y]) => { for (let q = -1; q <= 1; q++) { g.moveTo(x + q * 0.15, y); g.lineTo(x + q * 0.22, y - 0.45); } }); g.stroke();
-        } else if (o.t === 'spring') {
-          g.strokeStyle = o.salt ? T.ink : T.wash; g.lineWidth = 0.08; g.beginPath(); g.arc(x0 + 0.5, y0 + 0.5, 0.28, 0, 7); g.stroke();
-          g.beginPath(); g.moveTo(x0 + 0.75, y0 + 0.6); g.quadraticCurveTo(x0 + 1.1, y0 + 0.9, x0 + 0.9, y0 + 1.2); g.stroke();
-          if (o.salt) { g.fillStyle = T.ink; g.fillRect(x0 + 0.38, y0 + 0.38, 0.24, 0.24); }
-        } else if (o.t === 'crack') {
-          g.strokeStyle = T.ink; g.lineWidth = 0.08; g.beginPath(); o.c.forEach((i, q) => { const x = i % W, y = (i / W) | 0; g.moveTo(x + 0.15, y + 0.2); g.lineTo(x + 0.45, y + 0.5); g.lineTo(x + 0.3, y + 0.62); g.lineTo(x + 0.85, y + 0.85); }); g.stroke();
-        } else if (o.t === 'sluice') {
-          g.fillStyle = T.ink; g.fillRect(x0 - 0.1, y0 + 0.32, 1.2, 0.36); g.fillStyle = T.paper; g.fillRect(x0 + 0.2, y0 + 0.42, 0.6, 0.16);
-        }
-      });
-      // spot heights
-      if (P.diff < 2) L.marks.forEach(m => { const x = m.i % W, y = (m.i / W) | 0; g.fillStyle = T.ink; g.beginPath(); g.arc(x + 0.5, y + 0.5, 0.11, 0, 7); g.fill(); if (M.cs >= 8) text(g, T, x + 0.5, y - 0.35, String((gr.g[m.i] / 10).toFixed(1)), 12, T.ink); });
-    }
-    function cartouche(g, T) {
-      const px = 12, pad = 8, nm = cur.R && cur.R.name ? cur.R.name : cur.name || '';
-      g.font = '700 ' + px + 'px ' + T.font;
-      const s = M.cs * 5, tw = Math.max(g.measureText(nm.toUpperCase()).width, 70, s + 5 + g.measureText('50 m').width), bw = tw + pad * 2, bh = px * 2 + pad * 2, x = M.x + M.w - bw - 8, y = M.y + M.h - bh - 8;
-      if (M.w < 200) return;
-      g.fillStyle = K.alpha(T.paper, 0.9); g.fillRect(x, y, bw, bh); g.strokeStyle = T.ink; g.lineWidth = 0.8; g.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
-      g.fillStyle = T.ink; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(nm.toUpperCase(), x + pad, y + pad);
-      // a scale bar: 10 cells (a cell is taken as 10 m) and the north arrow along the river
-      g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + pad, y + pad + px * 1.6); g.lineTo(x + pad + s, y + pad + px * 1.6); g.stroke();
-      g.fillStyle = T.ink; g.fillRect(x + pad, y + pad + px * 1.3, 1.5, px * 0.6); g.fillRect(x + pad + s - 1.5, y + pad + px * 1.3, 1.5, px * 0.6);
-      g.font = '600 ' + px + 'px ' + T.font; g.textBaseline = 'middle'; g.fillText('50 m', x + pad + s + 5, y + pad + px * 1.6);
-    }
-
-    // the water: an ink wash, one pixel a cell, spread smooth
-    function drawWater(g, T) {
-      const Q = 4, WW = W * Q, HH = H * Q;
-      if (!wcan) { wcan = document.createElement('canvas'); wcan.width = WW; wcan.height = HH; wimg = wcan.getContext('2d').createImageData(WW, HH); }
-      const L = cur.L, d = wimg.data, [r, gg, b] = T.water, w = S ? S.w : null, mx = phase === 'done' && S ? S.mx : null;
-      const v = new Float32Array(N), ghost = new Float32Array(N);
-      if (w) for (let i = 0; i < N; i++) v[i] = w[i];
-      else if (L.w0) for (let q = 0; q < L.w0.length; q += 2) v[L.w0[q]] = L.w0[q + 1];
-      if (mx) for (let i = 0; i < N; i++) ghost[i] = mx[i];
-      else if (!S && prev) for (let i = 0; i < N; i++) ghost[i] = prev[i];
-      const at = (A, fx, fy) => { const x0 = Math.max(0, Math.min(W - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(fy))), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), tx = K.clamp(fx - x0, 0, 1), ty = K.clamp(fy - y0, 0, 1); return (A[ix(x0, y0)] * (1 - tx) + A[ix(x1, y0)] * tx) * (1 - ty) + (A[ix(x0, y1)] * (1 - tx) + A[ix(x1, y1)] * tx) * ty; };
-      const gA = mx ? 0.16 : 0.24;
-      for (let py = 0; py < HH; py++) for (let px = 0; px < WW; px++) {
-        const fx = (px + 0.5) / Q - 0.5, fy = (py + 0.5) / Q - 0.5, dv = at(v, fx, fy), o = (py * WW + px) * 4;
-        let a = dv > 1.5 ? Math.min(0.86, 0.22 + Math.sqrt(dv) * 0.07) * K.clamp((dv - 1.5) / 2.5, 0, 1) : 0;
-        const hv = ghost === null ? 0 : at(ghost, fx, fy); if (hv > 3) a = Math.max(a, gA * K.clamp((hv - 3) / 3, 0, 1));
-        d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = a * 255;
-      }
-      // a dry house stands on dry ground, however close the water comes
-      L.objs.forEach(o => {
-        if (o.t !== 'house' || (mx || v)[o.c[0]] >= DAMP) return;
-        const cx = (o.c[0] % W + 0.5) * Q, cy = (((o.c[0] / W) | 0) + 0.5) * Q, R = Math.ceil(1.3 * Q);
-        for (let py = Math.max(0, Math.floor(cy - R)); py < Math.min(HH, cy + R); py++) for (let px = Math.max(0, Math.floor(cx - R)); px < Math.min(WW, cx + R); px++) d[(py * WW + px) * 4 + 3] *= K.clamp((Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / Q - 0.75) / 0.5, 0, 1);
-      });
-      wcan.getContext('2d').putImageData(wimg, 0, 0);
-      inMap(g); g.imageSmoothingEnabled = true; g.drawImage(wcan, 0, 0, W, H);
-      // the edge of standing water, in ink
-      if (S && !K.still()) {
-        g.strokeStyle = K.alpha(T.wash, 0.55); g.lineWidth = 0.05; g.beginPath();
-        for (let i = 0; i < N; i++) { const x = i % W, y = (i / W) | 0, vx = S.vx[i], vy = S.vy[i]; if (!w[i] || (vx * vx + vy * vy) < 9 || (x + y + (S.t >> 2)) % 3) continue; const s = Math.hypot(vx, vy), l = Math.min(0.7, s / 40); g.moveTo(x + 0.5 - vx / s * l / 2, y + 0.5 - vy / s * l / 2); g.lineTo(x + 0.5 + vx / s * l / 2, y + 0.5 + vy / s * l / 2); }
-        g.stroke();
-      }
-    }
-    function draw() {
-      if (!cur || !M.cs || !C.w) return;
-      const T = theme || look();
-      if (!base || base.width !== C.el.width || base.height !== C.el.height) drawBase();
-      const g = C.g;
-      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, C.el.width, C.el.height); g.drawImage(base, 0, 0);
-      drawWater(g, T);
-      inMap(g);
+    function speed() {
       const L = cur.L;
-      // a sluice open, or waiting for a tap
-      L.gates.forEach((gt, k2) => { const open2 = S && S.open[k2] >= 0, x = gt.x, y = gt.y; g.strokeStyle = T.ink; g.lineWidth = 0.1; if (open2) { g.beginPath(); g.moveTo(x - 0.1, y + 0.5); g.lineTo(x + 0.25, y - 0.2); g.moveTo(x + 1.1, y + 0.5); g.lineTo(x + 0.75, y - 0.2); g.stroke(); } else if (phase === 'run') { g.setLineDash([0.2, 0.15]); g.beginPath(); g.arc(x + 0.5, y + 0.5, 1.1, 0, 7); g.stroke(); g.setLineDash([]); } });
-      // the planned shovelfuls: a hollow where it was dug, a mound where it went
-      const mv = cur.moves.concat(drag && drag.ok ? [drag.m] : []);
-      mv.forEach((m, q) => {
-        g.strokeStyle = T.ink; g.lineWidth = 0.07; g.setLineDash([0.15, 0.15]); g.beginPath(); g.moveTo(m[0] + 0.5, m[1] + 0.5); g.lineTo(m[2] + 0.5, m[3] + 0.5); g.stroke(); g.setLineDash([]);
-        g.beginPath(); g.arc(m[0] + 0.5, m[1] + 0.5, 0.42, 0, 7); g.stroke(); g.beginPath(); g.moveTo(m[0] + 0.2, m[1] + 0.5); g.lineTo(m[0] + 0.8, m[1] + 0.5); g.stroke();
-        g.fillStyle = T.ink; g.beginPath(); g.moveTo(m[2] + 0.5, m[3] + 0.05); g.lineTo(m[2] + 0.95, m[3] + 0.85); g.lineTo(m[2] + 0.05, m[3] + 0.85); g.closePath(); g.fill();
+      if (L.gates.length && S.open.some(o => o < 0) && S.t < 345) return P.diff === 0 ? SLOW * 0.75 : SLOW;
+      return SPEED;
+    }
+    function rainSteps(dt) {
+      if (hold > 0) { hold -= dt; return; }                                        // a house went under: a breath
+      acc += speed() * (close() ? 0.4 : 1) * dt; let n = Math.min(8, Math.floor(acc)); acc -= n;
+      if (n) waterDirty = true;
+      while (n-- > 0 && S.t < STEPS) { step(S); watch(false); }
+      if (S.t >= STEPS) finish();
+      ambience();
+    }
+    // a close call: water at a door, and rising: the rain slows down to watch
+    function close() {
+      let c = false;
+      cur.L.objs.forEach((o, q) => { if (o.t !== 'house' || flooded[q]) return; const v = S.w[o.c[0]], was = rise[q] || 0; rise[q] = v; if (v >= DAMP && v < WET && v > was) c = true; });
+      return c;
+    }
+    // a house goes under, a field has drunk its fill: told at once
+    function watch(quick) {
+      const L = cur.L;
+      L.objs.forEach((o, q) => {
+        if ((o.t === 'house' || o.t === 'barrow') && !flooded[q] && o.c.some(i => S.mx[i] >= WET)) { flooded[q] = 1; if (!quick) { F.play('bad'); shake = 1; hold = 0.06; } }
+        else if (o.t === 'field' && !filled[q] && o.need && soakOf(S, o) >= o.need) { filled[q] = 1; if (!quick) { streak++; F.play('coin', { up: streak * 2 }); puff(o.c[0], 8, 'rgba(140,230,140,'); } }
+        else if (o.t === 'mill' && !filled[q] && S.fx[o.c[0]] >= o.need) { filled[q] = 1; if (!quick) { streak++; F.play('ring', { up: streak * 2 }); } }
       });
-      if (drag && !drag.ok && drag.a >= 0) { g.strokeStyle = T.red; g.lineWidth = 0.1; const x = drag.a % W, y = (drag.a / W) | 0; g.beginPath(); g.arc(x + 0.5, y + 0.5, 0.5, 0, 7); g.stroke(); }
-      if (hint >= 0) { const x = hint % W, y = (hint / W) | 0; g.strokeStyle = T.ink; g.lineWidth = 0.08; g.setLineDash([0.25, 0.2]); g.beginPath(); g.arc(x + 0.5, y + 0.5, 1.6, 0, 7); g.stroke(); g.setLineDash([]); }
-      // what the rain did, each with its own sign
-      if (marks) marks.forEach(r => {
-        const o = L.objs[r.k]; if (!o || !o.c.length || r.ok) return;
-        let a = 0, b = 0; o.c.forEach(i => { a += i % W; b += (i / W) | 0; }); a = a / o.c.length + 0.5; b = b / o.c.length + 0.5;
-        g.strokeStyle = T.red; g.lineWidth = 0.12; g.beginPath(); g.arc(a, b, o.t === 'house' ? 0.85 : 1.3, 0, 7); g.stroke();
-        text(g, T, a, b + (o.t === 'house' ? 1.45 : 1.9), { wet: 'wet', over: 'flooded', dry: 'dry', drowned: 'drowned', salt: 'salty', still: 'still' }[r.why] || r.why, 12, T.red, true);
-      });
-      // a drop's way
-      if (path) { const n = Math.max(2, Math.round(path.c.length * path.k)); g.strokeStyle = T.wash; g.lineWidth = 0.14; g.setLineDash([0.05, 0.22]); g.beginPath(); path.c.slice(0, n).forEach((i, q) => { const x = i % W + 0.5, y = ((i / W) | 0) + 0.5; if (q) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); const e = path.c[n - 1]; g.fillStyle = T.wash; g.beginPath(); g.arc(e % W + 0.5, ((e / W) | 0) + 0.5, 0.28, 0, 7); g.fill(); }
-      // a section line
-      if (cut) { g.strokeStyle = T.ink; g.lineWidth = 0.09; g.beginPath(); g.moveTo(cut.a[0], cut.a[1]); g.lineTo(cut.b[0], cut.b[1]); g.stroke(); [cut.a, cut.b].forEach((p, q) => { g.fillStyle = T.ink; g.beginPath(); g.arc(p[0], p[1], 0.2, 0, 7); g.fill(); }); }
-      if (cursor != null && cursor >= 0) { const x = cursor % W, y = (cursor / W) | 0; g.strokeStyle = T.ink; g.lineWidth = 0.08; g.strokeRect(x + 0.05, y + 0.05, 0.9, 0.9); if (keyA >= 0) { g.beginPath(); g.arc(keyA % W + 0.5, ((keyA / W) | 0) + 0.5, 0.45, 0, 7); g.stroke(); } }
-      g.setTransform(C.k, 0, 0, C.k, 0, 0);
-      // rain over the sheet
-      if (phase === 'run' && !K.still() && raining() > 0 && !paused) {
-        g.strokeStyle = K.alpha(T.wash, 0.35); g.lineWidth = 1; g.beginPath();
-        const n = Math.min(90, 20 + raining() * 14), sp = 900;
-        for (let q = 0; q < n; q++) { const x = M.x + ((q * 97.13 + rainT * 60) % M.w), y = M.y + ((q * 61.7 + rainT * sp) % M.h); g.moveTo(x, y); g.lineTo(x - 3, y + 9); }
-        g.stroke();
+    }
+    function finish() {
+      const L = cur.L, j = judge(L, S), used = cur.moves.length, s = stars(j, used, L);
+      phase = 'done'; res = j; waterDirty = true; ambience();
+      if (cur.mode === 'v') {
+        const id = cur.id, was = D.state.v[id] || 0;
+        if (s) { D.state.v[id] = Math.max(was, s); D.state.u[id] = Math.min(D.state.u[id] || 99, used); D.save(); }
+      } else if (cur.mode === 'd') {
+        const was = D.state.d[cur.day]; D.state.d[cur.day] = Math.max(was == null ? -1 : was, s); D.save();
+        if (s) K.daily(ID, '★'.repeat(s) + '☆'.repeat(3 - s) + ' ' + K.plural(used, 'shovelful'), { day: cur.day });
       }
-      if (phase === 'run' && S) { const k2 = S.t / STEPS; g.fillStyle = K.alpha(T.wash, 0.8); g.fillRect(M.x, M.y + M.h - 3, M.w * k2, 3); }
-      if (cut && cut.done) profile(g, T);
-      if (drag && drag.sx != null) loupe(g, T);
+      hud();
+      if (s) {
+        F.play('win'); endBar.hidden = false;
+        const best = cur.mode === 'v' ? D.state.u[cur.id] : null;
+        F.q('.fp-got').innerHTML = K.stars(s) + '<span>' + K.plural(used, 'shovelful') + (cur.mode === 'v' && used > L.par ? ' · ' + L.par + ' can do it' : '') + '</span>';
+        const nb = F.q('[data-act="next"]'); nb.hidden = cur.mode === 'd'; nb.textContent = cur.mode === 'v' && cur.idx === ORDER.length - 1 ? 'Sandbox' : 'Next';
+        F.q('[data-act="again"]').classList.toggle('go', cur.mode === 'd'); F.q('[data-act="again"]').classList.toggle('soft', cur.mode !== 'd');
+        if (s === 3) F.confetti();
+        F.say(K.plural(s, 'star') + ', ' + K.plural(used, 'shovelful'));
+        if (!still) (cur.mode === 'v' ? nb : F.q('[data-act="again"]')).focus({ preventScroll: true });
+      } else {
+        F.play('lose'); shake = Math.max(shake, 0.6);
+        const bad = j.items.filter(x => !x.ok && !x.any).length;
+        F.say(K.plural(bad, 'thing') + ' went wrong. Move earth and rain again.');
+        F.coach('Move some earth, rain again', 'again', { at: 'top' });
+      }
+      save();
     }
-    // the ground along the section line, and the water on it
-    function profile(g, T) {
-      const n = 60, gg = S ? S.g : gr.g, pts = [];
-      for (let q = 0; q <= n; q++) { const x = cut.a[0] + (cut.b[0] - cut.a[0]) * q / n, y = cut.a[1] + (cut.b[1] - cut.a[1]) * q / n, i = ix(K.clamp(Math.floor(x), 0, W - 1), K.clamp(Math.floor(y), 0, H - 1)); pts.push([gg[i], S ? (phase === 'done' ? Math.max(S.w[i], 0) : S.w[i]) : prev ? prev[i] : 0]); }
-      let lo = 1e9, hi = -1e9; pts.forEach(p => { lo = Math.min(lo, p[0]); hi = Math.max(hi, p[0] + p[1] / 10); }); hi = Math.max(hi, lo + 4);
-      const bw = Math.min(M.w - 16, 340), bh = Math.min(110, M.h * 0.24), x0 = M.x + (M.w - bw) / 2, top = cut.b[1] > H / 2 !== M.rot ? M.y + 10 : M.y + M.h - bh - 10;
-      g.fillStyle = K.alpha(T.paper, 0.94); g.fillRect(x0, top, bw, bh); g.strokeStyle = T.ink; g.lineWidth = 1; g.strokeRect(x0 + 0.5, top + 0.5, bw - 1, bh - 1);
-      const px = q => x0 + 8 + (bw - 16) * q / n, py = v => top + bh - 18 - (bh - 30) * (v - lo) / (hi - lo);
-      g.beginPath(); g.moveTo(px(0), top + bh - 4); pts.forEach((p, q) => g.lineTo(px(q), py(p[0]))); g.lineTo(px(n), top + bh - 4); g.closePath();
-      g.fillStyle = K.alpha(T.line, 0.32); g.fill(); g.strokeStyle = T.index; g.lineWidth = 1.5; g.beginPath(); pts.forEach((p, q) => (q ? g.lineTo(px(q), py(p[0])) : g.moveTo(px(q), py(p[0])))); g.stroke();
-      g.fillStyle = K.alpha(T.wash, 0.6); pts.forEach((p, q) => { if (p[1] > 1 && q < n) g.fillRect(px(q), py(p[0] + p[1] / 10), (bw - 16) / n + 0.5, py(p[0]) - py(p[0] + p[1] / 10)); });
-      g.font = '600 12px ' + T.font; g.fillStyle = T.ink; g.textBaseline = 'top';
-      if (P.diff < 2) { g.textAlign = 'left'; g.fillText((pts[0][0] / 10).toFixed(1) + ' m', x0 + 6, top + 4); g.textAlign = 'right'; g.fillText((pts[n][0] / 10).toFixed(1) + ' m', x0 + bw - 6, top + 4); }
-      g.textAlign = 'center'; g.fillText('section', x0 + bw / 2, top + 4);
-    }
-    // what is under the finger, larger and above it
-    function loupe(g, T) {
-      const r = Math.min(48, M.w / 5), sx = drag.sx, sy = drag.sy, ly = sy - r - 34 < 4 ? sy + r + 34 : sy - r - 34, lx = K.clamp(sx, r + 4, C.w - r - 4), z = 2.6;
-      g.save(); g.beginPath(); g.arc(lx, ly, r, 0, 7); g.clip();
-      g.fillStyle = T.paper; g.fillRect(lx - r, ly - r, r * 2, r * 2);
-      g.drawImage(C.el, (sx - r / z) * C.k, (sy - r / z) * C.k, (2 * r / z) * C.k, (2 * r / z) * C.k, lx - r, ly - r, 2 * r, 2 * r);
-      g.restore();
-      g.strokeStyle = T.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(lx, ly, r, 0, 7); g.stroke();
-      g.lineWidth = 1; g.beginPath(); g.moveTo(lx - 6, ly); g.lineTo(lx + 6, ly); g.moveTo(lx, ly - 6); g.lineTo(lx, ly + 6); g.stroke();
-      const i = cellAt(sx, sy);
-      if (i >= 0 && P.diff < 2) { g.font = '700 12px ' + T.font; g.textAlign = 'center'; g.textBaseline = 'top'; const t = (gr.g[i] / 10).toFixed(1) + ' m'; const tw = g.measureText(t).width; g.fillStyle = K.alpha(T.paper, 0.9); g.fillRect(lx - tw / 2 - 3, ly + r - 18, tw + 6, 15); g.fillStyle = T.ink; g.fillText(t, lx, ly + r - 16); }
+    // the water goes; where it stood, the ground stays dark
+    function dry() {
+      if (!S) return;
+      stain = new Uint8Array(N); for (let i = 0; i < N; i++) if (S.mx[i] > 5) stain[i] = Math.min(255, 60 + S.mx[i] * 4);
+      S = null; phase = 'plan'; res = null; endBar.hidden = true; landDirty = true; waterDirty = true; downhill(); hud(); wake();
     }
 
-    // ---- the finger (or the mouse) on the map
-    const why = { edge: 'Not at the edge of the sheet', lock: 'That can’t be dug or covered', rock: 'Rock: the spade won’t go in', near: 'Carry it farther' };
+    // ---- the sandbox: endless rain when you like, earth that moves while it rains
+    function sandbox(L) { const s = Object.assign({}, L); s.rain0 = [{ t0: 0, t1: 200, cm: 3, side: 'all' }]; s.ins0 = L.ins.map(f => Object.assign({}, f, { t0: 0, t1: 300, shape: 'hump' })); s.spr0 = L.springs; s.rain = []; s.ins = []; s.springs = []; return s; }
+    function sandRain(on) {
+      const s = sandL; s.rain = on ? s.rain0 : []; s.ins = on ? s.ins0 : []; s.springs = on ? s.spr0 : [];
+      if (on) { const old = S; S = newSim(s, { moves: cur.moves, open: old.open.map(o => (o >= 0 ? 0 : null)) }); S.w.set(old.w); S.mx.set(old.w); S.open = old.open.slice(); syncE(); }
+      idleSteps = 0;
+    }
+    function syncE() { const L = cur.L; for (let i = 0; i < N; i++) S.E[i] = 10 * (S.g[i] + (L.gate[i] >= 0 && S.open[L.gate[i]] < 0 ? L.gates[L.gate[i]].up : 0)); }
+    function sandSteps(dt) {
+      if (!S) return;
+      acc += SPEED * dt; let n = Math.min(6, Math.floor(acc)); acc -= n;
+      while (n-- > 0) {
+        if (rainOn && S.t >= 300) S.t = 0;
+        let before = 0; for (let i = 0; i < N; i += 7) before += S.w[i];
+        step(S); S.mx.set(S.w);
+        let after = 0; for (let i = 0; i < N; i += 7) after += S.w[i];
+        idleSteps = rainOn || Math.abs(after - before) > 2 ? 0 : idleSteps + 1;
+        waterDirty = true;
+      }
+    }
+
+    // ---- the shovel in the finger
+    function cellAt(X, Y) { const [x, y] = toC(X, Y); return [Math.floor(x), Math.floor(y)]; }
+    function why(L, g, m) { return shovelNo(L, g.g, g.mat, m); }
+    function startDig(c) {
+      if (!cur || !inside(c[0], c[1])) return false;
+      const L = cur.L;
+      if (phase === 'rain') return false;
+      if (phase === 'done') dry();
+      if (cur.moves.length >= cur.allow) { F.play('bad'); bump(); F.flash('No shovelfuls left. Undo one.', 1400, 0.12); return false; }
+      const i = ix(c[0], c[1]);
+      if (L.lock[i]) { F.play('tap'); return false; }
+      if (gr.mat[i] === ROCK) { F.play('hit'); shake = 0.4; puff(i, 6, 'rgba(160,160,160,'); F.flash('Rock: dig somewhere else', 1200, 0.12); return false; }
+      if (c[0] < 1 || c[1] < 1 || c[0] > W - 2 || c[1] > H - 2) return false;
+      pick = c.slice(); F.play('pick'); F.coach.done();
+      return true;
+    }
+    function aim(c) {
+      if (!pick) return;
+      c = [K.clamp(c[0], 1, W - 2), K.clamp(c[1], 1, H - 2)];
+      if (drag && drag.to && drag.to[0] === c[0] && drag.to[1] === c[1]) return;
+      const m = [pick[0], pick[1], c[0], c[1]], ok = !why(cur.L, gr, m);
+      drag = { to: c, ok, m };
+      if (ok) { const g = ground(cur.L, cur.moves.concat([m])); setShow(g.g); } else setShow(gr.g);
+    }
+    function drop() {
+      if (!pick) return;
+      const d = drag; pick = null; drag = null;
+      if (!d || !d.ok) { regrade(); if (d && d.m && Math.abs(d.m[0] - d.m[2]) + Math.abs(d.m[1] - d.m[3]) < 3) { F.play('tap'); } return; }
+      commit(d.m);
+    }
+    function commit(m) {
+      cur.moves.push(m); streak++;
+      gr = ground(cur.L, cur.moves); setShow(gr.g);
+      if (cur.mode === 's' && S) { S.g.set(gr.g); S.mat.set(gr.mat); S.soft.set(gr.soft); syncE(); idleSteps = 0; }
+      puff(ix(m[0], m[1]), 12, 'rgba(110,80,50,');
+      clods.push({ from: ix(m[0], m[1]), to: ix(m[2], m[3]), t: still ? 1 : 0 });
+      F.play('slide', { up: Math.min(10, streak * 2) });
+      hud(); save(); wake();
+    }
+    function undo() {
+      if (!cur || phase === 'rain') return;
+      if (phase === 'done') dry();
+      if (!cur.moves.length) return;
+      const m = cur.moves.pop(); streak = 0;
+      gr = ground(cur.L, cur.moves); setShow(gr.g);
+      if (cur.mode === 's' && S) { S.g.set(gr.g); S.mat.set(gr.mat); S.soft.set(gr.soft); syncE(); idleSteps = 0; }
+      puff(ix(m[2], m[3]), 6, 'rgba(110,80,50,'); F.play('move', { up: -2 });
+      hud(); save();
+    }
+    function reset() {
+      if (!cur || phase === 'rain') return;
+      if (cur.mode === 's') { const n = (cur.idx + 1) % opened(D.state); startSandbox(n); F.play('flip'); return; }
+      if (phase === 'done') dry();
+      if (!cur.moves.length && !stain) return;
+      const was = cur.moves.slice(); cur.moves = []; stain = null; streak = 0; regrade(); hud(); save(); F.play('slide', { up: -4 });
+      if (was.length) F.snack('Land put back', 'Undo', () => { if (!cur || phase === 'rain') return; cur.moves = was; regrade(); hud(); save(); });
+    }
+    function bump() { const el = F.q('.fp-pips'); if (!el || still) return; el.classList.remove('fp-bump'); void el.offsetWidth; el.classList.add('fp-bump'); }
+    // a tap on a sluice while it rains opens it
+    function tapAt(X, Y) {
+      if (phase !== 'rain' && !(cur.mode === 's' && S)) return false;
+      const [x, y] = toC(X, Y), L = cur.L;
+      for (let k = 0; k < L.gates.length; k++) {
+        const gt = L.gates[k]; if (S.open[k] >= 0) continue;
+        if (Math.hypot(gt.x + 0.5 - x, gt.y + 1 - y) * V.cs < Math.max(30, V.cs * 3)) { if (S.plan.open) S.plan.open[k] = S.t; openGate(S, k); F.play('go'); puff(gt.c[0], 10, 'rgba(120,180,240,'); shake = 0.3; F.coach.done(); return true; }
+      }
+      return false;
+    }
+
     F.off(K.drag(C.el, {
       down(p) {
-        if (!cur || making2) return false;
-        slip.hidden = true;
-        if (phase === 'run') { tapGate(p.x, p.y); return false; }
-        const i = cellAt(p.x, p.y);
-        if (i < 0) return false;
-        if (phase === 'done' && tool !== 'cut') backToPlan();
-        if (tool === 'dig') {
-          const x = i % W, y = (i / W) | 0, no = cur.moves.length >= cur.L.shovels ? 'none' : (x === 0 || y === 0 || x === W - 1 || y === H - 1) ? 'edge' : cur.L.lock[i] ? 'lock' : gr.mat[i] === ROCK ? 'rock' : '';
-          drag = { a: i, b: i, ok: false, m: null, no, sx: p.x, sy: p.y };
-          F.play('pick'); F.buzz(5);
-        } else if (tool === 'cut') { const [x, y] = toC(p.x, p.y); cut = { a: [x, y], b: [x, y], done: false }; drag = { sx: p.x, sy: p.y, cut: true }; }
-        else if (tool === 'drop') { drag = { sx: p.x, sy: p.y, drop: true }; }
-        draw();
+        lastTouch = performance.now(); wake();
+        if (tapAt(p.x, p.y)) return false;
+        if (!cur || phase === 'rain') return false;
+        const c = cellAt(p.x, p.y); cursor = null;
+        if (!startDig(c)) return false;
       },
-      move(p) {
-        if (!drag) return;
-        drag.sx = p.x; drag.sy = p.y;
-        if (drag.cut) { const [x, y] = toC(p.x, p.y); cut.b = [K.clamp(x, 0, W), K.clamp(y, 0, H)]; LP.start(); return; }
-        if (drag.drop) { LP.start(); return; }
-        const i = cellAt(p.x, p.y);
-        if (i >= 0 && i !== drag.b) {
-          drag.b = i;
-          const m = [drag.a % W, (drag.a / W) | 0, i % W, (i / W) | 0];
-          const ok = !drag.no && !shovelNo(cur.L, gr.g, gr.mat, m);
-          if (ok !== drag.ok || ok) { drag.ok = ok; drag.m = m; drag.dirty = true; }
-        }
-        LP.start();
-      },
-      up(p) {
-        const d = drag; drag = null;
-        if (!d) return;
-        if (d.cut) { if (Math.hypot(cut.b[0] - cut.a[0], cut.b[1] - cut.a[1]) < 2) { cut = null; F.flash('Drag a line across the land'); } else { cut.done = true; F.play('slide'); } draw(); return; }
-        if (d.drop) { dropAt(cellAt(p.x, p.y)); return; }
-        if (p.lost || !p.moved) { regrade(); if (!p.lost) spotAt(d.a); return; }
-        if (d.no === 'none') { F.flash('No shovelfuls left. Undo one first'); F.play('bad'); regrade(); return; }
-        if (!d.ok) { const m = [d.a % W, (d.a / W) | 0, d.b % W, (d.b / W) | 0]; F.flash(why[d.no || shovelNo(cur.L, gr.g, gr.mat, m)] || 'Not there'); F.play('bad'); regrade(); hud(); return; }
-        cur.moves.push(d.m); F.play('thud'); F.buzz(10); regrade(); hud(); tools(); save();
-        F.coach.done(); teach(1);
-      },
-      cancel() { if (drag && !drag.cut && !drag.drop) regrade(); drag = null; draw(); }
+      move(p) { if (!pick) return; aim(cellAt(p.x, p.y)); },
+      up(p) { if (!pick) return; aim(cellAt(p.x, p.y)); drop(); },
+      cancel() { pick = null; drag = null; if (cur) regrade(); }
     }));
-    function spotAt(i) { if (i < 0) return; if (P.diff === 2) { F.flash('No numbers on Hard'); return; } F.play('tap'); F.flash((gr.g[i] / 10).toFixed(1) + ' m' + (gr.mat[i] === ROCK ? ', rock' : gr.mat[i] === SAND ? ', sand' : gr.mat[i] === CLAY ? ', clay' : ''), 1100, 0.12); draw(); }
-    function dropAt(i) {
-      if (i < 0) return;
-      if (cur.drops >= DROPS[P.diff]) { F.flash('No drops left in this valley'); F.play('bad'); return; }
-      cur.drops++;
-      const w0 = new Int32Array(N); if (cur.L.w0) for (let q = 0; q < cur.L.w0.length; q += 2) w0[cur.L.w0[q]] = cur.L.w0[q + 1];
-      path = { c: dropPath(gr.g, w0, i), k: K.still() ? 1 : 0 };
-      F.play('pour'); tools(); LP.start();
+    F.acts({
+      undo: () => undo(), rain: () => rain(), third: () => reset(),
+      next: () => next(), again: () => { if (phase === 'done') { dry(); rain(); } }
+    });
+    function next() {
+      if (!cur) return;
+      if (cur.mode === 'v') { if (cur.idx >= ORDER.length - 1) startSandbox(cur.idx); else startLevel(cur.idx + 1); F.play('go'); }
+      else startLevel(lastLevel());
     }
-    function tapGate(sx, sy) {
-      const [x, y] = toC(sx, sy);
-      cur.L.gates.forEach((gt, k2) => { if (Math.abs(x - gt.x - 0.5) < 2.2 && Math.abs(y - gt.y - 0.5) < 2.2 && S.open[k2] < 0) { S.plan.open[k2] = S.t; F.play('roll'); F.buzz(12); F.say('Sluice open'); } });
-    }
-
-    // ---- keys: arrows move a square; Enter digs there, then piles where the next Enter is
+    function back() { if (pick) { pick = null; drag = null; regrade(); return true; } if (cursor) { cursor = null; draw(); return true; } return false; }
     function keys(k) {
       if (!cur) return false;
+      const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+      if (go) {
+        // the arrows move over the map as it is seen
+        const d = V.rot ? [-go[1], go[0]] : go;
+        cursor = cursor || [W >> 1, H >> 1]; cursor = [K.clamp(cursor[0] + d[0], 0, W - 1), K.clamp(cursor[1] + d[1], 0, H - 1)];
+        if (pick) aim(cursor); wake(); draw(); return true;
+      }
+      if (k === 'Enter' || k === ' ') {
+        if (phase === 'done' && !endBar.hidden && !cursor) { next(); return true; }
+        if (!cursor) { cursor = [W >> 1, H >> 1]; draw(); return true; }
+        if (!pick) startDig(cursor); else { aim(cursor); drop(); }
+        wake(); return true;
+      }
+      if (k === 'undo' || k === 'u') { undo(); return true; }
       if (k === 'r') { rain(); return true; }
-      if (k === 'undo' || k === 'u' || k === 'Backspace') { undo(); return true; }
-      if (k === '1') { pick('dig'); return true; } if (k === '2') { pick('cut'); return true; } if (k === '3') { pick('drop'); return true; }
-      if (k === 'p' && phase === 'run') { rain(); return true; }
-      const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
-      if (mv) {
-        if (cursor == null || cursor < 0) cursor = ix(W >> 1, H >> 1);
-        let [dx, dy] = mv; if (M.rot) [dx, dy] = [-dy, dx];
-        const x = K.clamp(cursor % W + dx, 0, W - 1), y = K.clamp(((cursor / W) | 0) + dy, 0, H - 1); cursor = ix(x, y); draw(); return true;
-      }
-      if ((k === 'Enter' || k === ' ') && cursor != null && cursor >= 0) {
-        if (phase === 'run') { const [sx, sy] = toS(cursor % W + 0.5, ((cursor / W) | 0) + 0.5); tapGate(sx, sy); return true; }
-        if (phase === 'done') backToPlan();
-        if (tool === 'drop') { dropAt(cursor); return true; }
-        if (tool === 'cut') { const p = [cursor % W + 0.5, ((cursor / W) | 0) + 0.5]; if (!cut || cut.done) cut = { a: p, b: p, done: false }; else { cut.b = p; cut.done = true; } draw(); return true; }
-        if (keyA < 0) { keyA = cursor; F.play('pick'); draw(); return true; }
-        const m = [keyA % W, (keyA / W) | 0, cursor % W, (cursor / W) | 0], no = cur.moves.length >= cur.L.shovels ? 'none' : shovelNo(cur.L, gr.g, gr.mat, m);
-        keyA = -1;
-        if (no) { F.flash(no === 'none' ? 'No shovelfuls left. Undo one first' : why[no]); F.play('bad'); draw(); return true; }
-        cur.moves.push(m); F.play('thud'); regrade(); hud(); tools(); save(); teach(1); return true;
-      }
+      if (k === 'n' && phase === 'done' && !endBar.hidden) { next(); return true; }
       return false;
     }
-    function back() {
-      if (keyA >= 0) { keyA = -1; draw(); return true; }
-      if (cut || path) { cut = null; path = null; draw(); return true; }
-      if (phase === 'run') { stopRain(); return true; }
-      if (!slip.hidden) { slip.hidden = true; return true; }
-      return false;
+
+    // ---- the bar on top, the buttons below
+    function hud() {
+      if (!cur) return;
+      const L = cur.L, v = cur.mode === 'v';
+      F.q('[data-k="what"]').textContent = v ? 'Level ' + (cur.idx + 1) : cur.mode === 'd' ? 'Daily' : 'Sandbox';
+      F.q('[data-v="what"]').textContent = v ? L.name || ORDER[cur.idx] : cur.mode === 'd' ? new Date(cur.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : L.name || '';
+      const left = F.q('[data-v="left"]');
+      if (cur.mode === 's') { left.textContent = '∞'; F.q('[data-k="left"]').textContent = 'Earth'; }
+      else {
+        F.q('[data-k="left"]').textContent = 'Shovelfuls';
+        left.innerHTML = Array.from({ length: cur.allow }, (x, n) => '<i class="' + (n < cur.moves.length ? 'used' : n >= L.par ? 'spare' : '') + '">' + ICON.spade + '</i>').join('');
+        left.setAttribute('aria-label', (cur.allow - cur.moves.length) + ' of ' + cur.allow + ' left');
+      }
+      const best = v ? D.state.v[cur.id] || 0 : cur.mode === 'd' ? Math.max(0, D.state.d[cur.day] || 0) : 0;
+      F.q('[data-v="best"]').innerHTML = cur.mode === 's' ? '–' : K.stars(best);
+      const rb = F.q('[data-act="rain"]'), rl = F.q('[data-l="rain"]'), ic = rb.querySelector('.fp-ic');
+      const lab = cur.mode === 's' ? (rainOn ? 'Stop' : 'Rain') : phase === 'rain' ? 'Skip' : 'Rain';
+      if (rl.textContent !== lab) { rl.textContent = lab; ic.innerHTML = lab === 'Skip' ? ICON.skip : lab === 'Stop' ? ICON.stop : ICON.rain; }
+      F.q('[data-act="undo"]').disabled = !cur.moves.length || phase === 'rain';
+      const th = F.q('[data-act="third"]');
+      F.q('[data-l="third"]').textContent = cur.mode === 's' ? 'New land' : 'Reset';
+      th.querySelector('.fp-ic').innerHTML = cur.mode === 's' ? ICON.land : K.icon('restart');
+      th.disabled = cur.mode !== 's' && (phase === 'rain' || (!cur.moves.length && !stain));
+    }
+    function teach() {
+      if (cur.mode === 's') F.coach('Dig anywhere. Rain as long as you like', 'sand', { at: 'top' });
+      else F.coach('Drag to move earth, then tap Rain', 'dig', { at: 'top' });
     }
 
     // ---- sheets
-    function journey() {
+    function levels() {
       if (!VAL) return;
-      const at = D.state.at;
-      let html = '';
-      VAL.regions.forEach((name, r) => {
-        html += '<h3 class="ck-h fp-region"><span>' + (r + 1) + '</span>' + K.esc(name) + '</h3><div class="ck-cells fp-cells">';
-        for (let j = 0; j < 10; j++) { const q = r * 10 + j, R = VAL.list[q], m = D.state.v[R.id] || 0, locked = q > at; html += '<button class="ck-cell' + (m ? ' done' : '') + '" data-q="' + q + '"' + (cur && cur.mode === 'v' && cur.idx === q ? ' aria-current="true"' : '') + (locked ? ' disabled' : '') + ' aria-label="' + K.esc(R.name) + '"><span class="fp-n">' + (j + 1) + '</span>' + (locked ? K.icon('lock') : m ? K.stars(m) : '') + '</button>'; }
-        html += '</div>';
-      });
-      const won = Object.keys(D.state.v).length, stars = Object.values(D.state.v).reduce((a, b) => a + b, 0);
-      const s = F.sheet({ title: 'River journey', full: true, html: '<p class="ck-p fp-sum">' + won + ' of ' + VAL.list.length + ' valleys · ' + stars + ' medals</p>' + html });
-      s.body.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b && !b.disabled) { s.close(); slip.hidden = true; startValley(+b.dataset.q); } });
-      const here = s.q('[aria-current]') || s.q('[data-q="' + at + '"]'); if (here) here.scrollIntoView({ block: 'center' });
-    }
-    function book() {
-      if (!STORY) return;
-      const f = D.state.f, has = k => D.state.s.includes(k), parts = [];
-      if (has('start')) parts.push(['Before', STORY.start]);
-      VAL.regions.forEach((name, r) => {
-        if (has('r' + (r + 1))) parts.push([name, told(STORY.regions[r].intro, f), STORY.regions[r].people]);
-        for (let j = 0; j < 10; j++) { const R = VAL.list[r * 10 + j]; if (has(R.id)) parts.push([R.name, STORY.notes[R.id]]); const ch = STORY.choices[R.id]; if (ch && f[ch.f]) parts.push(['For the new sheet', ch[f[ch.f]].book]); }
-        if (has('e' + (r + 1))) parts.push([name + ', leaving', told(STORY.regions[r].end, f)]);
-      });
-      if (has('end')) { const e = STORY.endings[ending(f)]; parts.push([e.title, e.text]); }
-      const s = F.sheet({ title: 'Field book', full: true, html: parts.length ? parts.map(p => '<div class="fp-entry"><b>' + K.esc(p[0]) + '</b><p>' + K.esc(p[1]) + '</p>' + (p[2] ? '<p class="fp-who">' + K.esc(p[2]) + '</p>' : '') + '</div>').join('') : '<p class="ck-p">Nothing written yet.</p>' });
-      const last = s.qa('.fp-entry').pop(); if (last) last.scrollIntoView({ block: 'end' });
-    }
-    function askWord() {
-      const s = F.sheet({ title: 'Free play', html: '<p class="ck-p">Any word makes its own valley.</p><input class="ck-in fp-word" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="A word" value="' + K.esc(cur && cur.mode === 'f' ? cur.word : '') + '">',
-        buttons: [{ label: 'Cancel' }, { label: 'Survey it', go: true, run: () => { const w = s.q('input').value.trim().slice(0, 24); if (!w) { s.q('input').focus(); return false; } F.later(() => startFree(w), 0); } }] });
-      const inp = s.q('input'); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); s.go.click(); } });
-      if (!F.touch) inp.focus();
+      const top = opened(D.state), day = K.dayKey(), dd = D.state.d[day];
+      const s = F.sheet({ title: 'Levels', html: `<div class="ck-btns fp-modes"><button type="button" class="ck-b soft" data-m="d">${K.icon('calendar')}Daily valley${dd != null && dd > 0 ? ' ' + K.stars(dd) : ''}</button><button type="button" class="ck-b soft" data-m="s">${ICON.box}Sandbox</button></div><div class="ck-cells fp-cells">` + ORDER.map((id, n) => {
+        const st = D.state.v[id], locked = n >= top;
+        return `<button class="ck-cell${st ? ' done' : ''}" data-n="${n}"${cur && cur.mode === 'v' && cur.idx === n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Level ${n + 1}">${n + 1}${st ? K.stars(st) : locked ? K.icon('lock') : ''}</button>`;
+      }).join('') + '</div>' });
+      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'), m = e.target.closest('[data-m]'); if (b) startLevel(+b.dataset.n); else if (m) { if (m.dataset.m === 'd') startDaily(); else startSandbox(); } });
+      const here = s.q('[aria-current]') || s.q('[data-n="' + (top - 1) + '"]'); if (here) here.scrollIntoView({ block: 'center' });
     }
     function settings() {
-      const box = document.createElement('div'); box.className = 'fp-set';
-      const row = (label, node) => { const r = document.createElement('div'); r.className = 'fp-row'; if (label) { const b = document.createElement('span'); b.className = 'ck-k'; b.textContent = label; r.append(b); } r.append(node); box.append(r); };
-      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: on => { F.setSound(on); ambience(); } }));
-      box.append(K.toggle({ label: 'Rain and river', value: !!P.amb, onChange: on => { P.set('amb', on ? 1 : 0); ambience(); } }));
-      row('Difficulty', K.seg({ label: 'Difficulty', value: P.diff, options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], onChange: v => { P.set('diff', v); base = null; preview(); tools(); draw(); } }));
-      row('Rain speed', K.seg({ label: 'Rain speed', value: P.speed, options: [[0, 'Slow'], [1, 'Normal'], [2, 'Fast']], onChange: v => P.set('speed', v) }));
-      row('Contour interval', K.seg({ label: 'Contour interval', value: P.ci, options: [[0, '0.5 m'], [1, '1 m'], [2, '2 m']], onChange: v => { P.set('ci', v); base = null; draw(); legend(); } }));
-      box.append(K.toggle({ label: 'Extra help after a failed rain', value: !!P.help, onChange: on => { P.set('help', on ? 1 : 0); if (!on) { hint = -1; draw(); } } }));
-      const p = document.createElement('p'); p.className = 'fp-note'; p.textContent = 'Relaxed shows where water would stand and gives free drops. Hard hides the numbers and gives one drop.'; box.append(p);
+      const s = F.sheet({ title: 'Settings', html: '<div class="fp-set"></div>' }), box = s.q('.fp-set');
+      const row = (label, node) => { const d = document.createElement('div'); d.className = 'ck-field'; if (label) { const l = document.createElement('span'); l.className = 'ck-k'; l.textContent = label; d.append(l); } d.append(node); box.append(d); return d; };
+      row('', K.toggle({ label: 'Sound', value: F.soundOn, onChange: on => { F.setSound(on); if (!on) quietSound(); } }));
+      const df = row('Difficulty', K.seg({ options: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', +v); if (cur && cur.mode !== 's') { cur.allow = allowed(cur.L, +v); while (cur.moves.length > cur.allow) cur.moves.pop(); regrade(); hud(); save(); } } }));
+      row('', K.toggle({ label: 'Contour lines', value: !!P.lines, onChange: on => { P.set('lines', on ? 1 : 0); linesDirty = true; draw(); } }));
       const over = document.createElement('button'); over.type = 'button'; over.className = 'ck-b no fp-over'; over.textContent = 'Start over'; box.append(over);
-      const s = F.sheet({ title: 'Settings', node: box });
-      over.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'All medals, choices and the field book are cleared on every device.', ok: 'Start over', no: true }).then(yes => { if (!yes) return; s.close(); D.state = clean({}); D.save(); P.set('game', null); slip.hidden = true; startValley(0); }); });
+      over.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'All stars are cleared on every device.', ok: 'Start over', no: true }).then(yes => { if (!yes) return; s.close(); D.state = clean({}); D.save(); P.set('game', null); startLevel(0); }); });
     }
 
     // ---- rain and river, made of noise
     function ambience() {
-      const want = F.soundOn && P.amb && phase === 'run' && !paused && F.open;
-      if (!want) { if (sound) { const s = sound; sound = null; const t = s.ac.currentTime; s.out.gain.setTargetAtTime(0, t, 0.15); F.later(() => { try { s.src.stop(); s.src.disconnect(); s.out.disconnect(); } catch (e) {} }, 700); } return; }
+      const want = F.soundOn && F.open && !F.min && ((phase === 'rain' && S) || (cur && cur.mode === 's' && rainOn));
+      if (!want) { quietSound(); return; }
       if (!sound) {
-        const ac = K.audio(); if (!ac) return;
+        const ac = K.audio && K.audio(); if (!ac) return;
         const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
         let seed = 12345; for (let i = 0; i < len; i++) { seed = (Math.imul(seed, 1103515245) + 12345) | 0; d[i] = ((seed >>> 16) & 0x7fff) / 16384 - 1; }
         const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -1583,23 +1706,33 @@
         const rainG = ac.createGain(), riverG = ac.createGain(), out = ac.createGain();
         rainG.gain.value = 0; riverG.gain.value = 0; out.gain.value = 0;
         src.connect(hiF); hiF.connect(rainG); src.connect(loF); loF.connect(riverG); rainG.connect(out); riverG.connect(out); out.connect(ac.destination);
-        src.start(); out.gain.setTargetAtTime(1, ac.currentTime, 0.2);
+        src.start(); out.gain.setTargetAtTime(1, ac.currentTime, 0.15);
         sound = { ac, src, rainG, riverG, out };
       }
-      const t = sound.ac.currentTime, r = raining(), flow = S ? Math.min(1, S.out / 4000 + 0.2) : 0;
-      sound.rainG.gain.setTargetAtTime(Math.min(0.09, r * 0.022), t, 0.25);
-      sound.riverG.gain.setTargetAtTime(0.05 + flow * 0.12, t, 0.4);
+      const L = sandL || cur.L; let r = 0; if (S) for (const x of L.rain) if (S.t >= x.t0 && S.t < x.t1) r += x.cm;
+      const t = sound.ac.currentTime, flow = S ? Math.min(1, S.out / 4000 + 0.2) : 0;
+      sound.rainG.gain.setTargetAtTime(Math.min(0.1, r * 0.025), t, 0.2);
+      sound.riverG.gain.setTargetAtTime(0.05 + flow * 0.12, t, 0.3);
     }
-    F.off(() => { if (sound) try { sound.src.stop(); sound.src.disconnect(); sound.out.disconnect(); } catch (e) {} sound = null; if (making2) making2.stop = true; if (prevJob) prevJob.stop = true; });
+    function quietSound() { if (!sound) return; const s = sound; sound = null; try { s.out.gain.setTargetAtTime(0, s.ac.currentTime, 0.12); } catch (e) {} F.later(() => { try { s.src.stop(); s.src.disconnect(); s.out.disconnect(); } catch (e) {} }, 600); }
+    F.off(() => { quietSound(); job = null; });
+
     layout();
-    F.peek = () => ({ cur, phase, S, tool, slip: !slip.hidden, making: !!making2, at: (x, y) => { const r = C.el.getBoundingClientRect(), p = toS(x + 0.5, y + 0.5); return [r.left + p[0], r.top + p[1]]; }, fast: () => { if (S) while (S.t < STEPS - 1) step(S); }, upTo: t => { if (S) while (S.t < t) step(S); }, put: mv => { cur.moves = mv.map(m => m.slice()); regrade(); hud(); tools(); save(); }, time: () => { const a = performance.now(); base = null; draw(); const b = performance.now(); draw(); const c = performance.now(); regrade(); const d = performance.now(); const it = making(VAL.list[40], 0); const e = performance.now(); it.next(); const f = performance.now(); let mx = 0; for (let q = 0; q < 40; q++) { const t = performance.now(); if (it.next().done) break; mx = Math.max(mx, performance.now() - t); } return { full: b - a, frame: c - b, regrade: d - c, first: f - e, slice: mx }; } });   // for tests
+    F.peek = () => ({
+      cur, phase, S, res, pick, drops: drops.length, V, moving, loop: LP.on, still, ready: !!(P.day && P.day.day === K.dayKey()),
+      at: (x, y) => { const r = C.el.getBoundingClientRect(), p = toS(x + 0.5, y + 0.5); return [r.left + p[0], r.top + p[1]]; },
+      fast: () => { if (S && phase === 'rain') { while (S.t < STEPS) { step(S); watch(true); } finish(); } },
+      upTo: t => { if (S) while (S.t < t) step(S); },
+      level: i => startLevel(i), sandbox: i => startSandbox(i), daily: () => startDaily(),
+      cost: () => { const t = [performance.now()]; paintLand(); t.push(performance.now()); paintLines(); t.push(performance.now()); downhill(); t.push(performance.now()); const S2 = newSim(cur.L, cur.L.sol); for (let q = 0; q < 10; q++) step(S2); t.push(performance.now()); const S3 = S; S = S2; paintWater(0); S = S3; t.push(performance.now()); return { land: t[1] - t[0], lines: t[2] - t[1], downhill: t[3] - t[2], step: (t[4] - t[3]) / 10, water: t[5] - t[4] }; }
+    });
   }
 
   Cade.registerWidget({
     name: 'Floodplain',
-    description: 'Read a contour map, move a few shovelfuls of earth, then let it rain: keep the village dry and the rice fields wet — 70 valleys down one river, a daily valley and a story',
+    description: 'Drag earth across a valley in relief, then let it rain: keep the village dry and the rice fields full — 45 valleys, a daily valley and a sandbox',
     icon: '🌊',
-    tags: 'game,puzzle,map,water,terrain,simulation,story,daily,contour,topography,river,flood,rice,shovel,dam,levels',
+    tags: 'game,puzzle,map,water,terrain,simulation,daily,sandbox,contour,relief,river,flood,rice,shovel,dam,levels',
     open
   });
 })();

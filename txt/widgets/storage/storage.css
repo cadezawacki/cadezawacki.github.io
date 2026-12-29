@@ -263,6 +263,9 @@
 .si-ro-s { font-size: 10px; color: var(--si-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .si-explain { margin: 10px 0 0; font-size: var(--text-xs); line-height: 1.5; color: var(--si-ink-2); }
 .si-explain b { color: var(--si-ink); font-weight: 600; }
+.si-all { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 10px; cursor: pointer; }
+.si-all-t { min-width: 0; font-size: var(--text-sm); font-weight: 600; color: var(--si-ink); }
+.si-all-s { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: var(--si-ink-2); }
 .si-bulk { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .si-bulk .si-btn { flex: 1 1 190px; height: auto; min-height: 42px; padding: 6px 10px; flex-direction: column; gap: 2px; white-space: normal; text-align: center; }
 .si-btn-sub { font-size: 10px; font-weight: 500; color: var(--si-ink-3); }

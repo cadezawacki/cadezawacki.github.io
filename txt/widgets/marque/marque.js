@@ -1,8 +1,8 @@
-/* Letters of Marque — an admiralty table on a small island: each week every admiral orders ships to escort, raid or
- * salvage in three shipping lanes; the only thing anybody learns is the gazette's list of losses. A campaign of six
- * wars (the story and the engagements are in marque-story.js), a free game of two to four admirals and a series of
- * deduction puzzles with one answer each, one of them a day.
- * Rules, robots, deduction and puzzles need no page: node txt/widgets/marque/marque.test.js
+/* Letters of Marque — a bluffing duel at sea. Three lanes of merchant traffic; drag your ships into a lane: in front they
+ * guard your merchant, across they raid the rival's, behind they salvage the wrecks. The last drop starts the round: both
+ * fleets act at once, gold flies to the two chests. What is left on the water tells where the rival's ships were;
+ * every captain has a habit to crack. A ladder of captains, endless, the daily captain, two at one device, 60 puzzles.
+ * Rules, captains and puzzles need no page: node txt/widgets/marque/marque.test.js
  */
 (function () {
   'use strict';
@@ -10,1816 +10,1196 @@
   const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
 
   // =========================================================================
-  // The rules. Every number is whole hulls; crowns may come in halves.
+  // The rules
   // =========================================================================
-  const TRADE = { grain: { t: 150, v: 2, m: 4, word: 'grain' }, silver: { t: 60, v: 6, m: 2, word: 'silver' }, tar: { t: 100, v: 4, m: 3, word: 'tar' } };
+  const GUARD = 0, RAID = 1, SALV = 2;
+  // p: power as guard or raider, s: wrecks it lifts as salvager, only: the one job it does
   const TYPE = {
-    sloop: { p: 1, c: 1, cost: 8, name: 'Sloop', short: 'S' },
-    frigate: { p: 2, c: 0, cost: 14, name: 'Frigate', short: 'F' },
-    tender: { p: 0, c: 2, cost: 8, name: 'Tender', short: 'T' },
-    line: { p: 4, c: 0, cost: 30, name: 'Ship of the line', short: 'L' }
+    s: { p: 1, s: 1, name: 'Sloop' },
+    f: { p: 2, s: 1, name: 'Frigate' },
+    t: { p: 0, s: 2, name: 'Tender', only: SALV },
+    c: { p: 1, s: 0, name: 'Cutter', only: GUARD },             // goes to where the raid against you is strongest
+    x: { p: 3, s: 0, name: 'Fireship', only: RAID },            // burns after its raid: once a match
+    l: { p: 1, s: 1, name: 'Lookout', sees: true }              // you see every rival ship in its lane
   };
-  const TYPES = ['sloop', 'frigate', 'tender', 'line'];
-  const ROLES = ['Escort', 'Raid', 'Salvage'];
-  const COST = { repair: 2, bribe: 3, spy: 2, outrage: 4, ransom: 3 };
-  const GALE = 1, FOG = 2, OVERDUE = 2;
+  const fleetOf = code => String(code || '').split('').filter(t => TYPE[t]);
+  const roleOf = (t, r) => (TYPE[t].only != null ? TYPE[t].only : r);
+  const WRECK = { m: 2, s: 1 };                                 // what a wreck is worth to a salvager: a merchant, a ship
 
-  // 's3f1t1L1' → ['sloop','sloop','sloop','frigate','tender','line']
-  function fleetOf(code) {
-    const out = [], map = { s: 'sloop', f: 'frigate', t: 'tender', L: 'line' };
-    String(code || '').replace(/([sftL])(\d*)/g, (x, k, n) => { for (let i = 0; i < (n === '' ? 1 : +n); i++) out.push(map[k]); return ''; });
-    return out;
-  }
-  const fleetCode = list => TYPES.map(t => { const n = list.filter(x => x === t).length; return n ? { sloop: 's', frigate: 'f', tender: 't', line: 'L' }[t] + n : ''; }).join('');
-  const lane = d => { const T = TRADE[d.trade]; return { name: d.name, trade: d.trade, m: d.m || T.m, t: T.t, v: T.v, n: d.n || 0, ghost: d.ghost || 0 }; };
-
-  // An order is one number per ship: lane * 3 + role (0 escort, 1 raid, 2 salvage), or 9 + lane: a ship of the line sailing there.
-  function can(ship, code) {
-    if (code == null || code < 0) return false;
-    if (ship.t === 'line') return code >= 9 ? code - 9 !== ship.pos && code < 12 : code < 9 && ((code / 3) | 0) === ship.pos && code % 3 !== 2;
-    if (code >= 9) return false;
-    const r = code % 3;
-    return ship.t === 'tender' ? r === 2 : ship.t === 'frigate' ? r !== 2 : true;
-  }
-  const power = s => Math.max(0, TYPE[s.t].p - (s.dmg ? 1 : 0));
-  // What a fleet's orders put into each lane: [{ E, R, C }]
-  function sums(fleet, orders) {
-    const P = [0, 1, 2].map(() => ({ E: 0, R: 0, C: 0 }));
-    fleet.forEach((s, i) => { const c = orders[i]; if (s.gone || c == null || c < 0 || c >= 9) return; const p = P[(c / 3) | 0], r = c % 3; if (r === 0) p.E += power(s); else if (r === 1) p.R += power(s); else p.C += TYPE[s.t].c; });
-    return P;
-  }
-
-  // One lane, one week. P[a] = { E, R, C, ff: a false flag here }. → what happened, per admiral
-  // Allies (the same side) sail one convoy of ln.m hulls and add their escorts; its losses are shared.
-  function fight(P, ln, gale, side) {
-    const n = P.length, sd = side || P.map((p, i) => i), keys = [...new Set(sd)], avail = Math.max(0, ln.m - (gale ? 1 : 0));
-    const Rt = P.reduce((s, p) => s + p.R, 0);
-    const o = { inc: [], Ee: [], sunk: [], beat: [], held: [], salv: [], taken: [], prize: [], share: [], repel: [], by: [], neutral: 0, wrecks: 0, Rt };
-    const S = {};
-    let over = 0, lost = 0;
-    keys.forEach(k => {
-      let E = 0, inc = 0, flag = false, by = -1, size = 0;
-      for (let x = 0; x < n; x++) {
-        if (sd[x] === k) { E += P[x].E; size++; }
-        else if (P[x].R > 0) { inc += P[x].R; if (P[x].ff) flag = true; if (by < 0 || P[x].R > P[by].R) by = x; }
-      }
-      const Ee = flag ? E >> 1 : E, sunk = K.clamp(inc - Ee, 0, avail);
-      S[k] = { E, inc, Ee, sunk, by, size }; over = Math.max(over, inc - Ee - avail); lost += sunk;
+  // fleets: [[types], [types]]; orders: [[[lane, role] per ship], …]; bets: [bool, bool] ("Read you!")
+  function resolve(vals, fleets, orders, bets) {
+    const lanes = [0, 1, 2].map(() => ({ G: [0, 0], R: [0, 0], S: [0, 0], raid: [[], []], guard: [[], []], salv: [[], []], wrecks: [], take: [0, 0], coins: [0, 0], lifted: [0, 0] }));
+    const pos = [[], []];
+    for (let s = 0; s < 2; s++) fleets[s].forEach((t, i) => { const o = orders[s][i] || [0, GUARD]; pos[s][i] = [K.clamp(o[0] | 0, 0, 2), roleOf(t, K.clamp(o[1] | 0, 0, 2))]; });
+    for (let s = 0; s < 2; s++) fleets[s].forEach((t, i) => {
+      const [L, r] = pos[s][i], ln = lanes[L], T = TYPE[t];
+      if (t === 'c') return;
+      if (r === RAID) { ln.R[s] += T.p; ln.raid[s].push(i); } else if (r === GUARD) { ln.G[s] += T.p; ln.guard[s].push(i); } else { ln.S[s] += T.s; ln.salv[s].push(i); }
     });
-    for (let y = 0; y < n; y++) {
-      const c = S[sd[y]];
-      o.inc[y] = c.inc; o.Ee[y] = c.Ee; o.by[y] = c.by; o.sunk[y] = c.sunk / c.size;
-      o.beat[y] = P[y].E > 0 && c.inc > c.Ee; o.held[y] = P[y].E > 0 && c.inc > 0 && c.inc <= c.Ee;
-    }
-    o.neutral = ln.n ? Math.min(ln.n, Math.max(0, over)) : 0;
-    o.wrecks = lost + (gale ? keys.length : 0) + o.neutral;
-    o.gale = gale ? P.map((p, y) => 1 / S[sd[y]].size) : P.map(() => 0);
-    for (let y = 0; y < n; y++) {
-      o.taken[y] = !gale && P[y].C > 0 && o.inc[y] > o.Ee[y];
-      o.salv[y] = gale || o.taken[y] || !P[y].C ? 0 : Math.min(P[y].C, o.wrecks);
-    }
-    for (let x = 0; x < n; x++) {
-      let pr = 0;
-      keys.forEach(k => { const c = S[k]; if (k !== sd[x] && c.inc > 0) pr += c.sunk * P[x].R / c.inc; });
-      o.prize[x] = pr; o.share[x] = Rt ? o.neutral * P[x].R / Rt : 0;
-      o.repel[x] = P[x].R > 0 && P.some((p, y) => sd[y] !== sd[x] && o.held[y]);
-    }
-    return o;
-  }
-  const sidesOf = sc => sc.adm.map((a, i) => (a.side == null ? i : a.side));
-
-  // ---- a match: the setting (sc), the state of the fleets, a week resolved
-  // sc = { seed, weeks, lanes: [lane], wx: [[0|GALE|FOG × 3] per week], f: { feature: 1 }, adm: [{ id, name, nation, human, habit, str, fleet, pos }] }
-  function setUp(sc) {
-    return {
-      w: 0, fleets: sc.adm.map(a => fleetOf(a.fleet).map((t, i) => ({ t, dmg: 0, gone: 0, pos: t === 'line' ? (a.pos == null ? 1 : a.pos) : -1, x: (a.extra || [])[i] || null }))),
-      ledger: sc.adm.map(() => ({ prize: 0, salvage: 0, loss: 0, repair: 0, cost: 0, outrage: 0, net: 0 })),
-      stats: sc.adm.map(() => ({ lost: 0, took: 0, saved: 0, neutral: 0, taken: 0, lostBy: [0, 0, 0] })),
-      prizes: sc.adm.map(() => []), hist: [], gaz: []
-    };
-  }
-  const blank = () => ({ letter: -1, flag: -1, bribe: -1, spy: 0, repair: [] });
-  const cloneFleets = f => f.map(l => l.map(s => Object.assign({}, s)));
-
-  // Orders of everybody for week st.w → the state after it (a new object) and the gazette
-  function resolve(sc, st, orders, extras) {
-    const w = st.w, n = sc.adm.length, wx = (sc.wx[w] || [0, 0, 0]), fleets = cloneFleets(st.fleets);
-    const ledger = st.ledger.map(l => Object.assign({}, l)), stats = st.stats.map(s => Object.assign({}, s, { lostBy: s.lostBy.slice() })), prizes = st.prizes.map(p => p.slice());
-    extras = extras.map(x => Object.assign(blank(), x));
-    // repairs first: robots mend everything, people what they chose (before the yard is open, all is mended free)
-    for (let a = 0; a < n; a++) {
-      if (!sc.f.repair) { fleets[a].forEach(s => { s.dmg = 0; }); extras[a].repair = []; }
-      const list = sc.adm[a].human ? extras[a].repair : fleets[a].map((s, i) => i);
-      list.forEach(i => { const s = fleets[a][i]; if (s && s.dmg && !s.gone) { s.dmg = 0; ledger[a].repair += COST.repair; } });
-      if (extras[a].bribe >= 0) ledger[a].cost += COST.bribe;
-      if (extras[a].spy) ledger[a].cost += COST.spy;
-    }
-    const P = sc.adm.map((x, a) => sums(fleets[a], orders[a]).map((p, L) => Object.assign(p, { ff: extras[a].flag === L }))), sides = sidesOf(sc);
-    const lanes = [];
-    sc.lanes.forEach((ln, L) => {
-      const g = wx[L] === GALE, o = fight(P.map(p => p[L]), ln, g, sides);
-      for (let a = 0; a < n; a++) {
-        const doubled = extras[a].letter === L ? 2 : 1;
-        ledger[a].prize += o.prize[a] * ln.v * doubled;
-        ledger[a].salvage += o.salv[a] * ln.v / 2;
-        ledger[a].loss += (o.sunk[a] + o.gale[a]) * ln.v;
-        if (doubled === 1) ledger[a].outrage += o.share[a] * COST.outrage;
-        if (extras[a].flag === L && o.repel[a]) ledger[a].outrage += COST.outrage;          // the false colors seen through
-        stats[a].lost += o.sunk[a]; stats[a].lostBy[L] += o.sunk[a]; stats[a].took += o.prize[a]; stats[a].saved += o.salv[a]; stats[a].neutral += o.share[a];
-      }
-      // ships: beaten escorts and repelled raiders are damaged; salvors under a raid are taken
-      const taken = [];
-      for (let a = 0; a < n; a++) {
-        fleets[a].forEach((s, i) => {
-          const c = orders[a][i]; if (s.gone || c == null || c >= 9 || ((c / 3) | 0) !== L) return;
-          const r = c % 3;
-          if ((r === 0 && o.beat[a]) || (r === 1 && o.repel[a])) s.dmg = 1;
-          if (r === 2 && o.taken[a]) {
-            s.gone = 1; stats[a].taken++;
-            const by = o.by[a];
-            taken.push({ a, t: s.t, by }); if (by >= 0) prizes[by].push(s.t);
-          }
-        });
-      }
-      lanes.push({ o, g, fog: wx[L] === FOG, taken });
+    // cutters: each to the lane where the rival's raid outweighs your guard the most (else where it was put)
+    const moved = [[], []];
+    for (let s = 0; s < 2; s++) fleets[s].forEach((t, i) => {
+      if (t !== 'c') return;
+      const o = 1 - s; let best = pos[s][i][0], gap = 0;
+      for (let L = 0; L < 3; L++) { const d = lanes[L].R[o] - lanes[L].G[s]; if (d > gap) { gap = d; best = L; } }
+      if (best !== pos[s][i][0]) moved[s].push(i);
+      pos[s][i][0] = best; lanes[best].G[s] += 1; lanes[best].guard[s].push(i);
     });
-    // ships of the line under way arrive
-    for (let a = 0; a < n; a++) fleets[a].forEach((s, i) => { const c = orders[a][i]; if (s.t === 'line' && !s.gone && c >= 9) s.pos = c - 9; });
-    for (let a = 0; a < n; a++) { const l = ledger[a]; l.net = l.prize + l.salvage - l.loss - l.repair - l.cost - l.outrage; }
-    const gz = gazette(sc, st, lanes, extras, fleets, P);
-    const next = { w: w + 1, fleets, ledger, stats, prizes, hist: st.hist.concat([{ orders: orders.map(x => x.slice()), extras, P: P.map(p => p.map(q => ({ E: q.E, R: q.R, C: q.C, ff: q.ff }))) }]), gaz: st.gaz.concat([gz]) };
-    return next;
-  }
-
-  // What the paper prints of a week: per lane the losses (fog hides some, a bribe all), what was brought in, neutrals stopped,
-  // salvors taken (by flag), the rates of the Exchange and where the great ships were seen.
-  function gazette(sc, st, lanes, extras, fleets, P) {
-    const w = st.w, n = sc.adm.length, prev = st.gaz[w - 1];
-    const L3 = lanes.map((x, L) => {
-      const ln = sc.lanes[L], o = x.o, lost = o.wrecks + ghostOf(sc, st, L, P, extras), out = { lost: lost, over: 0, came: -1, brought: o.salv.reduce((s, v) => s + v, 0), neutral: o.neutral, taken: x.taken.map(t => ({ a: t.a, t: t.t })), gale: x.g, fog: x.fog, cut: extras.some(e => e.bribe === L), rate: 2 + (o.Rt >> 1) };
-      if (x.fog) {
-        const r = K.rng(sc.seed + ':fog:' + w + ':' + L), others = ln.m * n + ln.n - o.wrecks;      // hulls that did come through: some may be late
-        const lo = Math.max(0, OVERDUE - others), hi = Math.min(OVERDUE, lost), d = lo + r.int(Math.max(1, hi - lo + 1));
-        out.lost = lost - d; out.over = OVERDUE; out.late = OVERDUE - d;
-      }
-      if (prev && prev.lanes[L].over) out.came = prev.lanes[L].late;
-      return out;
-    });
-    const seen = []; for (let a = 0; a < n; a++) fleets[a].forEach(s => { if (s.t === 'line' && !s.gone) seen.push({ a, pos: s.pos }); });
-    return { w, lanes: L3, seen, rates: !!sc.f.insure };
-  }
-
-  // The Quiet Lane: in some weeks the paper prints hulls nobody sank, as many as it takes for no fleet on the sea to explain them
-  function ghostOf(sc, st, L, P, extras) {
-    const g = sc.ghost; if (!g || g.L !== L || g.w.indexOf(st.w) < 0) return 0;
-    const me = sc.adm.findIndex(a => a.human), r = me ? 0 : 1, ln = sc.lanes[L], gale = (sc.wx[st.w] || [])[L] === GALE;
-    const ways = laneWays(countsOf(st.fleets[r]), -1, L).concat(laneWays(countsOf(st.fleets[r]), (st.fleets[r].find(s => s.t === 'line' && !s.gone) || {}).pos, L));
-    const o = fight(P.map(p => p[L]), ln, gale, sidesOf(sc));
-    for (let k = g.n || 1; k < 12; k++) {
-      const lost = o.wrecks + k;
-      if (!ways.some(w => fight([Object.assign({}, P[me][L], { ff: false }), { E: w.E, R: w.R, C: w.C, ff: false }], ln, gale).wrecks === lost)) return k;
-    }
-    return 12;
-  }
-
-  // =========================================================================
-  // Reckoning: which orders of one rival agree with the paper. Per lane, the ways its ships can stand there; then the
-  // ways of all three lanes that use the whole fleet.
-  // =========================================================================
-  // counts: { sloop, frigate, tender }, line: lane of its ship of the line acting this week (-1: none or under way)
-  function laneWays(counts, line, L) {
-    const out = [], ns = counts.sloop || 0, nf = counts.frigate || 0, nt = counts.tender || 0;
-    for (let sE = 0; sE <= ns; sE++) for (let sR = 0; sR + sE <= ns; sR++) for (let sS = 0; sS + sR + sE <= ns; sS++)
-      for (let fE = 0; fE <= nf; fE++) for (let fR = 0; fR + fE <= nf; fR++) for (let tS = 0; tS <= nt; tS++)
-        for (const lr of line === L ? [0, 1] : [-1]) {
-          out.push({ sE, sR, sS, fE, fR, tS, lr, E: sE + 2 * fE + (lr === 0 ? 4 : 0), R: sR + 2 * fR + (lr === 1 ? 4 : 0), C: sS + 2 * tS, u: (sE + sR + sS) * 10000 + (fE + fR) * 100 + tS });
+    const sunk = [];
+    lanes.forEach((ln, L) => {
+      for (let s = 0; s < 2; s++) {
+        const o = 1 - s; if (!ln.R[s]) continue;
+        if (ln.R[s] > ln.G[o]) {
+          ln.take[s] = 1; ln.coins[s] += vals[L]; ln.wrecks.push({ side: o, kind: 'm' });
+          ln.raid[s].forEach(i => { if (fleets[s][i] === 'x') { ln.wrecks.push({ side: s, kind: 's', i }); sunk.push([s, i]); } });
+        } else {
+          ln.coins[o] += ln.raid[s].length;
+          ln.raid[s].forEach(i => { ln.wrecks.push({ side: s, kind: 's', i }); sunk.push([s, i]); });
         }
+      }
+      const W = ln.wrecks.map(w => WRECK[w.kind]).sort((a, b) => b - a), c0 = ln.S[0], c1 = ln.S[1];
+      if (c0 + c1 && W.length) {
+        const V = W.slice(0, c0 + c1).reduce((a, b) => a + b, 0);
+        if (c0 && c1) { ln.lifted[0] = Math.floor(V * c0 / (c0 + c1)); ln.lifted[1] = Math.floor(V * c1 / (c0 + c1)); }
+        else { const s = c0 ? 0 : 1; ln.lifted[s] = W.slice(0, c0 + c1).reduce((a, b) => a + b, 0); }
+        ln.coins[0] += ln.lifted[0]; ln.coins[1] += ln.lifted[1];
+      }
+    });
+    const base = [0, 1].map(s => lanes.reduce((a, ln) => a + ln.coins[s], 0)), gain = base.slice(), read = [0, 0];
+    for (let s = 0; s < 2; s++) if (bets && bets[s]) { const o = 1 - s; if (base[s] > base[o]) { gain[s] += base[s]; read[s] = 1; } else { gain[o] += base[o]; read[s] = -1; } }
+    return { pos, lanes, gain, base, read, sunk, moved };
+  }
+
+  // What side s saw of the other side: per lane the rival ships that showed themselves (raiders always; guards where s
+  // raided; salvagers where there were wrecks; all of them beside a lookout), and the coins per lane.
+  function seen(fleets, res, s) {
+    const o = 1 - s;
+    return res.lanes.map((ln, L) => {
+      const look = fleets[s].some((t, i) => TYPE[t].sees && res.pos[s][i][0] === L);
+      const out = [];
+      fleets[o].forEach((t, i) => {
+        const [l, r] = res.pos[o][i]; if (l !== L) return;
+        if (look || r === RAID || (r === GUARD && ln.R[s] > 0) || (r === SALV && ln.wrecks.length)) out.push([t, r]);
+      });
+      return out.sort().map(x => x.join('')).join(',') + '|' + ln.coins.join(',');
+    });
+  }
+  // Only the losses (the puzzles): wrecks by side and kind, coins by side, per lane
+  const losses = res => res.lanes.map(ln => ln.wrecks.map(w => w.side + w.kind).sort().join('') + '|' + ln.coins.join(','));
+
+  // Every way to place a fleet, once for ships of the same type: [[lane, role] per ship]
+  function placements(fleet) {
+    const slots = []; for (let L = 0; L < 3; L++) for (let r = 0; r < 3; r++) slots.push([L, r]);
+    const groups = {}; fleet.forEach((t, i) => { (groups[t] = groups[t] || []).push(i); });
+    const keys = Object.keys(groups), out = [];
+    const opts = t => slots.filter(q => TYPE[t].only == null || q[1] === TYPE[t].only);
+    const multi = (n, m, from) => { if (!n) return [[]]; const r = []; for (let k = from; k < m; k++) multi(n - 1, m, k).forEach(x => r.push([k].concat(x))); return r; };
+    const per = keys.map(t => multi(groups[t].length, opts(t).length, 0).map(c => c.map(k => opts(t)[k])));
+    const walk = (g, acc) => {
+      if (g === keys.length) { out.push(acc.slice()); return; }
+      per[g].forEach(c => { const a = acc.slice(); groups[keys[g]].forEach((i, j) => { a[i] = c[j]; }); walk(g + 1, a); });
+    };
+    walk(0, new Array(fleet.length));
     return out;
   }
-  // The rival's view of the week from the page of the paper: does this way of standing in lane L agree with it?
-  // me: { E, R, C } of the reader in that lane; way: the rival's; ff: the rival flew a false flag there; g: the paper's lane; nxt: next week's paper's lane
-  function agrees(ln, gale, me, way, ff, g, nxt, rates, ids) {
-    ids = ids || [0, 1];
-    const o = fight([Object.assign({ ff: false }, me), { E: way.E, R: way.R, C: way.C, ff }], ln, gale);
-    if (rates && g.rate !== 2 + (o.Rt >> 1)) return false;
-    if (g.cut) return true;
-    const lost = o.wrecks;
-    if (g.over) { const late = nxt && nxt.came >= 0 ? nxt.came : -1; if (late >= 0 ? lost !== g.lost + g.over - late : lost < g.lost || lost > g.lost + g.over) return false; }
-    else if (lost !== g.lost) return false;
-    if (o.salv[0] + o.salv[1] !== g.brought || o.neutral !== g.neutral) return false;
-    const mine = g.taken.some(t => t.a === ids[0]), theirs = g.taken.filter(t => t.a === ids[1]);
-    if (mine !== o.taken[0] || (theirs.length > 0) !== o.taken[1]) return false;
-    if (o.taken[1] && (theirs.filter(t => t.t === 'sloop').length !== way.sS || theirs.filter(t => t.t === 'tender').length !== way.tS)) return false;
-    return true;
-  }
-  /* The possible orders of a rival for one or more weeks in which it stood the same (a puzzle), or one week (a match).
-   * weeks: [{ me: [{E,R,C} × 3], gz: paper lanes, nx: next paper lanes | null, wx: [3] }], rival: { counts, line, flag: may fly false flags }
-   * → { ways: [[w0, w1, w2]], cells: per lane { 'E,R': true }, caps: per lane { C: true } } — limit: stop after that many */
-  function reckon(lanes, weeks, rival, rates, limit, ids) {
-    const counts = rival.counts, need = (counts.sloop || 0) * 10000 + (counts.frigate || 0) * 100 + (counts.tender || 0);
-    const flags = rival.flag ? [-1, 0, 1, 2] : [-1], bad = [true, true, true], cells = [{}, {}, {}], caps = [{}, {}, {}], answers = new Set();
-    const all = [0, 1, 2].map(L => laneWays(counts, rival.line, L));
-    for (const fl of flags) {
-      let per = all.map((ws, L) => ws.filter(way => weeks.every(k => agrees(lanes[L], k.wx[L] === GALE, k.me[L], way, fl === L, k.gz[L], k.nx ? k.nx[L] : null, rates, ids))));
-      per.forEach((x, L) => { if (x.length) bad[L] = false; });
-      if (per.some(x => !x.length)) per = per.map((x, L) => (x.length ? x : all[L]));
-      // by what each way uses of the fleet: the distinct sums it leaves in the lane
-      const by = per.map(ws => { const m = new Map(); ws.forEach(x => { let q = m.get(x.u); if (!q) m.set(x.u, q = new Map()); q.set(x.E + ',' + x.R + ',' + x.C, x); }); return m; });
-      for (const [u0, q0] of by[0]) for (const [u1, q1] of by[1]) {
-        const q2 = by[2].get(need - u0 - u1); if (!q2) continue;
-        [q0, q1, q2].forEach((q, L) => q.forEach(x => { cells[L][x.E + ',' + x.R] = true; caps[L][x.C] = true; }));
-        if (limit && answers.size > limit) continue;
-        for (const a of q0.keys()) for (const b of q1.keys()) for (const c of q2.keys()) { answers.add(a + '|' + b + '|' + c); if (limit && answers.size > limit) break; }
-      }
-    }
-    return { cells, caps, answers: [...answers], bad: [0, 1, 2].filter(L => bad[L]) };
-  }
-  const countsOf = (fleet, only) => { const c = { sloop: 0, frigate: 0, tender: 0 }; fleet.forEach(s => { if (!s.gone && c[s.t] != null && (!only || only(s))) c[s.t]++; }); return c; };
-
-  // The reckoning of one week of a match for the reader `me` against rival `r` (two admirals only: exact)
-  function reckonWeek(sc, st, w, me, r) {
-    const h = st.hist[w], gz = st.gaz[w], nx = st.gaz[w + 1] ? st.gaz[w + 1].lanes : null;
-    const before = w === 0 ? setUp(sc) : null, fleetThen = before ? before.fleets[r] : fleetAt(sc, st, w, r);
-    const line = lineWay(sc, st, w, r);
-    return reckon(sc.lanes, [{ me: h.P[me], gz: gz.lanes, nx, wx: sc.wx[w] || [0, 0, 0] }], { counts: countsOf(fleetThen), line, flag: !!sc.f.flag && (sc.adm[r].human || !!habitOf(sc.adm[r]).flag) }, !!gz.rates, 4, [me, r]);
-  }
-  // the fleet of r as it was at the start of week w (ships taken later still there)
-  function fleetAt(sc, st, w, r) {
-    const f = setUp(sc).fleets[r];
-    for (let k = 0; k < w; k++) st.gaz[k].lanes.forEach(l => l.taken.forEach(t => { if (t.a === r) { const s = f.find(x => x.t === t.t && !x.gone); if (s) s.gone = 1; } }));
-    return f;
-  }
-  // Where r's ship of the line acted in week w, as anybody can tell from two sightings (-1: none, or under way)
-  function lineWay(sc, st, w, r) {
-    const was = w === 0 ? (fleetOf(sc.adm[r].fleet).includes('line') ? (sc.adm[r].pos == null ? 1 : sc.adm[r].pos) : -1) : ((st.gaz[w - 1].seen.find(s => s.a === r) || {}).pos);
-    const now = (st.gaz[w].seen.find(s => s.a === r) || {}).pos;
-    return was == null || was < 0 || now == null ? -1 : was === now ? now : -1;
-  }
+  // The same placement whatever order the ships of one type were put in
+  const canon = (fleet, ord) => fleet.map((t, i) => t + (TYPE[t].only != null ? ord[i][0] + '' + TYPE[t].only : ord[i][0] + '' + ord[i][1])).sort().join(' ');
 
   // =========================================================================
-  // The robots. Each admiral has a habit that can be read, and a strength: how late and how sharply it sees what
-  // the others did, and how surely it takes its best choice.
+  // Captains: a habit each (what they do, from what happened before)
   // =========================================================================
+  const byValue = vals => [0, 1, 2].sort((a, b) => vals[b] - vals[a] || a - b);
+  // slots in order of wish → orders; ships with one job take the first slot of that job; the strongest take the first slots
+  function fill(fleet, slots, vals) {
+    const n = fleet.length, out = new Array(n), used = [];
+    fleet.forEach((t, i) => {
+      const only = TYPE[t].only; if (only == null) return;
+      const k = slots.findIndex((q, j) => !used[j] && q[1] === only);
+      if (k >= 0) { used[k] = 1; out[i] = [slots[k][0], only]; } else out[i] = [only === SALV ? (slots[0] || [byValue(vals)[0]])[0] : byValue(vals)[0], only];
+    });
+    const rest = fleet.map((t, i) => i).filter(i => !out[i]).sort((a, b) => TYPE[fleet[b]].p - TYPE[fleet[a]].p || a - b);
+    rest.forEach(i => { const k = slots.findIndex((q, j) => !used[j]); if (k >= 0) { used[k] = 1; out[i] = slots[k].slice(); } else out[i] = (slots[0] || [byValue(vals)[0], RAID]).slice(); });
+    return out;
+  }
+  const rep = (q, n) => Array.from({ length: n }, () => q.slice());
+  // h: [{ vals, orders: [mine, theirs] (as this captain sees the world: index 0 = the captain), res }]
+  function lastOf(h) { return h[h.length - 1]; }
+  function hurtLane(h) {   // where the rival earned most from the captain in the last round
+    const l = lastOf(h); if (!l) return -1;
+    let best = -1, most = 0;
+    l.res.lanes.forEach((ln, L) => { if (ln.coins[1] > most) { most = ln.coins[1]; best = L; } });
+    return best;
+  }
+  function foeRaidLane(h) { const l = lastOf(h); if (!l) return -1; let best = -1, k = 0; l.res.lanes.forEach((ln, L) => { if (ln.R[1] > k) { k = ln.R[1]; best = L; } }); return best; }
+  function foeGuardLanes(h) { const l = lastOf(h); return l ? l.res.lanes.map(ln => ln.G[1] > 0) : [false, false, false]; }
   const HABITS = {
-    silver: { bias: (P, sc) => sc.lanes.reduce((s, l, L) => s + (l.trade === 'silver' ? 3 * P[L].R : 0), 0) },
-    revenge: { bias: (P, sc, me, st) => { const h = st.stats ? lastLoss(st, me) : -1; return h < 0 ? 0 : 2.5 * P[h].R; } },
-    mirror: { plan: 'mirror' },
-    random: { plan: 'random' },
-    turtle: { bias: (P, sc, me, st) => { const h = lastLoss(st, me); return P.reduce((s, p, L) => s + 1.5 * p.E - 1.2 * p.R + (L === h ? p.E : 0), 0); } },
-    accountant: { predict: 'mean' },
-    salvor: { bias: P => P.reduce((s, p) => s + 2 * p.C - 0.6 * p.R, 0) },
-    peacock: { line: 'roam' },
-    alternator: { plan: 'alternate' },
-    twins: { bias: (P, sc, me, st) => P.reduce((s, p) => s + (st.w % 2 ? 3 * p.E : 3 * p.R), 0) },
-    masquer: { flag: true, bribe: 'raid', liar: 1 },
-    reader: { predict: 'reader', bribe: 'ahead' },
-    honest: { bias: P => { const e = P.map(p => p.E); return -0.8 * (Math.max(...e) - Math.min(...e)); } },
-    miser: { bias: (P, sc) => P.reduce((s, p, L) => s + (sc.lanes[L].trade === 'grain' ? 1.5 * p.E : 0) - 0.5 * p.R, 0) }
+    gull(c) { const r = byValue(c.vals); return rep([r[0], RAID], 3); },
+    hoard(c) { const r = byValue(c.vals); return [[r[1], RAID], [r[0], GUARD], [r[0], GUARD]]; },
+    circle(c) { const L = c.round % 3; return [[L, RAID], [L, RAID], [(L + 1) % 3, GUARD]]; },
+    revenge(c) { const r = byValue(c.vals), L = hurtLane(c.h), A = L < 0 ? r[0] : L; return [[A, RAID], [A, RAID], [r[0] === A ? r[1] : r[0], GUARD]]; },
+    copy(c) {
+      const l = lastOf(c.h); if (!l) return HABITS.gull(c);
+      return c.foe.map((t, i) => ({ t, o: l.res.pos[1][i] })).sort((a, b) => TYPE[b.t].p - TYPE[a.t].p).map(x => x.o.slice());
+    },
+    shy(c) {
+      const r = byValue(c.vals), g = foeGuardLanes(c.h), A = r.find(L => !g[L]), F = foeRaidLane(c.h);
+      const a = A == null ? r[2] : A, d = F < 0 ? r[0] : F;
+      return [[a, RAID], [d, GUARD], [a, RAID]];
+    },
+    salvor(c) { const r = byValue(c.vals), F = foeRaidLane(c.h), sL = F < 0 ? r[0] : F; return [[r[2], RAID], [sL, SALV], [r[0], GUARD], [r[2], RAID]]; },
+    tit(c) { const r = byValue(c.vals), F = foeRaidLane(c.h), d = F < 0 ? r[0] : F, a = r.find(L => L !== d); return [[a, RAID], [d, GUARD], [d, GUARD]]; },
+    twins(c) { return c.round % 2 ? HABITS.hoard(c) : HABITS.gull(c); },
+    smart(c) {   // the best answer to your last round, as if you did it again
+      const l = lastOf(c.h); if (!l) return HABITS.hoard(c);
+      const foeOrd = l.res.pos[1].map(q => q.slice()); let best = null, bv = -1e9;
+      placements(c.fleet).forEach(o => { const r = resolve(c.vals, [c.fleet, c.foe], [o, foeOrd]); const v = r.gain[0] - r.gain[1]; if (v > bv) { bv = v; best = o; } });
+      return { orders: best };
+    },
+    switch(c) { const list = ['gull', 'circle', 'tit']; return HABITS[list[Math.floor(c.round / 2) % 3]](c); }
   };
-  const habitOf = a => HABITS[a.habit] || HABITS.accountant;
-  function lastLoss(st, me) { const h = st.hist[st.hist.length - 1]; if (!h) return -1; const by = st.stats[me].lostBy, was = st.was ? st.was[me] : null; let best = -1, k = 0; for (let L = 0; L < 3; L++) { const d = by[L] - (was ? was[L] : 0); if (d > k) { k = d; best = L; } } return best; }
+  // The captain's orders for this round. c: { habit, fleet, foe, vals, round, h, rng, stray (0 … 1), hard }
+  function think(c) {
+    let habit = c.habit;
+    if (c.stray && c.rng() < c.stray) habit = c.hard ? 'smart' : null;
+    if (!habit) { return c.fleet.map(t => [c.rng.int(3), roleOf(t, c.rng.int(3))]); }
+    const w = HABITS[habit](c);
+    if (w.orders) return w.orders;
+    // ships beyond the habit's own stay home and guard, the richest first
+    const r = byValue(c.vals);
+    let slots = w.concat([[r[0], GUARD], [r[1], GUARD], [r[2], GUARD], [r[0], GUARD], [r[1], GUARD], [r[2], GUARD]]);
+    // nobody raided them last round: then every guard goes raiding too, where the habit raids
+    const l = lastOf(c.h);
+    if (l && l.res.lanes.every(ln => !ln.R[1])) { const A = (w.find(q => q[1] === RAID) || [r[0]])[0]; slots = slots.map(q => (q[1] === GUARD ? [A, RAID] : q)); }
+    return fill(c.fleet, slots, c.vals);
+  }
+  // a history entry turned around, so that index 0 is the captain
+  const flip = e => ({ vals: e.vals, orders: [e.orders[1], e.orders[0]], res: turn(e.res) });
+  function turn(res) {
+    return { pos: [res.pos[1], res.pos[0]], gain: [res.gain[1], res.gain[0]], base: [res.base[1], res.base[0]], read: [res.read[1], res.read[0]],
+      lanes: res.lanes.map(ln => ({ G: [ln.G[1], ln.G[0]], R: [ln.R[1], ln.R[0]], S: [ln.S[1], ln.S[0]], take: [ln.take[1], ln.take[0]], coins: [ln.coins[1], ln.coins[0]], wrecks: ln.wrecks.map(w => Object.assign({}, w, { side: 1 - w.side })) })) };
+  }
 
-  // What robot `me` believes admiral y did in week w: late, blurred, and blind where the paper was bought or the colors false
-  function perceive(sc, st, me, y, w) {
-    const h = st.hist[w]; if (!h) return null;
-    const str = sc.adm[me].str, r = K.rng(sc.seed + ':see:' + me + ':' + y + ':' + w), x = h.extras[y];
-    return h.P[y].map((p, L) => {
-      let E = p.E, R = p.R, C = p.C;
-      if (x.bribe === L) { const b = w > 0 ? perceive(sc, st, me, y, w - 1) : null; return b ? b[L] : { E: 0, R: 0, C: 0 }; }
-      if (x.flag === L) R = 0;
-      if (str === 0 && r() < 0.4) { E = Math.max(0, E + (r() < 0.5 ? -1 : 1)); R = Math.max(0, R + (r() < 0.5 ? -1 : 1)); }
-      return { E, R, C };
-    });
+  // =========================================================================
+  // The ladder. f: your fleet, r: the captain's, to: first to, v: the three cargo values the lanes draw from
+  // =========================================================================
+  const CAPTAINS = [
+    { name: 'Gull', habit: 'gull', r: 'ss', f: 'sss', to: 8, v: [1, 2, 3], look: [0, 0] },
+    { name: 'Barnacle Bess', habit: 'hoard', r: 'sss', f: 'sss', to: 8, v: [1, 2, 3], look: [1, 1] },
+    { name: 'Old Compass', habit: 'circle', r: 'sss', f: 'ssf', to: 12, v: [1, 2, 3], look: [2, 2], new: 'f' },
+    { name: 'Grudge', habit: 'revenge', r: 'sssf', f: 'ssf', to: 12, v: [1, 2, 4], look: [3, 3] },
+    { name: 'Polly', habit: 'copy', r: 'sssf', f: 'sft', to: 12, v: [1, 2, 3], look: [4, 4], new: 't' },
+    { name: 'Mouse', habit: 'shy', r: 'sssf', f: 'ssft', to: 12, v: [1, 2, 4], look: [5, 0] },
+    { name: 'Magpie', habit: 'salvor', r: 'sstff', f: 'ssfc', to: 14, v: [1, 2, 3], look: [0, 1], new: 'c' },
+    { name: 'Iron Ned', habit: 'tit', r: 'ssff', f: 'sfct', to: 14, v: [1, 2, 4], look: [1, 2] },
+    { name: 'The Twins', habit: 'twins', r: 'sssff', f: 'ssfc', to: 14, v: [2, 2, 4], look: [2, 3] },
+    { name: 'Smoky Sal', habit: 'gull', r: 'sssfx', f: 'sfcx', to: 14, v: [1, 2, 4], look: [3, 4], new: 'x' },
+    { name: 'Hookhand', habit: 'revenge', r: 'ssffx', f: 'ssfx', to: 14, v: [1, 3, 4], look: [4, 0] },
+    { name: 'Lantern Lou', habit: 'copy', r: 'ssffc', f: 'sfcl', to: 14, v: [1, 2, 4], look: [5, 1], new: 'l' },
+    { name: 'Widow Squall', habit: 'shy', r: 'sssffc', f: 'sflt', to: 14, v: [2, 3, 4], look: [0, 2] },
+    { name: 'Rumbold', habit: 'switch', r: 'sssff', f: 'sfcl', to: 14, v: [1, 2, 4], look: [1, 3] },
+    { name: 'Crabbe', habit: 'shy', r: 'sfffxt', f: 'ssfcx', to: 16, v: [1, 3, 4], look: [2, 4] },
+    { name: 'Mister Tide', habit: 'circle', r: 'sssffx', f: 'sfclx', to: 16, v: [2, 3, 4], look: [3, 0] },
+    { name: 'Bones', habit: 'tit', r: 'ssffcx', f: 'ssfcl', to: 16, v: [1, 2, 4], look: [4, 1] },
+    { name: 'Saltwhistle', habit: 'smart', r: 'sssf', f: 'ssfc', to: 14, v: [1, 2, 3], look: [5, 2] },
+    { name: 'The Duchess', habit: 'twins', r: 'sssffc', f: 'sfclt', to: 16, v: [1, 3, 4], look: [0, 3] },
+    { name: 'Black Wick', habit: 'revenge', r: 'sssffx', f: 'sfcxl', to: 16, v: [2, 3, 4], look: [1, 4] },
+    { name: 'Quartermaine', habit: 'switch', r: 'sssffc', f: 'ssfcl', to: 16, v: [1, 2, 4], look: [2, 0] },
+    { name: 'Mother Brine', habit: 'smart', r: 'ssffc', f: 'sfcxl', to: 16, v: [1, 3, 4], look: [3, 1] },
+    { name: 'Copperjaw', habit: 'copy', r: 'sssffcx', f: 'ssfclx', to: 16, v: [2, 3, 4], look: [4, 2] },
+    { name: 'The Admiral', habit: 'smart', r: 'ssffcx', f: 'ssfclx', to: 18, v: [1, 3, 4], look: [5, 3] }
+  ];
+
+  const STRAY = [0, 0.12, 0.25];      // Relaxed, Normal, Hard: how often a captain leaves the habit
+  // The cargo values of round k of a match (the same everywhere)
+  function valsOf(seed, k, v) { return K.rng(seed + ':v' + k).shuffle(v.slice()); }
+
+  // A match: { kind, n, seed, fleets, habit, to, diff, round, score, hist, bets, used, over }
+  function match(o) {
+    const cap = o.cap || {};
+    return { kind: o.kind, n: o.n || 0, seed: String(o.seed), name: cap.name || o.name || '', habit: cap.habit || null, look: cap.look || [0, 0],
+      fleets: [fleetOf(o.f || cap.f), fleetOf(o.r || cap.r)], v: (cap.v || o.v || [1, 2, 3]).slice(), to: Math.max(4, (o.to || cap.to || 8) - (o.diff === 0 && o.kind !== 'two' ? 2 : 0)),
+      diff: o.diff == null ? 1 : o.diff, round: 0, score: [0, 0], hist: [], bet: [0, 0], betUsed: [0, 0], gone: [[], []], over: null, two: o.kind === 'two' };
   }
-  // What robot `me` expects of each other admiral this week
-  function expect(sc, st, me) {
-    const w = st.w, str = sc.adm[me].str, lag = str === 0 ? 2 : 1, how = habitOf(sc.adm[me]).predict;
-    return sc.adm.map((a, y) => {
-      if (y === me) return null;
-      const seen = []; for (let k = 0; k <= w - lag; k++) seen.push(perceive(sc, st, me, y, k));
-      if (!seen.length) return [0, 1, 2].map(L => ({ E: 1, R: 1, C: 0 }));
-      if (how === 'mean' || (how === 'reader' && seen.length > 2)) {
-        const keep = how === 'reader' ? seen.slice(-3) : seen, wt = keep.map((x, i) => (how === 'reader' ? i + 1 : 1)), tot = wt.reduce((s, v) => s + v, 0);
-        return [0, 1, 2].map(L => ({ E: keep.reduce((s, x, i) => s + x[L].E * wt[i], 0) / tot, R: keep.reduce((s, x, i) => s + x[L].R * wt[i], 0) / tot, C: keep.reduce((s, x, i) => s + x[L].C * wt[i], 0) / tot }));
-      }
-      return seen[seen.length - 1];
-    });
-  }
-  // How good a way of standing P (per lane) is for robot me, against what it expects (X)
-  function worth(sc, me, P, X, letter) {
-    let v = 0;
-    sc.lanes.forEach((ln, L) => {
-      const all = X.map((x, y) => (y === me ? P[L] : x[L])), o = fight(all.map(p => ({ E: p.E, R: p.R, C: p.C, ff: false })), ln, false, sidesOf(sc));
-      v += o.prize[me] * ln.v * (letter === L ? 2 : 1) + o.salv[me] * ln.v / 2 - o.sunk[me] * ln.v - (letter === L ? 0 : o.share[me] * COST.outrage);
-      if (o.beat[me]) v -= 0.8 * P[L].E; if (o.repel[me]) v -= 0.8 * P[L].R; if (o.taken[me]) v -= 3 * P[L].C;
-    });
-    return v;
-  }
-  // Ways a robot's fleet might stand: what it did, all-in shapes, and a seeded handful of others
-  function candidates(sc, st, me, r) {
-    const fleet = st.fleets[me], live = fleet.map((s, i) => i).filter(i => !fleet[i].gone), out = [], seen = new Set();
-    const add = o => { if (live.every(i => can(fleet[i], o[i]))) { const k = o.join(','); if (!seen.has(k)) { seen.add(k); out.push(o); } } };
-    const pick = (s, want) => { if (s.t === 'line') { const c = s.pos * 3 + (want % 3 === 2 ? 0 : want % 3); return can(s, c) ? c : s.pos * 3; } if (s.t === 'tender') return ((want / 3) | 0) * 3 + 2; if (s.t === 'frigate' && want % 3 === 2) return want - 2; return want; };
-    const last = st.hist.length ? st.hist[st.hist.length - 1].orders[me] : null;
-    if (last) add(fleet.map((s, i) => (s.gone ? -1 : s.t === 'line' && last[i] >= 9 ? s.pos * 3 : last[i])));
-    for (let c = 0; c < 9; c++) add(fleet.map(s => (s.gone ? -1 : pick(s, c))));
-    for (let k = 0; k < 520; k++) add(fleet.map(s => (s.gone ? -1 : s.t === 'line' && r() < 0.12 ? 9 + [0, 1, 2].filter(x => x !== s.pos)[r.int(2)] : pick(s, r.int(9)))));
+  const valsNow = m => valsOf(m.seed, m.round, m.v);
+  // the ships that still sail this match (a fireship burns once)
+  const afloat = (m, s) => m.fleets[s].map((t, i) => i).filter(i => !m.gone[s].includes(i));
+  // the captain's orders (for every ship, also gone ones: they stay out of it)
+  function captainOrders(m) {
+    const live = afloat(m, 1), fleet = live.map(i => m.fleets[1][i]), foe = afloat(m, 0).map(i => m.fleets[0][i]);
+    const rng = K.rng(m.seed + ':c' + m.round);
+    const h = m.hist.map(e => flip({ vals: e.vals, orders: e.orders, res: liveRes(m, e) }));
+    const stray = m.kind === 'cap' && m.n <= 3 ? 0 : STRAY[m.diff] || 0;   // the first captains keep to their habit
+    const ord = think({ habit: m.habit, fleet, foe, vals: valsNow(m), round: m.round, h, rng, stray, hard: m.diff >= 2 });
+    const out = m.fleets[1].map(() => null); live.forEach((i, k) => { out[i] = ord[k]; });
     return out;
   }
-  // The robot's orders for this week → { orders, extras, claim: lane it means to hit hardest }
-  function think(sc, st, me) {
-    const a = sc.adm[me], H = habitOf(a), r = K.rng(sc.seed + ':think:' + me + ':' + st.w), fleet = st.fleets[me];
-    const list = candidates(sc, st, me, r), X = expect(sc, st, me), ex = blank();
-    const letter = sc.f.letter ? -1 : -2;
-    let pickIt = null;
-    if (H.plan === 'random') pickIt = list[r.int(list.length)];
-    else {
-      let target = null;
-      if (H.plan === 'mirror' && st.w >= 2) { const y = sc.adm.findIndex((x, i) => i !== me && x.human) >= 0 ? sc.adm.findIndex((x, i) => i !== me && x.human) : (me ? 0 : 1); target = perceive(sc, st, me, y, st.w - 2); }
-      if (H.plan === 'alternate' && st.w >= 2) pickIt = st.hist[st.w - 2].orders[me].map((c, i) => (fleet[i].gone ? -1 : c));
-      if (pickIt && !fleet.every((s, i) => s.gone || can(s, pickIt[i]))) pickIt = null;
-      if (!pickIt) {
-        const scored = list.map(o => {
-          const P = sums(fleet, o), lt = sc.f.letter ? topRaid(P) : -1;
-          let v = worth(sc, me, P, X, lt) + (H.bias ? H.bias(P, sc, me, st) : 0);
-          if (target) v -= 2.2 * P.reduce((s, p, L) => s + Math.abs(p.E - target[L].E) + Math.abs(p.R - target[L].R), 0);
-          if (H.line === 'roam') v += fleet.some((s, i) => s.t === 'line' && o[i] >= 9) ? 6 : 0;
-          return { o, v: v + r() * 0.01 };
-        }).sort((x, y) => y.v - x.v);
-        const top = a.str === 2 ? 1 : a.str === 1 ? Math.min(3, scored.length) : Math.max(1, Math.ceil(scored.length * 0.35));
-        pickIt = scored[r.int(top)].o;
-      }
-    }
-    const P = sums(fleet, pickIt), claim = topRaid(P);
-    if (sc.f.letter) ex.letter = claim;
-    if (sc.f.flag && H.flag && claim >= 0) ex.flag = claim;
-    if (sc.f.bribe && H.bribe && st.w > 0 && ((H.bribe === 'raid' && claim >= 0 && r() < 0.6) || (H.bribe === 'ahead' && st.ledger[me].net > Math.max(...st.ledger.map((l, y) => (y === me ? -1e9 : l.net))) && r() < 0.5))) ex.bribe = claim >= 0 ? claim : r.int(3);
-    return { orders: pickIt, extras: ex, claim, letter };
+  // a past round in terms of the ships that sail now (indexes shift when a fireship has burned)
+  function liveRes(m, e) {
+    const map = s => afloat(m, s).map(i => e.res.pos[s][i] || [0, GUARD]);
+    return Object.assign({}, e.res, { pos: [map(0), map(1)] });
   }
-  const topRaid = P => { let b = -1, k = 0; P.forEach((p, L) => { if (p.R > k) { k = p.R; b = L; } }); return b; };
-
-  // A letter from a robot about the coming week: names the lane it means to hit, truly or not → { lane, true }
-  function letterOf(sc, st, me, plan) {
-    const a = sc.adm[me], r = K.rng(sc.seed + ':letter:' + me + ':' + st.w), honest = habitOf(a).liar ? 0 : a.honest == null ? 0.6 : a.honest;
-    const real = plan.claim >= 0 ? plan.claim : r.int(3), truth = r() < honest, lane = truth ? real : [0, 1, 2].filter(x => x !== real)[r.int(2)];
-    return { lane, truth };
+  // Play one round: orders of both (null for gone ships) → the result, the match moved on
+  function play(m, orders) {
+    const vals = valsNow(m), live = [afloat(m, 0), afloat(m, 1)];
+    const fl = [live[0].map(i => m.fleets[0][i]), live[1].map(i => m.fleets[1][i])];
+    const ord = [live[0].map(i => orders[0][i] || [0, GUARD]), live[1].map(i => orders[1][i] || [0, GUARD])];
+    const bets = [m.bet[0] && !m.betUsed[0], m.bet[1] && !m.betUsed[1]];
+    const r = resolve(vals, fl, ord, bets);
+    // back to whole-fleet indexes
+    const pos = [0, 1].map(s => { const p = m.fleets[s].map(() => null); live[s].forEach((i, k) => { p[i] = r.pos[s][k]; }); return p; });
+    const full = Object.assign({}, r, { pos, sunk: r.sunk.map(([s, k]) => [s, live[s][k]]), moved: r.moved.map((l, s) => l.map(k => live[s][k])),
+      lanes: r.lanes.map(ln => Object.assign({}, ln, { raid: ln.raid.map((l, s) => l.map(k => live[s][k])), guard: ln.guard.map((l, s) => l.map(k => live[s][k])), salv: ln.salv.map((l, s) => l.map(k => live[s][k])), wrecks: ln.wrecks.map(w => (w.i == null ? w : Object.assign({}, w, { i: live[w.side][w.i] }))) })) });
+    full.seen = [seenFull(m, fl, r, 0), seenFull(m, fl, r, 1)];
+    m.hist.push({ vals, orders: [orders[0].slice(), orders[1].slice()], res: full });
+    for (let s = 0; s < 2; s++) { m.score[s] += r.gain[s]; if (bets[s]) m.betUsed[s] = 1; m.bet[s] = 0; }
+    full.sunk.forEach(([s, i]) => { if (m.fleets[s][i] === 'x' && !m.gone[s].includes(i)) m.gone[s].push(i); });
+    m.round++;
+    m.over = overOf(m);
+    return full;
   }
-  // The spy is right two times of three
-  function spyOf(sc, st, me, plan) {
-    const r = K.rng(sc.seed + ':spy:' + me + ':' + st.w), real = plan.claim >= 0 ? plan.claim : 1, truth = r() < 2 / 3;
-    return { lane: truth ? real : [0, 1, 2].filter(x => x !== real)[r.int(2)], truth };
-  }
-
-  // A whole match played by robots (and people's orders given by `people(sc, st, a)` → { orders, extras })
-  function play(sc, people) {
-    let st = setUp(sc);
-    while (st.w < sc.weeks) st = step(sc, st, a => people(sc, st, a));
-    return st;
-  }
-  function step(sc, st, human) {
-    const ord = [], ext = [], plans = [];
-    sc.adm.forEach((a, i) => { const p = a.human ? human(i) : think(sc, st, i); plans.push(p); ord.push(p.orders); ext.push(p.extras || blank()); });
-    const was = st.stats.map(s => s.lostBy.slice());
-    const nx = resolve(sc, st, ord, ext); nx.was = was;
-    return nx;
-  }
-
-  // =========================================================================
-  // Goals of an engagement, and the stars
-  // =========================================================================
-  // goal kinds: lead (ahead of every rival by `by`), net (at least x crowns), guard (at most x hulls lost in lane L),
-  // prizes (at least x hulls taken), salvage (at least x hulls brought in), keep (no ship taken), clean (no neutral touched), reckon (name the rival's week k)
-  function goalMet(sc, st, g, reports) {
-    const me = sc.adm.findIndex(a => a.human), l = st.ledger[me], s = st.stats[me];
-    switch (g.k) {
-      case 'lead': return l.net >= rivalNet(sc, st, me) + (g.by || 0.5);
-      case 'net': return l.net >= g.x;
-      case 'guard': return s.lostBy[g.L] <= g.x;
-      case 'prizes': return s.took >= g.x - 1e-9;
-      case 'salvage': return s.saved >= g.x;
-      case 'keep': return s.taken === 0;
-      case 'clean': return s.neutral < 1e-9;
-      case 'reckon': { const rp = reports && reports[g.w]; return !!rp && rp.ok; }
-      case 'ghost': return !!reports && Object.keys(reports).some(k => k[0] === 'g' && reports[k].ok);
-    }
-    return false;
-  }
-  // the purse to beat: the richest other side, its admirals' ledgers together
-  function rivalNet(sc, st, me) {
-    const side = sidesOf(sc), by = {};
-    st.ledger.forEach((l, y) => { if (side[y] !== side[me]) by[side[y]] = (by[side[y]] || 0) + l.net; });
-    return Math.max(...Object.values(by));
-  }
-  function goalText(sc, g) {
-    const ln = L => sc.lanes[L] ? sc.lanes[L].name : '';
-    switch (g.k) {
-      case 'lead': { const many = sc.adm.filter(a => a.side === 1).length > 1; return (g.by ? 'Finish ' + g.by + ' crowns ahead' : 'Finish ahead') + (many ? ' of all of them together' : ' on the ledger'); }
-      case 'net': return 'Earn ' + g.x + ' crowns or more';
-      case 'guard': return g.x ? 'Lose at most ' + K.plural(g.x, 'hull') + ' in ' + ln(g.L) : 'Lose no hull to raiders in ' + ln(g.L);
-      case 'prizes': return 'Take ' + K.plural(g.x, 'prize');
-      case 'salvage': return 'Bring in ' + g.x + ' wrecks';
-      case 'keep': return 'Lose no ship';
-      case 'clean': return 'Touch no neutral';
-      case 'reckon': return 'Report their orders of week ' + (g.w + 1);
-      case 'ghost': return 'Find the figure that nothing explains';
-    }
-    return '';
-  }
-
-  // =========================================================================
-  // An engagement of the campaign as a match. extra: ships you own beyond the Admiralty's; diff: -1 relaxed … +1 hard
-  // =========================================================================
-  function scenario(S, e, extra, diff, tries) {
-    const seed = 'marque:' + e.id + ':' + (tries || 0), f = {}, r = K.rng(seed + ':wx');
-    String(e.f || '').split(' ').forEach(k => { if (k) f[k] = 1; });
-    const lanes = e.lanes.map((k, L) => lane({ name: S.lanes[k].name, trade: S.lanes[k].trade, n: f.neutral && e.n ? e.n[L] : 0 }));
-    const wx = [];
-    for (let w = 0; w < e.weeks; w++) wx.push([0, 1, 2].map(() => { const x = r(); return f.fog && x < 0.12 ? FOG : f.gale && x < 0.12 + (e.wx || 0) ? GALE : 0; }));
-    (e.gale || []).forEach(([w, L]) => { if (wx[w]) wx[w][L] = GALE; });
-    (e.fog || []).forEach(([w, L]) => { if (wx[w]) wx[w][L] = FOG; });
-    if (e.ghost) e.ghost.w.forEach(w => { if (wx[w]) wx[w][e.ghost.L] = 0; });
-    const mine = fleetOf(e.fleet).concat((extra || []).filter(t => TYPE[t])).slice(0, 10);
-    const adm = [{ id: 'you', name: 'You', nation: 'hollin', human: true, side: 0, fleet: fleetCode(mine), pos: e.pos == null ? 1 : e.pos, str: 2 }];
-    e.rivals.forEach(([a, fl, str, pos]) => { const A = S.admirals[a]; adm.push({ id: a, side: 1, name: A.name, short: A.short, nation: A.nation, habit: A.habit, honest: A.honest, str: K.clamp(str + (diff || 0), 0, 2), fleet: fl, pos: pos == null ? 1 : pos }); });
-    return { seed, key: e.id, weeks: e.weeks, lanes, wx, f, adm, ghost: e.ghost || null, goals: e.goals };
-  }
-
-  // =========================================================================
-  // Puzzles: a rival stood the same five weeks; from your orders and five gazettes, find how. One answer, always.
-  // =========================================================================
-  const PUZ_LANES = [{ name: 'Grain', trade: 'grain' }, { name: 'Silver', trade: 'silver' }, { name: 'Tar', trade: 'tar' }];
-  function puzzleSpec(n) {
-    // what grows: the rival's fleet, then weather, fog, salvors, a ship of the line, neutrals, the Exchange
-    const tier = Math.min(9, Math.floor((n - 1) / 7));
-    const fleets = ['s3', 's2f1', 's3f1', 's2f1t1', 's3f1t1', 's2f2t1', 's3f1t1L1', 's2f2t1L1', 's4f1t1L1', 's3f2t1L1'];
-    return { fleet: fleets[tier], mine: ['s3', 's3f1', 's3f1t1', 's3f1t1', 's4f1t1', 's3f2t1', 's4f1t1', 's4f2t1', 's4f2t1', 's4f2t1'][tier], gale: tier >= 2, fog: tier >= 4, n: tier >= 6, rates: tier >= 3 && n % 2 === 0, weeks: 5 };
-  }
-  // One try at an exercise (try `again` of seed): the puzzle, or null. makePuzzle tries until one fits;
-  // the page does the same tries a few at a time, so the result is the same everywhere.
-  function makePuzzle(seed, spec) {
-    for (let again = 0; again < 400; again++) { const p = tryPuzzle(seed, spec, again); if (p) return p; }
+  function seenFull(m, fl, r, s) { return seen(fl, r, s); }
+  function overOf(m) {
+    const [a, b] = m.score;
+    if ((a >= m.to || b >= m.to) && a !== b) return a > b ? 'won' : 'lost';
+    if (m.round >= 6 && a !== b) return a > b ? 'won' : 'lost';
+    if (m.round >= 9) return 'draw';
     return null;
   }
-  function tryPuzzle(seed, spec, again) {
-    {
-      const r = K.rng(seed + ':' + again), lanes = PUZ_LANES.map(d => lane(Object.assign({}, d, { n: spec.n && r() < 0.5 ? 1 : 0 })));
-      const rf = fleetOf(spec.fleet).map(t => ({ t, pos: t === 'line' ? r.int(3) : -1 })), mf = fleetOf(spec.mine).map(t => ({ t, pos: -1 }));
-      const theirs = rf.map(s => { let c; do { c = s.t === 'line' ? s.pos * 3 + r.int(2) : r.int(9); } while (!can(s, c)); return c; });
-      const sc = { seed: seed + ':' + again, weeks: spec.weeks, lanes, wx: [], f: { insure: spec.rates }, adm: [{ id: 'you', human: true, fleet: spec.mine }, { id: 'r', fleet: spec.fleet, pos: (rf.find(s => s.t === 'line') || {}).pos }] };
-      for (let w = 0; w < spec.weeks; w++) sc.wx.push([0, 1, 2].map(() => (spec.fog && r() < 0.16 ? FOG : spec.gale && r() < 0.14 ? GALE : 0)));
-      let st = setUp(sc); const mine = [];
-      for (let w = 0; w < spec.weeks; w++) {
-        const o = mf.map(s => { let c; do { c = r.int(9); } while (!can(s, c)); return c; });
-        mine.push(o); st = resolve(sc, st, [o, theirs], [blank(), blank()]);
-      }
-      // the rival's line never moved, so it acted where it stood; tell the reader
-      const line = (rf.find(s => s.t === 'line') || { pos: -1 }).pos, counts = countsOf(rf);
-      const weeks = st.hist.map((h, w) => ({ me: h.P[0], gz: st.gaz[w].lanes, nx: st.gaz[w + 1] ? st.gaz[w + 1].lanes : null, wx: sc.wx[w] }));
-      const all = reckon(lanes, weeks, { counts, line }, spec.rates, 2);
-      if (all.answers.length !== 1) return null;
-      // too easy if two papers tell it all
-      const two = reckon(lanes, weeks.slice(0, 2), { counts, line }, spec.rates, 3).answers.length;
-      if (two < 3 && again < 300) return null;
-      const truth = st.hist[0].P[1].map(p => [p.E, p.R, p.C]);
-      return { sc, st, mine, theirs, truth, answer: all.answers[0], line, counts, spread: two };
-    }
+  // stars: a win; won by six or more; a "Read you!" that paid
+  const starsOf = m => (m.over !== 'won' ? 0 : 1 + (m.score[0] - m.score[1] >= 6 ? 1 : 0) + (m.hist.some(e => e.res.read[0] > 0) ? 1 : 0));
+
+  // The answer that knows the captain's habit: the best orders against what the captain will do
+  function bestAgainst(m, theirs) {
+    const vals = valsNow(m), live = [afloat(m, 0), afloat(m, 1)], fl = live.map((l, s) => l.map(i => m.fleets[s][i]));
+    const th = live[1].map(i => theirs[i]);
+    let best = null, bv = -1e9;
+    placements(fl[0]).forEach(o => { const r = resolve(vals, fl, [o, th]); const v = r.gain[0] - r.gain[1] * 0.9; if (v > bv) { bv = v; best = o; } });
+    const out = m.fleets[0].map(() => null); live[0].forEach((i, k) => { out[i] = best[k]; });
+    return out;
   }
-  const puzzle = n => Object.assign(makePuzzle('marque-puzzle:' + n, puzzleSpec(n)), { n });
-  const daySpec = day => puzzleSpec(15 + K.rng('marque-dsize:' + day).int(42));
-  const dailyPuzzle = day => Object.assign(makePuzzle('marque-day:' + day, daySpec(day)), { day });
-  const PUZZLES = 72;
 
   // =========================================================================
-  // What is kept on every device: the campaign, the puzzles, the dailies, the journal
+  // Puzzles: the rival stood the same way every round; from your rounds and what was lost, find where. One answer.
+  // =========================================================================
+  const PUZZLES = 60;
+  function puzzleSpec(n) {
+    const tier = Math.min(9, Math.floor((n - 1) / 6));
+    return { r: ['ss', 'sss', 'ssf', 'sss', 'ssf', 'sssf', 'ssff', 'sssf', 'sstf', 'ssff'][tier], f: ['ss', 'ss', 'sss', 'ssf', 'ssf', 'sss', 'ssf', 'ssff', 'ssff', 'sssf'][tier], rounds: tier < 2 ? 2 : tier < 6 ? 3 : 4, v: [1, 2, 3] };
+  }
+  function tryPuzzle(seed, spec, k, known) {
+    const r = K.rng(seed + ':' + k), rf = fleetOf(spec.r), mf = fleetOf(spec.f);
+    const theirs = rf.map(t => [r.int(3), roleOf(t, r.int(3))]);
+    const rounds = [];
+    for (let w = 0; w < spec.rounds; w++) { const vals = r.shuffle(spec.v.slice()), mine = mf.map(t => [r.int(3), roleOf(t, r.int(3))]); rounds.push({ vals, mine, res: resolve(vals, [mf, rf], [mine, theirs]) }); }
+    if (known) return { seed, k, r: rf, f: mf, theirs, rounds, answer: canon(rf, theirs) };
+    const sig = rounds.map(x => losses(x.res).join('/')).join('#');
+    const all = placements(rf).filter(o => rounds.map(x => losses(resolve(x.vals, [mf, rf], [x.mine, o])).join('/')).join('#') === sig);
+    const keys = new Set(all.map(o => canon(rf, o)));
+    if (keys.size !== 1) return null;
+    // not given away by the first round alone
+    const one = new Set(placements(rf).filter(o => losses(resolve(rounds[0].vals, [mf, rf], [rounds[0].mine, o])).join('/') === losses(rounds[0].res).join('/')).map(o => canon(rf, o))).size;
+    if (one < 3) return null;
+    return { seed, k, r: rf, f: mf, theirs, rounds, answer: canon(rf, theirs) };
+  }
+  function makePuzzle(seed, spec, from) { for (let k = from || 0; k < from + 600; k++) { const p = tryPuzzle(seed, spec, k); if (p) return p; } return null; }
+  // the try that works for each puzzle, found once (node marque.test.js checks them): the page needs one try
+  const PZ_K = [6, 11, 8, 11, 4, 31, 0, 6, 28, 11, 8, 5, 6, 9, 6, 60, 7, 1, 0, 5, 5, 6, 5, 7, 8, 12, 5, 21, 2, 16, 4, 5, 10, 5, 25, 3, 4, 1, 14, 25, 27, 4, 17, 3, 21, 6, 3, 5, 1, 7, 2, 25, 9, 8, 26, 5, 27, 15, 18, 6];
+  const puzzle = n => { const spec = puzzleSpec(n), seed = 'marque-pz:' + n; return PZ_K[n - 1] != null ? Object.assign(tryPuzzle(seed, spec, PZ_K[n - 1], true), { n }) : Object.assign(makePuzzle(seed, spec, 0), { n }); };
+  const check = (p, ord) => canon(p.r, ord) === p.answer;
+
+  // The daily captain and endless: captains made from a seed
+  const HAB = ['gull', 'hoard', 'circle', 'revenge', 'copy', 'shy', 'salvor', 'tit', 'twins', 'switch'];
+  const NAMES = ['Gristle', 'Fennick', 'Mabbot', 'Sorrel', 'Tamsin', 'Oakum', 'Pike', 'Lark', 'Haddock', 'Rook', 'Bramble', 'Cobb', 'Dory', 'Wexley', 'Nettle', 'Prudence'];
+  function madeCaptain(seed, level) {
+    const r = K.rng(seed), lv = Math.min(level, 8);
+    const rf = ['ss', 'sss', 'ssf', 'ssf', 'sssf', 'ssff', 'sffc', 'sffx', 'sffcx'][lv], mf = ['sss', 'ssf', 'ssf', 'ssfc', 'ssfc', 'sfcl', 'ssfcl', 'ssfcx', 'sfclx'][lv];
+    return { name: r.pick(NAMES), habit: level > 6 && r() < 0.3 ? 'smart' : r.pick(HAB), r: rf, f: mf, to: 8, v: r.pick([[1, 2, 3], [1, 2, 4], [2, 2, 4], [1, 3, 4]]), look: [r.int(6), r.int(5)] };
+  }
+  const dailyCaptain = day => madeCaptain('marque-day:' + day, 4);
+
+  // =========================================================================
+  // What is kept on every device
   // =========================================================================
   function clean(raw) {
     const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
     raw = obj(raw);
-    const o = { at: 0, st: {}, best: {}, fleet: [], gold: 0, flags: {}, read: {}, ends: {}, pz: {}, d: {}, won: 0, lost: 0 };
-    o.at = K.clamp(Math.floor(raw.at) || 0, 0, 45);
-    const st = obj(raw.st), best = obj(raw.best), flags = obj(raw.flags), read = obj(raw.read), ends = obj(raw.ends), pz = obj(raw.pz), d = obj(raw.d);
-    Object.keys(st).forEach(k => { if (/^e\d+$/.test(k) && +st[k] > 0) o.st[k] = K.clamp(st[k] | 0, 1, 3); });
-    Object.keys(best).forEach(k => { if (/^e\d+$/.test(k) && isFinite(best[k]) && best[k] !== null) o.best[k] = K.clamp(+best[k], -9999, 9999); });
-    if (Array.isArray(raw.fleet)) { let line = 0; raw.fleet.forEach(t => { if (!TYPE[t] || o.fleet.length >= 6) return; if (t === 'line' && line++) return; o.fleet.push(t); }); }
-    o.gold = Math.max(0, Math.min(9999, +raw.gold || 0));
-    Object.keys(flags).forEach(k => { if (/^[a-z][a-z0-9_]*$/.test(k)) o.flags[k] = flags[k] ? 1 : 0; });
-    Object.keys(read).forEach(k => { if (/^[a-z0-9_]+$/.test(k) && k.length < 24) o.read[k] = 1; });
-    Object.keys(ends).forEach(k => { if (/^[a-z]+$/.test(k)) o.ends[k] = 1; });
-    Object.keys(pz).forEach(k => { if (/^\d{1,4}$/.test(k) && +pz[k] > 0) o.pz[k] = K.clamp(pz[k] | 0, 1, 3); });
+    const o = { v: 2, at: 1, st: {}, pz: {}, d: {}, best: 0, won: 0, lost: 0 };
+    const st = obj(raw.st), pz = obj(raw.pz), d = obj(raw.d);
+    if (raw.v === 2) {
+      o.at = K.clamp(Math.floor(raw.at) || 1, 1, CAPTAINS.length);
+      Object.keys(st).forEach(k => { if (/^\d{1,2}$/.test(k) && +k >= 1 && +k <= CAPTAINS.length && +st[k] > 0) o.st[k] = K.clamp(st[k] | 0, 1, 3); });
+      o.best = K.clamp(Math.floor(raw.best) || 0, 0, 9999);
+    } else {
+      // the old campaign (45 engagements): as far up the ladder as it went, without stars
+      const at = Math.floor(raw.at) || 0;
+      o.at = K.clamp(1 + Math.floor(at * CAPTAINS.length / 45), 1, CAPTAINS.length);
+    }
+    Object.keys(pz).forEach(k => { if (/^\d{1,2}$/.test(k) && +k >= 1 && +k <= PUZZLES && +pz[k] > 0) o.pz[k] = K.clamp(pz[k] | 0, 1, 3); });
     Object.keys(d).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && +d[k] > 0).sort().slice(-400).forEach(k => { o.d[k] = K.clamp(d[k] | 0, 1, 3); });
-    o.won = Math.max(0, Math.min(1e6, raw.won | 0)); o.lost = Math.max(0, Math.min(1e6, raw.lost | 0));
+    o.won = K.clamp(Math.floor(raw.won) || 0, 0, 1e6); o.lost = K.clamp(Math.floor(raw.lost) || 0, 0, 1e6);
     return o;
   }
   function merge(a, b) {
     a = clean(a); b = clean(b);
-    const top = (x, y) => (x.at > y.at || (x.at === y.at && (x.gold >= y.gold)) ? x : y), t = top(a, b);
-    const o = clean(t);
-    [a, b].forEach(s => {
-      Object.keys(s.st).forEach(k => { o.st[k] = Math.max(o.st[k] || 0, s.st[k]); });
-      Object.keys(s.best).forEach(k => { o.best[k] = Math.max(o.best[k] == null ? -1e9 : o.best[k], s.best[k]); });
-      Object.keys(s.read).forEach(k => { o.read[k] = 1; }); Object.keys(s.ends).forEach(k => { o.ends[k] = 1; });
-      Object.keys(s.pz).forEach(k => { o.pz[k] = Math.max(o.pz[k] || 0, s.pz[k]); }); Object.keys(s.d).forEach(k => { o.d[k] = Math.max(o.d[k] || 0, s.d[k]); });
-      o.won = Math.max(o.won, s.won); o.lost = Math.max(o.lost, s.lost);
-    });
+    const o = clean(a);
+    o.at = Math.max(a.at, b.at); o.best = Math.max(a.best, b.best); o.won = Math.max(a.won, b.won); o.lost = Math.max(a.lost, b.lost);
+    ['st', 'pz', 'd'].forEach(f => Object.keys(b[f]).forEach(k => { o[f][k] = Math.max(o[f][k] || 0, b[f][k]); }));
     return o;
   }
 
-  const Game = { rivalNet, sidesOf, scenario, ghostOf, TRADE, TYPE, TYPES, ROLES, COST, GALE, FOG, OVERDUE, fleetOf, fleetCode, lane, can, power, sums, fight, setUp, blank, resolve, gazette, laneWays, agrees, reckon, reckonWeek, countsOf, fleetAt, lineWay, HABITS, habitOf, perceive, expect, worth, candidates, think, letterOf, spyOf, play, step, goalMet, goalText, puzzleSpec, daySpec, makePuzzle, tryPuzzle, puzzle, dailyPuzzle, PUZZLES, clean, merge, topRaid };
+  const Game = { GUARD, RAID, SALV, TYPE, WRECK, fleetOf, roleOf, resolve, seen, losses, placements, canon, fill, HABITS, think, flip, CAPTAINS, STRAY, valsOf, match, valsNow, afloat, captainOrders, play, overOf, starsOf, bestAgainst,
+    PUZZLES, puzzleSpec, tryPuzzle, makePuzzle, puzzle, check, PZ_K, madeCaptain, dailyCaptain, clean, merge };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
   // =========================================================================
-  // The widget: the admiralty table
+  // The page: the sea
   // =========================================================================
   Cade.loadCSS('marque.css');
-  const ID = 'marque', STORY = './txt/widgets/marque/marque-story.js', SERIF = 'Georgia, "Times New Roman", Times, serif';
-  const W0 = { wood: '#3b2617', wood2: '#5a3a22', paper: '#ecdfbf', paper2: '#dfcfa6', ink: '#2c2016', faint: 'rgba(44,32,22,.34)', brass: '#d8b25c', brass2: '#99702a', brass3: '#5f4413', red: '#9b2d20', iron: '#50555c', sea: '#d5d9c6' };
-  const TINT = { grain: 'rgba(196,160,70,.16)', silver: 'rgba(110,130,150,.16)', tar: 'rgba(90,60,40,.14)' };
-  const NAMES = { sloop: ['Wren', 'Ninepin', 'Gannet', 'Parsley', 'Tallow', 'Thimble', 'Kestrel', 'Bodkin'], frigate: ['Lantern', 'Sorrel', 'Quillon', 'Bellwether'], tender: ['Mudlark', 'Spoon', 'Dredger'], line: ['Patience', 'Arithmetic'] };
-  const SPEEDS = [1.6, 1, 0.5, 0];
-  const G = Game;
+  const ID = 'marque', G = Game;
+  const SEA = { deep: '#123c4f', mid: '#1b5a6c', light: '#2a7486', foam: 'rgba(225,245,240,.5)', line: 'rgba(225,245,240,.16)' };
+  const SIDE = [{ hull: '#1f8f84', dark: '#11564f', sail: '#f3efe2', flag: '#36d1c0', coin: '#3fd9c6' }, { hull: '#b8432f', dark: '#6e2216', sail: '#3a2a27', flag: '#f0e4d0', coin: '#ff8a6e' }];
+  const SKIN = ['#f1c9a5', '#dba77d', '#b97a52', '#8d5a3b', '#e8b98f', '#c98f63'];
+  const HATS = ['#2b2b33', '#5a2e1d', '#23384f', '#7a1f1f', '#3d4a2a'];
+  const ROLE_ICON = ['guard', 'raid', 'salv'];
+  const COACH_NEW = { f: 'Frigate: hits twice as hard', t: 'Tender: lifts two wrecks', c: 'Cutter: rushes to where they raid', x: 'Fireship: beats two guards, once', l: 'Lookout: sees every ship in its lane' };
 
   function open() {
-    const opts = {
-      id: ID, title: '🏴‍☠️ Letters of Marque', game: true, sound: true, size: [980, 720],
+    const F = K.panel({
+      id: ID, title: '🏴‍☠️ Letters of Marque', game: true, sound: true, size: [560, 760],
       html: `
-        <div class="ck-stats mq-stats">
-          <div class="ck-stat"><span class="ck-k" data-k="what">Week</span><b class="ck-v" data-v="week">–</b></div>
-          <div class="ck-stat"><span class="ck-k" data-k="net">Ledger</span><b class="ck-v" data-v="net">–</b></div>
-          <button class="ck-stat mq-goal" data-act="goals" type="button"><span class="ck-k" data-k="goal">Goal</span><b class="ck-v ck-cut" data-v="goal">–</b></button>
-        </div>
-        <div class="ck-stage mq-stage"><canvas class="ck-hold mq-board" role="img" aria-label="The admiralty table"></canvas><div class="mq-puz" hidden></div></div>
-        <div class="ck-bar mq-bar"></div>`,
-      head: [{ id: 'chart', icon: 'compass', title: 'Campaign', run: () => campaign() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
+        <div class="ck-stage mq-stage"><canvas class="ck-hold mq-c" role="img" aria-label="Three lanes of sea"></canvas></div>
+        <div class="ck-bar mq-bar"><button class="ck-tool mq-read" data-act="read" type="button" aria-pressed="false">${K.icon('eye')}<span>Read you!</span></button><button class="ck-tool mq-clear" data-act="clear" type="button" hidden>${K.icon('restart')}<span>Clear</span></button></div>`,
+      head: [{ id: 'levels', icon: 'grid', title: 'Captains', run: () => levels() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
-        { label: 'Daily exercise' + (D.state.d[K.dayKey()] ? ': done' : ''), icon: 'calendar', run: () => startDay() },
-        { label: 'Exercises', icon: 'grid', run: () => exercises() },
-        { label: 'Free game', icon: 'users', run: () => freeSetup() },
-        { label: 'Journal', icon: 'book', run: () => journal() },
-        M && M.meta.kind !== 'puz' && M.meta.kind !== 'day' ? { label: 'Start this one again', icon: 'restart', off: !M.inputs.length, run: () => again() } : null, '-'],
-      help: '', helpTitle: 'How to play',
+        { label: D.state.d[K.dayKey()] ? 'Daily captain: beaten' : 'Daily captain', icon: 'calendar', run: () => startDaily() },
+        { label: 'Endless' + (D.state.best ? ' (best ' + D.state.best + ')' : ''), icon: 'trophy', run: () => startEndless() },
+        { label: 'Two players', icon: 'users', run: () => startTwo() },
+        { label: 'Puzzles', icon: 'search', run: () => levels('pz') }, '-'],
+      help: `<p>Drag your ships onto a lane. <b>In front</b> of your merchant they guard it, <b>across</b> (the rival’s half) they raid, <b>behind</b> they salvage wrecks.</p>
+        <p>A raid takes the cargo if it is stronger than the guards; otherwise the raiders sink and the guards earn a coin each.</p>
+        <p>Salvagers turn wrecks in their lane into coins. The last ship you drop starts the round.</p>
+        <p>The wrecks and outlines left on the water show where the rival was. Know their habit? <b>Read you!</b> doubles your round, or theirs.</p>`,
       layout: () => layout(), save: () => save(),
-      back: () => { if (sel) { pick(null); return true; } return false; },
+      back: () => { if (drag) { drag = null; draw(); return true; } return false; },
       keys
-    };
-    const F = K.panel(opts);
+    });
     if (!F) return;
-    const D = F.follow(K.data(ID, { clean: G.clean, merge: G.merge }), () => hud());
-    const P = K.prefs(ID, { cur: null, speed: 1, diff: 1, sheet: -1, amb: 0, big: 0 });
-    const C = F.canvas(F.q('canvas')), stageEl = F.q('.mq-stage'), puzEl = F.q('.mq-puz'), barEl = F.q('.mq-bar');
-    let S = null, M = null, geo = null, sel = null, drag = null, anim = null, busy = false, cache = null, cacheKey = '', shake = null;
+    const D = F.follow(K.data(ID, { clean: G.clean, merge: G.merge }), () => {});
+    const P = K.prefs(ID, { cur: null, diff: 1, run: null });
+    if (![0, 1, 2].includes(P.diff)) P.set('diff', 1);
+    const C = F.canvas(F.q('canvas')), stage = F.q('.mq-stage'), readBtn = F.q('.mq-read');
     const L = F.loop(frame, false);
-    F.root.classList.toggle('mq-big', !!P.big);
+    let M = null, meta = null, inputs = [], side = 0, plan = [], drag = null, fx = null, marks = [], geo = null, pass = false;
+    let shown = [0, 0], pops = [], splashes = [], shake = 0, hold = 0, lastT = 0, idle = 0, PZ = null, pzRound = 0, pzTries = 0, pzRes = null, pzDone = false, tip = -1, chestPulse = [0, 0], streak = 0;
 
     // ---------------------------------------------------------------------
-    // matches: made from a description, rebuilt by playing the kept inputs again
+    // matches
     // ---------------------------------------------------------------------
-    const me = () => (M ? M.draft ? M.draft.a : M.sc.adm.findIndex(a => a.human) : 0);
-    const humans = () => M.sc.adm.map((a, i) => (a.human ? i : -1)).filter(i => i >= 0);
-    function build(meta) {
-      if (meta.kind === 'camp') {
-        const idx = S.eng.findIndex(e => e.id === meta.key); if (idx < 0) return null;
-        const e = S.eng[idx], sc = G.scenario(S, e, meta.extra || [], meta.diff == null ? P.diff - 1 : meta.diff, meta.tries || 0);
-        return sc;
-      }
-      if (meta.kind === 'free') return freeScenario(meta);
+    function makeMatch(mt) {
+      if (mt.kind === 'cap') { const cap = G.CAPTAINS[mt.n - 1]; return cap ? G.match({ kind: 'cap', n: mt.n, cap, seed: 'cap' + mt.n + ':' + mt.t, diff: P.diff }) : null; }
+      if (mt.kind === 'day') return G.match({ kind: 'day', cap: G.dailyCaptain(mt.day), seed: 'day:' + mt.day, diff: 1 });
+      if (mt.kind === 'end') return G.match({ kind: 'end', n: mt.k, cap: G.madeCaptain('marque-end:' + mt.run + ':' + mt.k, mt.k), seed: 'end:' + mt.run + ':' + mt.k, diff: P.diff });
+      if (mt.kind === 'two') return G.match({ kind: 'two', f: 'ssfc', r: 'ssfc', to: 10, v: [1, 2, 4], seed: 'two:' + mt.t, name: 'Red', diff: 1 });
       return null;
     }
-    function freeScenario(m) {
-      const all = 'salvage sheet letter neutral gale repair line letters insure bribe flag fog spy'.split(' '), f = {};
-      (m.full ? all : ['salvage', 'sheet', 'letter', 'repair', 'gale']).forEach(k => { f[k] = 1; });
-      if (!m.full) f.gale = 1;
-      const r = K.rng(m.seed + ':wx'), lanes = [['Long Furrow', 'grain'], ['Coin Road', 'silver'], ['Pitch Run', 'tar']].map(([name, trade], L) => G.lane({ name, trade, n: f.neutral && L === 1 ? 1 : 0 }));
-      const wx = []; for (let w = 0; w < m.weeks; w++) wx.push([0, 1, 2].map(() => { const x = r(); return f.fog && x < 0.08 ? G.FOG : x < 0.2 ? G.GALE : 0; }));
-      const fleets = { 2: 's3f2t1L1', 3: 's3f1t1L1', 4: 's3f1t1' };
-      const adm = m.seats.map((x, i) => {
-        if (x === 'you' || x === 'person') return { id: x + i, name: i ? 'Admiral ' + (i + 1) : 'You', nation: 'hollin', human: true, side: i, fleet: fleets[m.seats.length], pos: i % 3, str: 2 };
-        const A = S.admirals[x];
-        return { id: x, name: A.name, short: A.short, nation: A.nation, habit: A.habit, honest: A.honest, side: i, str: m.str, fleet: fleets[m.seats.length], pos: i % 3 };
-      });
-      return { seed: m.seed, key: 'free', weeks: m.weeks, lanes, wx, f, adm, ghost: null, goals: [{ k: 'lead' }] };
+    function start(mt, keep) {
+      if (mt) delete mt.p0;
+      F.unsheet(); PZ = null; pzDone = false; F.root.classList.remove('mq-pz');
+      meta = mt; M = makeMatch(mt); if (!M) { meta = { kind: 'cap', n: D.state.at, t: Date.now() % 1e6 }; M = makeMatch(meta); }
+      inputs = [];
+      (keep || []).forEach(x => { if (M.over) return; M.bet = [x[2] ? 1 : 0, x[3] ? 1 : 0]; G.play(M, [x[0], x[1]]); inputs.push(x); });
+      marks = []; M.hist.slice(-2).forEach((e, k, a) => addMarks(e.res, M.round - a.length + k));
+      shown = M.score.slice(); fx = null; side = 0; pass = false; drag = null; tip = -1;
+      freshPlan(); layout(); hud(); save();
+      if (M.over) { M = null; meta = null; nextUp(); return; }
+      coachNow();
     }
-    function replay(meta, inputs) {
-      const sc = build(meta); if (!sc) return null;
-      let st = G.setUp(sc);
-      for (const inp of inputs) { if (st.w >= sc.weeks) break; st = weekOf(sc, st, inp); }
-      return { meta, sc, st, inputs: inputs.slice(0, st.w), reports: {}, notes: {}, letters: [], spy: {}, draft: null, plans: null, pend: {}, rk: {} };
-    }
+    function freshPlan() { plan = M.fleets[side].map(() => null); }
     function save() {
-      if (!M) return;
-      if (M.meta.kind === 'puz' || M.meta.kind === 'day') { P.set('cur', { meta: M.meta, ans: M.ans, notes: M.notes, hints: M.hints, done: M.done }); return; }
-      P.set('cur', { meta: M.meta, inputs: M.inputs, reports: M.reports, notes: M.notes, letters: M.letters, spy: M.spy, draft: M.draft, pend: M.pend, over: M.over || 0 });
+      if (PZ) { P.set('cur', { pz: PZ.n, plan: plan.slice() }); return; }
+      if (!M || M.over || !meta) { P.set('cur', null); return; }
+      P.set('cur', { meta, inputs });
     }
-    function restore() {
-      const c = P.cur;
-      if (!c || !c.meta) return false;
-      try {
-        if (c.meta.kind === 'puz' || c.meta.kind === 'day') { startPuzzle(c.meta, c); return true; }
-        const m = replay(c.meta, Array.isArray(c.inputs) ? c.inputs : []);
-        if (!m) return false;
-        Object.assign(m, { reports: c.reports || {}, notes: c.notes || {}, letters: Array.isArray(c.letters) ? c.letters : [], spy: c.spy || {}, pend: c.pend || {}, over: c.over || 0 });
-        M = m; showBoard(); weekStart(c.draft);
-        if (M.st.w >= M.sc.weeks) finish(true);
-        return true;
-      } catch (e) { console.error(e); return false; }
+    function startCap(n) { start({ kind: 'cap', n: K.clamp(n, 1, G.CAPTAINS.length), t: Date.now() % 1e6 }); }
+    function startDaily() { start({ kind: 'day', day: K.dayKey() }); }
+    function startTwo() { start({ kind: 'two', t: Date.now() % 1e6 }); }
+    function startEndless(cont) {
+      let run = P.run;
+      if (!cont || !run) { run = { id: Date.now() % 1e7, k: 1 }; P.set('run', run); }
+      start({ kind: 'end', run: run.id, k: run.k });
     }
-    function start(meta) {
-      M = replay(meta, []); if (!M) return;
-      F.unsheet(); showBoard(); weekStart(); save();
-    }
-
-    // ---- the week: what the robots mean to do, their letters, the orders of whoever is at the table
-    function weekStart(keep) {
-      const sc = M.sc, st = M.st;
-      if (st.w >= sc.weeks) { draw(); hud(); return; }
-      // the robots think one at a time, a frame apart: none of it holds the page up
-      M.plans = sc.adm.map(() => null); M.planned = false;
-      const m = M, w = st.w, next = i => {
-        if (M !== m || m.st.w !== w) return;
-        while (i < sc.adm.length && sc.adm[i].human) i++;
-        if (i < sc.adm.length) { m.plans[i] = G.think(sc, st, i); F.later(() => next(i + 1), 0); return; }
-        m.planned = true; writeLetters(); hud();
-      };
-      F.later(() => next(0), 0);
-      const hs = humans(), who = hs.find(h => !M.pend[h]);
-      if (keep && keep.o && keep.a === who && Array.isArray(keep.o) && keep.o.length === st.fleets[who].length) M.draft = Object.assign({ x: G.blank(), vis: {} }, keep);
-      else M.draft = freshDraft(who == null ? hs[0] : who);
-      sel = null; cache = null;
-      layout(); hud();
-      if (M.meta.kind === 'camp' && !F.busy) coachFor();
-    }
-    function planAll() { if (M.planned) return; M.sc.adm.forEach((a, i) => { if (!a.human && !M.plans[i]) M.plans[i] = G.think(M.sc, M.st, i); }); M.planned = true; writeLetters(); }
-    function writeLetters() {
-      const sc = M.sc, st = M.st;
-      if (sc.f.letters) sc.adm.forEach((a, i) => {
-        if (a.human || M.letters.some(l => l.w === st.w && l.a === i)) return;
-        const r = K.rng(sc.seed + ':writes:' + i + ':' + st.w);
-        if (st.w === 0 || r() < 0.55) { const l = G.letterOf(sc, st, i, M.plans[i]); M.letters.push({ w: st.w, a: i, lane: l.lane, truth: l.truth, read: 0 }); }
-      });
-    }
-    // one week, from the orders of everybody (the robots' are kept too: opening again is quick)
-    function weekOf(sc, st, inp) {
-      const ord = [], ext = [];
-      sc.adm.forEach((a, i) => { let o = inp.o[i], x = inp.x[i]; if (!o) { const p = G.think(sc, st, i); o = p.orders; x = p.extras; } ord.push(o.slice()); ext.push(Object.assign(G.blank(), x || {})); });
-      const was = st.stats.map(q => q.lostBy.slice()), nx = G.resolve(sc, st, ord, ext); nx.was = was;
-      return nx;
-    }
-    function freshDraft(a) {
-      const st = M.st, fl = st.fleets[a], last = M.inputs.length ? M.inputs[M.inputs.length - 1].o[a] : null;
-      const o = fl.map((s, i) => { if (s.gone) return -1; let c = last ? last[i] : null; if (c != null && c >= 9) c = s.pos * 3; return c != null && G.can(s, c) ? c : null; });
-      return { a, o, x: G.blank(), vis: {} };
-    }
-    const placed = () => M.draft.o.every((c, i) => c != null || M.st.fleets[M.draft.a][i].gone);
-
-    function seal() {
-      if (busy || !M || M.over || M.st.w >= M.sc.weeks) return;
-      if (!placed()) { F.flash('Every ship needs orders'); F.play('bad'); return; }
-      F.coach.done(); pick(null);
-      const d = M.draft, x = Object.assign(G.blank(), d.x, { repair: d.x.repair.slice() });
-      M.pend[d.a] = { o: d.o.slice(), x };
-      F.play('thud'); sealAnim();
-      const next = humans().find(h => !M.pend[h]);
-      if (next != null) { save(); F.later(() => passTo(next), K.still() ? 0 : 420); return; }
-      F.later(resolveWeek, K.still() ? 0 : 380);
-    }
-    function passTo(a) {
-      M.draft = freshDraft(a); cache = null; draw();
-      const name = M.sc.adm[a].name;
-      F.sheet({ title: 'Orders are secret', stay: true, mid: true, html: '<p class="ck-p">Hand the device to <b>' + K.esc(name) + '</b>.</p>', buttons: [{ label: 'I am ' + name, go: true, run: () => { layout(); hud(); } }] });
-      F.q('.ck-shade').classList.add('mq-veil');
-    }
-    function resolveWeek() {
-      const sc = M.sc, st = M.st, inp = { o: {}, x: {} };
-      planAll();
-      Object.keys(M.pend).forEach(a => { inp.o[a] = M.pend[a].o; inp.x[a] = M.pend[a].x; });
-      sc.adm.forEach((a, i) => { if (!a.human) { inp.o[i] = M.plans[i].orders; inp.x[i] = M.plans[i].extras; } });
-      const nx = weekOf(sc, st, inp);
-      M.inputs.push(inp); M.pend = {}; M.st = nx; M.rk = {};
-      M.draft = freshDraft(humans()[0]);
-      save();
-      busy = true;
-      runAnim(st, nx, () => { busy = false; weekStart(); gazette(nx.w - 1, true); });
-    }
+    function nextUp() { startCap(D.state.at); }
 
     // ---------------------------------------------------------------------
-    // the table: where everything stands
+    // where things are
     // ---------------------------------------------------------------------
-    const myFleet = () => (M ? M.st.fleets[me()] : []);
-    function extrasList() {
-      if (!M || !M.draft || M.meta.kind === 'puz' || M.meta.kind === 'day') return [];
-      const f = M.sc.f, out = [];
-      if (f.letter) out.push('letter'); if (f.flag) out.push('flag'); if (f.bribe) out.push('bribe');
-      if (f.spy) out.push('spy');
-      if (f.repair && myFleet().some(s => s.dmg && !s.gone)) out.push('yard');
-      return out;
-    }
     function layout() {
-      if (!M || M.meta.kind === 'puz' || M.meta.kind === 'day') return;
-      const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
-      C.size(w, h); geo = makeGeo(w, h); cache = null; draw();
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+      C.size(w, h);
+      const wide = w > h * 1.25, hud = PZ ? (wide ? 50 : 62) : (wide ? 52 : 64);
+      let sea, dock;
+      if (wide) { const dw = Math.round(K.clamp(w * 0.16, 96, 150)); dock = { x: 0, y: hud, w: dw, h: h - hud }; sea = { x: dw, y: hud, w: w - dw, h: h - hud }; }
+      else { const dh = Math.round(K.clamp(h * 0.13, 74, 104)); sea = { x: 0, y: hud, w, h: h - hud - dh }; dock = { x: 0, y: h - dh, w, h: dh }; }
+      const lanes = [0, 1, 2].map(i => ({ x: sea.x, y: sea.y + i * sea.h / 3, w: sea.w, h: sea.h / 3, M: sea.x + sea.w * 0.5 }));
+      const sw = Math.min(sea.w / 6.6, sea.h / 3 / 2 * 0.98, 84);
+      geo = { w, h, wide, hud, sea, dock, lanes, sw };
+      draw();
     }
-    function makeGeo(w, h) {
-      const ships = myFleet().filter(s => !s.gone).length, n = ships + extrasList().length, big = P.big ? 1.1 : 1, pad = 6, side = w > h * 1.45;
-      for (let tok = Math.min(50, Math.max(w, h) / 11) * big; tok >= 24; tok -= 1) {
-        const tw = Math.round(tok * 1.3), th = Math.round(tok * 0.9), head = Math.round(22 * big), lab = Math.round(15 * big);
-        let dock, lanesArea;
-        if (side) {
-          const cols = 2, dw = cols * (tw + 6) + 14, rows = Math.ceil(n / cols);
-          dock = { x: pad, y: pad, w: dw, h: h - 2 * pad, cols, rows };
-          if (rows * (th + 6) + 28 > dock.h) continue;
-          lanesArea = { x: pad + dw + 6, y: pad, w: w - dw - 2 * pad - 6, h: h - 2 * pad };
-        } else {
-          const cols = Math.max(1, Math.floor((w - 2 * pad - 14) / (tw + 6))), rows = Math.max(1, Math.ceil(n / cols)), dh = rows * (th + 6) + 24;
-          dock = { x: pad, y: h - pad - dh, w: w - 2 * pad, h: dh, cols, rows };
-          lanesArea = { x: pad, y: pad, w: w - 2 * pad, h: h - 2 * pad - dh - 6 };
-        }
-        const lh = (lanesArea.h - 8) / 3, bh = lh - head - 6, bw = (lanesArea.w - 16) / 3;
-        if (bh < th + lab + 8 || bw < tw + 10) continue;
-        const per = Math.max(1, Math.floor((bw - 6) / (tw + 4))) * Math.max(1, Math.floor((bh - lab - 4) / (th + 4)));
-        if (per < Math.min(3, ships) && tok > 26) continue;
-        const lanes = [0, 1, 2].map(L => {
-          const y = lanesArea.y + 4 + L * lh;
-          return { x: lanesArea.x, y, w: lanesArea.w, h: lh, head, box: [0, 1, 2].map(r => ({ x: lanesArea.x + 4 + r * (bw + 4), y: y + head, w: bw, h: bh })) };
-        });
-        return { w, h, tok, tw, th, lab, side, dock, lanes, area: lanesArea, big };
+    const rowY = (L, r) => geo.lanes[L].y + geo.lanes[L].h * (r ? 0.76 : 0.3);
+    // the place of ship k of n in a lane, for side s doing role
+    function slot(s, L, role, k, n) {
+      const ln = geo.lanes[L], sw = geo.sw, half = ln.w / 2 - sw * 0.55;
+      if (role === G.RAID) {
+        const o = 1 - s, step = Math.min(sw * 0.95, (half - sw * 0.9) / Math.max(1, Math.ceil(n / 2) - 1 || 1));
+        const dir = (k % 2 ? 1 : -1) * (s ? 1 : -1), j = Math.floor(k / 2);
+        return { x: ln.M + dir * (sw * 1.05 + j * step), y: rowY(L, o) + (o ? -1 : 1) * ln.h * 0.14 };
       }
-      const tok = 24, tw = 31, th = 22;
-      return makeTiny(w, h, tok, tw, th);
+      const step = Math.min(sw * 0.98, (half - sw * 1.15) / Math.max(1, n - 1));
+      const dir = role === G.GUARD ? 1 : -1;
+      return { x: ln.M + dir * (sw * 1.2 + k * step), y: rowY(L, s) };
     }
-    function makeTiny(w, h, tok, tw, th) {
-      const dock = { x: 4, y: h - th - 30, w: w - 8, h: th + 26, cols: 99, rows: 1 }, lh = (dock.y - 8) / 3, bw = (w - 16) / 3;
-      return { w, h, tok, tw, th, lab: 13, side: false, dock, area: { x: 4, y: 4, w: w - 8, h: dock.y - 8 }, big: 1, lanes: [0, 1, 2].map(L => ({ x: 4, y: 4 + L * lh, w: w - 8, h: lh, head: 18, box: [0, 1, 2].map(r => ({ x: 8 + r * (bw + 4), y: 4 + L * lh + 18, w: bw, h: lh - 22 })) })) };
+    // the job a drop at x, y gives a ship of side s: [lane, role] or null
+    function zoneAt(x, y, s) {
+      const sea = geo.sea; if (x < sea.x || x > sea.x + sea.w || y < sea.y || y > sea.y + sea.h) return null;
+      const L = K.clamp(Math.floor((y - sea.y) / (sea.h / 3)), 0, 2), ln = geo.lanes[L], row = y - ln.y < ln.h / 2 ? 0 : 1;
+      return row !== s ? [L, G.RAID] : [L, x < ln.M ? G.SALV : G.GUARD];
     }
-    // Where each token stands now: [{ key, kind, i, x, y, box: [L, r] | 'dock' }]
-    function tokens() {
-      if (!geo || !M || !M.draft) return [];
-      const fl = myFleet(), out = [], inBox = {}, g = geo;
-      fl.forEach((s, i) => {
-        if (s.gone) return;
-        const c = M.draft.o[i];
-        if (c == null) out.push({ key: 's' + i, kind: 'ship', i, at: 'dock' });
-        else { const L = c >= 9 ? c - 9 : (c / 3) | 0, r = c >= 9 ? (M.draft.vis[i] == null ? 0 : M.draft.vis[i]) : c % 3, k = L * 3 + r; (inBox[k] = inBox[k] || []).push(i); out.push({ key: 's' + i, kind: 'ship', i, at: [L, r], sail: c >= 9 }); }
-      });
-      extrasList().forEach(k => { const L = k === 'letter' ? M.draft.x.letter : k === 'flag' ? M.draft.x.flag : k === 'bribe' ? M.draft.x.bribe : -1; out.push({ key: k, kind: k, at: L >= 0 ? ['lane', L] : 'dock' }); });
-      // places
-      let d = 0;
-      out.forEach(t => {
-        if (t.at === 'dock') {
-          const col = d % g.dock.cols, row = (d / g.dock.cols) | 0; d++;
-          t.x = g.dock.x + 8 + col * (g.tw + 6) + g.tw / 2; t.y = g.dock.y + 20 + row * (g.th + 6) + g.th / 2;
-        } else if (t.at[0] === 'lane') {
-          const ln = g.lanes[t.at[1]], ex = ['letter', 'flag', 'bribe'].indexOf(t.kind);
-          t.x = ln.x + ln.w - 14 - ex * 26; t.y = ln.y + ln.head / 2 + 1; t.small = true;
-        } else {
-          const [L, r] = t.at, b = g.lanes[L].box[r], list = inBox[L * 3 + r], k = list.indexOf(t.i);
-          const cols = Math.max(1, Math.floor((b.w - 6) / (g.tw + 4))), rows = Math.max(1, Math.floor((b.h - g.lab - 4) / (g.th + 4)));
-          const per = cols * rows, n = list.length, sq = n > per ? (b.w - 10 - g.tw) / Math.max(1, n - 1) : g.tw + 4;
-          if (n > per) { t.x = b.x + 5 + g.tw / 2 + k * sq; t.y = b.y + g.lab + 2 + (b.h - g.lab - 4) / 2; }
-          else { const cc = Math.min(n, cols), col = k % cols, row = (k / cols) | 0, rr = Math.ceil(n / cols); t.x = b.x + b.w / 2 + (col - (cc - 1) / 2) * (g.tw + 4); t.y = b.y + g.lab + 2 + (b.h - g.lab - 4) / 2 + (row - (rr - 1) / 2) * (g.th + 4); }
-        }
-      });
+    function dockSpots(s) {
+      const live = (PZ ? PZ.r.map((t, i) => i) : G.afloat(M, s)), n = live.length, d = geo.dock, out = {};
+      const size = geo.wide ? Math.min(d.w * 0.62, (d.h - 10) / n * 0.8, geo.sw * 1.3) : Math.min(d.w / n * 0.72, d.h * 0.72, geo.sw * 1.35);
+      live.forEach((i, k) => { out[i] = geo.wide ? { x: d.x + d.w / 2, y: d.y + (d.h) * (k + 0.5) / n + size * 0.15, size } : { x: d.x + d.w * (k + 0.5) / n, y: d.y + d.h * 0.58, size }; });
       return out;
     }
-    function hitToken(x, y) {
-      const ts = tokens();
-      for (let k = ts.length - 1; k >= 0; k--) { const t = ts[k], w = t.small ? 22 : geo.tw, h = t.small ? 20 : geo.th; if (Math.abs(x - t.x) <= w / 2 + 3 && Math.abs(y - t.y) <= h / 2 + 3) return t; }
-      // a finger is wider than a small token: the nearest one within reach
-      let best = null, bd = F.touch ? 24 : 0;
-      ts.forEach(t => { const d = Math.hypot(x - t.x, y - t.y) - Math.min(geo.tw, geo.th) / 2; if (d < bd) { bd = d; best = t; } });
+    const fleetNow = () => (PZ ? PZ.r : M.fleets[side]);
+    // where a placed ship of the current player stands
+    function placedAt(i) {
+      const s = PZ ? 1 : side, o = plan[i]; if (!o) return null;
+      const fl = fleetNow(), role = G.roleOf(fl[i], o[1]), same = plan.map((q, j) => (q && q[0] === o[0] && G.roleOf(fl[j], q[1]) === role ? j : -1)).filter(j => j >= 0);
+      return slot(s, o[0], role, same.indexOf(i), same.length);
+    }
+
+    // ---------------------------------------------------------------------
+    // the hand
+    // ---------------------------------------------------------------------
+    function hitShip(x, y) {
+      if (!geo) return -1;
+      const fl = fleetNow(), spots = dockSpots(PZ ? 1 : side), r = geo.sw * 0.6;
+      let best = -1, bd = 1e9;
+      fl.forEach((t, i) => {
+        const p = plan[i] ? placedAt(i) : spots[i]; if (!p) return;
+        const rr = plan[i] ? r : Math.max(r, p.size * 0.6), d = Math.hypot(x - p.x, (y - p.y + geo.sw * 0.15) * 1.2);
+        if (d < Math.max(rr, 26) && d < bd) { bd = d; best = i; }
+      });
       return best;
     }
-    function hitPlace(x, y) {
-      if (!geo) return null;
-      const d = geo.dock; if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) return { dock: true };
-      for (let L = 0; L < 3; L++) {
-        const ln = geo.lanes[L];
-        for (let r = 0; r < 3; r++) { const b = ln.box[r]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return { L, r }; }
-        if (x >= ln.x && x <= ln.x + ln.w && y >= ln.y && y <= ln.y + ln.h) return { L, r: -1 };
-      }
-      return null;
-    }
-
-    // ---- orders given by hand
-    function pick(t) { sel = t ? t.key : null; if (t) { F.play('pick'); F.buzz(5); } draw(); }
-    function place(key, where) {
-      if (!M.draft || busy) return false;
-      const d = M.draft, fl = myFleet();
-      if (key[0] === 's') {
-        const i = +key.slice(1), s = fl[i];
-        if (where.dock) { if (where.yard) return repairToggle(i); d.o[i] = null; F.play('slide'); after(); return true; }
-        if (where.r < 0) return false;
-        let c = where.L * 3 + where.r;
-        if (s.t === 'line' && where.L !== s.pos) { c = 9 + where.L; d.vis[i] = where.r === 2 ? 0 : where.r; }
-        if (!G.can(s, c)) { F.play('bad'); nope(key); F.flash(s.t === 'tender' ? 'A tender can only salvage' : s.t === 'frigate' ? 'A frigate can’t salvage' : 'A ship of the line can’t salvage'); return false; }
-        d.o[i] = c; F.play('put', { up: where.r * 2 }); after();
-        if (s.t === 'line' && c >= 9) F.flash(shipName(i) + ' sails for the ' + M.sc.lanes[where.L].name + ': a week under way');
-        return true;
-      }
-      if (key === 'spy') return false;
-      if (key === 'yard') return false;
-      const k = key === 'letter' ? 'letter' : key === 'flag' ? 'flag' : 'bribe';
-      d.x[k] = where.dock ? -1 : where.L; F.play(where.dock ? 'slide' : 'card'); after(); return true;
-    }
-    function repairToggle(i) {
-      const r = M.draft.x.repair, s = myFleet()[i]; if (!s.dmg) return false;
-      const k = r.indexOf(i); if (k >= 0) r.splice(k, 1); else r.push(i);
-      F.play(k >= 0 ? 'slide' : 'hit'); F.flash(k >= 0 ? 'Repair called off' : shipName(i) + ' to the yard: ' + G.COST.repair + ' crowns'); after(); return true;
-    }
-    function after() { sel = null; cache = cacheKey === cacheSig() ? cache : null; draw(); hud(); save(); if (placed()) F.coach.done(); coachFor(); }
-    function nope(key) { if (K.still()) return; shake = { key, t: 0.3 }; L.start(); }
-    function shipName(i) { const fl = myFleet(), s = fl[i]; const k = fl.slice(0, i).filter(x => x.t === s.t).length, list = NAMES[s.t]; return list[k % list.length] + (k >= list.length ? ' II' : ''); }
-
+    const canPlace = () => (PZ ? !pzDone : M && !M.over && !fx && !pass);
     F.off(K.drag(C.el, {
-      down(p) { if (busy || !M || !M.draft) return false; p.tok = hitToken(p.x, p.y); p.pl = hitPlace(p.x, p.y); return true; },
-      move(p) {
-        if (!p.tok || !p.moved) return;
-        if (p.tok.kind === 'spy') return;
-        drag = { key: p.tok.key, x: p.x, y: p.y - (F.touch ? geo.th * 0.8 : 0) }; sel = p.tok.key; L.start();
+      down(p) {
+        idle = 0; if (!K.still()) L.start();
+        if (PZ && p.y < geo.hud) { const c = pzChips().find(q => p.x >= q.x - 3 && p.x <= q.x + q.w + 3); if (c) { pzRound = c.k; F.play('tap'); draw(); } return false; }
+        if (fx) { fx.skip = true; return false; }
+        if (pass) { pass = false; freshPlan(); draw(); hud(); F.play('slide'); return false; }
+        if (!canPlace()) return false;
+        const i = hitShip(p.x, p.y);
+        if (i < 0) { laneTip(p.x, p.y); return false; }
+        tip = -1;
+        drag = { i, x: p.x, y: p.y, lift: p.pointerType === 'mouse' || !F.touch ? 0 : geo.sw * 0.55, was: plan[i] };
+        F.play('pick'); F.buzz(5); L.start(); return true;
       },
+      move(p) { if (!drag) return; drag.x = p.x; drag.y = p.y; L.start(); },
       up(p) {
-        const t = p.tok, wasDrag = drag; drag = null;
-        if (wasDrag && t) {
-          const at = hitPlace(wasDrag.x, wasDrag.y);
-          if (at) { if (at.dock && t.kind === 'ship' && yardHit(wasDrag.x, wasDrag.y)) at.yard = true; if (!place(t.key, at)) draw(); } else { sel = null; draw(); }
-          return;
-        }
-        // a tap
-        if (t && t.kind === 'spy') { spy(); return; }
-        if (t && t.kind === 'yard') { if (sel && sel[0] === 's') { repairToggle(+sel.slice(1)); } else F.flash('Pick a damaged ship, then the yard'); return; }
-        if (t && (!sel || sel === t.key || t.at === 'dock' || t.kind !== 'ship' || (sel && sel[0] !== 's'))) {
-          if (sel === t.key) { pick(null); return; }
-          if (t.at !== 'dock' && t.at[0] === 'lane') { place(t.key, { dock: true }); return; }
-          pick(t); coachFor(); return;
-        }
-        const at = p.pl;
-        if (sel && at) { if (!place(sel, at)) draw(); return; }
-        if (t) { pick(t); return; }
-        if (at && at.L != null && !sel) laneInfo(at.L);
+        if (!drag) return;
+        const d = drag; drag = null;
+        if (!p.moved) { if (d.was) { plan[d.i] = null; F.play('slide'); after(); } else { bob(d.i); } return; }
+        const z = zoneAt(p.x, p.y - d.lift, PZ ? 1 : side);
+        if (z) put(d.i, z); else { plan[d.i] = null; F.play('slide'); after(); }
       },
       cancel() { drag = null; draw(); }
     }));
-    function yardHit(x, y) { const t = tokens().find(q => q.kind === 'yard'); return t && Math.abs(x - t.x) <= geo.tw / 2 + 4 && Math.abs(y - t.y) <= geo.th / 2 + 4; }
-    function laneInfo(L) {
-      const ln = M.sc.lanes[L], wx = (M.sc.wx[M.st.w] || [])[L];
-      F.flash(ln.name + ': ' + ln.m + ' hulls of ' + ln.trade + ' a convoy, ' + ln.t + ' t each' + (wx === G.GALE ? ' · gale' : wx === G.FOG ? ' · fog' : '') + (ln.n ? ' · ' + K.plural(ln.n, 'neutral') : ''), 2400, 0.4);
+    let bobs = {};
+    function bob(i) { bobs[i] = 0.35; F.play('tap'); coach('Drag your ships onto the water', 'drag'); L.start(); }
+    function put(i, z) {
+      const fl = fleetNow(); plan[i] = [z[0], G.roleOf(fl[i], z[1])];
+      const n = plan.filter(Boolean).length;
+      F.play('put', { up: n * 2 }); F.buzz(8);
+      const at = placedAt(i); if (at) splash(at.x, at.y);
+      after();
     }
-
+    function after() {
+      draw(); hud(); save();
+      if (PZ) { pzEval(); hud(); return; }
+      const live = G.afloat(M, side);
+      if (live.every(i => plan[i])) {
+        if (F.coach) F.coach.done();
+        F.later(() => { if (!M || fx || pass) return; if (!live.every(i => plan[i])) return; commit(); }, K.still() ? 0 : 170);
+      } else coachNow();
+    }
     function keys(k) {
-      if (!M || busy) return false;
-      if (M.meta.kind === 'puz' || M.meta.kind === 'day') { if (k === 'Enter') { answerPuzzle(); return true; } if (k === 'd') { deduce(); return true; } return false; }
-      const ts = tokens().filter(t => t.kind === 'ship');
-      if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowDown' || k === 'ArrowUp' || k === 'Tab') {
-        const i = ts.findIndex(t => t.key === sel), d = k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1;
-        const t = ts[(i < 0 ? 0 : i + d + ts.length) % ts.length]; if (t) pick(t); return true;
+      if (fx) { fx.skip = true; return true; }
+      if (pass) { pass = false; freshPlan(); draw(); return true; }
+      if (k === 'r' && !PZ) { readToggle(); return true; }
+      if (/^[1-9]$/.test(k) && canPlace()) {
+        const fl = fleetNow(), i = fl.findIndex((t, j) => !plan[j] && (PZ || !M.gone[side].includes(j))); if (i < 0) return true;
+        const n = +k - 1, s = PZ ? 1 : side; put(i, [Math.floor(n / 3), [G.GUARD, G.RAID, G.SALV][n % 3]]); return true;
       }
-      if (/^[1-9]$/.test(k) && sel) { const c = +k - 1; place(sel, { L: (c / 3) | 0, r: c % 3 }); return true; }
-      if (k === '0' && sel) { place(sel, { dock: true }); return true; }
-      if (k === 'Enter' || k === 's') { seal(); return true; }
-      if (k === 'g') { gazette(); return true; }
-      if (k === 'd') { deduce(); return true; }
-      if (k === 'l' && M.sc.f.letters) { letters(); return true; }
+      if ((k === 'Backspace' || k === 'undo') && canPlace()) { const j = plan.map((q, i) => (q ? i : -1)).filter(i => i >= 0).pop(); if (j != null) { plan[j] = null; after(); } return true; }
       return false;
     }
+    function readToggle() {
+      if (!M || M.over || fx || M.betUsed[side]) return;
+      M.bet[side] = M.bet[side] ? 0 : 1; F.play(M.bet[side] ? 'flip' : 'tap'); hud(); draw();
+    }
+    F.acts({ read: () => readToggle(), clear: () => { if (!PZ || pzDone || !plan.some(Boolean)) return; plan = plan.map(() => null); F.play('slide'); after(); } });
+
+    // what the rival can have had in a lane last round (Relaxed shows it after each round)
+    function laneTip(x, y) {
+      const z = zoneAt(x, y, 0); tip = z && M && M.hist.length && !M.two && tip !== z[0] ? z[0] : -1;
+      if (tip >= 0) F.play('tap'); draw();
+    }
+    let tipCache = null;
+    function maybes(L) {
+      const e = M.hist[M.hist.length - 1]; if (!e) return [];
+      const key = M.round + ':' + L; if (tipCache && tipCache.key === key) return tipCache.list;
+      const live = [G.afloat(M, 0), G.afloat(M, 1)].map((l, s) => l.filter(i => e.res.pos[s][i]));
+      const fl = live.map((l, s) => l.map(i => M.fleets[s][i])), mine = live[0].map(i => e.res.pos[0][i]);
+      const want = e.res.seen[0].join('#'), out = new Set();
+      G.placements(fl[1]).forEach(o => {
+        const r = G.resolve(e.vals, fl, [mine, o]); if (G.seen(fl, r, 0).join('#') !== want) return;
+        const here = fl[1].map((t, k) => (r.pos[1][k][0] === L ? t + r.pos[1][k][1] : '')).filter(Boolean).sort().join(',');
+        out.add(here);
+      });
+      const list = [...out].sort((a, b) => a.length - b.length).slice(0, 4).map(s => (s ? s.split(',').map(x => [x[0], +x[1]]) : []));
+      tipCache = { key, list, more: out.size > 4 };
+      return list;
+    }
 
     // ---------------------------------------------------------------------
-    // drawing: walnut, an engraved chart, brass
+    // a round
     // ---------------------------------------------------------------------
-    function cacheSig() { return geo ? [geo.w, geo.h, geo.tok, M && M.sc.seed, M && M.st.w, extrasList().length].join(':') : ''; }
-    function draw() {
-      if (!geo || !M || M.meta.kind === 'puz' || M.meta.kind === 'day') return;
-      const g = C.clear(), sig = cacheSig();
-      if (!cache || cacheKey !== sig) { cache = paintBack(); cacheKey = sig; }
-      g.drawImage(cache, 0, 0, geo.w, geo.h);
-      const ts = tokens(), d = M.draft, fl = myFleet();
-      // what the picked token may go to
-      if (sel && sel[0] === 's') { const s = fl[+sel.slice(1)]; geo.lanes.forEach((ln, L) => ln.box.forEach((b, r) => { const c = s.t === 'line' && L !== s.pos ? 9 + L : L * 3 + r; if (G.can(s, c) && !(s.t === 'line' && L !== s.pos && r === 2)) { g.fillStyle = 'rgba(255,236,170,.28)'; K.rr(g, b.x + 1, b.y + 1, b.w - 2, b.h - 2, 7); g.fill(); } })); }
-      if (sel && ['letter', 'flag', 'bribe'].includes(sel)) geo.lanes.forEach(ln => { g.fillStyle = 'rgba(255,236,170,.2)'; g.fillRect(ln.x + 2, ln.y + 1, ln.w - 4, ln.head); });
-      // lane notes: rival flagships seen, last week's paper
-      laneNotes(g);
-      ts.forEach(t => {
-        if (drag && drag.key === t.key) return;
-        const sh = shake && shake.key === t.key ? Math.sin(shake.t * 60) * 3 : 0;
-        drawToken(g, t, t.x + sh, t.y, sel === t.key);
-      });
-      if (drag) { const t = ts.find(q => q.key === drag.key); if (t) drawToken(g, Object.assign({}, t, { small: false }), drag.x, drag.y, true, true); }
-      // the count in harbor
-      const left = d ? d.o.filter((c, i) => c == null && !fl[i].gone).length : 0;
-      g.fillStyle = W0.ink; g.font = '600 ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.textBaseline = 'middle'; g.textAlign = 'left';
-      g.fillText(geo.dock.w < 150 ? (left ? left + ' to order' : 'HARBOR') : left ? 'HARBOR · ' + left + ' to order' : 'HARBOR · all ordered', geo.dock.x + 9, geo.dock.y + 10);
-      if (anim) anim.draw(g);
-      F.q('canvas').setAttribute('aria-label', describe());
-    }
-    function describe() {
-      if (!M || !M.draft) return 'The admiralty table';
-      return M.sc.lanes.map((ln, L) => ln.name + ': ' + [0, 1, 2].map(r => G.ROLES[r] + ' ' + myFleet().filter((s, i) => { const c = M.draft.o[i]; return c != null && c < 9 && c === L * 3 + r; }).map(s => G.TYPE[s.t].name).join(', ')).join('; ')).join('. ');
-    }
-    function paintBack() {
-      const k = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas'); cv.width = Math.round(geo.w * k); cv.height = Math.round(geo.h * k);
-      const g = cv.getContext('2d'); g.scale(k, k);
-      const w = geo.w, h = geo.h, r = K.rng('wood:' + w + 'x' + h);
-      // walnut
-      g.fillStyle = W0.wood; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 60; i++) { const y = r() * h; g.strokeStyle = 'rgba(' + (r() < 0.5 ? '20,10,4' : '120,80,45') + ',' + (0.12 + r() * 0.16) + ')'; g.lineWidth = 0.6 + r() * 1.6; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 40) g.lineTo(x, y + Math.sin(x / (60 + r() * 50) + i) * 3); g.stroke(); }
-      // the chart
-      const cx = 2, cy = 2, cw = w - 4, ch = h - 4;
-      g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = W0.paper; K.rr(g, cx, cy, cw, ch, 6); g.fill(); g.restore();
-      const grd = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75); grd.addColorStop(0, 'rgba(255,250,230,0)'); grd.addColorStop(1, 'rgba(120,85,40,.26)');
-      g.fillStyle = grd; K.rr(g, cx, cy, cw, ch, 6); g.fill();
-      // the grain of the paper and its engraved sea: one small tile, repeated
-      g.save(); K.rr(g, cx + 4, cy + 4, cw - 8, ch - 8, 4); g.clip(); g.fillStyle = g.createPattern(paperTile(), 'repeat'); g.fillRect(cx, cy, cw, ch); g.restore();
-      g.strokeStyle = W0.faint; g.lineWidth = 1; K.rr(g, cx + 3, cy + 3, cw - 6, ch - 6, 4); g.stroke();
-      g.lineWidth = 0.6; K.rr(g, cx + 5.5, cy + 5.5, cw - 11, ch - 11, 3); g.stroke();
-      for (let x = cx + 12; x < cx + cw - 8; x += 12) { g.beginPath(); g.moveTo(x, cy + 3); g.lineTo(x, cy + (x % 60 < 12 ? 7 : 5)); g.moveTo(x, cy + ch - 3); g.lineTo(x, cy + ch - (x % 60 < 12 ? 7 : 5)); g.stroke(); }
-      // the candle: its light moves with the hour
-      const hr = new Date().getHours() + new Date().getMinutes() / 60, night = hr < 7 || hr > 19, lx = w * (0.1 + 0.8 * (((hr + 18) % 24) / 24)), lg = g.createRadialGradient(lx, -h * 0.15, 10, lx, -h * 0.15, Math.max(w, h) * 1.1);
-      lg.addColorStop(0, night ? 'rgba(255,200,110,.22)' : 'rgba(255,240,200,.12)'); lg.addColorStop(0.5, 'rgba(255,210,140,.05)'); lg.addColorStop(1, night ? 'rgba(20,10,0,.22)' : 'rgba(0,0,0,0)');
-      g.fillStyle = lg; g.fillRect(0, 0, w, h);
-      // lanes
-      const sc = M.sc, wx = sc.wx[M.st.w] || [0, 0, 0];
-      geo.lanes.forEach((ln, L) => {
-        const lane = sc.lanes[L];
-        g.fillStyle = TINT[lane.trade]; g.fillRect(ln.x + 2, ln.y, ln.w - 4, ln.h - 4);
-        g.strokeStyle = 'rgba(44,32,22,.45)'; g.setLineDash([5, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(ln.x + 8, ln.y + ln.head - 3); g.lineTo(ln.x + ln.w - 8, ln.y + ln.head - 3); g.stroke(); g.setLineDash([]);
-        const fs = Math.round(13 * geo.big);
-        glyph(g, lane.trade, ln.x + 16, ln.y + ln.head / 2 - 1, fs * 1.1);
-        g.fillStyle = W0.ink; g.font = '700 ' + fs + 'px ' + SERIF; g.textAlign = 'left'; g.textBaseline = 'middle';
-        const title = lane.name.toUpperCase(); g.fillText(title, ln.x + 30, ln.y + ln.head / 2);
-        let tx = ln.x + 34 + g.measureText(title).width;
-        g.font = 'italic ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.fillStyle = 'rgba(44,32,22,.8)';
-        const sub = lane.m + ' × ' + lane.t + ' t' + (lane.n ? ' · ' + lane.n + ' neutral' : '');
-        if (tx + g.measureText(sub).width < ln.x + ln.w - 70) { g.fillText(sub, tx, ln.y + ln.head / 2 + 1); tx += g.measureText(sub).width + 8; }
-        if (wx[L]) { glyph(g, wx[L] === G.GALE ? 'gale' : 'fog', tx + 10, ln.y + ln.head / 2, fs * 1.15); g.font = 'italic 600 ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.fillStyle = W0.red; const wl = wx[L] === G.GALE ? 'gale' : 'fog'; g.fillText(wl, tx + 22, ln.y + ln.head / 2 + 1); tx += 24 + g.measureText(wl).width; }
-        ln.leftEnd = tx;
-        ln.box.forEach((b, rr) => {
-          const off = !sc.f.salvage && rr === 2;
-          g.fillStyle = off ? 'rgba(80,60,30,.06)' : 'rgba(255,252,240,.34)'; K.rr(g, b.x, b.y, b.w, b.h, 7); g.fill();
-          g.strokeStyle = off ? 'rgba(44,32,22,.18)' : 'rgba(44,32,22,.55)'; g.lineWidth = 1.1; K.rr(g, b.x, b.y, b.w, b.h, 7); g.stroke();
-          g.strokeStyle = 'rgba(44,32,22,.22)'; g.lineWidth = 0.7; K.rr(g, b.x + 3, b.y + 3, b.w - 6, b.h - 6, 5); g.stroke();
-          const ls = Math.round(12 * geo.big); g.font = '600 ' + ls + 'px ' + SERIF; g.textAlign = 'center'; g.fillStyle = off ? 'rgba(44,32,22,.3)' : 'rgba(44,32,22,.78)';
-          const label = G.ROLES[rr].toUpperCase(); g.letterSpacing = '1px'; const lw = g.measureText(label).width;
-          g.fillText(label, b.x + b.w / 2 + 8, b.y + geo.lab / 2 + 3);
-          glyph(g, ['escort', 'raid', 'salvage'][rr], b.x + b.w / 2 - lw / 2 - 4, b.y + geo.lab / 2 + 3, ls * 1.05, off ? 'rgba(44,32,22,.3)' : null);
-          g.letterSpacing = '0px';
-        });
-      });
-      // the harbor: a quay of planks
-      const d = geo.dock;
-      g.fillStyle = 'rgba(92,62,32,.18)'; K.rr(g, d.x, d.y, d.w, d.h, 7); g.fill();
-      g.strokeStyle = 'rgba(70,45,20,.22)'; g.lineWidth = 1;
-      for (let y = d.y + 14; y < d.y + d.h - 2; y += 9) { g.beginPath(); g.moveTo(d.x + 4, y); g.lineTo(d.x + d.w - 4, y); g.stroke(); }
-      g.strokeStyle = 'rgba(44,32,22,.5)'; K.rr(g, d.x, d.y, d.w, d.h, 7); g.stroke();
-      // a compass rose where the harbor has room
-      if (!geo.side && d.w > 300) rose(g, d.x + d.w - 26, d.y + d.h / 2 + 4, Math.min(20, d.h / 2 - 4));
-      return cv;
-    }
-    let tile = null;
-    function paperTile() {
-      if (tile) return tile;
-      tile = document.createElement('canvas'); tile.width = 164; tile.height = 140;
-      const g = tile.getContext('2d'), r = K.rng('paper');
-      for (let i = 0; i < 120; i++) { g.fillStyle = 'rgba(90,60,20,' + (r() * 0.08) + ')'; g.fillRect(r() * 164, r() * 140, 1, 1); }
-      g.strokeStyle = 'rgba(60,70,80,.09)'; g.lineWidth = 0.8;
-      for (let y = 3.5; y < 140; y += 7) { g.beginPath(); for (let x = 0; x <= 164; x += 4) { const yy = y + Math.sin((x / 164) * Math.PI * 4 + y * 0.13) * 1.2; if (!x) g.moveTo(x, yy); else g.lineTo(x, yy); } g.stroke(); }
-      return tile;
-    }
-    function laneNotes(g) {
-      const st = M.st, sc = M.sc, last = st.gaz[st.w - 1], fs = Math.round(12 * geo.big);
-      geo.lanes.forEach((ln, L) => {
-        const bits = [];
-        if (last) { const l = last.lanes[L]; bits.push(l.cut ? 'no report' : 'lost ' + l.lost * sc.lanes[L].t + ' t' + (l.over ? ' +' + l.over + '?' : '')); }
-        const seen = (last ? last.seen : sc.adm.map((a, i) => ({ a: i, pos: fleetHas(i, 'line') ? st.fleets[i].find(s => s.t === 'line').pos : -1 }))).filter(s => s.a !== me() && s.pos === L);
-        g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = 'italic ' + fs + 'px ' + SERIF; g.fillStyle = 'rgba(44,32,22,.72)';
-        const right = ln.x + ln.w - 10 - (['letter', 'flag', 'bribe'].filter(k => M.draft && M.draft.x[k] === L).length) * 26;
-        let x = right;
-        const room = ln.leftEnd || ln.x + 160;
-        seen.forEach(s => { if (x - 30 < room) return; ironShip(g, x - 14, ln.y + ln.head / 2, 26, nationColor(sc.adm[s.a].nation)); x -= 32; });
-        if (bits.length) { const t = bits.join(' · '); if (x - g.measureText(t).width > room + 4) g.fillText(t, x, ln.y + ln.head / 2 + 1); else if (last && x - g.measureText(t.replace(/^lost /, '')).width > room + 4) g.fillText(t.replace(/^lost /, ''), x, ln.y + ln.head / 2 + 1); }
-      });
-    }
-    const fleetHas = (a, t) => M.st.fleets[a].some(s => s.t === t && !s.gone);
-    const nationColor = n => (S && S.nations[n] ? S.nations[n].color : '#555');
-
-    function drawToken(g, t, x, y, picked, lifted) {
-      const fl = myFleet();
-      if (t.kind === 'ship') {
-        const s = fl[t.i], rep = M.draft && M.draft.x.repair.indexOf(t.i) >= 0;
-        plaque(g, x, y, geo.tw, geo.th, s.t, { dmg: s.dmg && !rep, rep, picked, lifted, sail: t.sail });
-        if (picked && !lifted) { g.font = '600 ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'top'; const n = shipName(t.i), tw2 = g.measureText(n).width + 10; g.fillStyle = 'rgba(30,20,10,.85)'; K.rr(g, x - tw2 / 2, y + geo.th / 2 + 3, tw2, 17, 8); g.fill(); g.fillStyle = '#f4e8c8'; g.fillText(n, x, y + geo.th / 2 + 5); }
-        return;
+    function commit() {
+      if (M.two && side === 0) {
+        meta.p0 = plan.slice(); side = 1; pass = true; freshPlan(); hud(); draw(); F.play('card'); return;
       }
-      const w = t.small ? 22 : geo.tw, h = t.small ? 20 : geo.th;
-      g.save(); if (lifted) { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6; }
-      g.fillStyle = t.kind === 'yard' ? '#cfc3a4' : '#efe4c8'; K.rr(g, x - w / 2, y - h / 2, w, h, 5); g.fill(); g.restore();
-      g.strokeStyle = picked ? '#fff2b0' : 'rgba(44,32,22,.6)'; g.lineWidth = picked ? 2.5 : 1; K.rr(g, x - w / 2, y - h / 2, w, h, 5); g.stroke();
-      glyph(g, t.kind, x, y - (t.small || w < 44 ? 0 : 4), t.small ? 15 : h * 0.55);
-      if (!t.small && w >= 44) { g.fillStyle = W0.ink; g.font = '600 ' + Math.max(12, Math.round(geo.th * 0.27)) + 'px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText({ letter: 'Letter', flag: 'Flag', bribe: 'Bribe', spy: 'Spy', yard: 'Yard' }[t.kind], x, y + h / 2 - 3); }
+      const mine = M.two ? meta.p0 : plan.slice(), theirs = M.two ? plan.slice() : G.captainOrders(M);
+      const bets = M.bet.slice(), was = M.score.slice();
+      const res = G.play(M, [mine, theirs]);
+      inputs.push([mine, theirs, bets[0], bets[1]]); delete meta.p0;
+      side = 0; freshPlan(); tipCache = null; tip = -1;
+      battle(res, was);
+      save(); hud();
     }
-    // a brass plaque with a ship on it
-    function plaque(g, x, y, w, h, type, o) {
-      g.save();
-      if (o.lifted) { g.translate(0, -2); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 12; g.shadowOffsetY = 8; } else { g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; }
-      const gr = g.createLinearGradient(x, y - h / 2, x, y + h / 2); gr.addColorStop(0, o.sail ? '#d9ccaa' : W0.brass); gr.addColorStop(1, o.sail ? '#a99d80' : W0.brass2);
-      g.fillStyle = gr; K.rr(g, x - w / 2, y - h / 2, w, h, h * 0.24); g.fill(); g.restore();
-      g.strokeStyle = o.picked ? '#fff3b8' : W0.brass3; g.lineWidth = o.picked ? 2.6 : 1.1; K.rr(g, x - w / 2, y - h / 2, w, h, h * 0.24); g.stroke();
-      g.strokeStyle = 'rgba(255,240,190,.45)'; g.lineWidth = 0.8; K.rr(g, x - w / 2 + 2.5, y - h / 2 + 2.5, w - 5, h - 5, h * 0.18); g.stroke();
-      shipGlyph(g, type, x - w * 0.06, y + h * 0.16, w * 0.66, o.sail ? 'rgba(44,32,22,.55)' : '#3a2810');
-      // its guns, as pips
-      const p = G.TYPE[type].p - (o.dmg ? 1 : 0), c = G.TYPE[type].c;
-      g.fillStyle = '#3a2810';
-      if (type === 'tender') { g.font = '700 ' + Math.max(12, Math.round(h * 0.28)) + 'px ' + SERIF; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.fillText('S' + c, x + w / 2 - 4, y + h / 2 - 4); }
-      else for (let k = 0; k < p; k++) { g.beginPath(); g.arc(x + w / 2 - 6 - (k % 2) * 5, y - h / 2 + 6 + ((k / 2) | 0) * 5, 1.9, 0, 7); g.fill(); }
-      if (o.dmg) { g.strokeStyle = W0.red; g.lineWidth = 2; g.beginPath(); g.moveTo(x - w * 0.3, y - h * 0.32); g.lineTo(x - w * 0.12, y - h * 0.05); g.lineTo(x - w * 0.22, y + h * 0.05); g.lineTo(x, y + h * 0.3); g.stroke(); }
-      if (o.rep) { g.fillStyle = '#2c5a3a'; g.font = '700 12px ' + SERIF; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('yard', x - w / 2 + 4, y - h / 2 + 2); }
-      if (o.sail) { g.fillStyle = 'rgba(44,32,22,.85)'; g.font = 'italic 600 12px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('under way', x, y - h / 2 - 1); }
-    }
-    function ironShip(g, x, y, w, color) {
-      const h = w * 0.62; g.fillStyle = W0.iron; K.rr(g, x - w / 2, y - h / 2, w, h, 4); g.fill();
-      shipGlyph(g, 'line', x, y + h * 0.18, w * 0.78, '#e8e2d4');
-      g.fillStyle = color; g.beginPath(); g.moveTo(x + w / 2 - 2, y - h / 2); g.lineTo(x + w / 2 + 6, y - h / 2 + 3); g.lineTo(x + w / 2 - 2, y - h / 2 + 6); g.fill();
-    }
-    // a ship in profile; (x, y): the waterline's middle; w: its length
-    function shipGlyph(g, type, x, y, w, ink) {
-      const u = w / 10; g.fillStyle = ink; g.strokeStyle = ink; g.lineJoin = 'round';
-      const deep = type === 'line' ? 1.5 : 1.1, bow = type === 'line' ? 4.8 : 4.6;
-      g.beginPath(); g.moveTo(x - 5 * u, y - 0.6 * u); g.lineTo(x + bow * u, y - 0.9 * u); g.quadraticCurveTo(x + 4 * u, y + deep * u, x + 2.6 * u, y + deep * u); g.lineTo(x - 3.6 * u, y + deep * u); g.quadraticCurveTo(x - 4.8 * u, y + 0.6 * u, x - 5 * u, y - 0.6 * u); g.fill();
-      if (type === 'line') { g.fillStyle = 'rgba(255,240,200,.75)'; for (let k = -3; k <= 3; k++) { g.fillRect(x + k * 1.05 * u - 0.25 * u, y - 0.1 * u, 0.5 * u, 0.35 * u); g.fillRect(x + k * 1.05 * u - 0.25 * u, y + 0.62 * u, 0.5 * u, 0.3 * u); } g.fillStyle = ink; }
-      g.lineWidth = Math.max(1, u * 0.32);
-      const mast = (mx, hgt, sq) => {
-        g.beginPath(); g.moveTo(x + mx * u, y - 0.7 * u); g.lineTo(x + mx * u, y - hgt * u); g.stroke();
-        for (let k = 0; k < sq; k++) { const sy = y - hgt * u + (0.5 + k * (hgt - 1.6) / sq) * u, sw = (1.9 - k * 0.15) * u * (type === 'line' ? 1.05 : 1); g.beginPath(); g.moveTo(x + mx * u - sw, sy); g.lineTo(x + mx * u + sw, sy); g.lineTo(x + mx * u + sw * 0.9, sy + (hgt - 1.8) / sq * u * 0.86); g.lineTo(x + mx * u - sw * 0.9, sy + (hgt - 1.8) / sq * u * 0.86); g.closePath(); g.fill(); }
-      };
-      if (type === 'sloop') { g.beginPath(); g.moveTo(x + 0.2 * u, y - 7 * u); g.lineTo(x + 0.2 * u, y - 0.8 * u); g.stroke(); g.beginPath(); g.moveTo(x + 0.4 * u, y - 6.8 * u); g.quadraticCurveTo(x + 2.6 * u, y - 3.6 * u, x + 3.6 * u, y - 1.2 * u); g.lineTo(x + 0.4 * u, y - 1.2 * u); g.fill(); g.beginPath(); g.moveTo(x - 0.1 * u, y - 6.4 * u); g.quadraticCurveTo(x - 2.4 * u, y - 3.4 * u, x - 3.8 * u, y - 1.3 * u); g.lineTo(x - 0.1 * u, y - 1.3 * u); g.fill(); }
-      if (type === 'frigate') { mast(-1.7, 6.6, 2); mast(1.6, 7.2, 2); g.beginPath(); g.moveTo(x + 4.4 * u, y - 0.9 * u); g.lineTo(x + 5.6 * u, y - 2.2 * u); g.stroke(); }
-      if (type === 'line') { mast(-2.6, 6.6, 3); mast(0.2, 7.6, 3); mast(2.9, 6.8, 3); }
-      if (type === 'tender') { g.beginPath(); g.moveTo(x - 1.4 * u, y - 0.7 * u); g.lineTo(x - 1.4 * u, y - 5.4 * u); g.lineTo(x + 3.8 * u, y - 3.6 * u); g.stroke(); g.lineWidth = Math.max(1, u * 0.2); g.beginPath(); g.moveTo(x + 3.6 * u, y - 3.6 * u); g.lineTo(x + 3.6 * u, y - 1.6 * u); g.stroke(); g.beginPath(); g.arc(x + 3.3 * u, y - 1.3 * u, 0.45 * u, 0, Math.PI); g.stroke(); g.fillRect(x - 3.6 * u, y - 1.8 * u, 1.6 * u, 1.1 * u); }
-    }
-    // small engraved marks: trades, roles, weather, the extras
-    function glyph(g, k, x, y, s, ink) {
-      const u = s / 10, c = ink || W0.ink; g.save(); g.translate(x, y); g.strokeStyle = c; g.fillStyle = c; g.lineWidth = Math.max(1, u * 0.9); g.lineCap = 'round'; g.lineJoin = 'round';
-      if (k === 'grain') { for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 0.5 * u, 4 * u); g.quadraticCurveTo(i * 0.4 * u, 0, i * 1.6 * u, -3.5 * u); g.stroke(); g.beginPath(); g.ellipse(i * 1.6 * u, -4 * u, 0.6 * u, 1.2 * u, i * 0.3, 0, 7); g.fill(); } g.fillRect(-1.6 * u, 0.6 * u, 3.2 * u, 1 * u); }
-      if (k === 'silver') { g.beginPath(); g.moveTo(-4.4 * u, 2.6 * u); g.lineTo(4.4 * u, 2.6 * u); g.lineTo(2.8 * u, -2.2 * u); g.lineTo(-2.8 * u, -2.2 * u); g.closePath(); g.stroke(); g.globalAlpha = 0.3; g.fill(); g.globalAlpha = 1; g.beginPath(); g.moveTo(-1.6 * u, -0.6 * u); g.lineTo(1.2 * u, -0.6 * u); g.stroke(); }
-      if (k === 'tar') { K.rr(g, -3 * u, -4 * u, 6 * u, 8 * u, 2.2 * u); g.stroke(); g.beginPath(); g.moveTo(-3.2 * u, -1.5 * u); g.lineTo(3.2 * u, -1.5 * u); g.moveTo(-3.2 * u, 1.5 * u); g.lineTo(3.2 * u, 1.5 * u); g.stroke(); }
-      if (k === 'escort') { g.beginPath(); g.moveTo(0, -4.5 * u); g.lineTo(3.8 * u, -3 * u); g.quadraticCurveTo(3.6 * u, 2.6 * u, 0, 4.6 * u); g.quadraticCurveTo(-3.6 * u, 2.6 * u, -3.8 * u, -3 * u); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(0, -3 * u); g.lineTo(0, 3 * u); g.stroke(); }
-      if (k === 'raid') { for (const sgn of [1, -1]) { g.beginPath(); g.moveTo(-3.8 * u * sgn, 3.8 * u); g.quadraticCurveTo(-0.5 * u * sgn, 0.5 * u, 3.6 * u * sgn, -4.2 * u); g.stroke(); g.beginPath(); g.moveTo(-4.4 * u * sgn, 2.2 * u); g.lineTo(-2.2 * u * sgn, 4.4 * u); g.stroke(); } }
-      if (k === 'salvage') { g.beginPath(); g.moveTo(0, -4.5 * u); g.lineTo(0, 3 * u); g.stroke(); g.beginPath(); g.arc(0, -4.8 * u, 0.9 * u, 0, 7); g.stroke(); g.beginPath(); g.moveTo(-3.6 * u, 0.6 * u); g.quadraticCurveTo(-3.4 * u, 3.8 * u, 0, 3.6 * u); g.quadraticCurveTo(3.4 * u, 3.8 * u, 3.6 * u, 0.6 * u); g.stroke(); g.beginPath(); g.moveTo(-2 * u, -2.2 * u); g.lineTo(2 * u, -2.2 * u); g.stroke(); }
-      if (k === 'gale') { g.beginPath(); for (let a = 0; a < 10; a += 0.3) { const rr = 0.4 * u * a; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.8 - u); } g.stroke(); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo((-2 + i * 1.6) * u, 3 * u); g.lineTo((-3 + i * 1.6) * u, 5 * u); g.stroke(); } }
-      if (k === 'fog') { for (let i = -1; i <= 1; i++) { g.beginPath(); for (let xx = -4.5; xx <= 4.5; xx += 0.5) g.lineTo(xx * u, i * 2.6 * u + Math.sin(xx * 1.6 + i) * 0.7 * u); g.stroke(); } }
-      if (k === 'letter') { g.strokeRect(-4.5 * u, -3 * u, 9 * u, 6 * u); g.beginPath(); g.moveTo(-4.5 * u, -3 * u); g.lineTo(0, 0.6 * u); g.lineTo(4.5 * u, -3 * u); g.stroke(); g.fillStyle = W0.red; g.beginPath(); g.arc(0, 0.8 * u, 1.6 * u, 0, 7); g.fill(); }
-      if (k === 'flag') { g.beginPath(); g.moveTo(-3.5 * u, 4.5 * u); g.lineTo(-3.5 * u, -4.5 * u); g.stroke(); g.beginPath(); g.moveTo(-3.3 * u, -4.4 * u); g.lineTo(4.2 * u, -2.6 * u); g.lineTo(-3.3 * u, -0.6 * u); g.closePath(); g.globalAlpha = 0.25; g.fill(); g.globalAlpha = 1; g.stroke(); g.beginPath(); g.moveTo(-3.3 * u, -2.5 * u); g.lineTo(1.5 * u, -2.5 * u); g.stroke(); }
-      if (k === 'bribe') { for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(0, (2.6 - i * 2) * u, 3.6 * u, 1.3 * u, 0, 0, 7); g.globalAlpha = 0.35; g.fillStyle = '#c9a24a'; g.fill(); g.globalAlpha = 1; g.stroke(); } }
-      if (k === 'spy') { g.fillRect(-1.2 * u, -1 * u, 2.4 * u, 5.4 * u); g.beginPath(); g.moveTo(0, -1.4 * u); g.quadraticCurveTo(1.6 * u, -3 * u, 0, -5 * u); g.quadraticCurveTo(-1.6 * u, -3 * u, 0, -1.4 * u); g.fillStyle = '#d68a2a'; g.fill(); }
-      if (k === 'yard') { g.beginPath(); g.moveTo(-3.5 * u, 3.5 * u); g.lineTo(2 * u, -2 * u); g.stroke(); g.beginPath(); g.moveTo(0.4 * u, -3.8 * u); g.lineTo(3.8 * u, -0.4 * u); g.lineTo(2.6 * u, 0.8 * u); g.lineTo(-0.8 * u, -2.6 * u); g.closePath(); g.fill(); }
-      g.restore();
-    }
-    function rose(g, x, y, r) {
-      g.save(); g.translate(x, y); g.strokeStyle = 'rgba(44,32,22,.55)'; g.fillStyle = 'rgba(44,32,22,.55)'; g.lineWidth = 0.8;
-      g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.7, 0, 7); g.stroke();
-      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, l = k % 2 ? r * 0.55 : r * 0.95; g.beginPath(); g.moveTo(Math.cos(a) * l, Math.sin(a) * l); g.lineTo(Math.cos(a + 0.35) * r * 0.18, Math.sin(a + 0.35) * r * 0.18); g.lineTo(Math.cos(a - 0.35) * r * 0.18, Math.sin(a - 0.35) * r * 0.18); g.closePath(); if (k % 2) g.stroke(); else g.fill(); }
-      g.font = '700 12px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('N', 0, -r - 1); g.restore();
+    function addMarks(res, round) {
+      marks = marks.filter(m => m.round >= round - 1);
+      res.lanes.forEach((ln, L) => {
+        let k = 0;
+        ln.wrecks.forEach(w => { marks.push({ round, L, side: w.side, kind: w.kind, k: k++ }); });
+      });
+      if (M.two) return;                       // two at one device: both saw the whole fight
+      const s1 = res.seen[0];
+      M.fleets[1].forEach((t, i) => {
+        const o = res.pos[1][i]; if (!o) return;
+        if (!s1[o[0]].split('|')[0].split(',').includes(t + o[1])) return;
+        if (res.sunk.some(q => q[0] === 1 && q[1] === i)) return;
+        marks.push({ round, L: o[0], side: 1, ghost: t, role: o[1], i });
+      });
     }
 
-    // ---- moving pictures: a wax seal; then the week at sea
-    function sealAnim() {
-      if (K.still() || !geo) return;
-      const t0 = { t: 0 }; anim = { t: 0, kind: 'seal', draw(g) { const k = Math.min(1, this.t / 0.35), s = 1.6 - 0.6 * (1 - Math.pow(1 - k, 3)), a = this.t < 0.6 ? 1 : Math.max(0, 1 - (this.t - 0.6) * 4); sealMark(g, geo.w / 2, geo.h / 2, 34 * s, a); }, step(dt) { this.t += dt; return this.t < 0.85; } };
-      L.start(); return t0;
-    }
-    function sealMark(g, x, y, r, a) {
-      g.save(); g.globalAlpha = a; g.translate(x, y);
-      g.fillStyle = '#8e2418'; g.beginPath(); for (let k = 0; k < 18; k++) { const ang = k / 18 * Math.PI * 2, rr = r * (k % 2 ? 0.92 : 1.04); g.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } g.closePath(); g.fill();
-      g.fillStyle = '#b2382a'; g.beginPath(); g.arc(-r * 0.12, -r * 0.12, r * 0.72, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(60,10,5,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, r * 0.62, 0, 7); g.stroke();
-      // an anchor: Hollin
-      g.strokeStyle = 'rgba(60,10,5,.75)'; g.lineWidth = r * 0.08; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(0, -r * 0.38); g.lineTo(0, r * 0.36); g.moveTo(-r * 0.18, -r * 0.24); g.lineTo(r * 0.18, -r * 0.24); g.stroke();
-      g.beginPath(); g.arc(0, -r * 0.44, r * 0.07, 0, 7); g.stroke();
-      g.beginPath(); g.arc(0, r * 0.06, r * 0.32, 0.25 * Math.PI, 0.75 * Math.PI); g.stroke();
-      g.restore();
-    }
-    function runAnim(st, nx, done) {
-      const sp = SPEEDS[P.speed] == null ? 1 : SPEEDS[P.speed];
-      if (K.still() || !sp || !geo) { draw(); done(); return; }
-      const gz = nx.gaz[nx.gaz.length - 1], sc = M.sc, T = 2.4 * sp, r = K.rng(sc.seed + ':anim:' + st.w);
-      const lanes = geo.lanes.map((ln, L) => {
-        const l = gz.lanes[L], n = sc.lanes[L].m * new Set(G.sidesOf(sc)).size + sc.lanes[L].n, lost = l.cut ? 0 : Math.min(n, l.lost), hulls = [];
-        for (let k = 0; k < n; k++) hulls.push({ y: ln.y + ln.head + 6 + r() * Math.max(4, ln.h - ln.head - 18), d: r() * 0.5, sink: k < lost ? 0.35 + r() * 0.4 : -1, fog: l.fog && k >= lost && k < lost + l.over });
-        return { L, ln, hulls, gale: l.gale, fog: l.fog, cut: l.cut };
-      });
-      let bell = false;
-      anim = {
-        t: 0, kind: 'week',
-        step(dt) { this.t += dt / sp; if (!bell && this.t > 2.0) { bell = true; F.play('ring', { loud: 0.6 }); } lanes.forEach(x => x.hulls.forEach(h => { if (h.sink >= 0 && !h.gone && this.t / 2.4 > h.d * 0.4 + h.sink) { h.gone = true; F.play('hit', { loud: 0.5, up: -6 }); } })); return this.t < 2.4; },
-        draw(g) {
-          const k = this.t / 2.4;
-          g.save(); g.fillStyle = 'rgba(30,20,10,.18)'; g.fillRect(0, 0, geo.w, geo.h); g.restore();
-          lanes.forEach(x => {
-            const ln = x.ln;
-            if (x.gale) { const cx = ln.x + ln.w * (k * 1.2 - 0.1); g.save(); g.globalAlpha = 0.55; for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(60,62,70,.5)'; g.beginPath(); g.ellipse(cx + i * 22 - 40, ln.y + ln.h * 0.4 + Math.sin(i) * 8, 40, 18, 0, 0, 7); g.fill(); } g.strokeStyle = 'rgba(40,44,52,.6)'; g.lineWidth = 1.5; for (let i = 0; i < 16; i++) { const xx = cx - 60 + i * 9; g.beginPath(); g.moveTo(xx, ln.y + ln.h * 0.55); g.lineTo(xx - 8, ln.y + ln.h * 0.95); g.stroke(); } g.restore(); }
-            if (x.fog) { g.save(); g.fillStyle = 'rgba(235,235,228,' + (0.55 * Math.sin(Math.PI * Math.min(1, k * 1.1))) + ')'; g.fillRect(ln.x + 2, ln.y, ln.w - 4, ln.h - 4); g.restore(); }
-            x.hulls.forEach(h => {
-              const p = K.clamp((k - h.d * 0.4) / 0.6, 0, 1), xx = ln.x + 10 + (ln.w - 20) * p;
-              if (p <= 0) return;
-              if (h.sink >= 0 && k > h.d * 0.4 + h.sink) {
-                const z = Math.min(1, (k - h.d * 0.4 - h.sink) * 4), sx = ln.x + 10 + (ln.w - 20) * K.clamp(h.sink / 0.6, 0, 1);
-                g.save(); g.globalAlpha = 1 - z; g.translate(sx, h.y + z * 6); g.rotate(z * 0.7); merchant(g, 0, 0, 16); g.restore();
-                g.strokeStyle = 'rgba(44,32,22,' + (0.5 * (1 - z)) + ')'; g.lineWidth = 1; g.beginPath(); g.ellipse(sx, h.y + 4, 6 + z * 14, 2 + z * 4, 0, 0, 7); g.stroke();
-                return;
-              }
-              if (h.fog && p > 0.4) { g.save(); g.globalAlpha = Math.max(0, 1 - (p - 0.4) * 4); merchant(g, xx, h.y, 16); g.restore(); return; }
-              if (p >= 1) return;
-              merchant(g, xx, h.y, 16);
-            });
-            if (x.cut) { g.save(); g.fillStyle = 'rgba(30,20,10,.55)'; g.font = 'italic 600 14px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('no report', ln.x + ln.w / 2, ln.y + ln.h / 2); g.restore(); }
+    // The fight, all three lanes at once: about two and a half seconds, a tap ends it
+    function battle(res, was) {
+      const actors = [], coins = [], booms = [], T = { show: 0.0, sail: 0.4, hit: 1.05, salv: 1.55, end: 2.35 };
+      const vis = (s, i) => s === 0 || M.two || (res.seen[0][res.pos[1][i][0]].split('|')[0].split(',').includes(M.fleets[1][i] + res.pos[1][i][1]));
+      const sunkSet = new Set(res.sunk.map(q => q[0] + ':' + q[1]));
+      const lastPlan = M.hist[M.hist.length - 1].orders;
+      for (let s = 0; s < 2; s++) {
+        const groups = {};
+        M.fleets[s].forEach((t, i) => { const o = res.pos[s][i]; if (!o) return; const k = o[0] + ':' + o[1]; (groups[k] = groups[k] || []).push(i); });
+        Object.keys(groups).forEach(key => {
+          const [Ln, role] = key.split(':').map(Number), list = groups[key];
+          list.forEach((i, k) => {
+            const t = M.fleets[s][i], at = slot(s, Ln, role, k, list.length), moved = res.moved[s].includes(i);
+            const from = moved ? slot(s, lastPlan[s][i][0], G.GUARD, 0, 1) : at;
+            const a = { s, i, t, L: Ln, role, x0: from.x, y0: from.y, x1: at.x, y1: at.y, show: s === 0 ? -1 : T.show + Math.random() * 0.15, vis: vis(s, i), sink: sunkSet.has(s + ':' + i) ? T.hit + 0.05 : 0, moved, mt: moved ? [0.15, 0.7] : null };
+            const ln = res.lanes[Ln];
+            if (role === G.RAID) { const o = 1 - s, my = rowY(Ln, o); a.strike = { x: geo.lanes[Ln].M + (at.x < geo.lanes[Ln].M ? -0.62 : 0.62) * geo.sw, y: my + (o ? -0.12 : 0.12) * geo.lanes[Ln].h }; }
+            if (role === G.GUARD && ln.R[1 - s] > 0) a.fire = true;
+            if (role === G.SALV && ln.lifted[s] > 0) a.salv = true;
+            if (t === 'x' && role === G.RAID) a.burn = true;
+            actors.push(a);
           });
-        }
-      };
-      anim.done = done; L.start();
-    }
-    function merchant(g, x, y, w) { g.fillStyle = '#3d2c1b'; shipGlyph(g, 'sloop', x, y, w, '#3d2c1b'); }
-    function frame(dt) {
-      let more = false;
-      if (anim) { if (anim.step(dt)) more = true; else { const a = anim; anim = null; if (a.done) a.done(); } }
-      if (shake) { shake.t -= dt; if (shake.t <= 0) shake = null; else more = true; }
-      if (drag) more = true;
-      draw();
-      if (!more && !anim) L.stop();
-    }
-    F.onTheme(() => { cache = null; draw(); });
-
-    // ---------------------------------------------------------------------
-    // the readouts and the bar
-    // ---------------------------------------------------------------------
-    function bar(mode) {
-      const b = mode === 'puz' ? [['sheet', 'grid', 'Sheet'], ['hint', 'hint', 'Hint'], ['list', 'list', 'Exercises'], ['answer', 'check', 'Answer', 'go']]
-        : [['gazette', 'file', 'Gazette'], ['sheet', 'grid', 'Sheet']].concat(M && M.sc.f.letters ? [['letters', 'book', 'Letters']] : []).concat([['seal', 'check', 'Seal', 'go']]);
-      barEl.innerHTML = b.map(x => `<button class="ck-tool${x[3] ? ' ' + x[3] : ''}" data-act="${x[0]}" type="button">${K.icon(x[1])}${x[2]}${x[0] === 'letters' ? '<sup hidden></sup>' : ''}</button>`).join('');
-    }
-    function hud() {
-      if (!M) return;
-      const puz = M.meta.kind === 'puz' || M.meta.kind === 'day';
-      if (puz) {
-        if (!M.pz) return;
-        F.q('[data-k="what"]').textContent = M.meta.kind === 'day' ? 'Daily' : 'Exercise';
-        F.q('[data-v="week"]').textContent = M.meta.kind === 'day' ? new Date(M.meta.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : M.meta.n + ' / ' + G.PUZZLES;
-        F.q('[data-k="net"]').textContent = 'Hints'; F.q('[data-v="net"]').textContent = M.hints || 'none';
-        F.q('[data-k="goal"]').textContent = 'Found';
-        F.q('[data-v="goal"]').textContent = M.done ? '★'.repeat(M.done) : 'not yet';
-        return;
-      }
-      const st = M.st, sc = M.sc, a = me(), l = st.ledger[a];
-      F.q('[data-k="what"]').textContent = M.meta.kind === 'camp' ? engOf(M.meta.key).title : 'Free game';
-      F.q('[data-v="week"]').textContent = 'Week ' + Math.min(st.w + 1, sc.weeks) + ' of ' + sc.weeks;
-      F.q('[data-k="net"]').textContent = 'Ledger'; F.q('[data-v="net"]').textContent = money(l.net);
-      const g0 = (sc.goals || [])[0], ok = g0 ? G.goalMet(sc, st, g0, M.reports) : false;
-      F.q('[data-k="goal"]').textContent = 'Goal' + (ok ? ' ✓' : '');
-      F.q('[data-v="goal"]').textContent = g0 ? shortGoal(g0) : '';
-      const seal = F.q('[data-act="seal"]'); if (seal) { seal.disabled = busy || st.w >= sc.weeks || !M.draft; seal.classList.toggle('mq-ready', !!M.draft && placed()); }
-      const sup = F.q('[data-act="letters"] sup'); if (sup) { const n = M.letters.filter(x => !x.read).length; sup.hidden = !n; sup.textContent = n; }
-    }
-    const money = v => (v >= 0 ? '+' : '−') + K.num(Math.abs(Math.round(v * 2) / 2), 1).replace(/\.0$/, '');
-    const engOf = id => S.eng.find(e => e.id === id);
-    function shortGoal(g) { return { lead: 'Finish ahead', net: g.x + ' crowns', guard: 'Guard ' + (M.sc.lanes[g.L] || {}).name, prizes: g.x + ' prizes', salvage: g.x + ' wrecks', keep: 'Lose no ship', clean: 'No neutrals', reckon: 'Report week ' + (g.w + 1), ghost: 'Find the lie' }[g.k] || ''; }
-    function fleetWords(c, line) { const out = []; if (c.sloop) out.push(K.plural(c.sloop, 'sloop')); if (c.frigate) out.push(K.plural(c.frigate, 'frigate')); if (c.tender) out.push(K.plural(c.tender, 'tender')); if (line) out.push('a ship of the line'); return out.join(', '); }
-    function showBoard() {
-      const puz = M.meta.kind === 'puz' || M.meta.kind === 'day';
-      C.el.hidden = puz; puzEl.hidden = !puz; F.root.classList.toggle('mq-puzzling', puz);
-      bar(puz ? 'puz' : 'table'); F.panel.querySelector('.cade-panel-title') && 0;
-      if (!puz) layout(); hud();
-    }
-    F.acts({
-      seal, gazette: () => gazette(), sheet: () => deduce(), letters: () => letters(), goals: () => goals(),
-      hint: () => puzzleHint(), list: () => exercises(), answer: () => answerPuzzle()
-    });
-    function goals() {
-      if (!M) return;
-      if (M.meta.kind === 'puz' || M.meta.kind === 'day') { F.help(); return; }
-      const sc = M.sc, rows = (sc.goals || []).map((g, i) => { const ok = G.goalMet(sc, M.st, g, M.reports); return `<div class="ck-row"><span class="mq-tick${ok ? ' on' : ''}">${ok ? K.icon('check') : i + 1}</span><span class="main"><span>${K.esc(G.goalText(sc, g))}</span><span class="sub">${i ? 'for a star' : 'to win'}${ok && g.k !== 'reckon' && g.k !== 'ghost' ? ' · so far, yes' : ''}</span></span></div>`; }).join('');
-      const l = M.st.ledger[me()], rv = G.rivalNet(sc, M.st, me());
-      const rivals = sc.adm.map((a, i) => (i === me() ? '' : `<div class="ck-row">${faceHTML(a.id)}<span class="main"><span>${K.esc(cap(a.name))}</span><span class="sub">${K.esc(fleetWords(G.countsOf(M.st.fleets[i]), fleetHas(i, 'line')))}</span></span></div>`)).join('');
-      F.sheet({ title: M.meta.kind === 'camp' ? engOf(M.meta.key).title : 'Free game', html: `<div class="ck-list">${rows}</div><div class="ck-stats mq-led"><div class="ck-stat"><span class="ck-k">Your ledger</span><b class="ck-v">${money(l.net)}</b></div><div class="ck-stat"><span class="ck-k">Prizes</span><b class="ck-v">${K.num(M.st.stats[me()].took, 1).replace(/\.0$/, '')}</b></div><div class="ck-stat"><span class="ck-k">Hulls lost</span><b class="ck-v">${K.num(M.st.stats[me()].lost, 1).replace(/\.0$/, '')}</b></div></div><div class="ck-list">${rivals}</div>` + (rv < 1e9 ? '' : ''), buttons: [{ label: 'Close', go: true }] });
-      paintFaces();
-    }
-
-    // ---------------------------------------------------------------------
-    // the Gazette, in letterpress
-    // ---------------------------------------------------------------------
-    function gazette(w, fresh) {
-      if (!M || M.meta.kind === 'puz' || M.meta.kind === 'day') return;
-      const st = M.st, sc = M.sc;
-      if (w == null) w = st.w - 1;
-      if (w < 0) { F.flash('The first paper comes out after the first week'); return; }
-      const gz = st.gaz[w], nxw = sc.wx[w + 1], nm = L => sc.lanes[L].name, adj = a => (S.nations[sc.adm[a].nation] || {}).adj || sc.adm[a].name;
-      const rows = gz.lanes.map((l, L) => `<tr><td>${K.esc(nm(L))}<i>${sc.lanes[L].trade}</i></td>${l.cut ? '<td colspan="2" class="mq-cut">No report</td>' : `<td>${K.num(l.lost * sc.lanes[L].t)} t${l.over ? `<i>${l.over} sail overdue</i>` : ''}</td><td>${l.brought ? K.num(l.brought * sc.lanes[L].t / 2) + ' t' : '—'}</td>`}</tr>`).join('');
-      const notes = [];
-      gz.lanes.forEach((l, L) => {
-        if (l.gale) notes.push('A gale in the ' + nm(L) + ': every convoy there lost a hull to the sea, and no salvor put out.');
-        if (l.came >= 0) notes.push('Of last week’s overdue in the ' + nm(L) + ', ' + (l.came === 0 ? 'none came in' : l.came === 1 ? 'one came in' : l.came + ' came in') + '.');
-        if (l.cut) return;
-        l.taken.forEach(t => notes.push('Taken in the ' + nm(L) + ': a' + (/^[AEIOU]/.test(adj(t.a)) ? 'n ' : ' ') + adj(t.a) + ' ' + G.TYPE[t.t].name.toLowerCase() + ', salvaging.'));
-        if (l.neutral) notes.push(l.neutral === 1 ? 'A neutral brig was stopped in the ' + nm(L) + '.' : l.neutral + ' neutral brigs were stopped in the ' + nm(L) + '.');
-      });
-      gz.seen.forEach(s => { if (s.a !== me()) notes.push('The ' + adj(s.a) + ' ship of the line was sighted in the ' + nm(s.pos) + '.'); });
-      if (nxw) nxw.forEach((x, L) => { if (x === G.GALE) notes.push('Glass falling over the ' + nm(L) + ': a gale is expected next week.'); if (x === G.FOG) notes.push('Fog expected in the ' + nm(L) + '.'); });
-      const war = M.meta.kind === 'camp' ? S.wars.findIndex(x => x.eng.includes(M.meta.key)) : 0, news = S.news[Math.max(0, war)], item = news[K.rng(sc.seed + ':news:' + w).int(news.length)];
-      const led = M.st.ledger[me()], before = w === M.st.w - 1 ? (M.inputs.length > 1 ? null : null) : null;
-      const net = netOfWeek(w);
-      const rates = gz.rates ? `<h4>The Exchange</h4><p class="mq-rates">${gz.lanes.map((l, L) => K.esc(nm(L)) + ' <b>' + l.rate + '%</b>').join(' · ')}</p>` : '';
-      const html = `<div class="mq-gz">
-        <div class="mq-gz-mast"><span>No. ${214 + w + (M.meta.idx || 0) * 7}</span><b>The Tidewater Gazette</b><span>One penny</span></div>
-        <div class="mq-gz-date">Week ${w + 1} · ${K.esc(M.meta.kind === 'camp' ? engOf(M.meta.key).title : 'Printed at Hollin')}</div>
-        <h4>Losses at Sea</h4>
-        <table><tr><th>Lane</th><th>Lost</th><th>Brought in</th></tr>${rows}</table>
-        ${notes.length ? '<div class="mq-gz-notes">' + notes.map(n => '<p>' + K.esc(n) + '</p>').join('') + '</div>' : ''}
-        ${rates}
-        <p class="mq-gz-news">${K.esc(item)}</p>
-        <div class="mq-gz-slip"><span>Your treasury this week</span><b>${money(net)} crowns</b>${dmgWords()}</div>
-      </div>`;
-      F.sheet({ title: 'The Gazette', full: true, html, cls: 'mq-gz-sheet', buttons: (w > 0 ? [{ label: 'Earlier', icon: 'left', run: () => { gazette(w - 1); return true; } }] : []).concat([{ label: fresh ? 'To the table' : 'Close', go: true, run: () => { if (fresh) afterPaper(); } }]), closed: how => { if (fresh && !how) afterPaper(); } });
-      if (fresh) F.play('card');
-    }
-    function netOfWeek(w) {
-      const sc = M.sc; let st = G.setUp(sc), was = 0;
-      // the change of the ledger in that week: replay up to it (cheap: a few weeks)
-      for (let k = 0; k <= w && k < M.inputs.length; k++) { was = st.ledger[me()].net; const inp = M.inputs[k]; st = weekOf(sc, st, inp); }
-      return st.ledger[me()].net - was;
-    }
-    function dmgWords() { const fl = myFleet(), d = fl.map((s, i) => (s.dmg && !s.gone ? shipName(i) : '')).filter(Boolean), t = fl.map((s, i) => (s.gone ? shipName(i) : '')).filter(Boolean); return (d.length ? '<span>Damaged: ' + K.esc(d.join(', ')) + '</span>' : '') + (t.length ? '<span>Taken: ' + K.esc(t.join(', ')) + '</span>' : ''); }
-    let paperDone = 0;
-    function afterPaper() {
-      if (paperDone === M.st.w) return; paperDone = M.st.w;
-      if (M.st.w >= M.sc.weeks) { finish(); return; }
-      if (M.meta.kind === 'camp' && M.meta.key === 'e3' && M.st.w === 1) F.coach('The Sheet crosses out what the rival can’t have done', 'sheet');
-      else if (M.st.w === 1) F.coach('Week 2: the paper is your only clue. Seal again', 'week2');
-      F.later(() => { const un = M.letters.filter(x => !x.read && x.w === M.st.w); if (un.length && !F.busy) { F.flash(un.length > 1 ? un.length + ' letters on the desk' : 'A letter from ' + cap(M.sc.adm[un[0].a].name), 2000, 0.3); F.play('flip'); } }, 250);
-    }
-
-    // ---------------------------------------------------------------------
-    // the deduction sheet
-    // ---------------------------------------------------------------------
-    const sheetMode = () => (P.sheet >= 0 ? P.sheet : P.diff === 0 ? 0 : P.diff === 1 ? 1 : 2);     // 0 crossed for you, 1 by hand with a check, 2 by hand
-    function rivalsOf(a) { const sd = G.sidesOf(M.sc); return M.sc.adm.map((x, i) => i).filter(i => sd[i] !== sd[a]); }
-    function reckonFor(w, r) {
-      const k = w + ':' + r + ':' + me(); if (M.rk[k]) return M.rk[k];
-      const sc = M.sc, st = M.st;
-      let res;
-      if (sc.adm.length === 2) res = G.reckonWeek(sc, st, w, me(), r);
-      else res = loose(w, r);
-      M.rk[k] = res; return res;
-    }
-    // Three or more fleets: lane by lane, a way of rival r stays if some ways of the others explain the paper with it
-    function loose(w, r) {
-      const sc = M.sc, st = M.st, h = st.hist[w], gz = st.gaz[w].lanes, nx = st.gaz[w + 1] ? st.gaz[w + 1].lanes : null, a = me(), sd = G.sidesOf(sc);
-      const others = sc.adm.map((x, i) => i).filter(i => i !== a && i !== r), cells = [{}, {}, {}], caps = [{}, {}, {}], bad = [];
-      const waysOf = (i, L) => { const f = G.fleetAt(sc, st, w, i), lw = G.lineWay(sc, st, w, i), seen = new Map(); G.laneWays(G.countsOf(f), lw, L).forEach(x => { const key = x.E + ',' + x.R + ',' + x.C + ',' + x.sS + ',' + x.tS; if (!seen.has(key)) seen.set(key, x); }); return [...seen.values()]; };
-      for (let L = 0; L < 3; L++) {
-        const g = gz[L], ln = sc.lanes[L], gale = (sc.wx[w] || [])[L] === G.GALE, mine = h.P[a][L];
-        const rw = waysOf(r, L), ow = others.map(i => waysOf(i, L));
-        const total = ow.reduce((s, x) => s * x.length, 1);
-        if (total * rw.length > 120000) { rw.forEach(x => { cells[L][x.E + ',' + x.R] = true; caps[L][x.C] = true; }); continue; }
-        let any = false;
-        rw.forEach(x => {
-          const key = x.E + ',' + x.R;
-          let ok = false;
-          const rec = (k, picks) => {
-            if (ok) return;
-            if (k === others.length) {
-              const Ps = sc.adm.map((q, i) => (i === a ? { E: mine.E, R: mine.R, C: mine.C, ff: false } : i === r ? { E: x.E, R: x.R, C: x.C, ff: false } : { E: picks[others.indexOf(i)].E, R: picks[others.indexOf(i)].R, C: picks[others.indexOf(i)].C, ff: false }));
-              const o = G.fight(Ps, ln, gale, sd);
-              if (st.gaz[w].rates && g.rate !== 2 + (o.Rt >> 1)) return;
-              if (!g.cut) {
-                const lost = o.wrecks, late = nx && nx[L].came >= 0 ? nx[L].came : -1;
-                if (g.over ? (late >= 0 ? lost !== g.lost + g.over - late : lost < g.lost || lost > g.lost + g.over) : lost !== g.lost) return;
-                if (o.salv.reduce((s, v) => s + v, 0) !== g.brought || o.neutral !== g.neutral) return;
-                for (let i = 0; i < Ps.length; i++) if (g.taken.some(t => t.a === i) !== o.taken[i]) return;
-                const tk = g.taken.filter(t => t.a === r); if (o.taken[r] && (tk.filter(t => t.t === 'sloop').length !== x.sS || tk.filter(t => t.t === 'tender').length !== x.tS)) return;
-              }
-              ok = true; return;
-            }
-            for (const y of ow[k]) { rec(k + 1, picks.concat([y])); if (ok) return; }
-          };
-          rec(0, []);
-          if (ok) { cells[L][key] = true; caps[L][x.C] = true; any = true; }
         });
-        if (!any) bad.push(L);
       }
-      return { cells, caps, answers: [], ways: [], bad, loose: true };
-    }
-    let deduceAt = null;
-    function deduce(wk, rv, lane) {
-      if (!M) return;
-      if (M.meta.kind === 'puz' || M.meta.kind === 'day') { if (M.pz) puzzleSheet(lane || 0); return; }
-      const st = M.st, sc = M.sc;
-      if (!st.hist.length) { F.flash('The sheet fills with the first paper'); return; }
-      if (!sc.f.sheet && M.meta.kind === 'camp') { F.flash('The sheet comes with the third engagement'); return; }
-      const w = K.clamp(wk == null ? (deduceAt ? deduceAt.w : st.w - 1) : wk, 0, st.w - 1), rs = rivalsOf(me()), r = rv == null ? (deduceAt && rs.includes(deduceAt.r) ? deduceAt.r : rs[0]) : rv, Lsel = lane == null ? (deduceAt ? deduceAt.L : 0) : lane;
-      deduceAt = { w, r, L: Lsel };
-      const res = reckonFor(w, r), mode = sheetMode(), fleetThen = G.fleetAt(sc, st, w, r), counts = G.countsOf(fleetThen), line = fleetThen.some(s => s.t === 'line');
-      const pmax = counts.sloop + 2 * counts.frigate + (line ? 4 : 0), cmax = counts.sloop + 2 * counts.tender, lw = G.lineWay(sc, st, w, r);
-      const notes = (((M.notes[w] = M.notes[w] || {})[r] = M.notes[w][r] || {})[Lsel] = M.notes[w][r][Lsel] || {});
-      const truth = st.hist[w].P[r][Lsel];
-      const cols = Math.min(pmax, 12);
-      let grid = '<div class="mq-grid" style="--n:' + (cols + 2) + '"><span class="mq-ax">R\\E</span>';
-      for (let e = 0; e <= cols; e++) grid += '<span class="mq-ax">' + e + '</span>';
-      for (let rr = 0; rr <= cols; rr++) {
-        grid += '<span class="mq-ax">' + rr + '</span>';
-        for (let e = 0; e <= cols; e++) {
-          const key = e + ',' + rr, never = e + rr > pmax, can = !!res.cells[Lsel][key], auto = mode === 0 && !can, hand = !!notes[key];
-          grid += never ? '<span class="mq-void"></span>' : `<button type="button" class="mq-cell${auto ? ' x' : ''}${hand ? ' h' : ''}" data-c="${key}" aria-label="Escort ${e}, raid ${rr}${auto || hand ? ', crossed out' : ''}"></button>`;
+      // merchants: taken ones sink, gold flies to the raider's chest
+      const merch = [];
+      res.lanes.forEach((ln, Ln) => {
+        for (let s = 0; s < 2; s++) merch.push({ s, L: Ln, x: geo.lanes[Ln].M, y: rowY(Ln, s), sink: ln.take[1 - s] ? T.hit + 0.08 : 0 });
+        const any = ln.R[0] || ln.R[1];
+        if (any) booms.push({ L: Ln, t: T.hit, x: geo.lanes[Ln].M, y: geo.lanes[Ln].y + geo.lanes[Ln].h / 2 });
+        for (let s = 0; s < 2; s++) {
+          const o = 1 - s;
+          if (ln.take[s]) for (let c = 0; c < M.hist[M.hist.length - 1].vals[Ln]; c++) coins.push({ s, t: T.hit + 0.15 + c * 0.07, x: geo.lanes[Ln].M, y: rowY(Ln, o) });
+          else if (ln.R[s]) actors.filter(a => a.s === s && a.L === Ln && a.role === G.RAID).forEach((a, c) => coins.push({ s: o, t: T.hit + 0.25 + c * 0.08, x: a.strike.x, y: a.strike.y }));
+          for (let c = 0; c < ln.lifted[s]; c++) coins.push({ s, t: T.salv + 0.35 + c * 0.07, x: geo.lanes[Ln].M + (s ? 1 : -1) * 0.2 * geo.sw, y: geo.lanes[Ln].y + geo.lanes[Ln].h / 2 });
         }
-      }
-      grid += '</div>';
-      let capRow = '<div class="mq-caps"><span class="ck-k">Salvage</span>';
-      for (let c = 0; c <= cmax; c++) { const can = !!res.caps[Lsel][c], auto = mode === 0 && !can, hand = !!notes['c' + c]; capRow += `<button type="button" class="mq-cell${auto ? ' x' : ''}${hand ? ' h' : ''}" data-c="c${c}" aria-label="Salvage ${c}">${c}</button>`; }
-      capRow += '</div>';
-      const left = Object.keys(res.cells[Lsel]).length, badLane = res.bad.includes(Lsel);
-      const info = [K.esc(sc.adm[r].name) + ': ' + K.esc(fleetWords(counts, line))];
-      if (line) info.push(lw === Lsel ? 'Their ship of the line acted here' : lw < 0 ? 'Their ship of the line was under way, or elsewhere' : 'Their ship of the line acted in the ' + K.esc(sc.lanes[lw].name));
-      const mine = st.hist[w].P[me()][Lsel];
-      info.push('You sent: escort ' + mine.E + ', raid ' + mine.R + ', salvage ' + mine.C);
-      const g = st.gaz[w].lanes[Lsel];
-      info.push('The paper: ' + (g.cut ? 'no report' : g.lost * sc.lanes[Lsel].t + ' t lost' + (g.over ? ' (+' + g.over + ' overdue)' : '') + ', ' + g.brought * sc.lanes[Lsel].t / 2 + ' t in') + (st.gaz[w].rates ? ', rate ' + g.rate + '%' : ''));
-      const reckonGoal = (sc.goals || []).find(x => x.k === 'reckon' && x.w === w && !M.reports[w]), ghostGoal = (sc.goals || []).find(x => x.k === 'ghost') && !Object.keys(M.reports).some(k => k[0] === 'g' && M.reports[k].ok);
-      const html = `<div class="mq-sh-top"><button class="ck-b sq sm" data-go="-1" type="button" aria-label="Earlier week"${w ? '' : ' disabled'}>${K.icon('left')}</button><b>Week ${w + 1}</b><button class="ck-b sq sm" data-go="1" type="button" aria-label="Later week"${w < st.w - 1 ? '' : ' disabled'}>${K.icon('right')}</button>
-        ${rs.length > 1 ? '<span class="ck-chips mq-rv">' + rs.map(i => `<button type="button" class="ck-chip${i === r ? ' on' : ''}" data-r="${i}">${K.esc(sc.adm[i].short || sc.adm[i].name)}</button>`).join('') + '</span>' : ''}</div>
-        <div class="ck-seg tabs mq-tabs" role="tablist">${sc.lanes.map((ln, L) => `<button type="button" role="tab" aria-checked="${L === Lsel}" data-l="${L}"><span>${K.esc(ln.name)}</span></button>`).join('')}</div>
-        <p class="mq-sh-info">${info.join('<br>')}</p>
-        ${grid}${sc.f.salvage ? capRow : ''}
-        <p class="mq-sh-left">${badLane && mode === 0 ? '<b>Nothing fits.</b> No way their ships could stand explains this lane.' : mode === 0 ? (left === 1 ? 'One way left: ' + Object.keys(res.cells[Lsel])[0].replace(',', ' escort, ') + ' raid.' : left + ' ways left in this lane' + (res.loose ? ', reckoned lane by lane' : '')) : 'Tap a square to cross it out. Rows: their raiders. Columns: their escorts.'}</p>`;
-      const buttons = [];
-      if (mode === 1) buttons.push({ label: 'Check', icon: 'eye', run: s => { checkSheet(s, res, notes, pmax, cmax); return false; } });
-      if (ghostGoal) buttons.push({ label: 'Nothing fits', icon: 'flag', run: () => { ghostReport(w, Lsel, res); return true; } });
-      if (reckonGoal) buttons.push({ label: 'Report', icon: 'file', go: true, run: () => { report(w, r); return true; } });
-      if (!buttons.some(b => b.go)) buttons.push({ label: 'Close', go: true });
-      const s = F.sheet({ title: 'The Sheet', full: true, html, cls: 'mq-sheet', buttons });
-      s.body.addEventListener('click', e => {
-        const go = e.target.closest('[data-go]'), rb = e.target.closest('[data-r]'), lb = e.target.closest('[data-l]'), cb = e.target.closest('[data-c]');
-        if (go && !go.disabled) { s.close(); deduce(w + +go.dataset.go, r, Lsel); return; }
-        if (rb) { s.close(); deduce(w, +rb.dataset.r, Lsel); return; }
-        if (lb) { s.close(); deduce(w, r, +lb.dataset.l); return; }
-        if (cb && mode > 0) { const k = cb.dataset.c; if (notes[k]) delete notes[k]; else notes[k] = 1; cb.classList.toggle('h', !!notes[k]); F.play('tap'); save(); }
       });
-      void truth;
+      // "Read you!": the doubled part comes from the middle, a moment later
+      for (let s = 0; s < 2; s++) { const extra = res.gain[s] - res.base[s]; for (let c = 0; c < extra; c++) coins.push({ s, t: T.end - 0.25 + c * 0.05, x: geo.sea.x + geo.sea.w / 2, y: geo.sea.y + geo.sea.h / 2, big: true }); }
+      coins.forEach(c => { c.x0 = c.x; c.y0 = c.y; });
+      const dur = Math.max(T.end, ...coins.map(c => c.t + 0.55)) + 0.15;
+      fx = { t: 0, T, actors, merch, coins, booms, res, was, dur, hit: false, salv: false, skip: false, landed: [0, 0] };
+      streak = 0; shown = was.slice();
+      F.play('go');
+      if (K.still()) { fx.skip = true; }
+      L.start();
     }
-    function checkSheet(s, res, notes, pmax, cmax) {
-      let wrong = 0, more = 0;
-      s.qa('[data-c]').forEach(b => {
-        const k = b.dataset.c, can = k[0] === 'c' ? !!res.caps[deduceAt.L][+k.slice(1)] : !!res.cells[deduceAt.L][k];
-        b.classList.remove('bad');
-        if (notes[k] && can) { wrong++; b.classList.add('bad'); }
-        if (!notes[k] && !can) more++;
-      });
-      F.flash(wrong ? K.plural(wrong, 'cross') + ' wrong, in red' : more ? K.plural(more, 'more square') + ' can go' : 'Your sheet is right', 2200, 0.25);
-      F.play(wrong ? 'bad' : 'tap');
-    }
-    function report(w, r) {
-      const sc = M.sc, truth = M.st.hist[w].P[r], vals = sc.lanes.map(() => ({ E: 0, R: 0, C: 0 }));
-      const body = K.el('div', { class: 'mq-report' });
-      sc.lanes.forEach((ln, L) => {
-        const row = K.el('div', { class: 'mq-rep-lane' }, [K.el('b', {}, ln.name)]);
-        [['E', 'Escort'], ['R', 'Raid'], ['C', 'Salvage']].forEach(([k, label]) => { if (k === 'C' && !sc.f.salvage) return; row.append(K.el('label', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), K.stepper({ value: 0, min: 0, max: 16, onChange: v => { vals[L][k] = v; } })])); });
-        body.append(row);
-      });
-      F.sheet({ title: 'Report week ' + (w + 1), node: body, buttons: [{ label: 'Cancel' }, { label: 'Send to the Admiralty', go: true, run: () => {
-        const ok = truth.every((t, L) => t.E === vals[L].E && t.R === vals[L].R && (!sc.f.salvage || t.C === vals[L].C));
-        M.reports[w] = { ok }; save(); hud();
-        if (ok) { F.play('star'); F.flash('Exactly right. Rusk is impressed, and hides it'); } else { F.play('bad'); F.flash('Not quite: ' + truth.map((t, L) => sc.lanes[L].name + ' ' + t.E + '/' + t.R).join(' · '), 3600); }
-      } }] });
-    }
-    function ghostReport(w, L, res) {
-      const sc = M.sc, ok = !!sc.ghost && sc.ghost.L === L && sc.ghost.w.indexOf(w) >= 0;
-      M.reports['g' + w + ':' + L] = { ok }; save(); hud();
-      if (ok) { F.play('star'); F.flash('Week ' + (w + 1) + ', ' + sc.lanes[L].name + ': a hull nobody sank', 3000); }
-      else { F.play('bad'); F.snack(res.bad.includes(L) ? 'That one is odd, but not the figure the Admiralty means' : 'Something fits there, look again'); }
-    }
-
-    // ---------------------------------------------------------------------
-    // letters and the spy
-    // ---------------------------------------------------------------------
-    function letters() {
-      if (!M) return;
-      const list = M.letters.slice().reverse();
-      if (!list.length) { F.flash('No letters yet'); return; }
-      const html = list.map(l => { const a = M.sc.adm[l.a], A = S.admirals[a.id] || {}, text = (A.letters || ['The {lane}.'])[K.rng(M.sc.seed + ':lt:' + l.w + ':' + l.a).int((A.letters || [1]).length)].replace('{lane}', M.sc.lanes[l.lane].name); return `<div class="mq-letter${l.read ? '' : ' new'}">${faceHTML(a.id)}<div><span class="ck-k">Week ${l.w + 1} · ${K.esc(cap(a.name))}</span><p>${md(text)}</p></div></div>`; }).join('')
-        + (M.spy && Object.keys(M.spy).length ? Object.keys(M.spy).map(k => `<div class="mq-letter">${faceHTML('dabney')}<div><span class="ck-k">Week ${+k + 1} · Fenn Dabney</span><p>${K.esc(spyText(M.spy[k]))}</p></div></div>`).join('') : '');
-      M.letters.forEach(l => { l.read = 1; }); save(); hud();
-      F.sheet({ title: 'Letters', html: '<div class="mq-letters">' + html + '</div>', buttons: [{ label: 'Close', go: true }] });
-      paintFaces(); F.play('flip');
-    }
-    function spyText(s) { return 'The ' + (S.nations[M.sc.adm[s.a].nation] || {}).adj + ' raiders mean to hit hardest in the ' + M.sc.lanes[s.lane].name + '. Two times in three I’m right.'; }
-    function spy() {
-      const w = M.st.w;
-      if (M.spy[w]) { letters(); return; }
-      const rs = rivalsOf(me()), r = rs[0];
-      F.confirm({ title: 'Fenn Dabney', text: 'A whisper about ' + M.sc.adm[r].name + '’s raiders this week, for ' + G.COST.spy + ' crowns?', ok: 'Pay' }).then(yes => {
-        if (!yes) return;
-        planAll(); const s = G.spyOf(M.sc, M.st, r, M.plans[r]); M.spy[w] = { a: r, lane: s.lane }; M.draft.x.spy = 1; save(); F.play('coin');
-        F.sheet({ title: 'Fenn Dabney', html: `<div class="mq-letter">${faceHTML('dabney')}<div><p>${K.esc(spyText(M.spy[w]))}</p></div></div>`, buttons: [{ label: 'Thank you', go: true }] }); paintFaces();
-      });
+    function endBattle() {
+      const res = fx.res; fx = null; shown = M.score.slice();
+      if (!K.still()) [0, 1].forEach(s => { if (res.gain[s]) pops.push({ s, text: '+' + res.gain[s], t: 1.1 }); });
+      addMarks(res, M.round - 1);
+      const g = res.gain;
+      if (res.read[0] > 0) { F.flash('Read you! ×2', 1200, 0.42); F.play('combo'); }
+      else if (res.read[0] < 0) { F.flash('Misread: theirs ×2', 1200, 0.42); F.play('bad'); }
+      else if (res.read[1] > 0 && M.two) { F.flash('Red read you! ×2', 1200, 0.42); }
+      F.say('You ' + g[0] + ', ' + (M.two ? 'Red' : M.name) + ' ' + g[1] + '. ' + M.score[0] + ' to ' + M.score[1]);
+      hud(); draw(); save();
+      if (M.over) { F.later(() => finish(), K.still() ? 0 : 450); return; }
+      if (P.diff === 0 && !M.two) { tip = -2; }
+      coachNow();
     }
 
     // ---------------------------------------------------------------------
     // the end of a match
     // ---------------------------------------------------------------------
-    function finish(again) {
-      const sc = M.sc, st = M.st, a = me(), met = (sc.goals || []).map(g => G.goalMet(sc, st, g, M.reports)), won = !!met[0];
-      const stars = won ? 1 + (met[1] ? 1 : 0) + (met[2] ? 1 : 0) : 0, net = st.ledger[a].net;
-      if (M.meta.kind === 'free') {
-        const order = sc.adm.map((x, i) => i).sort((x, y) => st.ledger[y].net - st.ledger[x].net);
-        const rows = order.map((i, k) => `<div class="ck-row">${faceHTML(sc.adm[i].human ? 'you' : sc.adm[i].id)}<span class="main"><span>${k + 1}. ${K.esc(sc.adm[i].name)}</span><span class="sub">${K.esc((S.admirals[sc.adm[i].id] || {}).said || 'At the table')}</span></span><b>${money(st.ledger[i].net)}</b></div>`).join('');
-        if (!again) F.play(order[0] === a ? 'win' : 'lose');
-        F.result({ title: sc.adm[order[0]].name + (sc.adm[order[0]].human && humans().length === 1 ? ' win' : ' wins'), html: '<div class="ck-list mq-rank">' + rows + '</div>', party: !again && sc.adm[order[0]].human, buttons: [{ label: 'New game', icon: 'users', run: () => { freeSetup(); return true; } }, { label: 'Again', go: true, icon: 'restart', run: () => { start(Object.assign({}, M.meta, { seed: 'marque-free:' + K.uid() })); } }] });
-        paintFaces(); M.over = 1; save(); return;
+    function finish() {
+      const m = M, mt = meta, won = m.over === 'won', stars = G.starsOf(m);
+      M = m; P.set('cur', null);
+      const sc = m.score[0] + ' – ' + m.score[1];
+      if (m.two) {
+        const t = m.over === 'draw' ? 'A draw' : won ? 'Teal wins' : 'Red wins';
+        F.play('win'); F.result({ title: t, rows: [['Score', sc]], party: m.over !== 'draw', buttons: [{ label: 'Again', go: true, icon: 'restart', run: () => { startTwo(); return false; } }] });
+        return;
       }
-      const e = engOf(M.meta.key), idx = S.eng.indexOf(e);
-      if (!M.over) {
-        M.over = 1;
-        if (won) {
-          const firstTime = !D.state.st[e.id];
-          D.state.st[e.id] = Math.max(D.state.st[e.id] || 0, stars);
-          D.state.best[e.id] = Math.max(D.state.best[e.id] == null ? -1e9 : D.state.best[e.id], net);
-          if (idx + 1 > D.state.at) D.state.at = idx + 1;
-          if (firstTime) { D.state.gold += Math.max(0, Math.round(net / 4)) + stars * 3; st.prizes[a].forEach(t => { if (D.state.fleet.length < 6) D.state.fleet.push(t); }); }
-          D.state.won++;
-        } else D.state.lost++;
-        D.save(); save();
-        if (!again) F.play(won ? 'win' : 'lose');
+      if (won) D.state.won++; else D.state.lost++;
+      if (mt.kind === 'cap') {
+        let best = false;
+        if (won) { best = stars > (D.state.st[mt.n] || 0); D.state.st[mt.n] = Math.max(D.state.st[mt.n] || 0, stars); if (mt.n >= D.state.at && mt.n < G.CAPTAINS.length) D.state.at = mt.n + 1; }
+        D.save();
+        const next = won && mt.n < G.CAPTAINS.length ? [{ label: 'Next', go: true, icon: 'next', run: () => { startCap(mt.n + 1); return false; } }] : [];
+        F.play(won ? 'win' : 'lose');
+        F.result({ title: won ? m.name + ' beaten' : m.name + ' wins', stars: won ? stars : null, rows: [['Score', sc, best && stars === 3]], party: won && stars >= 2,
+          buttons: [{ label: 'Again', icon: 'restart', go: !next.length, run: () => { startCap(mt.n); return false; } }].concat(next) });
+      } else if (mt.kind === 'day') {
+        if (won) { D.state.d[mt.day] = Math.max(D.state.d[mt.day] || 0, stars); K.daily(ID, sc, { day: mt.day }); } else K.daily(ID, sc, { day: mt.day, failed: true });
+        D.save(); F.play(won ? 'win' : 'lose');
+        const streakN = K.streak(D.state.d).cur;
+        F.result({ title: won ? 'Daily captain beaten' : m.name + ' wins', stars: won ? stars : null, rows: [['Score', sc], ['Streak', K.plural(streakN, 'day')]], party: won,
+          buttons: [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Letters of Marque ' + mt.day + ': ' + sc + (won ? ' ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : '') }); return false; } },
+            { label: won ? 'Captains' : 'Again', go: true, run: () => { if (won) nextUp(); else startDaily(); return false; } }] });
+      } else if (mt.kind === 'end') {
+        const run = P.run || { id: mt.run, k: mt.k };
+        if (won) { run.k = mt.k + 1; P.set('run', run); F.play('win'); F.result({ title: 'Captain ' + mt.k + ' beaten', rows: [['Score', sc], ['In a row', mt.k, mt.k > D.state.best]], buttons: [{ label: 'Next captain', go: true, icon: 'next', run: () => { startEndless(true); return false; } }] }); if (mt.k > D.state.best) { D.state.best = mt.k; D.save(); } }
+        else { P.set('run', null); D.save(); F.play('lose'); F.result({ title: m.name + ' ends the run', rows: [['Captains beaten', mt.k - 1], ['Best', D.state.best]], buttons: [{ label: 'New run', go: true, icon: 'restart', run: () => { startEndless(); return false; } }] }); }
       }
-      const rows = (sc.goals || []).map((g, i) => `<div class="ck-row"><span class="mq-tick${met[i] ? ' on' : ''}">${met[i] ? K.icon('check') : K.icon('x')}</span><span class="main"><span>${K.esc(G.goalText(sc, g))}</span></span></div>`).join('');
-      const html = `<div class="ck-list mq-goals">${rows}</div><div class="ck-stats mq-led"><div class="ck-stat"><span class="ck-k">Your ledger</span><b class="ck-v">${money(net)}</b></div><div class="ck-stat"><span class="ck-k">Theirs</span><b class="ck-v">${money(G.rivalNet(sc, st, a))}</b></div></div>`;
-      const next = S.eng[idx + 1];
-      F.result({ title: won ? e.title + ': won' : e.title + ': lost', stars: won ? stars : null, html, party: won && !again, stay: true,
-        buttons: won ? [{ label: 'Again', icon: 'restart', run: () => { againFresh(); return true; } }, { label: next ? 'Continue' : 'The end', go: true, icon: 'next', run: () => { story(e.id + 'w', () => goOn(idx + 1)); return true; } }]
-          : [{ label: 'Campaign', icon: 'compass', run: () => { campaign(); return true; } }, { label: 'Try again', go: true, icon: 'restart', run: () => { story(e.id + 'l', () => againFresh()); return true; } }] });
-    }
-    function againFresh() { const m = Object.assign({}, M.meta, { tries: (M.meta.tries || 0) + 1, extra: D.state.fleet.slice(), diff: P.diff - 1 }); start(m); }
-    function again() { F.confirm({ title: 'Start again?', text: 'This engagement begins again from the first week.', ok: 'Start again' }).then(y => { if (y) againFresh(); }); }
-    function goOn(i) {
-      if (i >= S.eng.length) { campaign(); return; }
-      const e = S.eng[i], war = S.wars.find(w => w.eng[0] === e.id);
-      telling = true; start({ kind: 'camp', key: e.id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 }); telling = false;
-      const tell = () => story(e.id, () => coachFor());
-      if (war) story(war.intro, tell); else tell();
-    }
-    let telling = false;
-    function coachFor() {
-      if (!M || M.meta.kind !== 'camp' || !M.draft || F.busy || telling) return;
-      const k = M.meta.key, w = M.st.w;
-      if (k === 'e1' && w === 0) { if (!M.draft.o.some(c => c != null)) F.coach(sel ? 'Now tap a box: escort, raid or salvage' : 'Drag a ship into a box, or tap it and then the box', 'place'); else if (placed()) F.coach('All ordered. Seal the orders', 'seal'); }
-      if (k === 'e2' && w === 0) F.coach('The tender salvages: send it where hulls will sink', 'tender');
-      if (k === 'e5' && w === 0) F.coach('Drag the letter onto a lane: prizes there pay double', 'letter');
-      if (k === 'e9' && M.st.fleets[me()].some(s => s.dmg)) F.coach('A damaged ship fights one gun weaker: drag it to the Yard', 'yard');
-      if (k === 'e10' && w === 0) F.coach('Their ship of the line: the iron mark where it was sighted', 'line');
-      if (k === 'e25' && w === 0) F.coach('The bribe on a lane: the paper prints no report there', 'bribe');
-      if (k === 'e26' && w === 0) F.coach('False colors: their escort there counts half against you', 'flag');
-      if (k === 'e33' && w === 0) F.coach('Tap the spy for a whisper, right two times in three', 'spy');
     }
 
     // ---------------------------------------------------------------------
-    // the story
+    // puzzles: where did the rival stand? Place their ships until every round comes out the same
     // ---------------------------------------------------------------------
-    const cap = t => (t ? t[0].toUpperCase() + t.slice(1) : t);
-    const md = t => K.esc(t).replace(/\*([^*]+)\*/g, '<i>$1</i>');
-    function story(id, done) {
-      const lines = S.scenes[id];
-      if (!lines) { if (done) done(); return; }
-      D.state.read[id] = 1; D.save();
-      let i = 0, s = null;
-      const box = K.el('div', { class: 'mq-story' });
-      const finish2 = () => { if (s) s.close(); if (done) done(); };
-      const show = () => {
-        const x = lines[i];
-        if (!x) { finish2(); return; }
-        if (x.end) { D.state.ends[x.end] = 1; D.save(); const en = S.endings[x.end]; box.innerHTML = `<div class="mq-end"><span class="ck-k">An ending</span><b>${K.esc(en.name)}</b><p>${K.esc(en.text)}</p><p class="ck-dim">${Object.keys(D.state.ends).length} of ${Object.keys(S.endings).length} endings found</p></div><div class="ck-btns"><button class="ck-b go" type="button" data-a="next">Close</button></div>`; F.confetti(); F.play('win'); return; }
-        if (x.ask) {
-          const opts = x.ask.filter(o => !o.need || (o.need[0] === '!' ? !D.state.flags[o.need.slice(1)] : D.state.flags[o.need]));
-          box.innerHTML = '<p class="mq-ask">What do you do?</p><div class="mq-opts">' + opts.map((o, k) => `<button class="ck-b${k === opts.length - 1 ? '' : ' soft'}" type="button" data-o="${x.ask.indexOf(o)}">${K.esc(o.t)}</button>`).join('') + '</div>';
-          return;
-        }
-        const who = S.people[x[0]] || { name: x[0] }, A = S.admirals[x[0]];
-        box.innerHTML = `<div class="mq-line${x[0] === '' ? ' narr' : ''}${x[0] === 'paper' ? ' paper' : ''}${x[0] === 'you' ? ' you' : ''}">${x[0] && x[0] !== 'paper' && x[0] !== '' ? faceHTML(x[0]) : ''}<div><span class="ck-k">${K.esc(cap(A ? A.name : who.name))}</span><p>${md(x[1])}</p></div></div><div class="ck-btns"><button class="ck-b bare" type="button" data-a="skip">Skip</button><button class="ck-b go" type="button" data-a="next">${i < lines.length - 1 ? 'Next' : 'Go on'}</button></div>`;
-        paintFaces(box);
-      };
-      box.addEventListener('click', e => {
-        const a = e.target.closest('[data-a]'), o = e.target.closest('[data-o]');
-        if (o) { const opt = lines[i].ask[+o.dataset.o]; if (opt.set) { D.state.flags[opt.set] = 1; D.save(); } F.play('pick'); s.close(); story(opt.go, done); return; }
-        if (!a) return;
-        if (a.dataset.a === 'skip') { const k = lines.findIndex((y, j) => j >= i && (y.ask || y.end)); if (k >= 0) { i = k; show(); return; } finish2(); return; }
-        i++; F.play('flip', { loud: 0.6 }); show();
-      });
-      s = F.sheet({ title: sceneTitle(id), node: box, stay: true, cls: 'mq-story-sheet', mid: false });
-      show();
+    function startPuzzle(n, kept) {
+      F.unsheet(); M = null; meta = null; fx = null; pass = false; drag = null; tip = -1;
+      PZ = G.puzzle(n); pzRound = 0; pzTries = 0; pzDone = false; pzRes = null;
+      plan = PZ.r.map((t, i) => (kept && kept[i] && Array.isArray(kept[i]) ? [K.clamp(kept[i][0] | 0, 0, 2), G.roleOf(t, K.clamp(kept[i][1] | 0, 0, 2))] : null));
+      F.root.classList.add('mq-pz'); layout(); pzEval(true); hud(); save();
+      coach('Place their ships so every round matches', 'pz');
     }
-    function sceneTitle(id) { const w = S.wars.find(x => x.intro === id); if (w) return w.name; const e = engOf(id.replace(/[wltnbdhy]$/, '')) || engOf(id); if (/^end_/.test(id)) return 'The Last Edition'; return e ? e.title : ''; }
-
-    // ---- faces, engraved: drawn into canvases after the HTML is in
-    function faceHTML(who) { return `<canvas class="mq-face" data-who="${K.esc(who)}" width="60" height="72" aria-hidden="true"></canvas>`; }
-    function paintFaces(root) { (root || F.root).querySelectorAll('canvas.mq-face:not([data-done])').forEach(c => { c.dataset.done = 1; const k = Math.min(3, window.devicePixelRatio || 1); c.width = 60 * k; c.height = 72 * k; const g = c.getContext('2d'); g.scale(k, k); face(g, c.dataset.who, 60, 72); }); }
-    F.on(F.root, 'transitionend animationend', () => paintFaces());
-    function face(g, who, W, H) {
-      const p = S.people[who] || S.admirals[who] || (who.indexOf('you') === 0 || who.indexOf('person') === 0 ? S.people.you : null), look = (p && p.look) || { face: 1, hat: 'none', hair: 1, coat: 1, age: 1 }, A = S.admirals[who];
-      const col = A ? nationColor(A.nation) : who === 'rusk' || who === 'you' ? nationColor('hollin') : '#6f5a3c', ink = '#2a1d12', r = K.rng('face:' + who);
-      g.save(); g.beginPath(); g.ellipse(W / 2, H / 2, W / 2 - 1, H / 2 - 1, 0, 0, 7); g.clip();
-      g.fillStyle = '#eadbb6'; g.fillRect(0, 0, W, H);
-      g.strokeStyle = 'rgba(42,29,18,.16)'; g.lineWidth = 0.7; for (let k = -H; k < W + H; k += 4) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k - H, H); g.stroke(); }
-      const cx = W / 2, fy = H * 0.42, fw = W * (0.2 + (2 - look.face) * 0.02), fh = H * (0.2 + look.face * 0.025);
-      // coat
-      g.fillStyle = col; g.beginPath(); g.moveTo(cx - W * 0.48, H); g.quadraticCurveTo(cx - W * 0.42, H * 0.7, cx - W * 0.16, H * 0.66); g.lineTo(cx + W * 0.16, H * 0.66); g.quadraticCurveTo(cx + W * 0.42, H * 0.7, cx + W * 0.48, H); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 0.8; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(cx - W * 0.44 + k * 3, H); g.lineTo(cx - W * 0.3 + k * 2, H * 0.72); g.stroke(); }
-      if (look.coat >= 2) { g.fillStyle = '#d9b25c'; g.fillRect(cx - W * 0.4, H * 0.71, W * 0.16, 3); g.fillRect(cx + W * 0.24, H * 0.71, W * 0.16, 3); for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(cx - W * 0.4 + k * 3, H * 0.74); g.lineTo(cx - W * 0.41 + k * 3, H * 0.8); g.moveTo(cx + W * 0.26 + k * 3, H * 0.74); g.lineTo(cx + W * 0.25 + k * 3, H * 0.8); g.strokeStyle = '#d9b25c'; g.stroke(); } }
-      if (look.coat === 3) { g.fillStyle = '#e9e1cc'; g.beginPath(); g.moveTo(cx - 6, H * 0.66); g.lineTo(cx, H * 0.84); g.lineTo(cx + 6, H * 0.66); g.fill(); }
-      if (look.apron) { g.fillStyle = '#cbbd9a'; g.fillRect(cx - W * 0.2, H * 0.74, W * 0.4, H * 0.3); }
-      g.fillStyle = '#efe6d2'; g.beginPath(); g.moveTo(cx - 7, H * 0.65); g.lineTo(cx, H * 0.74); g.lineTo(cx + 7, H * 0.65); g.fill();
-      // neck, head (a hood falls behind it)
-      if (look.hat === 'hood') { g.fillStyle = '#4a3b2c'; g.beginPath(); g.moveTo(cx - W * 0.4, H * 0.75); g.quadraticCurveTo(cx - fw * 1.6, fy - fh * 1.5, cx, fy - fh * 1.35); g.quadraticCurveTo(cx + fw * 1.6, fy - fh * 1.5, cx + W * 0.4, H * 0.75); g.fill(); }
-      g.fillStyle = '#e4c9a0'; g.fillRect(cx - 5, fy + fh * 0.7, 10, H * 0.66 - fy - fh * 0.7 + 1);
-      g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.fill();
-      g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.stroke();
-      g.strokeStyle = 'rgba(42,29,18,.3)'; g.lineWidth = 0.6; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(cx + fw * 0.35 + k, fy - fh * 0.5 + k * 3); g.lineTo(cx + fw * 0.85, fy - fh * 0.3 + k * 3); g.stroke(); }
-      // hair
-      const hairCol = look.age >= 2 ? '#b9b2a6' : ['#3a2a1a', '#6a4a2a', '#a27a3e', '#1f1812'][look.hair % 4];
-      g.fillStyle = hairCol;
-      if (look.hair === 0 && look.hat === 'none') { g.beginPath(); g.ellipse(cx, fy - fh * 0.75, fw * 0.8, fh * 0.28, 0, Math.PI, 0); g.fill(); }
-      else { g.beginPath(); g.ellipse(cx, fy - fh * 0.45, fw * 1.04, fh * 0.62, 0, Math.PI, 0); g.fill(); if (look.hair >= 2) { g.fillRect(cx - fw * 1.06, fy - fh * 0.45, fw * 0.22, fh * (look.hair === 3 ? 1.5 : 0.9)); g.fillRect(cx + fw * 0.84, fy - fh * 0.45, fw * 0.22, fh * (look.hair === 3 ? 1.5 : 0.9)); } }
-      // face: eyes, brows, nose, mouth
-      g.fillStyle = ink; g.strokeStyle = ink; g.lineWidth = 1;
-      const ey = fy - fh * 0.08;
-      if (look.patch) { g.fillRect(cx - fw * 0.55, ey - 2.5, 6, 5); g.beginPath(); g.moveTo(cx - fw, ey - fh * 0.5); g.lineTo(cx + fw, ey + 2); g.stroke(); } else { g.beginPath(); g.arc(cx - fw * 0.4, ey, 1.4, 0, 7); g.fill(); }
-      g.beginPath(); g.arc(cx + fw * 0.4, ey, 1.4, 0, 7); g.fill();
-      g.beginPath(); g.moveTo(cx - fw * 0.62, ey - 4); g.lineTo(cx - fw * 0.2, ey - 4.6); g.moveTo(cx + fw * 0.2, ey - 4.6); g.lineTo(cx + fw * 0.62, ey - 4); g.stroke();
-      g.beginPath(); g.moveTo(cx + 1, ey + 1); g.lineTo(cx + 3 + look.face, ey + fh * 0.38); g.lineTo(cx, ey + fh * 0.42); g.stroke();
-      g.beginPath(); g.moveTo(cx - fw * 0.32, fy + fh * 0.52); g.quadraticCurveTo(cx, fy + fh * (0.58 + (r() - 0.5) * 0.12), cx + fw * 0.32, fy + fh * 0.52); g.stroke();
-      if (look.age >= 2) { g.strokeStyle = 'rgba(42,29,18,.45)'; g.beginPath(); g.moveTo(cx - fw * 0.75, ey + 3); g.lineTo(cx - fw * 0.55, ey + 6); g.moveTo(cx + fw * 0.55, ey + 6); g.lineTo(cx + fw * 0.75, ey + 3); g.stroke(); }
-      if (look.glasses) { g.strokeStyle = ink; g.lineWidth = 0.9; g.beginPath(); g.arc(cx - fw * 0.4, ey, 3.6, 0, 7); g.moveTo(cx + fw * 0.4 + 3.6, ey); g.arc(cx + fw * 0.4, ey, 3.6, 0, 7); g.moveTo(cx - fw * 0.4 + 3.6, ey); g.lineTo(cx + fw * 0.4 - 3.6, ey); g.stroke(); }
-      if (look.beard) { g.fillStyle = hairCol; g.beginPath(); if (look.beard === 2) { g.moveTo(cx - fw * 0.95, fy + fh * 0.05); g.quadraticCurveTo(cx - fw * 0.8, fy + fh * 1.3, cx, fy + fh * 1.25); g.quadraticCurveTo(cx + fw * 0.8, fy + fh * 1.3, cx + fw * 0.95, fy + fh * 0.05); g.quadraticCurveTo(cx + fw * 0.4, fy + fh * 0.75, cx, fy + fh * 0.7); g.quadraticCurveTo(cx - fw * 0.4, fy + fh * 0.75, cx - fw * 0.95, fy + fh * 0.05); } else { g.moveTo(cx - fw * 0.42, fy + fh * 0.42); g.quadraticCurveTo(cx, fy + fh * 0.3, cx + fw * 0.42, fy + fh * 0.42); g.quadraticCurveTo(cx, fy + fh * 0.52, cx - fw * 0.42, fy + fh * 0.42); } g.fill(); }
-      // hats
-      g.fillStyle = look.hat === 'circlet' ? '#d9b25c' : '#1f1812';
-      const top = fy - fh * 0.85;
-      if (look.hat === 'bicorne') { g.beginPath(); g.moveTo(cx - fw * 1.9, top + 3); g.quadraticCurveTo(cx, top - fh * 1.3, cx + fw * 1.9, top + 3); g.quadraticCurveTo(cx, top - fh * 0.2, cx - fw * 1.9, top + 3); g.fill(); g.fillStyle = '#d9b25c'; g.beginPath(); g.arc(cx + fw * 0.4, top - fh * 0.3, 2.2, 0, 7); g.fill(); }
-      if (look.hat === 'tricorne') { g.beginPath(); g.moveTo(cx - fw * 1.5, top + 4); g.lineTo(cx - fw * 0.6, top - fh * 0.75); g.lineTo(cx + fw * 0.6, top - fh * 0.75); g.lineTo(cx + fw * 1.5, top + 4); g.quadraticCurveTo(cx, top + fh * 0.2, cx - fw * 1.5, top + 4); g.fill(); }
-      if (look.hat === 'bonnet') { g.fillStyle = '#5d4a36'; g.beginPath(); g.ellipse(cx, fy - fh * 0.35, fw * 1.35, fh * 1.0, 0, Math.PI * 0.95, Math.PI * 2.05); g.fill(); g.fillStyle = '#e4c9a0'; g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.fill(); g.strokeStyle = ink; g.stroke(); }
-      if (look.hat === 'cap') { g.beginPath(); g.ellipse(cx, top + 2, fw * 1.1, fh * 0.42, 0, Math.PI, 0); g.fill(); g.fillRect(cx - fw * 0.2, top, fw * 1.5, 3); }
-      if (look.hat === 'circlet') { g.fillRect(cx - fw * 0.95, top + fh * 0.18, fw * 1.9, 3); for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx + k * fw * 0.4 - 2.5, top + fh * 0.2); g.lineTo(cx + k * fw * 0.4, top - 3); g.lineTo(cx + k * fw * 0.4 + 2.5, top + fh * 0.2); g.fill(); } }
-      if (look.hat === 'wig') { g.fillStyle = '#e8e2d6'; g.beginPath(); g.ellipse(cx, fy - fh * 0.5, fw * 1.15, fh * 0.65, 0, Math.PI, 0); g.fill(); for (const sgn of [-1, 1]) for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(cx + sgn * fw * 1.05, fy - fh * 0.2 + k * 5, 3.2, 0, 7); g.fill(); } }
-      if (look.twin) { g.globalAlpha = 0.55; g.translate(W * 0.28, 4); g.scale(0.7, 0.7); g.fillStyle = '#e4c9a0'; g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.fill(); g.strokeStyle = ink; g.stroke(); g.globalAlpha = 1; }
-      if (look.quill) { g.restore(); g.save(); g.strokeStyle = ink; g.lineWidth = 1.4; g.beginPath(); g.moveTo(W * 0.78, H * 0.96); g.quadraticCurveTo(W * 0.9, H * 0.6, W * 0.98, H * 0.48); g.stroke(); g.fillStyle = 'rgba(42,29,18,.7)'; g.beginPath(); g.moveTo(W * 0.98, H * 0.48); g.quadraticCurveTo(W * 0.78, H * 0.62, W * 0.84, H * 0.8); g.quadraticCurveTo(W * 0.96, H * 0.66, W * 0.98, H * 0.48); g.fill(); }
-      g.restore();
-      g.strokeStyle = 'rgba(42,29,18,.6)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(W / 2, H / 2, W / 2 - 1, H / 2 - 1, 0, 0, 7); g.stroke();
+    function pzEval(quiet) {
+      if (!PZ) return;
+      if (!plan.every(Boolean)) { pzRes = null; draw(); return; }
+      pzRes = PZ.rounds.map(x => G.losses(G.resolve(x.vals, [PZ.f, PZ.r], [x.mine, plan])).join('/') === G.losses(x.res).join('/'));
+      if (quiet) { draw(); return; }
+      pzTries++;
+      if (pzRes.every(Boolean)) {
+        pzDone = true; F.play('win'); F.coach.done();
+        const st = pzTries <= 1 ? 3 : pzTries <= 3 ? 2 : 1, n = PZ.n;
+        const better = st > (D.state.pz[n] || 0); D.state.pz[n] = Math.max(D.state.pz[n] || 0, st); D.save();
+        P.set('cur', null);
+        F.later(() => F.result({ title: 'Puzzle ' + n + ' solved', stars: st, rows: [['Tries', pzTries, better && st === 3]], party: st === 3,
+          buttons: [{ label: 'Captains', run: () => { nextUp(); return false; } }].concat(n < G.PUZZLES ? [{ label: 'Next', go: true, icon: 'next', run: () => { startPuzzle(n + 1); return false; } }] : []) }), 380);
+      } else { const bad = pzRes.indexOf(false); pzRound = bad; F.play('bad'); shake = 0.2; L.start(); }
+      draw();
     }
 
     // ---------------------------------------------------------------------
-    // the campaign: the chart that changes hands, the wars, the yard
+    // sheets
     // ---------------------------------------------------------------------
-    function campaign() {
-      if (!S) return;
-      const at = D.state.at, html = `<canvas class="mq-map" width="600" height="420" role="img" aria-label="The Brannock Sea"></canvas>
-        <div class="ck-stats mq-led"><div class="ck-stat"><span class="ck-k">Treasury</span><b class="ck-v">${Math.round(D.state.gold)} crowns</b></div><div class="ck-stat"><span class="ck-k">Your ships</span><b class="ck-v">${K.esc(shipsWord())}</b></div><button class="ck-b sm soft" type="button" data-yard>${K.icon('cart')}Yard</button></div>
-        ${S.wars.map((w, wi) => { const first = S.eng.findIndex(e => e.id === w.eng[0]); return `<div class="mq-war${first > at ? ' locked' : ''}"><div class="mq-war-h"><b>${wi + 1}. ${K.esc(w.name)}</b><span class="ck-dim">${w.eng.filter(id => D.state.st[id]).length}/${w.eng.length}</span></div><div class="ck-cells">${w.eng.map(id => { const i = S.eng.findIndex(e => e.id === id), st = D.state.st[id], lock = i > at; return `<button class="ck-cell${st ? ' done' : ''}" type="button" data-e="${i}"${M && M.meta.key === id ? ' aria-current="true"' : ''}${lock ? ' disabled' : ''} aria-label="${K.esc(S.eng[i].title)}" title="${K.esc(S.eng[i].title)}">${i + 1}${st ? K.stars(st) : lock ? K.icon('lock') : ''}</button>`; }).join('')}</div></div>`; }).join('')}`;
-      const s = F.sheet({ title: 'The Campaign', full: true, html, cls: 'mq-camp', buttons: [{ label: 'Journal', icon: 'book', run: () => { journal(); return true; } }, { label: 'Play ' + (S.eng[Math.min(at, S.eng.length - 1)] || {}).title, go: true, run: () => { playAt(Math.min(at, S.eng.length - 1)); return true; } }] });
-      chart(s.q('canvas'));
-      s.body.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { s.close(); playAt(+b.dataset.e); return; } if (e.target.closest('[data-yard]')) { s.close(); yard(); } });
-      const cur = s.q('[aria-current]'); if (cur && D.state.at > 6) cur.scrollIntoView({ block: 'nearest' });
+    function levels(tab) {
+      const caps = () => '<div class="ck-cells mq-cells">' + G.CAPTAINS.map((c, k) => {
+        const n = k + 1, st = D.state.st[n], locked = n > D.state.at;
+        return `<button class="ck-cell${st ? ' done' : ''}" data-n="${n}"${meta && meta.kind === 'cap' && meta.n === n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="${K.esc(c.name)}"><span>${n}</span>${st ? K.stars(st) : locked ? K.icon('lock') : ''}</button>`;
+      }).join('') + '</div>';
+      const pzs = () => '<div class="ck-cells mq-cells">' + Array.from({ length: G.PUZZLES }, (x, k) => k + 1).map(n => {
+        const st = D.state.pz[n], open = n <= 1 + Object.keys(D.state.pz).length + 2;
+        return `<button class="ck-cell${st ? ' done' : ''}" data-p="${n}"${PZ && PZ.n === n ? ' aria-current="true"' : ''}${open ? '' : ' disabled'} aria-label="Puzzle ${n}"><span>${n}</span>${st ? K.stars(st) : ''}</button>`;
+      }).join('') + '</div>';
+      const s = F.sheet({ title: 'Captains', html: '<div class="mq-tabs"></div><div class="mq-list"></div>' });
+      const list = s.q('.mq-list');
+      const show = v => { list.innerHTML = v === 'pz' ? pzs() : caps(); const here = list.querySelector('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' }); };
+      s.q('.mq-tabs').append(K.seg({ options: [['cap', 'Captains'], ['pz', 'Puzzles']], value: tab || 'cap', onChange: show }));
+      show(tab || 'cap');
+      list.addEventListener('click', e => { const b = e.target.closest('[data-n],[data-p]'); if (!b || b.disabled) return; if (b.dataset.p) startPuzzle(+b.dataset.p); else startCap(+b.dataset.n); });
     }
-    function playAt(i) {
-      const e = S.eng[i];
-      if (M && M.meta.kind === 'camp' && M.meta.key === e.id && !M.over) return;
-      const go = () => { const war = S.wars.find(w => w.eng[0] === e.id), tell = () => story(e.id, () => coachFor()); telling = true; start({ kind: 'camp', key: e.id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 }); telling = false; if (war && !D.state.read[war.intro]) story(war.intro, tell); else tell(); };
-      if (M && M.inputs && M.inputs.length && !M.over && M.meta.kind !== 'puz') F.confirm({ title: 'Leave this engagement?', text: 'What was played here so far is lost.', ok: 'Leave' }).then(y => { if (y) go(); });
-      else go();
-    }
-    function shipsWord() { const c = { sloop: 0, frigate: 0, tender: 0, line: 0 }; D.state.fleet.forEach(t => { c[t]++; }); const out = G.TYPES.filter(t => c[t]).map(t => c[t] + ' ' + G.TYPE[t].name.toLowerCase() + (c[t] > 1 ? 's' : '')); return out.length ? '+' + out.join(', ') : 'the Admiralty’s'; }
-    function chart(cv) {
-      const k = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth || 340, H = W * 0.7; cv.width = W * k; cv.height = H * k; cv.style.height = H + 'px';
-      const g = cv.getContext('2d'); g.scale(k, k);
-      const sx = x => x / 100 * W, sy = y => y / 70 * H, hold = {};
-      Object.keys(S.lanes).forEach(id => { hold[id] = S.lanes[id].hold; });
-      S.eng.forEach(e => { if (D.state.st[e.id]) e.lanes.forEach(l => { hold[l] = 'hollin'; }); });
-      g.fillStyle = W0.paper; g.fillRect(0, 0, W, H);
-      g.strokeStyle = 'rgba(60,70,80,.12)'; for (let y = 4; y < H; y += 6) { g.beginPath(); for (let x = 0; x < W; x += 6) g.lineTo(x, y + Math.sin((x + y) / 11) * 1.2); g.stroke(); }
-      const r = K.rng('isles');
-      S.isles.forEach(([x, y, rx, ry, name]) => {
-        g.fillStyle = '#d8c79d'; g.strokeStyle = W0.ink; g.lineWidth = 1;
-        g.beginPath(); for (let a = 0; a < Math.PI * 2; a += 0.35) { const q = 0.82 + r() * 0.3; g.lineTo(sx(x + Math.cos(a) * rx * q), sy(y + Math.sin(a) * ry * q)); } g.closePath(); g.fill(); g.stroke();
-        g.fillStyle = W0.ink; g.font = 'italic 600 12px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, sx(x), sy(y));
-      });
-      Object.keys(S.lanes).forEach(id => {
-        const l = S.lanes[id], h = hold[id], mine = h === 'hollin';
-        g.strokeStyle = nationColor(h); g.lineWidth = mine ? 4 : 2; g.setLineDash(mine ? [] : [6, 4]);
-        g.beginPath(); g.moveTo(sx(l.a[0]), sy(l.a[1])); g.lineTo(sx(l.b[0]), sy(l.b[1])); g.stroke(); g.setLineDash([]);
-        g.fillStyle = 'rgba(44,32,22,.85)'; g.font = '12px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'bottom';
-        g.fillText(l.name, sx((l.a[0] + l.b[0]) / 2), sy((l.a[1] + l.b[1]) / 2) - 3);
-      });
-      g.strokeStyle = W0.ink; g.lineWidth = 1.5; g.strokeRect(1, 1, W - 2, H - 2);
-      rose(g, W - 26, H - 26, 16);
-    }
-    function yard() {
-      const body = K.el('div', { class: 'mq-yard' });
-      const paint = () => {
-        body.innerHTML = `<p class="ck-p">Treasury: <b>${Math.round(D.state.gold)} crowns</b>. Ships you buy sail in every engagement from now on, beside the Admiralty’s.</p><div class="ck-list">${G.TYPES.map(t => `<div class="ck-row"><canvas class="mq-shipico" data-t="${t}" width="64" height="40" aria-hidden="true"></canvas><span class="main"><span>${G.TYPE[t].name}</span><span class="sub">${G.TYPE[t].p ? G.TYPE[t].p + ' gun' + (G.TYPE[t].p > 1 ? 's' : '') : ''}${G.TYPE[t].c ? (G.TYPE[t].p ? ', ' : '') + 'salvage ' + G.TYPE[t].c : ''} · ${D.state.fleet.filter(x => x === t).length} yours</span></span><button class="ck-b sm" type="button" data-buy="${t}"${D.state.gold < G.TYPE[t].cost || D.state.fleet.length >= 6 || (t === 'line' && D.state.fleet.includes('line')) ? ' disabled' : ''}>${G.TYPE[t].cost}</button></div>`).join('')}</div>`;
-        body.querySelectorAll('canvas[data-t]').forEach(c => { const k = Math.min(3, window.devicePixelRatio || 1); c.width = 64 * k; c.height = 40 * k; const g = c.getContext('2d'); g.scale(k, k); plaque(g, 32, 20, 56, 36, c.dataset.t, {}); });
-      };
-      paint();
-      body.addEventListener('click', e => { const b = e.target.closest('[data-buy]'); if (!b) return; const t = b.dataset.buy; if (D.state.gold < G.TYPE[t].cost) return; D.state.gold -= G.TYPE[t].cost; D.state.fleet.push(t); D.save(); F.play('coin'); paint(); });
-      F.sheet({ title: 'The Yard', node: body, buttons: [{ label: 'Done', go: true }] });
-    }
-
-    // ---- the journal: what was read, who was met, how it ended
-    function journal(tab) {
-      tab = tab || 'story';
-      const tabs = `<div class="ck-seg tabs mq-tabs" role="tablist">${[['story', 'Story'], ['adm', 'Admirals'], ['ends', 'Endings']].map(([k, l]) => `<button type="button" role="tab" data-t="${k}" aria-checked="${k === tab}"><span>${l}</span></button>`).join('')}</div>`;
-      let html = '';
-      if (tab === 'story') {
-        html = S.wars.map(w => { const ids = [w.intro].concat(...w.eng.map(id => [id, id + 'w', id + 't', id + 'n', id + 'b', id + 'd', id + 'y', id + 'h'])).filter(id => D.state.read[id] && S.scenes[id]); return ids.length ? `<div class="mq-war-h"><b>${K.esc(w.name)}</b></div><div class="ck-list">${ids.map(id => `<button class="ck-row" type="button" data-s="${id}"><span class="main"><span>${K.esc(sceneTitle(id) || id)}</span><span class="sub">${K.esc(firstLine(id))}</span></span></button>`).join('')}</div>` : ''; }).join('') || '<div class="ck-empty"><b>Nothing read yet</b></div>';
-      } else if (tab === 'adm') {
-        html = '<div class="mq-adms">' + Object.keys(S.admirals).map(k => { const A = S.admirals[k], met = S.eng.some(e => D.state.st[e.id] && e.rivals.some(r => r[0] === k)); return `<div class="mq-adm">${faceHTML(k)}<div><b>${K.esc(cap(A.name))}</b><span class="ck-dim">${K.esc(S.nations[A.nation].name)}</span><span>${met ? K.esc(A.said) : '—'}</span></div></div>`; }).join('') + '</div>';
-      } else {
-        html = '<div class="ck-list">' + Object.keys(S.endings).map(k => `<div class="ck-row"><span class="mq-tick${D.state.ends[k] ? ' on' : ''}">${D.state.ends[k] ? K.icon('check') : '?'}</span><span class="main"><span>${D.state.ends[k] ? K.esc(S.endings[k].name) : 'Not yet found'}</span><span class="sub">${D.state.ends[k] ? K.esc(S.endings[k].text) : ''}</span></span></div>`).join('') + '</div>';
-      }
-      const s = F.sheet({ title: 'Journal', full: true, html: tabs + html, cls: 'mq-journal' });
-      paintFaces();
-      s.body.addEventListener('click', e => { const t = e.target.closest('[data-t]'), sc = e.target.closest('[data-s]'); if (t) { s.close(); journal(t.dataset.t); } if (sc) { s.close(); story(sc.dataset.s, () => journal('story')); } });
-    }
-    function firstLine(id) { const l = (S.scenes[id] || []).find(x => Array.isArray(x)); return l ? l[1].replace(/\*/g, '').slice(0, 70) + (l[1].length > 70 ? '…' : '') : ''; }
-
-    // ---------------------------------------------------------------------
-    // settings
-    // ---------------------------------------------------------------------
     function settings() {
       const body = K.el('div', { class: 'mq-set' });
-      const row = (label, node) => K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), node]);
-      body.append(
-        K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); if (!v) ambience(false); else if (P.amb) ambience(true); } }),
-        K.toggle({ label: 'Sea and timbers', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); if (v && !F.soundOn) F.setSound(true); ambience(v); } }),
-        row('Strength of the rivals', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', v); M && M.rk && (M.rk = {}); } })),
-        row('The sheet', K.seg({ options: [[-1, 'Auto'], [0, 'Crossed'], [1, 'Check'], [2, 'By hand']], value: P.sheet, onChange: v => { P.set('sheet', v); } })),
-        row('A week at sea', K.seg({ options: [[0, 'Slow'], [1, 'Normal'], [2, 'Fast'], [3, 'At once']], value: P.speed, onChange: v => { P.set('speed', v); } })),
-        K.toggle({ label: 'Larger print', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('mq-big', v); layout(); } }),
-        K.el('div', { class: 'ck-btns' }, [K.el('button', { class: 'ck-b', type: 'button', onclick: () => F.help() }, 'How to play'), K.el('button', { class: 'ck-b no', type: 'button', onclick: () => startOver() }, 'Start over')])
-      );
-      F.sheet({ title: 'Settings', node: body, buttons: [{ label: 'Done', go: true }] });
+      body.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => F.setSound(v) }));
+      body.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Difficulty'), K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', +v); } })]));
+      F.sheet({ title: 'Settings', node: body, buttons: [{ label: 'Start over', no: true, run: () => { startOver(); return false; } }, { label: 'Done', go: true }] });
     }
     function startOver() {
-      F.confirm({ title: 'Start over?', text: 'The campaign, the exercises, the journal and your ships are cleared on every device.', ok: 'Start over', no: true }).then(y => {
-        if (!y) return;
-        D.state = G.clean({}); D.save(); P.set('cur', null); M = null; F.unsheet(); goOn(0);
+      F.confirm({ title: 'Start over?', text: 'All captains, stars and puzzles are forgotten.', ok: 'Start over', no: true }).then(y => {
+        if (!y) return; D.state = G.clean({ v: 2 }); D.save(); P.set('cur', null); P.set('run', null); F.unsheet(); startCap(1);
       });
     }
-    // the sea and the creak of the room, made on the spot
-    let amb = null;
-    function ambience(on) {
-      if (!on || !F.soundOn) { if (amb) { amb.stop(); amb = null; } return; }
-      if (amb) return;
-      const a = K.audio(); if (!a) return;
-      try {
-        const len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0); let last = 0;
-        for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
-        const src = a.createBufferSource(); src.buffer = buf; src.loop = true;
-        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
-        const gain = a.createGain(); gain.gain.value = 0.0001; gain.gain.exponentialRampToValueAtTime(0.05, a.currentTime + 1.5);
-        const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.03; lfo.connect(lg); lg.connect(gain.gain);
-        src.connect(lp); lp.connect(gain); gain.connect(a.destination); src.start(); lfo.start();
-        const creak = () => { if (!amb) return; try { const o = a.createOscillator(), g2 = a.createGain(), t = a.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(70 + Math.random() * 40, t); o.frequency.linearRampToValueAtTime(48 + Math.random() * 30, t + 0.5); const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 300; f.Q.value = 6; g2.gain.setValueAtTime(0.0001, t); g2.gain.exponentialRampToValueAtTime(0.025, t + 0.08); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(f); f.connect(g2); g2.connect(a.destination); o.start(t); o.stop(t + 0.65); } catch (e) {} amb.t = F.later(creak, 5000 + Math.random() * 9000); };
-        amb = { stop() { try { gain.gain.cancelScheduledValues(a.currentTime); gain.gain.setTargetAtTime(0.0001, a.currentTime, 0.3); src.stop(a.currentTime + 1.2); lfo.stop(a.currentTime + 1.2); } catch (e) {} if (amb && amb.t) F.stop(amb.t); } };
-        amb.t = F.later(creak, 3000);
-      } catch (e) { amb = null; }
+
+    function coachNow() {
+      if (!M || M.over || PZ) return;
+      if (M.round === 0 && !plan.some(Boolean)) {
+        if (meta.kind === 'cap' && meta.n === 1) { coach('Drag your ships onto the water', 'drag'); return; }
+        const nw = meta.kind === 'cap' && G.CAPTAINS[meta.n - 1].new; if (nw) { coach(COACH_NEW[nw], 'new' + nw); return; }
+      }
+      if (M.round >= 1 && !M.two && marks.some(m => m.side === 1)) { coach('Red outlines show where they were', 'clue'); return; }
+      if (M.round >= 2 && !M.two && !M.betUsed[0]) coach('Know their habit? Press Read you!', 'read', true);
     }
-    F.off(() => ambience(false));
-    F.on(F.root, 'pointerdown', () => { if (P.amb && F.soundOn && !amb) ambience(true); }, { passive: true });
+    function coach(text, key, top) { F.coach(text, key, top ? { at: 'top' } : undefined); }
 
     // ---------------------------------------------------------------------
-    // the free game: two to four admirals, robots or people at one device
+    // what the bar says
     // ---------------------------------------------------------------------
-    function freeSetup() {
-      const st = { n: 2, seats: ['you', 'varga', 'brandt', 'coyle'], str: 1, weeks: 8, full: 1 };
-      const body = K.el('div', { class: 'mq-free' });
-      const robots = Object.keys(S.admirals);
-      const paint = () => {
-        body.innerHTML = '';
-        body.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Admirals'), K.seg({ options: [[2, 'Two'], [3, 'Three'], [4, 'Four']], value: st.n, onChange: v => { st.n = v; paint(); } })]));
-        for (let i = 1; i < st.n; i++) {
-          const sel2 = K.el('select', { class: 'ck-in', 'aria-label': 'Seat ' + (i + 1) });
-          sel2.innerHTML = '<option value="person">A person, at this device</option>' + robots.map(k => `<option value="${k}"${st.seats[i] === k ? ' selected' : ''}>${K.esc(S.admirals[k].name)}</option>`).join('');
-          if (st.seats[i] === 'person') sel2.value = 'person';
-          sel2.onchange = () => { st.seats[i] = sel2.value; };
-          body.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Seat ' + (i + 1)), sel2]));
-        }
-        body.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Robots'), K.seg({ options: [[0, 'Cadet'], [1, 'Captain'], [2, 'Admiral']], value: st.str, onChange: v => { st.str = v; } })]));
-        body.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Weeks'), K.seg({ options: [[6, '6'], [8, '8'], [10, '10'], [12, '12']], value: st.weeks, onChange: v => { st.weeks = v; } })]));
-        body.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Rules'), K.seg({ options: [[0, 'Plain'], [1, 'Everything']], value: st.full, onChange: v => { st.full = v; } })]));
-      };
-      paint();
-      F.sheet({ title: 'Free game', node: body, buttons: [{ label: 'Cancel' }, { label: 'To sea', go: true, run: () => { start({ kind: 'free', seed: 'marque-free:' + K.uid(), seats: st.seats.slice(0, st.n), str: st.str, weeks: st.weeks, full: st.full }); } }] });
+    function hud() {
+      const on = M && !PZ;
+      readBtn.hidden = !on;
+      if (on) {
+        const used = M.betUsed[side], b = !!M.bet[side];
+        readBtn.disabled = used || !!fx || M.over != null;
+        readBtn.setAttribute('aria-pressed', b ? 'true' : 'false');
+        readBtn.classList.toggle('mq-on', b);
+        readBtn.querySelector('span').textContent = used ? 'Read used' : b ? 'Reading! ×2' : 'Read you!';
+      }
+      const clr = F.q('.mq-clear'); clr.hidden = !PZ; if (PZ) clr.disabled = pzDone || !plan.some(Boolean);
+      C.el.setAttribute('aria-label', PZ ? 'Puzzle ' + PZ.n + ': place ' + PZ.r.length + ' rival ships' : M ? 'You ' + M.score[0] + ', ' + (M.two ? 'Red' : M.name) + ' ' + M.score[1] + ', first to ' + M.to + '. Round ' + (M.round + 1) : 'Sea');
     }
 
     // ---------------------------------------------------------------------
-    // exercises: five papers, one fleet, one answer
+    // moving pictures
     // ---------------------------------------------------------------------
-    function startDay() { startPuzzle({ kind: 'day', day: K.dayKey() }); }
-    let building = 0;
-    function startPuzzle(meta, kept) {
-      const seed = meta.kind === 'day' ? 'marque-day:' + meta.day : 'marque-puzzle:' + meta.n, spec = meta.kind === 'day' ? G.daySpec(meta.day) : G.puzzleSpec(meta.n), mine = ++building;
-      F.unsheet();
-      M = { meta, pz: null, ans: kept && Array.isArray(kept.ans) && kept.ans.length === 3 ? kept.ans : [0, 1, 2].map(() => ({ E: 0, R: 0, C: 0 })), notes: kept && kept.notes ? kept.notes : {}, hints: kept && kept.hints || 0, done: kept && kept.done || 0, sc: null, st: null };
-      C.el.hidden = true; puzEl.hidden = false; F.root.classList.add('mq-puzzling'); bar('puz');
-      puzEl.innerHTML = '<div class="mq-pz"><div class="mq-gz mq-gz-small"><div class="mq-gz-mast"><span></span><b>' + (meta.kind === 'day' ? 'The Daily Exercise' : 'Exercise ' + meta.n) + '</b><span></span></div><p class="mq-pz-q">Setting the type…</p></div></div>';
-      let again = 0;
-      const step = () => {
-        if (mine !== building || !M || M.meta !== meta) return;
-        const t0 = performance.now();
-        while (performance.now() - t0 < 8 && again < 400) {
-          const pz = G.tryPuzzle(seed, spec, again++);
-          if (pz) { M.pz = Object.assign(pz, meta.kind === 'day' ? { day: meta.day } : { n: meta.n }); M.sc = pz.sc; M.st = pz.st; showBoard(); paintPuzzle(); save(); F.coach('Find how their fleet stood all five weeks, then answer', 'puz'); return; }
-        }
-        if (again >= 400) { F.flash('No exercise there'); return; }
-        F.later(step, 0);
-      };
-      F.later(step, 0);
+    function splash(x, y) { if (K.still()) return; for (let k = 0; k < 10; k++) splashes.push({ x, y: y + geo.sw * 0.12, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 90, t: 0.45 }); L.start(); }
+    function frame(dt, t) {
+      lastT = t;
+      if (hold > 0) { hold -= dt; draw(); return; }
+      let busy = !!drag || !!fx || splashes.length > 0 || pops.length > 0 || shake > 0 || chestPulse.some(v => v > 0);
+      Object.keys(bobs).forEach(i => { bobs[i] -= dt; if (bobs[i] <= 0) delete bobs[i]; else busy = true; });
+      if (fx) {
+        const was = fx.t;
+        if (!window.__hold) fx.t += fx.skip ? 10 : dt;
+        if (was < fx.T.sail && fx.t >= fx.T.sail && !fx.skip) F.play('slide');
+        if (was < fx.T.hit && fx.t >= fx.T.hit) { if (fx.booms.length) { F.play('hit'); F.play('thud', { after: 0.05 }); if (!fx.skip) { shake = 0.25; hold = 0.06; F.buzz(20); } } }
+        fx.coins.forEach(c => {
+          const k = (fx.t - c.t) / 0.55;
+          if (k >= 1 && !c.done) { c.done = true; shown[c.s]++; chestPulse[c.s] = 0.25; if (!fx.skip) { streak++; F.play('coin', { up: Math.min(14, streak) }); } }
+        });
+        if (fx.t >= fx.dur) { if (fx.skip) F.play('coin'); endBattle(); }
+      }
+      chestPulse = chestPulse.map(v => Math.max(0, v - dt));
+      pops = pops.filter(p => (p.t -= dt) > 0);
+      splashes = splashes.filter(s => { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 400 * dt; return s.t > 0; });
+      if (shake > 0) shake = Math.max(0, shake - dt);
+      draw();
+      // the sea moves for a while after each touch, then lies still until the next
+      idle = busy ? 0 : idle + dt;
+      if (!busy && (K.still() || PZ || idle > 6)) L.stop();
     }
-    function paintPuzzle() {
-      const pz = M.pz, sc = pz.sc, st = pz.st, ln = sc.lanes;
-      const weeks = st.hist.map((h, w) => {
-        const gz = st.gaz[w];
-        const cells = ln.map((l, L) => { const m = h.P[0][L], g = gz.lanes[L], wx = sc.wx[w][L]; return `<td><span class="mq-you">E${m.E} R${m.R} S${m.C}</span><b>${g.lost * l.t} t</b>${g.over ? `<i>${g.over} overdue</i>` : ''}${g.came >= 0 ? `<i>${g.came} came in</i>` : ''}${g.brought ? '<span>' + g.brought * l.t / 2 + ' t brought in</span>' : ''}${wx === G.GALE ? '<i>gale</i>' : wx === G.FOG ? '<i>fog</i>' : ''}${g.neutral ? `<i>${g.neutral} neutral</i>` : ''}${g.taken.map(t => `<i>${t.a ? 'their' : 'your'} ${G.TYPE[t.t].name.toLowerCase()} taken</i>`).join('')}${gz.rates ? `<i>rate ${g.rate}%</i>` : ''}</td>`; }).join('');
-        return `<tr><th>${w + 1}</th>${cells}</tr>`;
-      }).join('');
-      const done = M.meta.kind === 'day' ? D.state.d[M.meta.day] : D.state.pz[M.meta.n];
-      puzEl.innerHTML = `<div class="mq-pz">
-        <div class="mq-gz mq-gz-small"><div class="mq-gz-mast"><span>Five weeks</span><b>${M.meta.kind === 'day' ? 'The Daily Exercise' : 'Exercise ' + M.meta.n}</b><span>${done ? K.stars(done) : ''}</span></div>
-        <p class="mq-pz-q">The rival kept ${K.esc(fleetWords(pz.counts, pz.line >= 0))} in the same places for five weeks${pz.line >= 0 ? ', the ship of the line in the ' + K.esc(ln[pz.line].name) : ''}. Your orders and the papers:</p>
-        <table class="mq-pz-t"><tr><th>Wk</th>${ln.map(l => `<th>${K.esc(l.name)}<i>${l.m} × ${l.t} t${l.n ? ' · ' + l.n + ' neutral' : ''}</i></th>`).join('')}</tr>${weeks}</table></div>
-        <div class="mq-pz-ans">${ln.map((l, L) => `<div class="mq-rep-lane" data-lane="${L}"><b>${K.esc(l.name)}</b></div>`).join('')}</div></div>`;
-      puzEl.querySelectorAll('[data-lane]').forEach(row => {
-        const L = +row.dataset.lane;
-        [['E', 'Escort'], ['R', 'Raid'], ['C', 'Salvage']].forEach(([k, label]) => row.append(K.el('label', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), K.stepper({ value: M.ans[L][k], min: 0, max: 14, onChange: v => { M.ans[L][k] = v; save(); } })])));
+    let COL = null;
+    const cols = () => COL || (COL = K.colors());           // read once, again when the theme changes
+    F.onTheme(() => { COL = null; draw(); });
+
+    function draw() {
+      if (!geo) return;
+      const g = C.clear(), { w, h } = geo, now = K.still() ? 0 : (lastT || 0) / 1000;
+      g.save();
+      if (shake > 0) g.translate((Math.random() - 0.5) * 8 * shake / 0.25, (Math.random() - 0.5) * 6 * shake / 0.25);
+      sea(g, now);
+      if (PZ) drawPuzzle(g, now); else if (M) drawMatch(g, now);
+      splashes.forEach(s => { g.fillStyle = 'rgba(230,250,245,' + Math.min(1, s.t * 2.4) + ')'; g.beginPath(); g.arc(s.x, s.y, 2.2, 0, 7); g.fill(); });
+      g.restore();
+      if (PZ) hudPuzzle(g); else if (M) hudMatch(g);
+      if (pass) curtain(g);
+    }
+
+    function sea(g, now) {
+      const { sea: s, lanes, dock } = geo;
+      const bg = g.createLinearGradient(0, s.y, 0, s.y + s.h); bg.addColorStop(0, SEA.mid); bg.addColorStop(1, SEA.deep);
+      g.fillStyle = bg; g.fillRect(s.x, s.y, s.w, s.h);
+      lanes.forEach((ln, L) => {
+        // the two halves: yours a little lighter
+        g.fillStyle = 'rgba(255,255,255,.035)'; g.fillRect(ln.x, ln.y, ln.w, ln.h / 2);
+        if (L) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(ln.x, ln.y - 1.5, ln.w, 3); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(ln.x, ln.y + 1.5, ln.w, 1); }
+        // waves drift past: the merchants sail on
+        g.strokeStyle = SEA.line; g.lineWidth = 1.4;
+        const sp = 26, off = (now * 18) % sp;
+        for (let r = 0; r < 4; r++) {
+          const y = ln.y + ln.h * (0.14 + r * 0.24);
+          g.beginPath();
+          for (let x = ln.x - sp + ((r % 2 ? off * 0.7 : off) * -1 + sp) % sp; x < ln.x + ln.w + sp; x += sp * 2.2) { g.moveTo(x, y); g.quadraticCurveTo(x + sp * 0.35, y - 3, x + sp * 0.7, y); }
+          g.stroke();
+        }
+        // where a drop goes: shield ahead, hook behind, swords across
+        const dragging = !!drag, a = dragging ? 0.22 : 0.1, s0 = PZ ? 1 : side;
+        const icon = (k, x, y, al) => { g.globalAlpha = al; roleGlyph(g, k, x, y, geo.sw * 0.42, '#e8f4f0'); g.globalAlpha = 1; };
+        icon(G.GUARD, ln.x + ln.w * 0.9, rowY(L, s0), a); icon(G.SALV, ln.x + ln.w * 0.1, rowY(L, s0), a); icon(G.RAID, ln.x + ln.w * (s0 ? 0.9 : 0.9), rowY(L, 1 - s0), a);
       });
-      hud();
+      if (drag) {
+        const fl = fleetNow(), z = zoneAt(drag.x, drag.y - drag.lift, PZ ? 1 : side);
+        if (z) {
+          const ln = lanes[z[0]], s0 = PZ ? 1 : side, row = z[1] === G.RAID ? 1 - s0 : s0, role = G.roleOf(fl[drag.i], z[1]);
+          const x0 = z[1] === G.RAID ? ln.x : z[1] === G.SALV ? ln.x : ln.M, x1 = z[1] === G.RAID ? ln.x + ln.w : z[1] === G.SALV ? ln.M : ln.x + ln.w;
+          g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x0, ln.y + row * ln.h / 2, x1 - x0, ln.h / 2);
+          g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([6, 5]); g.lineWidth = 1.5; g.strokeRect(x0 + 2, ln.y + row * ln.h / 2 + 2, x1 - x0 - 4, ln.h / 2 - 4); g.setLineDash([]);
+          if (role !== z[1]) { g.globalAlpha = 0.5; }
+          roleGlyph(g, role, z[1] === G.SALV ? ln.x + ln.w * 0.1 : ln.x + ln.w * 0.9, ln.y + row * ln.h / 2 + ln.h / 4, geo.sw * 0.5, '#ffffff'); g.globalAlpha = 1;
+        }
+      }
+      // the harbor
+      const dg = g.createLinearGradient(dock.x, dock.y, dock.x, dock.y + dock.h); dg.addColorStop(0, '#5b4230'); dg.addColorStop(1, '#3e2c1f');
+      g.fillStyle = dg; g.fillRect(dock.x, dock.y, dock.w, dock.h);
+      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1;
+      if (geo.wide) for (let x = dock.x + 14; x < dock.x + dock.w; x += 18) { g.beginPath(); g.moveTo(x, dock.y); g.lineTo(x, dock.y + dock.h); g.stroke(); }
+      else for (let y = dock.y + 12; y < dock.y + dock.h; y += 16) { g.beginPath(); g.moveTo(dock.x, y); g.lineTo(dock.x + dock.w, y); g.stroke(); }
     }
-    function answerPuzzle() {
-      if (!M || !M.pz) return;
-      const got = M.ans.map(a => a.E + ',' + a.R + ',' + a.C).join('|'), ok = got === M.pz.answer;
-      if (!ok) { F.play('bad'); M.wrong = (M.wrong || 0) + 1; F.flash(M.wrong > 1 ? 'Not that. The Sheet can help' : 'The papers say otherwise', 2000); return; }
-      const stars = Math.max(1, 3 - M.hints - (M.wrong ? 1 : 0));
-      if (M.meta.kind === 'day') { D.state.d[M.meta.day] = Math.max(D.state.d[M.meta.day] || 0, stars); K.daily(ID, '★'.repeat(stars), { day: M.meta.day }); }
-      else D.state.pz[M.meta.n] = Math.max(D.state.pz[M.meta.n] || 0, stars);
-      D.save(); M.done = stars; save(); hud(); F.play('win');
-      const next = M.meta.kind === 'day' ? null : M.meta.n + 1;
-      F.result({ title: 'Found', stars, party: true, html: '<p class="ck-p">' + K.esc(M.pz.answer.split('|').map((x, L) => { const [e, r, c] = x.split(','); return M.sc.lanes[L].name + ': escort ' + e + ', raid ' + r + (c > 0 ? ', salvage ' + c : ''); }).join('. ')) + '.</p>',
-        buttons: [{ label: 'Exercises', icon: 'grid', run: () => { exercises(); return true; } }].concat(next && next <= G.PUZZLES + 400 ? [{ label: 'Next', go: true, icon: 'next', run: () => { startPuzzle({ kind: 'puz', n: next }); } }] : [{ label: 'The table', go: true, run: () => { backToTable(); } }]) });
+
+    function drawMatch(g, now) {
+      const { lanes, sw } = geo, R = M.hist[M.hist.length - 1];
+      // what is left on the water from the last two rounds
+      drawMarks(g, now);
+      // merchants with their cargo
+      const vals = fx ? M.hist[M.hist.length - 1].vals : G.valsNow(M);
+      lanes.forEach((ln, L) => {
+        for (let s = 0; s < 2; s++) {
+          const m = fx ? fx.merch.find(q => q.s === s && q.L === L) : null, k = m && m.sink ? K.clamp((fx.t - m.sink) / 0.7, 0, 1) : 0;
+          merchant(g, ln.M, rowY(L, s) + Math.sin(now * 1.6 + L + s * 2) * 1.5, sw * 1.05, s, vals[L], k);
+        }
+        // the value of the lane, once, between the two merchants
+        coinBadge(g, ln.M, ln.y + ln.h / 2, Math.max(11, sw * 0.24), vals[L]);
+      });
+      if (fx) drawFight(g, now);
+      else {
+        // your ships where you put them (in two players: only the one who places)
+        const fl = M.fleets[side], spots = dockSpots(side);
+        fl.forEach((t, i) => {
+          if (M.gone[side].includes(i) || (drag && drag.i === i)) return;
+          const p = plan[i] ? placedAt(i) : spots[i]; if (!p) return;
+          const b = bobs[i] ? Math.sin(bobs[i] * 30) * 4 : 0;
+          if (!plan[i]) { dockSlot(g, p.x, p.y, p.size); ship(g, p.x, p.y + b, p.size, t, side, { dock: true }); }
+          else ship(g, p.x, p.y + Math.sin(now * 2 + i) * 1.2, sw, t, side, {});
+        });
+        if (M.gone[side].length) M.gone[side].forEach(i => { const p = spots[i]; if (p) { g.globalAlpha = 0.3; dockSlot(g, p.x, p.y, p.size); g.globalAlpha = 1; } });
+        if (drag) { const sz = sw * 1.15; ship(g, drag.x, drag.y - drag.lift, sz, M.fleets[side][drag.i], side, { lifted: true }); }
+        if (tip >= 0) drawTip(g, tip); else if (tip === -2 && M.hist.length) [0, 1, 2].forEach(Ln => drawTip(g, Ln, true));
+      }
     }
-    function puzzleHint() {
-      if (!M.pz) return;
-      M.hints++; save(); hud();
-      const [a] = M.pz.answer.split('|'), L = M.hints % 3 === 1 ? 0 : M.hints % 3 === 2 ? 1 : 2, x = M.pz.answer.split('|')[L].split(',');
-      void a; F.flash(M.sc.lanes[L].name + ': escort ' + x[0] + ', raid ' + x[1], 3000); F.play('tap');
+    function dockSlot(g, x, y, size) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y + size * 0.16, size * 0.55, size * 0.16, 0, 0, 7); g.fill(); }
+    function drawMarks(g, now) {
+      const counts = {};
+      marks.forEach(m => {
+        const age = (M ? M.round : 0) - 1 - m.round, a = age <= 0 ? 0.85 : 0.4, ln = geo.lanes[m.L];
+        if (m.ghost) {
+          const key = m.L + ':' + m.role + ':' + m.round, k = counts[key] = (counts[key] || 0) + 1;
+          const n = marks.filter(q => q.ghost && q.L === m.L && q.role === m.role && q.round === m.round).length;
+          const p = slot(1, m.L, m.role, k - 1, n);
+          ship(g, p.x, p.y, geo.sw * (age <= 0 ? 0.85 : 0.7), m.ghost, 1, { ghost: age <= 0 ? 0.8 : 0.32 });
+        } else {
+          const x = ln.M + (m.side ? 1 : -1) * geo.sw * (0.5 + m.k * 0.45) + (m.round % 2 ? 6 : -6), y = rowY(m.L, m.side) + geo.sw * 0.3;
+          wreck(g, x, y + Math.sin(now + m.k) * 1, geo.sw * 0.7, m.side, m.kind, a);
+        }
+      });
     }
-    function puzzleSheet(Lsel) {
-      const pz = M.pz, notes = (M.notes[Lsel] = M.notes[Lsel] || {}), pmax = pz.counts.sloop + 2 * pz.counts.frigate + (pz.line >= 0 ? 4 : 0), cmax = pz.counts.sloop + 2 * pz.counts.tender;
-      let grid = '<div class="mq-grid" style="--n:' + (pmax + 2) + '"><span class="mq-ax">R\\E</span>';
-      for (let e = 0; e <= pmax; e++) grid += '<span class="mq-ax">' + e + '</span>';
-      for (let r = 0; r <= pmax; r++) { grid += '<span class="mq-ax">' + r + '</span>'; for (let e = 0; e <= pmax; e++) grid += e + r > pmax ? '<span class="mq-void"></span>' : `<button type="button" class="mq-cell${notes[e + ',' + r] ? ' h' : ''}" data-c="${e},${r}" aria-label="Escort ${e}, raid ${r}"></button>`; }
-      grid += '</div><div class="mq-caps"><span class="ck-k">Salvage</span>' + Array.from({ length: cmax + 1 }, (x, c) => `<button type="button" class="mq-cell${notes['c' + c] ? ' h' : ''}" data-c="c${c}">${c}</button>`).join('') + '</div>';
-      const s = F.sheet({ title: 'The Sheet', full: true, cls: 'mq-sheet', html: `<div class="ck-seg tabs mq-tabs">${pz.sc.lanes.map((l, L) => `<button type="button" role="tab" aria-checked="${L === Lsel}" data-l="${L}"><span>${K.esc(l.name)}</span></button>`).join('')}</div><p class="mq-sh-info">Cross out what the five papers rule out. Rows: their raiders. Columns: their escorts.</p>${grid}`, buttons: [{ label: 'Close', go: true }] });
-      s.body.addEventListener('click', e => { const lb = e.target.closest('[data-l]'), cb = e.target.closest('[data-c]'); if (lb) { s.close(); puzzleSheet(+lb.dataset.l); return; } if (cb) { const k = cb.dataset.c; if (notes[k]) delete notes[k]; else notes[k] = 1; cb.classList.toggle('h', !!notes[k]); F.play('tap'); save(); } });
+    function drawTip(g, L, small) {
+      const list = maybes(L); if (!list.length || (list.length === 1 && !list[0].length)) return;   // nothing could have been there
+      const ln = geo.lanes[L], sz = Math.max(20, geo.sw * 0.5), rowH = sz * 0.95, wbox = Math.min(ln.w * 0.62, Math.max(...list.map(r => r.length), 1) * sz * 1.05 + 22);
+      const hbox = Math.min(ln.h * 0.48, rowH * list.length + 10), x = ln.x + ln.w - wbox - 6, y = ln.y + ln.h / 2 + 2;
+      if (small) { g.globalAlpha = 0.85; }
+      g.fillStyle = 'rgba(14,30,38,.86)'; K.rr(g, x, y, wbox, hbox, 8); g.fill();
+      g.strokeStyle = SIDE[1].coin; g.lineWidth = 1; g.stroke();
+      list.forEach((r, k) => {
+        const yy = y + 6 + rowH * (k + 0.55); if (yy > y + hbox) return;
+        if (!r.length) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(x + 10, yy); g.lineTo(x + 28, yy); g.stroke(); return; }
+        r.forEach((q, j) => { const xx = x + 12 + j * sz * 1.05 + sz / 2; ship(g, xx, yy + sz * 0.12, sz * 0.9, q[0], 1, {}); roleGlyph(g, q[1], xx + sz * 0.34, yy - sz * 0.32, sz * 0.36, '#ffffff'); });
+      });
+      g.globalAlpha = 1;
     }
-    function exercises() {
-      const at = Math.max(1, ...Object.keys(D.state.pz).map(Number).concat([0])) + 1, end = Math.max(G.PUZZLES, Math.ceil((at + 6) / 6) * 6);
-      const s = F.sheet({ title: 'Exercises', full: true, html: `<p class="ck-p">Five papers each. The rival never moved.</p><div class="ck-cells">${Array.from({ length: end }, (x, i) => i + 1).map(n => { const st = D.state.pz[n], lock = n > at; return `<button class="ck-cell${st ? ' done' : ''}" type="button" data-n="${n}"${lock ? ' disabled' : ''}${M && M.meta.n === n ? ' aria-current="true"' : ''}>${n}${st ? K.stars(st) : lock ? K.icon('lock') : ''}</button>`; }).join('')}</div>`,
-        buttons: [{ label: 'The table', icon: 'left', run: () => { backToTable(); } }, { label: 'Daily' + (D.state.d[K.dayKey()] ? ' ✓' : ''), go: true, icon: 'calendar', run: () => { startDay(); } }] });
-      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) startPuzzle({ kind: 'puz', n: +b.dataset.n }); });
-      const cur = s.q('[aria-current]') || s.q('[data-n="' + at + '"]'); if (cur) cur.scrollIntoView({ block: 'center' });
+    function drawFight(g, now) {
+      const T = fx.T, t = fx.t, sw = geo.sw;
+      fx.actors.forEach(a => {
+        if (!a.vis) return;
+        let x = a.x1, y = a.y1, al = 1, tilt = 0, sink = 0;
+        if (a.show >= 0) al = K.clamp((t - a.show) / 0.3, 0, 1);
+        if (a.mt) { const k = ease(K.clamp((t - a.mt[0]) / (a.mt[1] - a.mt[0]), 0, 1)); x = a.x0 + (a.x1 - a.x0) * k; y = a.y0 + (a.y1 - a.y0) * k; }
+        if (a.strike) { const k = ease(K.clamp((t - T.sail) / (T.hit - T.sail), 0, 1)); x += (a.strike.x - x) * k * 0.85; y += (a.strike.y - y) * k * 0.85; }
+        if (a.salv) { const k = ease(K.clamp((t - T.salv) / 0.45, 0, 1)); x += (geo.lanes[a.L].M + (a.s ? 1 : -1) * sw * 0.55 - x) * k * 0.7; y += (geo.lanes[a.L].y + geo.lanes[a.L].h / 2 - y) * k * 0.5; }
+        if (a.sink) { const k = K.clamp((t - a.sink) / 0.75, 0, 1); tilt = k * (a.s ? -0.5 : 0.5); sink = k; }
+        y += Math.sin(now * 2 + a.i) * 1.2;
+        if (al <= 0) return;
+        ship(g, x, y, sw, a.t, a.s, { alpha: al, tilt, sink, burn: a.burn && t > T.hit - 0.2 });
+        if (a.fire && t > T.hit - 0.15 && t < T.hit + 0.3) muzzle(g, x + (a.s ? -1 : 1) * 0 + sw * 0.1, y - sw * 0.05, a.s);
+        if (a.salv && t > T.salv + 0.25 && t < T.salv + 0.6) { g.fillStyle = 'rgba(255,220,120,.8)'; g.beginPath(); g.arc(x, y - sw * 0.45, 3 + 3 * Math.sin((t - T.salv) * 20), 0, 7); g.fill(); }
+      });
+      // smoke and flashes where they met
+      fx.booms.forEach(b => {
+        const k = (t - b.t) / 0.9; if (k < 0 || k > 1) return;
+        for (let j = 0; j < 5; j++) { const r = sw * (0.25 + k * 0.5) * (0.7 + (j % 3) * 0.2), ang = j * 1.3; g.fillStyle = 'rgba(230,230,225,' + (0.55 * (1 - k)) + ')'; g.beginPath(); g.arc(b.x + Math.cos(ang) * sw * 0.6 * (0.4 + k), b.y + Math.sin(ang) * sw * 0.3 - k * sw * 0.3, r, 0, 7); g.fill(); }
+        if (k < 0.18) { g.fillStyle = 'rgba(255,214,120,' + (1 - k / 0.18) + ')'; g.beginPath(); g.arc(b.x, b.y, sw * 0.5, 0, 7); g.fill(); }
+      });
+      // coins on their way to the chests
+      fx.coins.forEach(c => {
+        const k = (t - c.t) / 0.55; if (k < 0 || k >= 1) { if (k < 0 && k > -0.4 && !c.big) { g.globalAlpha = 0.6; coin(g, c.x0, c.y0 - (k + 0.4) * 20, 6); g.globalAlpha = 1; } return; }
+        const ch = chestAt(c.s), e = ease(k), x = c.x0 + (ch.x - c.x0) * e, y = c.y0 + (ch.y - c.y0) * e - Math.sin(k * Math.PI) * 50;
+        coin(g, x, y, c.big ? 8 : 6.5);
+      });
     }
-    function backToTable() {
-      F.unsheet(); M = null; P.set('cur', null);
-      const i = Math.min(D.state.at, S.eng.length - 1);
-      if (D.state.st[S.eng[i].id] && i === S.eng.length - 1) { start({ kind: 'camp', key: S.eng[i].id, idx: i, tries: 1, extra: D.state.fleet.slice(), diff: P.diff - 1 }); return; }
-      start({ kind: 'camp', key: S.eng[i].id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 });
+    function muzzle(g, x, y, s) { g.fillStyle = 'rgba(255,200,90,.9)'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(240,240,235,.6)'; g.beginPath(); g.arc(x + (s ? -8 : 8), y - 4, 7, 0, 7); g.fill(); }
+    const ease = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+
+    // the bar on top: two chests, the captain between them
+    function chestAt(s) { const w = geo.w; return { x: s ? w - 34 : 34, y: geo.hud / 2 + 2 }; }
+    function hudMatch(g) {
+      const { w, hud } = geo, col = cols();
+      g.fillStyle = col.dark ? '#1d2328' : '#e9e4d6'; g.fillRect(0, 0, w, hud);
+      g.fillStyle = col.dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.08)'; g.fillRect(0, hud - 1, w, 1);
+      for (let s = 0; s < 2; s++) {
+        const c = chestAt(s), pulse = chestPulse[s] > 0 ? 1 + chestPulse[s] * 0.8 : 1, bet = M.bet[s] && !M.betUsed[s] && (s === side || !M.two);
+        chest(g, c.x, c.y + 2, 30 * pulse, s, bet);
+        const v = shown[s], tx = s ? c.x - 26 : c.x + 26;
+        g.textBaseline = 'middle'; g.font = '700 22px ' + col.font; const vw = g.measureText(v).width; g.font = '600 13px ' + col.font; const tw = g.measureText('/' + M.to).width;
+        const x0 = s ? tx - vw - tw - 2 : tx;
+        g.textAlign = 'left'; g.fillStyle = col.text; g.font = '700 22px ' + col.font; g.fillText(v, x0, c.y - 6);
+        g.fillStyle = col.muted; g.font = '600 13px ' + col.font; g.fillText('/' + M.to, x0 + vw + 2, c.y - 3);
+        // how near the target: a bar of coins
+        const bw = Math.min(w * 0.24, 120), bx = s ? tx - bw : tx, by = c.y + 12, k = K.clamp(v / M.to, 0, 1);
+        g.fillStyle = K.alpha(col.text, 0.14); K.rr(g, bx, by, bw, 6, 3); g.fill();
+        g.fillStyle = s ? SIDE[1].hull : SIDE[0].hull; K.rr(g, s ? bx + bw * (1 - k) : bx, by, bw * k, 6, 3); g.fill();
+      }
+      pops.forEach(p => { const c = chestAt(p.s), k = 1 - p.t / 1.1; g.globalAlpha = Math.min(1, p.t * 2.5); g.fillStyle = SIDE[p.s].coin; g.font = '800 18px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.text, c.x, hud + 16 + k * 10); g.globalAlpha = 1; });
+      // the captain: a face and a name; dots for the rounds
+      const cx = w / 2, cy = hud * 0.42, r = Math.min(17, hud * 0.3);
+      if (M.two) { g.fillStyle = col.text; g.font = '700 15px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(side ? 'Red' : 'Teal', cx, cy); }
+      else face(g, cx, cy, r, M.look, M.name, mood());
+      g.fillStyle = col.muted; g.font = '600 12px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+      const label = M.two ? '' : M.name; if (label) g.fillText(label.length > 16 ? label.slice(0, 15) + '…' : label, cx, hud - 5);
+      // round dots under the face
+      if (!M.two) for (let k = 0; k < 6; k++) { const x = cx + r + 10 + (k % 3) * 7, y = cy - 5 + Math.floor(k / 3) * 8; g.fillStyle = k < M.round ? K.alpha(col.text, 0.75) : K.alpha(col.text, 0.18); g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); }
+    }
+    function mood() { const e = M.hist[M.hist.length - 1]; if (!e || fx) return 0; return e.res.gain[1] > e.res.gain[0] ? 1 : e.res.gain[1] < e.res.gain[0] ? -1 : 0; }
+    function curtain(g) {
+      const col = cols(); g.fillStyle = 'rgba(10,20,26,.94)'; g.fillRect(0, 0, geo.w, geo.h);
+      ship(g, geo.w / 2, geo.h / 2 - 30, 80, 'f', 1, {});
+      g.fillStyle = '#fff'; g.font = '700 22px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Red’s turn', geo.w / 2, geo.h / 2 + 40);
+      g.font = '500 15px ' + col.font; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('Teal looks away · tap', geo.w / 2, geo.h / 2 + 68);
     }
 
     // ---------------------------------------------------------------------
-    // tests may look; and the start
+    // the puzzle screen
     // ---------------------------------------------------------------------
-    F.peek = () => ({
-      M, geo, sel, busy, anim: !!anim, data: D.state,
-      token: key => { const t = tokens().find(q => q.key === key); if (!t) return null; const r = C.el.getBoundingClientRect(); return [r.left + t.x, r.top + t.y]; },
-      box: (L, rr) => { const b = geo.lanes[L].box[rr], r = C.el.getBoundingClientRect(); return [r.left + b.x + b.w / 2, r.top + b.y + b.h - 8]; },
-      lane: L => { const l = geo.lanes[L], r = C.el.getBoundingClientRect(); return [r.left + l.x + l.w / 2, r.top + l.y + l.head / 2]; },
-      dock: () => { const d = geo.dock, r = C.el.getBoundingClientRect(); return [r.left + d.x + d.w - 40, r.top + d.y + d.h - 8]; },
-      ships: () => myFleet().map((s, i) => ({ t: s.t, i, code: M.draft ? M.draft.o[i] : null, gone: s.gone, dmg: s.dmg, pos: s.pos })),
-      plan: () => (planAll(), M.plans),
-      journal: () => journal(), free: () => freeSetup(), yard: () => yard(), story: id => story(id),
-      auto: n => { const t = G.think(M.sc, M.st, me()); t.orders.forEach((c, i) => { if (n == null || i < n) M.draft.o[i] = c; }); after(); }
-    });
-    K.load(STORY).then(() => {
-      if (!F.open) return;
-      S = window.__marqueStory;
-      opts.help = S.help.map(p => '<p>' + p + '</p>').join('');
-      if (!restore()) { const i = Math.min(D.state.at, S.eng.length - 1); if (i === 0 && !D.state.read.w1) goOn(0); else start({ kind: 'camp', key: S.eng[i].id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 }); }
-    }).catch(e => console.error(e));
+    function drawPuzzle(g, now) {
+      const { lanes, sw } = geo, x = PZ.rounds[pzRound];
+      lanes.forEach((ln, L) => {
+        for (let s = 0; s < 2; s++) merchant(g, ln.M, rowY(L, s), sw * 1.05, s, x.vals[L], x.res.lanes[L].take[1 - s] ? 0.55 : 0);
+        coinBadge(g, ln.M, ln.y + ln.h / 2, Math.max(11, sw * 0.24), x.vals[L]);
+        // what was lost here this round
+        let k = 0;
+        x.res.lanes[L].wrecks.forEach(w => { if (w.kind === 's') { wreck(g, ln.M + (w.side ? 1 : -1) * sw * (0.55 + k * 0.45), rowY(L, w.side) + sw * 0.32, sw * 0.7, w.side, 's', 0.9); k++; } });
+        for (let s = 0; s < 2; s++) {
+          const c = x.res.lanes[L].coins[s]; if (!c) continue;
+          const cx = s ? ln.x + ln.w - 26 : ln.x + 26, cy = ln.y + ln.h / 2;
+          coin(g, cx, cy, 9); g.fillStyle = s ? SIDE[1].coin : SIDE[0].coin; g.font = '700 14px ' + cols().font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('+' + c, cx, cy + (s ? 18 : -18));
+        }
+      });
+      // your ships of that round
+      const groups = {};
+      PZ.f.forEach((t, i) => { const o = x.mine[i], r = G.roleOf(t, o[1]); (groups[o[0] + ':' + r] = groups[o[0] + ':' + r] || []).push(i); });
+      Object.keys(groups).forEach(kk => { const [Ln, r] = kk.split(':').map(Number); groups[kk].forEach((i, k) => { const p = slot(0, Ln, r, k, groups[kk].length); ship(g, p.x, p.y, sw * 0.92, PZ.f[i], 0, { alpha: 0.95 }); }); });
+      // the rival's, as you think they were
+      const spots = dockSpots(1);
+      PZ.r.forEach((t, i) => {
+        if (drag && drag.i === i) return;
+        const p = plan[i] ? placedAt(i) : spots[i];
+        if (!plan[i]) { dockSlot(g, p.x, p.y, p.size); ship(g, p.x, p.y, p.size, t, 1, { dock: true }); } else ship(g, p.x, p.y, sw, t, 1, {});
+      });
+      if (drag) ship(g, drag.x, drag.y - drag.lift, sw * 1.15, PZ.r[drag.i], 1, { lifted: true });
+    }
+    function pzChips() {
+      const n = PZ.rounds.length, w = Math.min(64, (geo.w - 120) / n), x0 = geo.w / 2 - (n * w) / 2;
+      return PZ.rounds.map((r, k) => ({ x: x0 + k * w, y: 8, w: w - 6, h: geo.hud - 16, k }));
+    }
+    function hudPuzzle(g) {
+      const { w, hud } = geo, col = cols();
+      g.fillStyle = col.dark ? '#1d2328' : '#e9e4d6'; g.fillRect(0, 0, w, hud);
+      g.fillStyle = col.text; g.font = '700 15px ' + col.font; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('#' + PZ.n, 12, hud / 2);
+      pzChips().forEach(c => {
+        const on = c.k === pzRound, ok = pzRes ? pzRes[c.k] : null;
+        g.fillStyle = on ? col.accent : K.alpha(col.text, 0.1); K.rr(g, c.x, c.y, c.w, c.h, 8); g.fill();
+        g.fillStyle = on ? '#fff' : col.text; g.font = '700 15px ' + col.font; g.textAlign = 'center'; g.fillText(c.k + 1, c.x + c.w / 2 - (ok == null ? 0 : 8), c.y + c.h / 2);
+        if (ok != null) { g.strokeStyle = on ? '#fff' : ok ? col.success : col.error; g.lineWidth = 2.4; g.beginPath(); const cx = c.x + c.w / 2 + 10, cy = c.y + c.h / 2; if (ok) { g.moveTo(cx - 5, cy); g.lineTo(cx - 1, cy + 4); g.lineTo(cx + 6, cy - 5); } else { g.moveTo(cx - 4, cy - 4); g.lineTo(cx + 4, cy + 4); g.moveTo(cx + 4, cy - 4); g.lineTo(cx - 4, cy + 4); } g.stroke(); }
+      });
+      g.fillStyle = col.muted; g.font = '600 12px ' + col.font; g.textAlign = 'right'; g.fillText(pzTries ? K.plural(pzTries, 'try', 'tries') : '', w - 12, hud / 2);
+    }
+    // ---------------------------------------------------------------------
+    // pictures, all drawn here
+    // ---------------------------------------------------------------------
+    function ship(g, x, y, len, t, s, o) {
+      const S = SIDE[s], L = len;
+      g.save(); g.translate(x, y);
+      if (o.ghost) g.globalAlpha = o.ghost;
+      else if (o.alpha != null) g.globalAlpha = o.alpha;
+      if (o.sink) { g.globalAlpha *= 1 - o.sink * 0.9; g.translate(0, o.sink * L * 0.35); }
+      if (o.tilt) g.rotate(o.tilt);
+      if (s) g.scale(-1, 1);              // the rival sails the other way round, so that both bows show where they go
+      g.scale(1, 1);
+      if (o.lifted) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, L * 0.42, L * 0.45, L * 0.1, 0, 0, 7); g.fill(); g.scale(1.06, 1.06); }
+      const big = t === 'f' ? 1.12 : t === 't' ? 1.05 : t === 'c' ? 0.92 : 1;
+      g.scale(big, big);
+      const hl = L * 0.5, hh = L * 0.17;
+      if (o.ghost) { g.setLineDash([4, 3]); g.strokeStyle = S.coin; g.lineWidth = 1.6; }
+      // hull
+      g.beginPath();
+      if (t === 't') { g.moveTo(-hl, -hh * 0.2); g.lineTo(hl, -hh * 0.2); g.lineTo(hl * 0.8, hh); g.lineTo(-hl * 0.85, hh); g.closePath(); }
+      else if (t === 'c') { g.moveTo(-hl * 0.9, -hh * 0.3); g.lineTo(hl * 1.05, -hh * 0.35); g.quadraticCurveTo(hl * 0.6, hh, 0, hh * 0.9); g.lineTo(-hl * 0.8, hh * 0.8); g.closePath(); }
+      else { g.moveTo(-hl, -hh * 0.5); g.lineTo(hl * 0.95, -hh * 0.4); g.quadraticCurveTo(hl * 0.75, hh * 1.05, hl * 0.1, hh); g.lineTo(-hl * 0.75, hh); g.closePath(); }
+      if (o.ghost) g.stroke(); else { g.fillStyle = t === 'x' ? '#2a211d' : S.hull; g.fill(); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-hl * 0.8, hh * 0.35, hl * 1.6, hh * 0.25); }
+      if (!o.ghost && t === 'f') { g.fillStyle = 'rgba(255,240,200,.85)'; for (let k = -2; k <= 2; k++) g.fillRect(k * hl * 0.3 - 2, -hh * 0.05, 4, 3.5); }
+      // masts and sails
+      const sail = (mx, top, wd, tri) => {
+        g.beginPath();
+        if (tri) { g.moveTo(mx, -hh * 0.6); g.lineTo(mx, -top); g.lineTo(mx + wd, -hh * 0.6); g.closePath(); }
+        else { g.moveTo(mx - wd / 2, -top); g.quadraticCurveTo(mx + wd * 0.1, -top * 0.62, mx - wd / 2, -hh * 0.8); g.lineTo(mx + wd / 2, -hh * 0.8); g.quadraticCurveTo(mx + wd * 0.75, -top * 0.62, mx + wd / 2, -top); g.closePath(); }
+        if (o.ghost) g.stroke(); else { g.fillStyle = t === 'x' ? '#4a2f22' : S.sail; g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke(); }
+        g.strokeStyle = o.ghost ? S.coin : '#3a2a1e'; g.lineWidth = 1.5; if (!o.ghost) { g.beginPath(); g.moveTo(mx, -hh * 0.4); g.lineTo(mx, -top - 4); g.stroke(); }
+      };
+      const tall = L * 0.62;
+      if (t === 's' || t === 'l') sail(0, tall, L * 0.42);
+      else if (t === 'f') { sail(-hl * 0.42, tall * 0.92, L * 0.34); sail(hl * 0.3, tall, L * 0.38); }
+      else if (t === 'c') { sail(-hl * 0.25, tall * 1.02, L * 0.55, true); }
+      else if (t === 'x') sail(0, tall * 0.9, L * 0.4);
+      else if (t === 't') { // a crane with a hook
+        g.strokeStyle = o.ghost ? S.coin : '#3a2a1e'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-hl * 0.3, -hh * 0.2); g.lineTo(-hl * 0.3, -tall * 0.8); g.lineTo(hl * 0.55, -tall * 0.55); g.stroke();
+        g.lineWidth = 1.2; g.beginPath(); g.moveTo(hl * 0.55, -tall * 0.55); g.lineTo(hl * 0.55, -tall * 0.22); g.stroke();
+        g.beginPath(); g.arc(hl * 0.55, -tall * 0.16, L * 0.05, 0, Math.PI); g.stroke();
+        if (!o.ghost) { g.fillStyle = S.sail; g.fillRect(-hl * 0.75, -hh * 0.9, hl * 0.4, hh * 0.7); }
+      }
+      if (t === 'l') { // a crow's nest and a spyglass
+        g.fillStyle = o.ghost ? 'transparent' : '#3a2a1e'; g.fillRect(-L * 0.07, -tall - 9, L * 0.14, 6);
+        g.strokeStyle = o.ghost ? S.coin : '#d8c07a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(L * 0.04, -tall - 7); g.lineTo(L * 0.2, -tall - 12); g.stroke();
+      }
+      // flags: a pennant for you, a square with a cross for the rival
+      if (!o.ghost) {
+        const fx0 = t === 'f' ? hl * 0.3 : t === 'c' ? -hl * 0.25 : t === 't' ? -hl * 0.3 : 0, ft = (t === 'c' ? tall * 1.02 : t === 't' ? tall * 0.8 : tall) + 4;
+        g.fillStyle = S.flag;
+        if (s === 0) { g.beginPath(); g.moveTo(fx0, -ft); g.lineTo(fx0 - L * 0.2, -ft + 3.5); g.lineTo(fx0, -ft + 7); g.closePath(); g.fill(); }
+        else { g.fillRect(fx0 - L * 0.15, -ft, L * 0.15, L * 0.11); g.strokeStyle = '#2a1a16'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(fx0 - L * 0.13, -ft + 1.5); g.lineTo(fx0 - L * 0.02, -ft + L * 0.11 - 1.5); g.moveTo(fx0 - L * 0.02, -ft + 1.5); g.lineTo(fx0 - L * 0.13, -ft + L * 0.11 - 1.5); g.stroke(); }
+      }
+      if (t === 'x' && !o.ghost) { // flames that wait
+        const f = o.burn ? 1.8 : 0.8, now = K.still() ? 0 : (lastT || 0) / 140;
+        for (let k = 0; k < 3; k++) { g.fillStyle = k % 2 ? 'rgba(255,170,40,.95)' : 'rgba(255,90,30,.9)'; g.beginPath(); const fx1 = (k - 1) * hl * 0.45; g.moveTo(fx1 - 5 * f, -hh * 0.5); g.quadraticCurveTo(fx1, -hh * 0.5 - (10 + 4 * Math.sin(now + k)) * f, fx1 + 5 * f, -hh * 0.5); g.fill(); }
+      }
+      g.setLineDash([]);
+      g.restore();
+    }
+    function roleGlyph(g, r, x, y, s, color) {
+      g.save(); g.translate(x, y); g.strokeStyle = color; g.fillStyle = color; g.lineWidth = Math.max(1.6, s * 0.12); g.lineCap = 'round'; g.lineJoin = 'round';
+      if (r === G.GUARD) { g.beginPath(); g.moveTo(0, -s * 0.5); g.lineTo(s * 0.42, -s * 0.32); g.quadraticCurveTo(s * 0.4, s * 0.25, 0, s * 0.52); g.quadraticCurveTo(-s * 0.4, s * 0.25, -s * 0.42, -s * 0.32); g.closePath(); g.stroke(); }
+      else if (r === G.RAID) { g.beginPath(); g.moveTo(-s * 0.42, -s * 0.42); g.lineTo(s * 0.42, s * 0.42); g.moveTo(s * 0.42, -s * 0.42); g.lineTo(-s * 0.42, s * 0.42); g.moveTo(-s * 0.48, s * 0.18); g.lineTo(-s * 0.18, s * 0.48); g.moveTo(s * 0.48, s * 0.18); g.lineTo(s * 0.18, s * 0.48); g.stroke(); }
+      else { g.beginPath(); g.moveTo(0, -s * 0.5); g.lineTo(0, s * 0.28); g.arc(-s * 0.22, s * 0.28, s * 0.22, 0, Math.PI * 0.95); g.stroke(); g.beginPath(); g.arc(0, -s * 0.5, s * 0.1, 0, 7); g.stroke(); }
+      g.restore();
+    }
+    function merchant(g, x, y, L, s, val, sink) {
+      g.save(); g.translate(x, y + sink * L * 0.35); if (sink) { g.rotate(sink * (s ? -0.45 : 0.45)); g.globalAlpha = 1 - sink * 0.85; }
+      if (s) g.scale(-1, 1);
+      const hl = L * 0.5, hh = L * 0.2;
+      g.beginPath(); g.moveTo(-hl, -hh * 0.6); g.lineTo(hl * 0.92, -hh * 0.6); g.quadraticCurveTo(hl * 0.8, hh * 1.1, 0, hh); g.quadraticCurveTo(-hl * 0.9, hh, -hl, -hh * 0.6); g.closePath();
+      g.fillStyle = '#7a5532'; g.fill(); g.fillStyle = s ? SIDE[1].hull : SIDE[0].hull; g.fillRect(-hl * 0.92, -hh * 0.6, hl * 1.84, hh * 0.32);
+      // the cargo: one crate for each coin it is worth
+      const cw = Math.min(L * 0.17, L * 0.7 / Math.max(1, val));
+      for (let k = 0; k < val; k++) { const cx = -hl * 0.55 + k * cw * 1.1; g.fillStyle = '#c99a52'; g.fillRect(cx, -hh * 0.6 - cw * 0.85, cw, cw * 0.85); g.strokeStyle = '#6b4a22'; g.lineWidth = 1; g.strokeRect(cx + 0.5, -hh * 0.6 - cw * 0.85 + 0.5, cw - 1, cw * 0.85 - 1); }
+      g.strokeStyle = '#3a2a1e'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(hl * 0.45, -hh * 0.6); g.lineTo(hl * 0.45, -L * 0.62); g.stroke();
+      g.fillStyle = '#efe6cf'; g.beginPath(); g.moveTo(hl * 0.45, -L * 0.6); g.quadraticCurveTo(hl * 0.95, -L * 0.42, hl * 0.45, -hh * 0.9); g.closePath(); g.fill();
+      g.restore();
+      if (sink > 0 && sink < 1) for (let k = 0; k < val; k++) coin(g, x + (k - val / 2) * 9, y - sink * 30 - k * 4, 5);
+    }
+    function wreck(g, x, y, L, s, kind, a) {
+      g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(s ? 0.35 : -0.35);
+      g.fillStyle = kind === 'm' ? '#6a4a2c' : SIDE[s].dark;
+      g.beginPath(); g.moveTo(-L * 0.4, -L * 0.04); g.lineTo(L * 0.1, -L * 0.1); g.lineTo(L * 0.02, L * 0.08); g.lineTo(-L * 0.35, L * 0.1); g.closePath(); g.fill();
+      g.strokeStyle = kind === 'm' ? '#c99a52' : SIDE[s].hull; g.lineWidth = 2; g.beginPath(); g.moveTo(-L * 0.05, -L * 0.08); g.lineTo(L * 0.18, -L * 0.36); g.stroke();
+      g.fillStyle = kind === 'm' ? '#c99a52' : SIDE[s].hull; g.fillRect(L * 0.2, -L * 0.02, L * 0.12, L * 0.08); g.fillRect(-L * 0.55, L * 0.02, L * 0.1, L * 0.06);
+      g.restore();
+    }
+    function coin(g, x, y, r) { g.fillStyle = '#f2c14e'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#a77a1c'; g.lineWidth = 1.2; g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(x - r * 0.3, y - r * 0.3, r * 0.3, 0, 7); g.fill(); }
+    function coinBadge(g, x, y, r, v) {
+      coin(g, x, y, r); g.fillStyle = '#5b3f0c'; g.font = '800 ' + Math.round(r * 1.15) + 'px ' + cols().font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, x, y + 1);
+    }
+    function chest(g, x, y, s, side0, glow) {
+      g.save(); g.translate(x, y);
+      if (glow) { g.fillStyle = 'rgba(255,215,90,.35)'; g.beginPath(); g.arc(0, 0, s * 0.75, 0, 7); g.fill(); }
+      g.fillStyle = SIDE[side0].dark; K.rr(g, -s * 0.45, -s * 0.1, s * 0.9, s * 0.42, 3); g.fill();
+      g.fillStyle = SIDE[side0].hull; g.beginPath(); g.moveTo(-s * 0.45, -s * 0.08); g.quadraticCurveTo(0, -s * 0.5, s * 0.45, -s * 0.08); g.closePath(); g.fill();
+      g.fillStyle = '#f2c14e'; g.fillRect(-s * 0.07, -s * 0.12, s * 0.14, s * 0.16);
+      g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1; g.strokeRect(-s * 0.45, -s * 0.1, s * 0.9, s * 0.42);
+      g.restore();
+    }
+    // a captain: skin, hat, a beard or a patch; smug when ahead in the last round, cross when behind
+    function face(g, x, y, r, look, name, md) {
+      const h = Math.abs(K.hash(name || 'x') | 0);
+      g.save(); g.translate(x, y);
+      g.fillStyle = SKIN[look[0] % SKIN.length]; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      if (h % 3 === 0) { g.fillStyle = HATS[(h >> 3) % HATS.length]; g.beginPath(); g.arc(0, r * 0.35, r * 0.95, 0.15, Math.PI - 0.15); g.fill(); }   // a beard
+      // eyes
+      g.fillStyle = '#1e1a18'; g.beginPath(); g.arc(-r * 0.36, -r * 0.08, r * 0.11, 0, 7); g.fill();
+      if (h % 4 === 1) { g.fillRect(r * 0.18, -r * 0.24, r * 0.38, r * 0.3); g.strokeStyle = '#1e1a18'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-r * 0.9, -r * 0.55); g.lineTo(r * 0.9, 0); g.stroke(); }
+      else { g.beginPath(); g.arc(r * 0.36, -r * 0.08, r * 0.11, 0, 7); g.fill(); }
+      // mouth
+      g.strokeStyle = '#4a2a20'; g.lineWidth = 1.6; g.beginPath();
+      if (md > 0) g.arc(0, r * 0.22, r * 0.3, 0.2, Math.PI - 0.2); else if (md < 0) g.arc(0, r * 0.62, r * 0.3, Math.PI + 0.35, -0.35); else { g.moveTo(-r * 0.25, r * 0.38); g.lineTo(r * 0.25, r * 0.38); }
+      g.stroke();
+      if (h % 5 === 2) { g.strokeStyle = '#3a2a1e'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-r * 0.4, r * 0.25); g.quadraticCurveTo(0, r * 0.05, r * 0.4, r * 0.25); g.stroke(); }   // a moustache
+      // hat
+      const hc = HATS[look[1] % HATS.length];
+      g.fillStyle = hc;
+      const style = look[1] % 3;
+      if (style === 0) { g.beginPath(); g.moveTo(-r * 1.25, -r * 0.45); g.quadraticCurveTo(0, -r * 1.75, r * 1.25, -r * 0.45); g.quadraticCurveTo(0, -r * 0.8, -r * 1.25, -r * 0.45); g.fill(); }
+      else if (style === 1) { g.beginPath(); g.ellipse(0, -r * 0.62, r * 1.2, r * 0.42, 0, Math.PI, 0); g.fill(); g.fillStyle = '#d9b24a'; g.beginPath(); g.arc(0, -r * 0.82, r * 0.14, 0, 7); g.fill(); }
+      else { g.beginPath(); g.arc(0, -r * 0.35, r * 1.02, Math.PI * 1.05, Math.PI * 1.95); g.closePath(); g.fill(); g.fillRect(r * 0.6, -r * 0.55, r * 0.6, r * 0.18); }
+      g.restore();
+    }
+
+    F.peek = () => ({ M, meta, plan, side, fx: !!fx, pass, PZ: PZ ? { n: PZ.n, answer: PZ.answer, r: PZ.r, theirs: PZ.theirs } : null, pzRes, pzDone, data: D.state, geo,
+      // a point on the page for tests: ship i in the dock, or the middle of a zone
+      ship: i => { const r = C.el.getBoundingClientRect(), p = plan[i] ? placedAt(i) : dockSpots(PZ ? 1 : side)[i]; return p ? [r.left + p.x, r.top + p.y] : null; },
+      zone: (L, role, s) => { const r = C.el.getBoundingClientRect(), ln = geo.lanes[L], me = s == null ? (PZ ? 1 : side) : s, row = role === G.RAID ? 1 - me : me; return [r.left + (role === G.GUARD ? ln.x + ln.w * 0.78 : role === G.SALV ? ln.x + ln.w * 0.2 : ln.x + ln.w * 0.3), r.top + ln.y + ln.h * (row ? 0.75 : 0.25)]; },
+      reader: () => (M && !M.two ? G.bestAgainst(M, G.captainOrders(M)) : null),
+      skip: () => { if (fx) fx.skip = true; },
+      // for pictures and tests: start something, drop a ship without a hand
+      cap: n => startCap(n), puzzle: n => startPuzzle(n), two: () => startTwo(), daily: () => startDaily(), endless: () => startEndless(),
+      drop: (i, L, r) => { if (canPlace()) put(i, [L, r]); }, levels: tab => levels(tab), settings: () => settings() });
+
+    // ---- go on where it was left
+    const cur = P.cur;
+    if (cur && cur.pz && cur.pz >= 1 && cur.pz <= G.PUZZLES) startPuzzle(cur.pz | 0, Array.isArray(cur.plan) ? cur.plan : null);
+    else if (cur && cur.meta && ['cap', 'day', 'end', 'two'].includes(cur.meta.kind) && Array.isArray(cur.inputs)) { try { start(cur.meta, cur.inputs.filter(x => Array.isArray(x) && Array.isArray(x[0]) && Array.isArray(x[1]))); } catch (e) { P.set('cur', null); nextUp(); } }
+    else nextUp();
+    if (!K.still()) L.start();
   }
 
   Cade.registerWidget({
     name: 'Letters of Marque',
-    description: 'Commit ships to escort, raid or salvage across three lanes; the gazette’s losses are your only clue to the rival — six wars, 45 engagements, a daily deduction',
+    description: 'Drag ships into three sea lanes to guard, raid or salvage, read each rival captain’s habit from the wrecks, and win the gold',
     icon: '🏴‍☠️',
-    tags: 'game,strategy,ships,bluff,deduction,war,ai,story,naval,campaign,puzzle,daily,newspaper,admirals',
+    tags: 'game,strategy,ships,bluff,deduction,naval,pirates,duel,puzzle,daily,two players',
     open
   });
 })();

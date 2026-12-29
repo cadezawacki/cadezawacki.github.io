@@ -313,6 +313,7 @@ List every file a widget needs in its manifest `precache` so the dot is honest.
 | `Cade.offline.refresh(force)` | re-read the cache → `Promise` (at most every 8 s unless `force`) |
 | `Cade.offline.on(fn)` | called after each read; returns an unsubscribe function |
 | `Cade.offline.keep(id, on)` | keep a widget offline (downloads it) or no longer → `Promise` |
+| `Cade.offline.keepAll(on, onProgress?)` | keep every widget offline, also those still to come, or no longer → `Promise` of `{ ok, failed, widgets }` |
 | `Cade.offline.always(id)` | is it kept offline? |
 | `Cade.offline.used()` | `{ id: when it was last opened on this device }` (ms); `~name` for a widget without a module |
 
@@ -512,7 +513,7 @@ phone the parts around the stage stand beside it. `ck-stats` > `ck-stat` > `ck-k
 `full`), `ck-btns` (a row of them), `ck-seg` (`tabs`: pages), `ck-chips` (`line`: scrolls sideways) > `ck-chip`,
 `ck-in` (fields: 16px on a phone, or iOS zooms), `ck-field`, `ck-fields`, `ck-range`, `ck-list` > `ck-row` > `main` + `sub`,
 `ck-card`, `ck-empty`, `ck-cells` > `ck-cell` (`done`, `aria-current`), `ck-cut`, `ck-num`, `ck-hold`. On the root:
-`ck-wide` (sideways), `ck-low` (little height); on the panel `ck-touch`. Pressed: `aria-pressed="true"`. Colors `--ck-1` … `--ck-12`.
+`ck-wide` (sideways), `ck-low` (little height); on the panel `ck-touch`; on `<html>` `cade-typing` (something is typed on a phone, the keyboard is open: hide what isn't needed for it). Pressed: `aria-pressed="true"`. Colors `--ck-1` … `--ck-12`.
 
 ---
 

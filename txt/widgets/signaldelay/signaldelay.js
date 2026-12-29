@@ -1,594 +1,346 @@
-/* Signal Delay — drive a rover on a far moon through a link that takes three turns each way.
- * What you send now is carried out three turns later; what you see is three turns old.
+/* Signal Delay: draw a way for a rover on a far moon. Every step you send lands a few turns later,
+ * and every picture you get is that many turns old.
  * Rules, link, solver and the site maker need no page: node txt/widgets/signaldelay/signaldelay.test.js
- * Sites: signaldelay-sites.js (made by the maker below, every one solved by the solver); story: signaldelay-story.js.
+ * Sites: signaldelay-sites.js (each one solved by the solver below).
  */
 (function () {
   'use strict';
   const NODE = typeof module === 'object' && !!module.exports;
-  const K = NODE ? require('../../core/widget-kit.js') : typeof window !== 'undefined' ? window.CadeKit : null;
-  // the rules run in node, on the page and in a worker: their own chance and clamp
+  const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  function rng(seed) {
-    let h = 2166136261 >>> 0; const t = String(seed);
-    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    const r = () => { h = (h + 0x6D2B79F5) >>> 0; let z = h; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
-    r.int = n => Math.floor(r() * n);
-    return r;
-  }
+  const mod = (a, m) => ((a % m) + m) % m;
 
   // =========================================================================
-  // The ground. A site is a grid of characters, one per cell:
-  //   . ground   , ice (solid)   # rock   ~ dust drift (slides on)   ^ > v < slope, downhill that way (no climbing; slides down)
-  //   X crevasse   i thin ice (breaks when anything leaves it)   V vent (erupts on a cycle)   G the waypoint
-  //   * sample (Arm)   x core site (Drill)   p spare part (Arm)   P old probe (Arm with the part, facing it)
-  //   T sled (Arm with your back to it; then it trails)   : track to follow (drive over every one)   L lander, M mast (solid)
+  // The ground. A site is a grid, one character per cell:
+  //   . ground   # rock   X crevasse   = ice (slides on)   G beacon   g beacon on ice (stop on it, don't slide over it)   @ rover   & second rover
+  //   o r x  the same as . # X, but under haze: the map shows "?" until a picture shows the cell
+  //   t old tracks (ground)   P a wreck (solid)   f ground where somebody stands in some pictures   s solar cell (endless)
   // =========================================================================
   const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], DIRS = 'NESW';
-  const SLOPE = { '^': 0, '>': 1, 'v': 2, '<': 3 };
-  const isSolid = c => c === '#' || c === 'P' || c === 'T' || c === 'L' || c === 'M';
-  const isFlat = c => c === '.' || c === ',' || c === 'G' || c === ':' || c === '*' || c === 'x' || c === 'p';
-  const NAMES = { '.': 'Ground', ',': 'Hard ice', '#': 'Rock', '~': 'Dust drift: slides', '^': 'Slope, down to the north', '>': 'Slope, down to the east', 'v': 'Slope, down to the south', '<': 'Slope, down to the west',
-    X: 'Crevasse', i: 'Thin ice: breaks behind you', V: 'Vent', G: 'Waypoint', '*': 'Loose sample: Arm', x: 'Core site: Drill', p: 'Spare part: Arm', P: 'Old probe', T: 'Sled', ':': 'Old track', L: 'Lander', M: 'Relay mast' };
-  const COST = { F: 1, B: 2, L: 1, R: 1, H: 0, A: 1, D: 2, M: 0, C: 0, P: 2, X: 0 };
+  const solid = c => c === '#' || c === 'P';
+  const FOG = { o: '.', r: '#', x: 'X' };
 
-  // A site as the rules want it. raw: { id, name, part, map: 'row|row', d, D, night, devils: [[phase, 'x,y x,y …']], vents: [[x, y, period, phase]],
-  //   storm: [from, to, every, at], relay: [[from, to]], shade: [i …], unk: [i …], par: [turns, power], sol: 'FFRF…', seven: 1 }
+  // raw: { id, name, map: 'row|row', D, dv: [[x0, y0, x1, y1, phase]], pk: turns the trailer keeps behind, dark, line }
   function parse(raw) {
-    const rows = String(raw.map).split('|'), h = rows.length, w = rows[0].length, g = [];
-    let start = 0;
-    rows.forEach((r, y) => { for (let x = 0; x < w; x++) { let c = r[x] || '.'; if (c === '@') { start = y * w + x; c = '.'; } g.push(c); } });
-    const items = [], ice = [], track = [];
-    g.forEach((c, i) => { if (c === '*' || c === 'x' || c === 'p') items.push({ c: i, k: c }); if (c === 'i') ice.push(i); if (c === ':') track.push(i); });
-    const s = {
-      id: raw.id, name: raw.name || '', part: raw.part | 0, n: raw.n | 0, w, h, g, start, d: raw.d | 0, D: raw.D || 3,
-      night: raw.night | 0, items, ice, track, iceAt: {}, itemAt: {}, trackAt: {},
-      probe: g.indexOf('P'), sled: g.indexOf('T'), goal: g.indexOf('G'),
-      devils: (raw.devils || []).map(v => ({ ph: v[0] | 0, path: String(v[1]).trim().split(/\s+/).map(p => { const q = p.split(','); return (+q[1]) * w + (+q[0]); }) })),
-      vents: (raw.vents || []).map(v => ({ c: v[1] * w + v[0], p: v[2], ph: v[3] | 0 })),
-      storm: raw.storm || null, relay: raw.relay || [], shade: {}, unk: {}, par: raw.par || null, sol: raw.sol || '', seven: null, shelter: !!raw.shelter, raw
-    };
-    ice.forEach((c, k) => { s.iceAt[c] = k; }); items.forEach((it, k) => { s.itemAt[it.c] = k; }); track.forEach((c, k) => { s.trackAt[c] = k; });
-    (raw.shade || []).forEach(i => { s.shade[i] = 1; });
-    (raw.unk || []).forEach(i => { s.unk[i] = 1; });
-    s.timed = !!(s.devils.length || s.vents.length || s.night || s.storm);
-    if (raw.seven && s.sol) s.seven = sevenPath(s);
+    const rows = String(raw.map).split('|'), h = rows.length, w = rows[0].length;
+    const g = [], fog = [], deco = [], starts = [], goals = [];
+    let two = -1;
+    rows.forEach((r, y) => { for (let x = 0; x < w; x++) {
+      let c = r[x] || '.'; const i = y * w + x;
+      deco[i] = c === 't' || c === 'f' || c === 'P' ? c : '';
+      fog[i] = FOG[c] ? 1 : 0;
+      if (c === '@') starts.unshift(i); if (c === '&') two = i;
+      if (FOG[c]) c = FOG[c]; else if (c === '@' || c === '&' || c === 't' || c === 'f') c = '.';
+      if (c === 'G' || c === 'g') goals.push(i);
+      g.push(c);
+    } });
+    if (two >= 0) starts.push(two);
+    const s = { id: raw.id, name: raw.name || '', w, h, g, fog, deco, starts, goals, D: raw.D || 3, pk: raw.pk | 0, dark: raw.dark | 0, line: raw.line || '', raw,
+      devils: (raw.dv || []).map(v => devil(w, v)), bat: raw.bat || 999, cell: raw.cell || 8, par: raw.par || 0, sol: raw.sol || '' };
+    s.timed = s.devils.length > 0;
+    s.cycle = s.devils.reduce((a, v) => lcm(a, v.path.length), 1);
     return s;
   }
-  const mod = (a, m) => ((a % m) + m) % m;
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a), lcm = (a, b) => (a / gcd(a, b)) * b;
+  // a dust devil goes from one end of its line to the other and back
+  function devil(w, v) {
+    const [x0, y0, x1, y1] = v, n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0), line = [];
+    for (let k = 0; k <= n; k++) line.push((y0 + sy * k) * w + x0 + sx * k);
+    const path = line.concat(line.slice(1, -1).reverse());
+    return { path, ph: v[4] | 0 };
+  }
   const devilAt = (v, t) => v.path[mod(t + v.ph, v.path.length)];
-  const ventOn = (v, t) => mod(t + v.ph, v.p) === 0;
-  // The storm tears out what is sent for (and seen at) these turns
-  const stormLost = (s, t) => !!(s.storm && t >= s.storm[0] && t <= s.storm[1] && s.storm.slice(3).indexOf(mod(t, s.storm[2])) >= 0);
-  const relayOn = (s, t) => s.relay.some(r => t >= r[0] && t <= r[1]);
-
-  // The rover. t: turn on the site's own clock (orders sent at clock 0 are carried out at t = 3), used: power so far
-  function rover(s) { return { t: 0, x: s.start % s.w, y: (s.start / s.w) | 0, d: s.d, used: 0, got: 0, fix: 0, br: 0, vis: 0, sled: -1, lamp: 0, cam: 0, prog: null, lost: '', won: false, ev: null }; }
-  const clone = r => ({ t: r.t, x: r.x, y: r.y, d: r.d, used: r.used, got: r.got, fix: r.fix, br: r.br, vis: r.vis, sled: r.sled, lamp: r.lamp, cam: r.cam, prog: r.prog ? r.prog.slice() : null, lost: r.lost, won: r.won, ev: null });
-  // What is on a cell now (broken ice is a crevasse, what was taken is ground, the hitched sled is off its place)
-  function tile(s, r, i) {
-    const c = s.g[i];
-    if (c === 'i') return r.br & (1 << s.iceAt[i]) ? 'X' : 'i';
-    if (c === '*' || c === 'x' || c === 'p') return r.got & (1 << s.itemAt[i]) ? '.' : c;
-    if (c === 'T') return r.sled >= 0 ? '.' : 'T';
-    return c;
-  }
   const inside = (s, x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h;
-  const ev = (r, e) => { if (r.ev) r.ev.push(e); };
+  const truth = s => i => s.g[i];
 
-  // One cell in direction dir, then whatever the ground does with it (slides). → true if it moved
-  function drive(s, r, dir, pushed) {
-    const nx = r.x + DX[dir], ny = r.y + DY[dir];
-    if (!inside(s, nx, ny) || isSolid(tile(s, r, ny * s.w + nx)) || (r.sled >= 0 && ny * s.w + nx === r.sled)) { ev(r, { k: 'bump', x: nx, y: ny }); return false; }
-    let mv = dir, guard = 0;
-    const been = [ny * s.w + nx];
-    step1(s, r, nx, ny);
-    while (!r.lost && guard++ < 60) {
-      const c = tile(s, r, r.y * s.w + r.x);
-      if (SLOPE[c] != null) mv = SLOPE[c]; else if (c !== '~') break;
-      const ax = r.x + DX[mv], ay = r.y + DY[mv];
-      if (!inside(s, ax, ay) || isSolid(tile(s, r, ay * s.w + ax)) || (r.sled >= 0 && ay * s.w + ax === r.sled) || been.indexOf(ay * s.w + ax) >= 0) break;   // two slopes facing each other: it rests between them
-      been.push(ay * s.w + ax);
-      ev(r, { k: 'slide', d: mv });
-      step1(s, r, ax, ay);
-    }
-    if (pushed) ev(r, { k: 'push', d: dir });
-    return true;
+  // The world at one turn: rovers' cells and faces, the trail the trailer follows (the last cells of the first rover)
+  function start(s) {
+    const tr = []; for (let k = 0; k < s.pk + 2; k++) tr.push(s.starts[0]);
+    return { t: 0, pos: s.starts.slice(), dir: s.starts.map(() => 0), lost: '', at: -1, won: false, tr, m0: -1, got: null, bat: 0, ev: null };
   }
-  function step1(s, r, nx, ny) {
-    const from = r.y * s.w + r.x, to = ny * s.w + nx;
-    r.x = nx; r.y = ny;
-    if (s.g[from] === 'i' && !(r.br & (1 << s.iceAt[from]))) { r.br |= 1 << s.iceAt[from]; ev(r, { k: 'crack', c: from }); }
-    if (r.sled >= 0) {                                 // the sled takes the place the rover left
-      const sf = r.sled; r.sled = from;
-      if (sf !== from && s.g[sf] === 'i' && !(r.br & (1 << s.iceAt[sf]))) r.br |= 1 << s.iceAt[sf];
-      const under = tile(s, r, from);
-      if (under === 'X') { r.lost = 'sled'; return; }
-    }
-    const c = tile(s, r, to);
-    if (c === 'X') { r.lost = 'fell'; return; }
-    if (s.trackAt[to] != null) r.vis |= 1 << s.trackAt[to];
-  }
+  const copy = a => ({ t: a.t, pos: a.pos.slice(), dir: a.dir.slice(), lost: a.lost, at: a.at, won: a.won, tr: a.tr.slice(), m0: a.m0, got: a.got, bat: a.bat, ev: null });
+  // where the trailer is at this turn (-1: not out yet). It drives the first rover's own cells, pk turns behind.
+  const trailAt = (s, a, back) => { back = back || 0; const j = a.t - back - s.pk; return s.pk && a.m0 >= 0 && j >= a.m0 - 1 ? a.tr[a.tr.length - 1 - s.pk - back] : -1; };
 
-  // The rover carries out one order (or a step of its program, or nothing)
-  function act(s, r, o) {
-    const here = r.y * s.w + r.x, ahead = (r.y + DY[r.d]) * s.w + r.x + DX[r.d], bx = r.x - DX[r.d], by = r.y - DY[r.d];
-    if (!o || o === 'H' || o === 'X') return;
-    if (o === 'F' || o === 'f') { r.used += 1; drive(s, r, r.d); return; }
-    r.used += COST[o[0]] || 0;
-    switch (o[0]) {
-      case 'B': if (r.sled >= 0) ev(r, { k: 'bump' }); else drive(s, r, (r.d + 2) % 4); break;
-      case 'L': r.d = (r.d + 3) % 4; break;
-      case 'R': r.d = (r.d + 1) % 4; break;
-      case 'A': {
-        const k = s.itemAt[here];
-        if (k != null && s.items[k].k !== 'x' && !(r.got & (1 << k))) { r.got |= 1 << k; ev(r, { k: 'take', c: here, what: s.items[k].k }); break; }
-        if (inside(s, r.x + DX[r.d], r.y + DY[r.d]) && ahead === s.probe && !r.fix && hasPart(s, r)) { r.fix = 1; ev(r, { k: 'fix' }); break; }
-        if (inside(s, bx, by) && by * s.w + bx === s.sled && r.sled < 0) { r.sled = s.sled; ev(r, { k: 'hitch' }); break; }
-        ev(r, { k: 'miss' }); break;
+  // One turn: the order that lands now is carried out, then the world moves. look(i): the ground as the one who asks believes it.
+  function step(s, a, o, look, keep) {
+    const n = copy(a); n.t = a.t + 1; if (keep) n.ev = [];
+    if (a.lost || a.won) return n;
+    look = look || truth(s);
+    const ev = e => { if (n.ev) n.ev.push(e); };
+    const d = DIRS.indexOf(o);
+    if (d >= 0) {
+      const order = n.pos.map((p, i) => i).sort((i, j) => (n.pos[j] % s.w * DX[d] + ((n.pos[j] / s.w) | 0) * DY[d]) - (n.pos[i] % s.w * DX[d] + ((n.pos[i] / s.w) | 0) * DY[d]));
+      for (const i of order) {
+        n.dir[i] = d;
+        const free = c => { const x = c % s.w + DX[d], y = ((c / s.w) | 0) + DY[d], j = y * s.w + x; return inside(s, x, y) && !solid(look(j)) && n.pos.indexOf(j) < 0 ? j : -1; };
+        let j = free(n.pos[i]);
+        if (j < 0) { ev({ k: 'bump', i }); continue; }
+        let slid = 0;
+        for (;;) {
+          n.pos[i] = j;
+          if (look(j) === 'X') { n.lost = 'fell'; n.at = j; ev({ k: 'fell', i }); return n; }
+          if (look(j) === 's' && !(n.got && n.got[j])) { n.got = Object.assign({}, n.got); n.got[j] = 1; n.bat += s.cell; ev({ k: 'cell', c: j }); }
+          if (look(j) !== '=' && look(j) !== 'g') break;
+          const q = free(j); if (q < 0) break;
+          j = q; slid++;
+        }
+        ev({ k: 'move', i, slid });
       }
-      case 'D': {
-        const k = s.itemAt[here];
-        if (k != null && s.items[k].k === 'x' && !(r.got & (1 << k))) { r.got |= 1 << k; ev(r, { k: 'core', c: here }); } else ev(r, { k: 'miss' });
-        break;
-      }
-      case 'M': r.lamp = r.lamp ? 0 : 1; break;
-      case 'C': r.cam = r.cam ? 0 : 1; break;
-      case 'P': ev(r, { k: 'ping' }); break;
-      case 'G': r.prog = [+o[1] || 3, o[2] || 'n']; runProg(s, r); break;
     }
-  }
-  const hasPart = (s, r) => s.items.some((it, k) => it.k === 'p' && (r.got & (1 << k)));
-  // A program step: look ahead (no delay, the rover's own eyes), stop or drive. → true if it drove
-  function progStops(s, r) {
-    const nx = r.x + DX[r.d], ny = r.y + DY[r.d], c = inside(s, nx, ny) ? tile(s, r, ny * s.w + nx) : '#';
-    const blocked = isSolid(c) || (r.sled >= 0 && ny * s.w + nx === r.sled);
-    return r.prog[1] === 'b' ? blocked : r.prog[1] === 'f' ? blocked || !isFlat(c) : false;
-  }
-  function runProg(s, r) {
-    if (progStops(s, r)) { r.prog = null; ev(r, { k: 'halt' }); return false; }
-    r.used += r.prog === null ? 0 : 1;
-    drive(s, r, r.d);
-    if (r.prog && --r.prog[0] <= 0) r.prog = null;
-    return true;
-  }
-
-  // The world moves on: devils, vents, power, the night, the tasks
-  function world(s, r) {
-    const t = r.t;
-    if (!r.lost) s.devils.forEach(v => {
-      const a = devilAt(v, t - 1), b = devilAt(v, t);
-      if (b !== r.y * s.w + r.x || a === b) return;
-      const ax = a % s.w, ay = (a / s.w) | 0, bx = b % s.w, by = (b / s.w) | 0, dir = by < ay ? 0 : bx > ax ? 1 : by > ay ? 2 : 3;
-      drive(s, r, dir, true);
-    });
-    const here = r.y * s.w + r.x;
-    if (!r.lost && s.vents.some(v => v.c === here && ventOn(v, t))) r.lost = 'vent';
-    if (!r.lost && s.shade[here]) r.used += 1;
-    if (!r.lost && r.lamp) r.used += 1;
-    if (!r.lost && done(s, r)) r.won = true;
-    if (!r.lost && !r.won && r.used > budgetOf(s, r)) r.lost = 'power';
-    if (!r.lost && !r.won && s.night && t >= s.night) r.lost = 'night';
-  }
-  const budgetOf = (s) => (s.budget != null ? s.budget : 1e9);
-  // the battery for a site: a share above the least power, and never less than the shortest way needs with some to spare
-  function battery(s, mult, plus) {
-    let r = rover(s); r = stepWith(s, r, null); r = stepWith(s, r, null);
-    for (const o of s.sol) r = stepWith(s, r, o);
-    return Math.max(Math.ceil((s.par ? s.par[1] : r.used) * mult) + plus, r.used + plus);
-  }
-  function done(s, r) {
-    const all = (1 << s.items.length) - 1;
-    if ((r.got & all) !== all) return false;
-    if (s.probe >= 0 && !r.fix) return false;
-    if (s.sled >= 0 && r.sled < 0) return false;
-    if (s.track.length && r.vis !== (1 << s.track.length) - 1) return false;
-    return r.y * s.w + r.x === s.goal;
-  }
-  // One turn of the site's clock with order o carried out (no link): for the solver and the console
-  function stepWith(s, r, o, keepEv) {
-    const n = clone(r); n.t = r.t + 1; if (keepEv) n.ev = [];
-    if (r.lost || r.won) { n.t = r.t; return n; }
-    act(s, n, o);
-    if (!n.lost) world(s, n);
+    // the devils
+    for (const v of s.devils) {
+      const b = devilAt(v, n.t), p = devilAt(v, n.t - 1);
+      for (let i = 0; i < n.pos.length; i++) if (n.pos[i] === b || (n.pos[i] === p && a.pos[i] === b)) { n.lost = 'devil'; n.at = n.pos[i]; ev({ k: 'devil', i }); return n; }
+    }
+    // the trailer
+    if (s.pk) {
+      n.tr.push(n.pos[0]); n.tr.shift();
+      if (n.m0 < 0 && n.pos[0] !== a.pos[0]) n.m0 = n.t;
+      const c = trailAt(s, n), back = trailAt(s, n, 1);
+      if (c >= 0 && (c === n.pos[0] || (back === n.pos[0] && a.pos[0] === c))) { n.lost = 'trail'; n.at = n.pos[0]; ev({ k: 'trail' }); return n; }
+    }
+    if (s.goals.length && n.pos.every(p => s.g[p] === 'G' || s.g[p] === 'g')) { n.won = true; ev({ k: 'won' }); return n; }
+    if (n.t >= s.bat + n.bat) { n.lost = 'battery'; n.at = n.pos[0]; ev({ k: 'battery' }); }
     return n;
   }
 
   // =========================================================================
-  // The link. One packet goes out on every turn of the clock (Hold when nothing is queued).
-  // A packet stamped c is carried out on the site's turn c + 3, whatever the delay: with a longer delay the
-  // site's clock starts earlier (turn 3 - D at clock 0), so every site plays the same at any delay.
+  // The link. The clock moves one turn at a time; on each turn one order goes up (a wait when nothing is drawn).
+  // The order sent at turn c is carried out at turn c + D; the picture of turn c arrives at turn c + D.
+  // run: { s, D, t, sent: [order by turn], S: [world by turn], queue: [orders not sent yet] }
   // =========================================================================
-  // run: { s, D, c (clock), sent: [orders by stamp], hist: [rover after each world step k], inbox: [orders that arrived, waiting] }
-  function link(s, D) {
-    const r0 = rover(s); r0.t = 3 - D;
-    return { s, D, c: 0, sent: [], hist: [r0], inbox: [], ibx: [[]] };
+  function link(s, D) { return { s, D: D || s.D, t: 0, sent: ['.'], S: [start(s)], queue: [] }; }
+  function tick(run) {
+    const t = ++run.t, o = run.queue.length ? run.queue.shift() : '.';
+    run.sent[t] = o;
+    run.S[t] = step(run.s, run.S[t - 1], t - run.D >= 1 ? run.sent[t - run.D] : '.', null, true);
+    return run.S[t];
   }
-  // One world step of the link: what arrived (p) joins the rover's inbox, then the rover acts. → the next rover (inbox changed in place)
-  function linkStep(s, prev, inbox, p, lostUp) {
-    const r = clone(prev); r.t = prev.t + 1; r.ev = [];
-    if (prev.lost || prev.won) return r;
-    if (lostUp) r.ev.push({ k: 'lostup', o: p }); else if (p && p !== 'H') inbox.push(p);
-    let o2 = null;
-    const ab = inbox.indexOf('X');
-    if (ab >= 0) { inbox.splice(0, ab + 1); if (r.prog) r.ev.push({ k: 'abort' }); r.prog = null; o2 = 'X'; }   // an abort jumps the queue and clears what came before it
-    if (!o2 && r.prog) {
-      if (!progStops(s, r)) { r.used += 1; drive(s, r, r.d); r.ev.push({ k: 'prog' }); if (r.prog && --r.prog[0] <= 0) r.prog = null; o2 = 'g'; }
-      else { r.prog = null; r.ev.push({ k: 'halt' }); }
+  const seenT = run => Math.max(0, run.t - run.D);
+  const seen = run => run.S[seenT(run)];
+  // is there anything still to come? (orders on the way, pictures of what they did, an end not yet seen)
+  function busy(run) {
+    if (run.queue.length) return true;
+    for (let c = Math.max(1, run.t - 2 * run.D + 1); c <= run.t; c++) if (run.sent[c] !== '.') return true;
+    const a = run.S[run.t], b = seen(run);
+    if ((a.lost || a.won) && !(b.lost || b.won)) return true;
+    return !!(run.s.pk && a.m0 >= 0 && !a.lost && !a.won);          // the trailer doesn't stop while you do
+  }
+  // The reckoning: from the last picture, over the ground as it is known, through every order sent and drawn.
+  // → { now, ghost, steps: [{ t, pos, kind: 'done' | 'fly' | 'queue', o, lost }] }
+  function reckon(run, look) {
+    const s = run.s, t0 = seenT(run);
+    let a = run.S[t0];
+    const steps = [];
+    let now = a;
+    for (let t = t0 + 1; t <= run.t + run.D + run.queue.length; t++) {
+      const c = t - run.D, o = c < 1 ? '.' : c <= run.t ? run.sent[c] : run.queue[c - run.t - 1];
+      a = step(s, a, o, look);
+      steps.push({ t, pos: a.pos.slice(), dir: a.dir.slice(), kind: t <= run.t ? 'done' : c <= run.t ? 'fly' : 'queue', o, lost: a.lost, won: a.won, tr: trailAt(s, a) });
+      if (t === run.t) now = a;
     }
-    if (!o2 && inbox.length) { o2 = inbox.shift(); r.ev.push({ k: 'do', o: o2 }); act(s, r, o2); }
-    if (!r.lost && r.t >= 1) world(s, r);                                    // the site starts at turn 1, whatever the delay
-    return r;
+    return { now, ghost: a, steps };
   }
-  // Send one order: the clock moves on by one, and the world with it
-  function send(run, o) {
-    const c = run.c, st = c + 1 - run.D;
-    run.sent.push(o || 'H'); run.c = c + 1;
-    const r = linkStep(run.s, run.hist[c], run.inbox, st >= 0 ? run.sent[st] : null, st >= 0 && stormLost(run.s, st + 3));
-    run.hist.push(r); run.ibx.push(run.inbox.slice());
-    return r;
-  }
-  // The newest picture at clock c: the world step k, or -1
-  function newest(run, c) {
-    if (c == null) c = run.c;
-    for (let k = Math.min(c, run.hist.length - 1); k >= 0; k--) { if (arrives(run, k) <= c && !frameLost(run, k)) return k; }
-    return -1;
-  }
-  const tauOf = (run, k) => k + 3 - run.D;
-  const arrives = (run, k) => (k === 0 ? 0 : k + (relayOn(run.s, tauOf(run, k)) ? 1 : run.D));
-  const frameLost = (run, k) => k > 0 && stormLost(run.s, tauOf(run, k));
 
   // =========================================================================
-  // The solver: the fewest turns, by looking at every state of the rover turn by turn (the site's own clock,
-  // orders from turn 3 on, nothing where the storm tears the packet out). → { sol: 'FFR…', t, p } | null
+  // The solver: the fewest turns, every state of the rovers turn by turn. Orders land from turn D + 1 on.
+  // → { sol: 'NNE.…' (the orders, from the first send), t: the turn of arrival } | null
   // =========================================================================
-  function keyOf(s, r) { return r.x + r.y * s.w + ',' + r.d + ',' + r.got + ',' + r.fix + ',' + r.br + ',' + r.vis + ',' + r.sled + (s.timed ? ',' + r.t : ''); }
-  function choices(s, r) {
-    const out = ['F', 'L', 'R', 'B', 'H'], here = r.y * s.w + r.x;
-    if (s.itemAt[here] != null && !(r.got & (1 << s.itemAt[here]))) out.push(s.items[s.itemAt[here]].k === 'x' ? 'D' : 'A');
-    else if (s.probe >= 0 && !r.fix && (r.y + DY[r.d]) * s.w + r.x + DX[r.d] === s.probe && inside(s, r.x + DX[r.d], r.y + DY[r.d])) out.push('A');
-    else if (s.sled >= 0 && r.sled < 0 && inside(s, r.x - DX[r.d], r.y - DY[r.d]) && (r.y - DY[r.d]) * s.w + r.x - DX[r.d] === s.sled) out.push('A');
-    return out;
+  function keyOf(s, a) {
+    let k = a.pos.join(',');
+    if (s.timed) k += '|' + mod(a.t, s.cycle);
+    if (s.pk) k += '|' + (a.m0 < 0 ? '-' : Math.min(a.t - a.m0, s.pk + 2) + ':' + a.tr.join(','));
+    return k;
   }
   function solve(s, o) {
     o = o || {};
-    const max = o.max || 160, cap = o.cap || 400000;
-    let r = rover(s); r = stepWith(s, r, null); r = stepWith(s, r, null);   // turns 1 and 2: nothing has arrived yet
-    if (r.lost) return null;
-    // each state once; of two ways to it in the same number of turns the one with less power (driving forward rather than back) is kept
-    const seen = new Map([[keyOf(s, r), { r, up: null, o: '', L: 0 }]]);
-    let layer = [seen.values().next().value], count = 0, L = 0;
-    while (layer.length && layer[0].r.t < max) {
-      const next = [], wins = [];
-      L++;
-      for (const n of layer) {
-        const lost = stormLost(s, n.r.t + 1);
-        for (const c of lost ? ['H'] : choices(s, n.r)) {
-          if (c === 'H' && !s.timed) continue;                         // waiting changes nothing where nothing moves
-          const m = stepWith(s, n.r, c);
-          if (m.lost) continue;
-          const k = keyOf(s, m), was = seen.get(k);
-          if (was) { if (was.L === L && m.used < was.r.used) { was.r = m; was.up = n; was.o = lost ? 'H' : c; } continue; }
-          const x = { r: m, up: n, o: lost ? 'H' : c, L };
-          seen.set(k, x);
-          if (m.won) wins.push(x); else next.push(x);
-          if (++count > cap) return null;
+    const max = o.max || 90, cap = o.cap || 400000, D = o.D || s.D, look = o.look || null;
+    let a = start(s);
+    const bat = s.bat; s.bat = 999;
+    try {
+      for (let k = 0; k < D; k++) { a = step(s, a, '.', look); if (a.lost) return null; }
+      const seenK = new Set([keyOf(s, a)]);
+      let layer = [{ a, up: null, o: '' }], count = 0;
+      const wait = s.timed || s.pk;
+      while (layer.length && layer[0].a.t < max) {
+        const next = [];
+        for (const n of layer) {
+          for (const c of wait ? ['N', 'E', 'S', 'W', '.'] : ['N', 'E', 'S', 'W']) {
+            const m = step(s, n.a, c, look);
+            if (m.lost) continue;
+            const x = { a: m, up: n, o: c };
+            if (m.won) { let sol = ''; for (let y = x; y.up; y = y.up) sol = y.o + sol; return { sol, t: m.t }; }
+            const k = keyOf(s, m);
+            if (seenK.has(k)) continue;
+            seenK.add(k); next.push(x);
+            if (++count > cap) return null;
+          }
         }
+        layer = next;
       }
-      if (wins.length) {
-        const x = wins.reduce((a, b) => (b.r.used < a.r.used ? b : a));
-        let sol = ''; for (let y = x; y.up; y = y.up) sol = y.o + sol;
-        return { sol, t: x.r.t, p: x.r.used, states: seen.size };
-      }
-      layer = next;
-    }
-    return null;
+      return null;
+    } finally { s.bat = bat; }
   }
-  // The least power (a little longer is fine): Dijkstra over power, then turns
-  function solvePower(s, o) {
-    o = o || {};
-    const max = o.max || 160, cap = o.cap || 300000;
-    let r = rover(s); r = stepWith(s, r, null); r = stepWith(s, r, null);
-    const best = new Map(), open = [];
-    const put = (p, x) => { (open[p] = open[p] || []).push(x); };
-    best.set(keyOf(s, r), 0); put(r.used, { r });
-    let count = 0;
-    for (let p = 0; p < open.length; p++) {
-      const q = open[p]; if (!q) continue;
-      for (let i = 0; i < q.length; i++) {
-        const n = q[i];
-        if (n.r.won) return { t: n.r.t, p: n.r.used };
-        if (n.r.t >= max || ++count > cap) continue;
-        const lost = stormLost(s, n.r.t + 1);
-        for (const c of lost ? ['H'] : choices(s, n.r)) {
-          if (c === 'H' && !s.timed) continue;
-          const m = stepWith(s, n.r, c);
-          if (m.lost) continue;
-          const k = keyOf(s, m), was = best.get(k);
-          if (was != null && was <= m.used) continue;
-          best.set(k, m.used); put(m.used, { r: m });
-        }
-      }
-    }
-    return null;
-  }
-  // The sends that carry out a solution at a delay: what is carried out at turn t was sent at clock t - 3
-  const sendsOf = sol => sol.split('');
-  // Plays a list of sends through the real link. → the run
-  function play(s, sends, D) {
-    const run = link(s, D || s.D);
-    for (const o of sends) { send(run, o); if (run.hist[run.c].won || run.hist[run.c].lost) return run; }
-    for (let k = 0; k < run.D + 2 && !run.hist[run.c].won && !run.hist[run.c].lost; k++) send(run, 'H');
+  // Plays orders through the real link (sent one a turn), then lets it run out. → the run
+  function play(s, orders, D) {
+    const run = link(s, D);
+    run.queue = orders.split('');
+    let guard = 0;
+    while (busy(run) && guard++ < 400) { tick(run); const b = seen(run); if (b.lost || b.won) break; }
     return run;
   }
 
-  // The old rover runs the same good line three turns ahead: where the shortest way stands at each clock turn, then straight on, off the map
-  function sevenPath(s) {
-    let r = rover(s); r = stepWith(s, r, null); r = stepWith(s, r, null);
-    const cells = [s.start, s.start, s.start];
-    let px = r.x, py = r.y, d = s.d;
-    for (const o of s.sol) { r = stepWith(s, r, o); if (r.x !== px || r.y !== py) d = r.x > px ? 1 : r.x < px ? 3 : r.y > py ? 2 : 0; px = r.x; py = r.y; cells[r.t] = r.y * s.w + r.x; }
-    for (let i = 1; i < cells.length; i++) if (cells[i] == null) cells[i] = cells[i - 1];
-    let x = r.x, y = r.y;
-    while (inside(s, x + DX[d], y + DY[d])) { x += DX[d]; y += DY[d]; cells.push(y * s.w + x); }
-    cells.push(-1);
-    return cells;
-  }
-  const sevenAt = (s, t) => (s.seven ? s.seven[clamp(t + 3, 0, s.seven.length - 1)] : -1);
-  // which way the old rover faces at clock t: toward its next cell, or the way it came
-  function sevenDir(s, t) {
-    const L = s.seven, i = clamp(t + 3, 0, L.length - 1), c = L[i], dir = (a, b) => { const dx = b % s.w - a % s.w, dy = ((b / s.w) | 0) - ((a / s.w) | 0); return dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0; };
-    if (c < 0) return 0;
-    for (let j = i + 1; j < L.length && L[j] >= 0; j++) if (L[j] !== c) return dir(c, L[j]);
-    for (let j = i - 1; j >= 0; j--) if (L[j] !== c) return dir(L[j], c);
-    return s.d;
-  }
-
-  // =========================================================================
-  // What the cameras see. → { cells: [i …] } from a rover pose
-  // =========================================================================
-  function sight(s, r, dark) {
-    const out = new Set(), x0 = r.x, y0 = r.y, here = y0 * s.w + x0;
-    const lit = i => !(dark || s.shade[i]) || (r.lamp && Math.abs(i % s.w - x0) + Math.abs(((i / s.w) | 0) - y0) <= 3);
-    out.add(here);
-    const look = (x, y) => {
-      if (!inside(s, x, y)) return;
-      const i = y * s.w + x;
-      // line of sight: nothing solid on the way
-      const n = Math.max(Math.abs(x - x0), Math.abs(y - y0)) * 3;
-      for (let k = 1; k < n; k++) { const px = Math.round(x0 + (x - x0) * k / n), py = Math.round(y0 + (y - y0) * k / n), j = py * s.w + px; if (j !== here && j !== i && isSolid(s.g[j]) && s.g[j] !== 'T') return; }
-      if (lit(i)) out.add(i);
+  // What a picture shows: around the rover, and a cone ahead (shorter in the dark); rock hides what is behind it.
+  function sight(s, pos, dir, dark) {
+    const out = [], x0 = pos % s.w, y0 = (pos / s.w) | 0, R = dark ? 1 : 4;
+    const blocked = (x, y) => {
+      const n = Math.max(Math.abs(x - x0), Math.abs(y - y0)) * 2;
+      for (let k = 1; k < n; k++) { const px = Math.round(x0 + (x - x0) * k / n), py = Math.round(y0 + (y - y0) * k / n), j = py * s.w + px; if (j !== pos && (px !== x || py !== y) && solid(s.g[j])) return true; }
+      return false;
     };
-    if (r.cam) { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) look(x0 + dx, y0 + dy); }
-    else {
-      const f = r.d, sx = DX[(f + 1) % 4], sy = DY[(f + 1) % 4];
-      for (let k = -1; k <= 1; k++) look(x0 + sx * k, y0 + sy * k);
-      for (let a = 1; a <= 5; a++) { const wd = a < 3 ? 1 : a < 5 ? 2 : 3; for (let l = -wd; l <= wd; l++) look(x0 + DX[f] * a + sx * l, y0 + DY[f] * a + sy * l); }
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      const x = x0 + dx, y = y0 + dy; if (!inside(s, x, y)) continue;
+      const f = dx * DX[dir] + dy * DY[dir], l = Math.abs(dx * DX[(dir + 1) % 4] + dy * DY[(dir + 1) % 4]);
+      const near = Math.abs(dx) <= 1 && Math.abs(dy) <= 1;
+      if (near || (f >= 1 && f <= R && l <= Math.ceil(f * 0.7) && !blocked(x, y))) out.push(y * s.w + x);
     }
-    return [...out];
+    return out;
   }
 
   // =========================================================================
-  // The site maker: random ground by a recipe, then the solver; the dull ones are thrown away.
+  // The site maker, for the daily, the endless traverse and the sites file.
+  // rc: { w, h, D, rock, crev, ice, fog, dv, pk, two, dark, len: [least, most turns] }
   // =========================================================================
-  // recipe: { w, h, rock, dust, slopes, crev, ice, devils, vents, shade, samples, cores, repair, tow, track, night, storm, relay, D, min, max, need }
   function make(rc, seed) {
-    const R = rng(seed), w = rc.w, h = rc.h, g = new Array(w * h).fill(rc.base || '.');
-    const at = (x, y) => y * w + x, free = i => g[i] === '.' || g[i] === ',';
-    const sx = 0 + R.int(2), sy = h - 1 - R.int(Math.max(1, h >> 1)), gx = w - 1 - R.int(2), gy = R.int(Math.max(1, h >> 1));
-    const keep = new Set();
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (inside({ w, h }, sx + dx, sy + dy)) keep.add(at(sx + dx, sy + dy)); if (inside({ w, h }, gx + dx, gy + dy)) keep.add(at(gx + dx, gy + dy)); }
-    const put = (i, c) => { if (!keep.has(i)) g[i] = c; };
-    const blob = (c, n) => { let x = R.int(w), y = R.int(h); for (let k = 0; k < n; k++) { if (inside({ w, h }, x, y)) put(at(x, y), c); const d = R.int(4); x += DX[d]; y += DY[d]; } };
-    // crevasses: lines across, with a few ways over (ground, or thin ice where there is ice)
-    for (let k = 0; k < (rc.crev || 0); k++) {
-      const vert = R() < 0.6, len = vert ? h : w, pos = 2 + R.int((vert ? w : h) - 4), gaps = new Set();
-      const ng = 1 + R.int(2); for (let q = 0; q < ng; q++) gaps.add(R.int(len));
-      let off = pos;
-      for (let a = 0; a < len; a++) {
-        if (R() < 0.3) off = clamp(off + (R() < 0.5 ? -1 : 1), 1, (vert ? w : h) - 2);
-        const i = vert ? at(off, a) : at(a, off);
-        if (gaps.has(a)) { if (rc.ice && R() < 0.75) put(i, 'i'); } else put(i, 'X');
+    const r = K.rng(seed), w = rc.w, h = rc.h, g = [];
+    for (let i = 0; i < w * h; i++) g.push('.');
+    const at = (x, y) => y * w + x, put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g[at(x, y)] = c; };
+    // ice in sheets (or a whole field of it), crevasses in cracks, rock scattered and in ridges
+    if (rc.field) for (let y = 1; y < h - 2; y++) for (let x = 0; x < w; x++) g[at(x, y)] = '=';
+    for (let k = 0; k < (rc.ice || 0); k++) { const x = r.int(w - 1), y = 1 + r.int(h - 3), a = 2 + r.int(3), b = 1 + r.int(3); for (let u = 0; u < a; u++) for (let v = 0; v < b; v++) put(x + u, y + v, '='); }
+    for (let k = 0; k < (rc.crev || 0); k++) { const x = r.int(w), y = 1 + r.int(h - 2), d = r.int(2), n = 2 + r.int(3); for (let u = 0; u < n; u++) put(x + (d ? 0 : u), y + (d ? u : 0), 'X'); }
+    for (let k = 0; k < (rc.ridge || 0); k++) { const y = 1 + r.int(h - 2), gap = r.int(w); for (let x = 0; x < w; x++) if (Math.abs(x - gap) > (rc.gap || 0)) put(x, y, r() < 0.8 ? '#' : 'X'); }
+    for (let i = 0; i < w * h; i++) if ((g[i] === '.' || g[i] === '=') && r() < (rc.rock || 0)) g[i] = '#';
+    if (rc.holes) for (let i = 0; i < w * h; i++) if (g[i] === '=' && r() < rc.holes) g[i] = 'X';
+    // the rovers start low, the beacons stand high
+    const sx = r.int(w), gx = r.int(w);
+    put(sx, h - 1, '@'); if (rc.field) put(r.int(w), 2 + r.int(h - 5), 'g'); else put(gx, 0, 'G');
+    if (rc.two) { let x2 = r.int(w); while (x2 === sx) x2 = r.int(w); put(x2, h - 1 - r.int(2), '&'); let g2 = r.int(w); while (g2 === gx) g2 = r.int(w); put(g2, r.int(2), 'G'); }
+    // keep the starts clear around
+    [[sx, h - 2], [sx - 1, h - 1], [sx + 1, h - 1]].forEach(([x, y]) => { if (x >= 0 && x < w && g[at(x, y)] !== '@' && g[at(x, y)] !== '&' && g[at(x, y)] !== 'G') g[at(x, y)] = '.'; });
+    const dv = [];
+    for (let k = 0; k < (rc.dv || 0); k++) {
+      const y = 1 + r.int(h - 3), x0 = r.int(Math.max(1, w - 3)), n = 2 + r.int(Math.min(4, w - x0 - 1)), vert = r() < 0.3;
+      const v = vert ? [x0 + 1, Math.max(0, y - 1), x0 + 1, Math.min(h - 2, y - 1 + n)] : [x0, y, Math.min(w - 1, x0 + n), y];
+      v.push(r.int(8));
+      dv.push(v);
+      // a devil's own line is open ground
+      const d0 = devil(w, v); d0.path.forEach(i => { if (g[i] !== '@' && g[i] !== '&' && g[i] !== 'G') g[i] = '.'; });
+    }
+    let raw = { map: rows(g, w), D: rc.D || 3, dv, pk: rc.pk || 0, dark: rc.dark || 0 };
+    // haze over a few cells near the shortest way
+    if (rc.fog) {
+      const s0 = Object.assign(parse(raw), { pk: 0 }), sol = solve(s0, { max: 60, cap: 60000 });
+      if (!sol) return null;
+      const way = cellsOf(s0, sol.sol), pool = [];
+      way.forEach(c => { const x = c % w, y = (c / w) | 0; if (y > h - 5) return; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = at(x + dx, y + dy); if (x + dx >= 0 && x + dx < w && y + dy >= 0 && y + dy < h && pool.indexOf(j) < 0) pool.push(j); } });
+      r.shuffle(pool);
+      let n = 0;
+      for (const j of pool) {
+        if (n >= rc.fog) break;
+        const c = g[j]; if (c !== '.' && c !== '#' && c !== 'X') continue;
+        // under the haze: what was there, or a surprise
+        const q = r();
+        g[j] = c === '.' ? (q < (rc.trap || 0.35) ? 'x' : q < 0.55 ? 'r' : 'o') : c === '#' ? (q < 0.5 ? 'r' : 'o') : 'x';
+        n++;
       }
+      raw = Object.assign(raw, { map: rows(g, w) });
     }
-    for (let k = 0; k < (rc.iceField || 0); k++) blob('i', 3 + R.int(4));
-    for (let k = 0; k < (rc.slopes || 0); k++) {
-      const d = R.int(4), c = '^>v<'[d], bw = 1 + R.int(3), bh = 2 + R.int(3), x0 = R.int(w - bw), y0 = R.int(h - bh);
-      for (let y = 0; y < (d % 2 ? bh : bw); y++) for (let x = 0; x < (d % 2 ? bw : bh); x++) { const xx = x0 + x, yy = y0 + y; if (inside({ w, h }, xx, yy)) put(at(xx, yy), c); }
-    }
-    for (let k = 0; k < (rc.dust || 0); k++) blob('~', 3 + R.int(rc.dustSize || 6));
-    const nRock = Math.round(w * h * (rc.rock || 0));
-    for (let k = 0; k < nRock; k++) { const i = R.int(w * h); if (free(i)) put(i, '#'); }
-    for (let k = 0; k < (rc.clusters || 0); k++) blob('#', 3 + R.int(4));
-    const shade = [];
-    for (let k = 0; k < (rc.shade || 0); k++) { const bw = 2 + R.int(4), bh = 2 + R.int(4), x0 = R.int(w - 1), y0 = R.int(h - 1); for (let y = y0; y < Math.min(h, y0 + bh); y++) for (let x = x0; x < Math.min(w, x0 + bw); x++) if (shade.indexOf(at(x, y)) < 0) shade.push(at(x, y)); }
-    const devils = [];
-    for (let k = 0; k < (rc.devils || 0); k++) {
-      const bw = 1 + R.int(4), bh = 1 + R.int(3), x0 = 1 + R.int(Math.max(1, w - bw - 2)), y0 = R.int(Math.max(1, h - bh - 1)), path = [];
-      if (R() < 0.35) { const vert = R() < 0.5, n = 3 + R.int(4); for (let a = 0; a < n; a++) path.push(vert ? [x0, clamp(y0 + a, 0, h - 1)] : [clamp(x0 + a, 0, w - 1), y0]); for (let a = n - 2; a > 0; a--) path.push(path[a]); }
-      else { for (let x = x0; x < x0 + bw; x++) path.push([x, y0]); for (let y = y0; y < y0 + bh; y++) path.push([x0 + bw, y]); for (let x = x0 + bw; x > x0; x--) path.push([x, y0 + bh]); for (let y = y0 + bh; y > y0; y--) path.push([x0, y]); }
-      const ok = path.filter(p => inside({ w, h }, p[0], p[1]));
-      if (ok.length < 3) continue;
-      ok.forEach(p => { const i = at(p[0], p[1]); if (isSolid(g[i])) g[i] = '.'; });
-      devils.push([R.int(ok.length), ok.map(p => p[0] + ',' + p[1]).join(' ')]);
-    }
-    const vents = [];
-    const spot = () => { for (let q = 0; q < 200; q++) { const i = R.int(w * h); if (free(i) && !keep.has(i)) return i; } return -1; };
-    for (let k = 0; k < (rc.vents || 0); k++) { const i = spot(); if (i < 0) continue; g[i] = 'V'; vents.push([i % w, (i / w) | 0, 3 + R.int(3), R.int(5)]); }
-    const place = (c, n) => { for (let k = 0; k < n; k++) { const i = spot(); if (i >= 0) g[i] = c; } };
-    place('*', rc.samples || 0); place('x', rc.cores || 0);
-    if (rc.repair) { place('p', 1); const i = spot(); if (i >= 0) g[i] = 'P'; }
-    if (rc.tow) { const i = spot(); if (i >= 0) g[i] = 'T'; }
-    if (rc.track) { let x = sx + 1, y = sy; for (let k = 0; k < rc.track; k++) { const d = R() < 0.5 ? 1 : (gy < y ? 0 : 2); x = clamp(x + DX[d] * (1 + R.int(2)), 0, w - 1); y = clamp(y + DY[d] * (1 + R.int(2)), 0, h - 1); const i = at(x, y); if (free(i) && !keep.has(i)) g[i] = ':'; } }
-    g[at(sx, sy)] = '@'; g[at(gx, gy)] = 'G';
-    const rows = []; for (let y = 0; y < h; y++) rows.push(g.slice(y * w, y * w + w).join(''));
-    const raw = { map: rows.join('|'), d: [0, 1][R.int(2)], D: rc.D || 3, night: 0, devils, vents, shade, storm: rc.storm || null, relay: rc.relay || [] };
-    // flip and turn for variety
-    const t = R.int(8); return orient(raw, t);
+    return raw;
   }
-  // Mirror / rotate a raw site (t: 0..7)
-  function orient(raw, t) {
-    if (!t) return raw;
-    const rows = raw.map.split('|'), h = rows.length, w = rows[0].length, tr = t & 4, fx = t & 1, fy = t & 2;
-    const W = tr ? h : w, H = tr ? w : h;
-    const to = (x, y) => { let a = x, b = y; if (fx) a = w - 1 - a; if (fy) b = h - 1 - b; return tr ? [b, a] : [a, b]; };
-    const dmap = d => { let dx = DX[d], dy = DY[d]; if (fx) dx = -dx; if (fy) dy = -dy; if (tr) { const q = dx; dx = dy; dy = q; } return dy < 0 ? 0 : dx > 0 ? 1 : dy > 0 ? 2 : 3; };
-    const g = Array.from({ length: H }, () => new Array(W).fill('.'));
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = rows[y][x]; if (SLOPE[c] != null) c = '^>v<'[dmap(SLOPE[c])]; const p = to(x, y); g[p[1]][p[0]] = c; }
-    const idx = i => { const p = to(i % w, (i / w) | 0); return p[1] * W + p[0]; };
-    return Object.assign({}, raw, { map: g.map(r => r.join('')).join('|'), d: dmap(raw.d), shade: (raw.shade || []).map(idx), unk: (raw.unk || []).map(idx),
-      devils: (raw.devils || []).map(v => [v[0], v[1].split(' ').map(p => { const q = p.split(','), z = to(+q[0], +q[1]); return z[0] + ',' + z[1]; }).join(' ')]),
-      vents: (raw.vents || []).map(v => { const z = to(v[0], v[1]); return [z[0], z[1], v[2], v[3]]; }) });
+  const rows = (g, w) => { const out = []; for (let i = 0; i < g.length; i += w) out.push(g.slice(i, i + w).join('')); return out.join('|'); };
+  // the cells a solution drives over
+  function cellsOf(s, sol) {
+    let a = start(s); const out = [a.pos[0]];
+    for (let k = 0; k < s.D; k++) a = step(s, a, '.');
+    for (const o of sol) { a = step(s, a, o); a.pos.forEach(p => { if (out.indexOf(p) < 0) out.push(p); }); }
+    return out;
   }
-  // The recipes of the eight parts: part 1..8, i 0..7 (survey and daily use them too)
-  function recipe(n, i) {
-    const t = { target: 15 + 2 * n + 2 * i };
-    const R = {
-      1: () => Object.assign({ w: 9 + (i > 4), h: 10 + (i > 5), rock: 0.12 + i * 0.01, clusters: 1 + (i >> 1), samples: i === 3 || i === 6 ? 1 : i === 5 ? 2 : 0, min: 14 + i, max: 30 + i * 2, key: ['rock'] }, i === 7 ? { night: 6, shelter: 1 } : {}),
-      2: () => ({ w: 9 + (i >> 1), h: 9 + (i >> 1), rock: 0.08, clusters: 1, dust: i === 1 ? 0 : 2 + (i >> 2), dustSize: 7, slopes: i === 1 ? 3 : i > 3 ? 1 + (i & 1) : 0, cores: i === 4 || i >= 6 ? 1 + (i === 7) : 0, min: 15 + i, max: 34 + i * 2, key: i === 1 ? ['slope'] : ['dust', 'slope'] }),
-      3: () => ({ w: 9 + (i >> 1), h: 9 + (i >> 2), rock: 0.1, clusters: 1, devils: 1 + (i > 2) + (i > 5), dust: i > 3 ? 1 : 0, slopes: i > 4 ? 1 : 0, samples: i === 3 || i === 7 ? 1 : 0, min: 16 + i, max: 36 + i * 2, key: ['devils'] }),
-      4: () => ({ w: 9 + (i >> 1), h: 10 + (i >> 2), rock: 0.11, clusters: 2, shade: 2 + (i > 3), repair: i === 2 || i === 5 || i === 7, devils: i > 4 ? 1 : 0, dust: i > 3 ? 1 : 0, night: i === 1 || i === 4 || i === 7 ? 8 : 0, min: 16 + i, max: 38 + i * 2, key: ['shade'], need: i === 2 || i === 5 || i === 7 ? [] : ['shade'] }),
-      5: () => ({ w: 9 + (i >> 1), h: 10 + (i >> 2), rock: 0.12, clusters: 2, storm: [3 + (i & 1), 200, 3 + (i > 4), 1].concat(i > 5 ? [2] : []), D: i === 1 || i >= 4 ? 4 : 3, dust: i > 1 ? 1 : 0, slopes: i > 2 ? 1 : 0, devils: i > 5 ? 1 : 0, samples: i === 2 || i === 6 ? 1 : 0, min: 17 + i, max: 40 + i * 2, key: ['storm'] }),
-      6: () => ({ w: 9 + (i >> 1), h: 10 + (i >> 2), base: ',', rock: 0.09, clusters: 1, crev: 1 + (i > 3), ice: true, iceField: i === 1 || i > 4 ? 2 : 0, tow: i === 2 || i === 4 || i === 6, dust: i > 5 ? 1 : 0, min: 17 + i, max: 40 + i * 2, key: ['ice'], need: i === 2 || i === 4 || i === 6 ? [] : ['ice'] }),
-      7: () => ({ w: 10 + (i >> 1), h: 10 + (i >> 2), rock: 0.1, clusters: 2, track: i === 1 || i === 3 || i === 6 ? 6 : 0, vents: i === 2 || i === 4 || i === 7 ? 3 : i > 4 ? 1 : 0, relay: [[6, 12], [22, 30], [44, 54]], dust: i > 3 ? 1 : 0, slopes: 1, devils: i > 5 ? 1 : 0, min: 18 + i, max: 42 + i * 2, key: ['vents', 'rock'] }),
-      8: () => ({ w: 11 + (i >> 1), h: 12 + (i >> 2), base: i > 1 ? ',' : '.', rock: 0.1, clusters: 2, dust: 1 + (i & 1), slopes: 1, devils: 1 + (i > 4), vents: i > 2 ? 1 : 0, crev: i > 1 ? 1 : 0, ice: true, shade: i > 3 ? 2 : 0, storm: i === 5 ? [6, 200, 4, 2] : null, D: i === 5 ? 4 : 3, samples: i === 1 || i === 6 ? 1 : 0, cores: i === 4 ? 1 : 0, night: i === 7 ? 9 : 0, min: 22 + i, max: 50 + i * 2, key: ['devils', 'ice', 'dust'] })
-    };
-    return Object.assign(R[clamp(n, 1, 8)](), t);
-  }
-  function neutral(raw, what) {
-    const o = Object.assign({}, raw);
-    if (what === 'dust') o.map = raw.map.replace(/~/g, '.');
-    if (what === 'slope') o.map = raw.map.replace(/[\^><v]/g, '.');
-    if (what === 'rock') o.map = raw.map.replace(/#/g, '.');
-    if (what === 'ice') o.map = raw.map.replace(/i/g, 'X');
-    if (what === 'vents') o.vents = [];
-    if (what === 'devils') o.devils = [];
-    if (what === 'shade') o.shade = [];
-    if (what === 'storm') o.storm = null;
-    return o;
-  }
-  // How good a made site is: the shortest way must need what the part is about. → { sol, m, delta, score } | null
-  function judge(raw, rc) {
-    const s = parse(raw), sol = solve(s, { max: 90, cap: 250000 });
-    if (!sol || sol.t < rc.min || sol.t > rc.max) return null;
-    const m = measure(s, sol.sol), deltas = {};
-    let delta = 0;
-    for (const k of rc.key) { const v = solve(parse(neutral(raw, k)), { max: 90, cap: 250000 }), dd = v ? Math.abs(v.t - sol.t) : 8; deltas[k] = dd; delta += Math.min(dd, 8); }
-    const matters = k => deltas[k] || ((k === 'dust' || k === 'slope') && m.slides) || (k === 'devils' && (m.pushes || m.waits)) || (k === 'shade' && m.shade) || (k === 'ice' && m.cracks) || (k === 'storm' && m.waits);
-    const need = rc.need || rc.key;
-    if (need.length && !need.some(matters)) return null;
-    if (rc.night) raw.night = sol.t + rc.night;
-    const useful = m.slides + m.waits * 2 + m.pushes * 2 + m.cracks * 2;
-    const score = -Math.abs(sol.t - (rc.target || 24)) * 1.3 + sol.t * 0.15 + delta * 3 + Math.min(useful, 10) * 1.5 + m.turnsLR * 0.4 - m.bumps * 2;
-    return { sol, m, delta, score };
-  }
-  // Cells the orbiter could not make out: drifts, thin ice, some around them (and some anywhere from part 5 on)
-  function unknowns(raw, seed, part) {
-    const s = parse(raw), out = new Set(), R = rng(seed);
-    s.g.forEach((c, i) => {
-      if (c === '~' || c === 'i' || (part >= 5 && R() < 0.06 && c !== 'G')) {
-        out.add(i);
-        [-1, 1, -s.w, s.w].forEach(d => { const j = i + d; if (j >= 0 && j < s.g.length && R() < 0.45 && s.g[j] !== 'G' && Math.abs((j % s.w) - (i % s.w)) <= 1) out.add(j); });
-      }
-    });
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) out.delete(s.start + dx + dy * s.w);
-    return [...out].sort((a, b) => a - b);
-  }
-  // The best of a few made sites, finished: → raw site with par and sol
-  function pick(rc, seed, tries, part) {
-    let best = null;
-    for (let k = 0; k < tries; k++) { const r = make(rc, seed + ':' + k), j = judge(r, rc); if (j && (!best || j.score > best.score)) best = Object.assign({ raw: r }, j); }
+  // How a site plays: the least turns, and whether the obvious way (straight on, as the map believes) fails
+  function judge(raw, cap) {
+    const s = parse(raw), best = solve(s, { max: 70, cap: cap || 150000 });
     if (!best) return null;
-    const raw = best.raw, s = parse(raw), pw = solvePower(s, { max: 120 });
-    raw.unk = unknowns(raw, 'unk:' + seed, part || 1);
-    if (rc.shelter) raw.shelter = 1;
-    return Object.assign(raw, { par: [best.sol.t, pw ? Math.min(pw.p, best.sol.p) : best.sol.p], sol: best.sol.sol, score: +best.score.toFixed(1) });
+    const look = i => (s.fog[i] ? '.' : s.g[i]), blind = solve(Object.assign(parse(raw), { devils: [], timed: false, pk: 0 }), { look, max: 70, cap: 60000 });
+    let naive = 'none';
+    if (blind) { const run = play(s, blind.sol); naive = seen(run).won ? 'wins' : seen(run).lost || 'stuck'; }
+    return { t: best.t, sol: best.sol, naive, waits: (best.sol.match(/\./g) || []).length, moves: best.sol.replace(/\./g, '').length };
   }
-
-  // What the solution does: slides, waits, cracks, pushes … for the measure of a site
-  function measure(s, sol) {
-    let r = rover(s); r = stepWith(s, r, null); r = stepWith(s, r, null);
-    const m = { turns: 0, slides: 0, waits: 0, cracks: 0, pushes: 0, shade: 0, bumps: 0, turnsLR: 0, cells: new Set() };
-    for (const o of sol) {
-      r = stepWith(s, r, o, true); m.turns++;
-      if (o === 'H') m.waits++; if (o === 'L' || o === 'R') m.turnsLR++;
-      r.ev.forEach(e => { if (e.k === 'slide') m.slides++; if (e.k === 'crack') m.cracks++; if (e.k === 'push') m.pushes++; if (e.k === 'bump') m.bumps++; });
-      if (s.shade[r.y * s.w + r.x]) m.shade++;
-      m.cells.add(r.y * s.w + r.x);
+  // The best of a few tries at a recipe: a fair length, and the obvious way must not simply work when the recipe has a trick
+  function pick(rc, seed, tries) {
+    let best = null;
+    for (let k = 0; k < (tries || 12); k++) {
+      const raw = make(rc, seed + ':' + k); if (!raw) continue;
+      const j = judge(raw, rc.cap); if (!j) continue;
+      const len = rc.len || [8, 40];
+      if (j.t < len[0] || j.t > len[1]) continue;
+      let score = j.t;
+      if (rc.trick && j.naive === 'wins') score -= 30;
+      if (rc.dv && !j.waits) score -= 8;
+      if (!best || score > best.score) best = { raw: Object.assign(raw, { par: j.t, sol: j.sol }), score };
     }
-    return m;
+    return best ? best.raw : null;
   }
 
   // =========================================================================
-  // What is kept, on all devices: { at: next site to play, st: { id: [turns, power, medals] }, pf: { proof: 1 }, ch: { choice: value },
-  //   seen: { beat: 1 }, pics: [[site, k-desc …]], end: { ending: 1 }, d: { day: turns }, sv: survey reached }
+  // What is kept, on all devices: { at: next site, st: { id: [turns, stars] }, d: { day: turns }, far: best distance on the traverse }
   // =========================================================================
-  function clean(raw) {
+  function clean(raw, ids) {
     raw = raw && typeof raw === 'object' ? raw : {};
-    const o = { at: clamp(Math.floor(raw.at) || 1, 1, 999), st: {}, pf: {}, ch: {}, seen: {}, pics: [], end: {}, d: {}, sv: clamp(Math.floor(raw.sv) || 1, 1, 9999) };
-    Object.keys(raw.st || {}).forEach(k => { const v = raw.st[k]; if (/^[a-z0-9-]{1,24}$/.test(k) && Array.isArray(v) && v.length >= 3) o.st[k] = [Math.max(0, v[0] | 0), Math.max(0, v[1] | 0), clamp(v[2] | 0, 0, 3)]; });
-    ['pf', 'seen', 'end'].forEach(f => Object.keys(raw[f] || {}).forEach(k => { if (/^[a-z0-9-]{1,32}$/.test(k) && raw[f][k]) o[f][k] = 1; }));
-    Object.keys(raw.ch || {}).forEach(k => { const v = raw.ch[k]; if (/^[a-z0-9-]{1,24}$/.test(k) && typeof v === 'string' && v.length < 24) o.ch[k] = v; });
-    (Array.isArray(raw.pics) ? raw.pics : []).forEach(p => { if (Array.isArray(p) && p.length === 7 && typeof p[0] === 'string' && p.slice(1).every(n => typeof n === 'number' && isFinite(n)) && o.pics.length < 120) o.pics.push(p.slice()); });
-    Object.keys(raw.d || {}).forEach(d => { if (/^\d{4}-\d\d-\d\d$/.test(d) && raw.d[d] > 0) o.d[d] = raw.d[d] | 0; });
+    const o = { at: 1, st: {}, d: {}, far: 0 };
+    const n = Math.floor(raw.at) || 1;
+    // the old version had 64 sites in eight parts; a place there becomes the same share of the new ones
+    o.at = clamp(raw.v === 2 ? n : Math.ceil(n * 40 / 64), 1, ids ? ids.length : 999);
+    Object.keys(raw.v === 2 ? raw.st || {} : {}).forEach(k => { const v = raw.st[k]; if ((!ids || ids.indexOf(k) >= 0) && Array.isArray(v) && v.length >= 2 && v[0] > 0) o.st[k] = [Math.max(1, v[0] | 0), clamp(v[1] | 0, 1, 3)]; });
+    Object.keys(raw.d || {}).forEach(d => { const v = raw.d[d]; if (/^\d{4}-\d\d-\d\d$/.test(d) && v > 0) o.d[d] = Math.min(999, v | 0); });
+    o.far = clamp(Math.floor(raw.far) || 0, 0, 99999);
+    o.v = 2;
     return o;
   }
-  function merge(a, b) {
-    const o = clean(a), q = clean(b);
-    o.at = Math.max(o.at, q.at); o.sv = Math.max(o.sv, q.sv);
-    Object.keys(q.st).forEach(k => { const x = o.st[k], y = q.st[k]; o.st[k] = !x ? y : [Math.min(x[0], y[0]), Math.min(x[1], y[1]), Math.max(x[2], y[2])]; });
-    ['pf', 'seen', 'end'].forEach(f => Object.assign(o[f], q[f]));
-    Object.keys(q.ch).forEach(k => { if (!o.ch[k] || q.ch[k] < o.ch[k]) o.ch[k] = o.ch[k] && o.ch[k] < q.ch[k] ? o.ch[k] : q.ch[k]; });
-    const key = p => p.join(','), have = new Set(o.pics.map(key));
-    q.pics.forEach(p => { if (!have.has(key(p)) && o.pics.length < 120) { o.pics.push(p); have.add(key(p)); } });
-    o.pics.sort((x, y) => (x.join(',') < y.join(',') ? -1 : 1));
+  function merge(a, b, ids) {
+    const o = clean(a, ids), q = clean(b, ids);
+    o.at = Math.max(o.at, q.at); o.far = Math.max(o.far, q.far);
+    Object.keys(q.st).forEach(k => { const x = o.st[k], y = q.st[k]; o.st[k] = !x ? y : [Math.min(x[0], y[0]), Math.max(x[1], y[1])]; });
     Object.keys(q.d).forEach(d => { o.d[d] = Math.min(o.d[d] || 1e9, q.d[d]); });
     return o;
   }
+  // stars for a site: the least turns (from the solver) earn three
+  const stars = (s, t, slack) => (t <= s.par + (slack || 0) ? 3 : t <= s.par + (slack || 0) + 2 * s.D + 2 ? 2 : 1);
 
-  const Rules = { linkStep, DX, DY, DIRS, SLOPE, NAMES, COST, isSolid, isFlat, parse, rover, clone, tile, act, world, stepWith, done, link, send, newest, arrives, frameLost, tauOf,
-    solve, solvePower, sendsOf, play, sevenPath, sevenAt, sevenDir, battery, sight, make, orient, measure, recipe, neutral, judge, unknowns, pick, rng, clamp, devilAt, ventOn, stormLost, relayOn, clean, merge, progStops, inside };
+  const Rules = { DX, DY, DIRS, solid, parse, devil, devilAt, start, step, trailAt, link, tick, seen, seenT, busy, reckon, solve, play, sight, make, judge, pick, cellsOf, clean, merge, stars, rows, clamp, mod };
   if (NODE) { module.exports = Rules; return; }
-  // Loaded as a worker: make a site for the daily or the survey without stopping the page
-  if (typeof window === 'undefined') {
-    if (typeof self !== 'undefined') self.onmessage = e => { const q = e.data || {}; let raw = null; try { raw = pick(recipe(q.part, q.i), q.seed, q.tries || 24, q.part); } catch (x) { raw = null; } self.postMessage({ seed: q.seed, raw }); };
-    return;
-  }
   if (typeof window.Cade === 'undefined') return;
 
   // =========================================================================
   // The page
   // =========================================================================
+  const R = Rules;
   Cade.loadCSS('signaldelay.css');
   const ID = 'signaldelay', BASE = './txt/widgets/signaldelay/';
-  let WORKER_URL = null; try { WORKER_URL = Cade.asset('signaldelay.js'); } catch (e) { WORKER_URL = null; }
-  let SITES = null, STORY = null;
-  const BYID = {};
-  const load = () => Promise.all([K.load(BASE + 'signaldelay-sites.js'), K.load(BASE + 'signaldelay-story.js')]).then(() => {
-    SITES = window.__signaldelaySites; STORY = window.__signaldelayStory;
-    SITES.forEach(x => { BYID[x.id] = x; });
-  });
+  let SITES = null;
   function open() {
-    if (SITES && STORY) return openNow();
-    load().then(openNow, () => K.toast('Signal Delay could not load', 'error'));
+    if (SITES) return openNow();
+    K.load(BASE + 'signaldelay-sites.js').then(() => { SITES = window.__signaldelaySites; openNow(); }, () => K.toast('Signal Delay could not load', 'error'));
   }
-
-  // the console's own colors: a monitor, the same in both themes
-  const BG = '#0c110f', BG2 = '#121a16', INK = '#d9ddcc', DIM = '#7f8c80', FAINT = 'rgba(190,205,185,.13)', AMBER = '#f2a93b', CYAN = '#79cfd4', RED = '#ee6a5b', ROSE = '#e48fb0', GREEN = '#9fd38a';
-  const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-  const GLYPH = { F: '↑', B: '↓', L: '⟲', R: '⟳', H: '·', A: 'A', D: 'D', M: '☼', C: '◐', P: '◎', X: '✕', G: '▸' };
-  const ORDER = { F: 'Forward', B: 'Back', L: 'Turn left', R: 'Turn right', H: 'Hold', A: 'Arm', D: 'Drill', M: 'Lamp', C: 'Tilt camera', P: 'Ping', X: 'Abort', G: 'Program' };
-  const RULE = { n: 'no stop', b: 'stop if blocked', f: 'stop if not flat' };
-  const label = o => (o[0] === 'G' ? 'Drive ×' + o[1] + ', ' + RULE[o[2]] : ORDER[o[0]] || o);
-  const short = o => (o[0] === 'G' ? '▸' + o[1] + o[2] : GLYPH[o] || o);
-  const cellName = (s, i) => String.fromCharCode(65 + (i % s.w)) + (((i / s.w) | 0) + 1);
-  const PARTS = ['First Light', 'The Dune Sea', 'Devil Country', 'The Shade Line', 'Storm', 'The Glass Fen', 'The Relay', 'The Bell'];
-  // what may be ordered from which site on (the daily and the survey have everything)
-  const FROM = { A: 3, C: 9, D: 13, P: 17, M: 25, G: 33, X: 33 };
-  const DIFF = [{ name: 'Relaxed', mult: 1.8, plus: 8, d: 0 }, { name: 'Normal', mult: 1.35, plus: 5, d: 0 }, { name: 'Hard', mult: 1.12, plus: 2, d: 1 }];
+  // the moon's own colors, the same in both themes
+  const BG = '#0b100f', GROUND = '#1a201e', GROUND2 = '#1d2421', LINE = 'rgba(200,215,200,.07)', ROCK = '#686d64', ROCK2 = '#9a9e92', ICE = '#33494d', ICE2 = '#8fb3b8',
+    HAZE = '#2a322f', INK = '#e6e4d6', DIM = '#86918a', CYAN = '#7fd6dc', AMBER = '#f2a93b', RED = '#ff6b5b', GREEN = '#a3dc8a';
+  const DIFF = [{ name: 'Relaxed', ms: 720, bat: 10, slack: 2 }, { name: 'Normal', ms: 540, bat: 4, slack: 0 }, { name: 'Hard', ms: 420, bat: 0, slack: 0 }];
+  const WHY = { fell: 'Into a crevasse', devil: 'Caught by a dust devil', trail: 'It caught up', battery: 'Battery flat' };
+  const DAY = { w: 7, h: 9, D: 3, rock: 0.13, crev: 2, ice: 1, fog: 4, dv: 1, len: [14, 30], trick: 1 };
 
   // =========================================================================
-  // The camera: a heightfield seen from the rover, at low resolution, dithered to five grays.
+  // The camera: the ground as a heightfield seen from the rover, small, dithered to five grays.
   // Color only where something should not be.
   // =========================================================================
   const CW = 208, CH = 80, FOV = 1.15;
@@ -600,14 +352,15 @@
     const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
-  // view: { x, y, d, cam, lamp, t, r (map state), dark, mule: cell (draw the rover there), seven: cell, ruts: { cell: dir }, other: { cell: dir }, glow, k (grain) }
-  // A frame is made in pieces, a few columns at a time, so that nothing holds the page up: job.run(ms) → true when done, job.out
-  function renderJob(s, view) {
-    const lum = new Float32Array(CW * CH), col = new Int32Array(CW * CH).fill(-1), sky = new Uint8Array(CW * CH);
-    const r = view.r, ex = view.x + 0.5 - DX[view.d] * 0.3, ey = view.y + 0.5 - DY[view.d] * 0.3, ang = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][view.d];
+  // view: { s, pos, dir, t, ruts: { cell: dir }, things: [{ c, kind, face, amber }], dark, k }
+  // Made a few columns at a time: job.run(ms) → true when done, then job.out
+  function renderJob(view) {
+    const s = view.s, lum = new Float32Array(CW * CH), col = new Int32Array(CW * CH).fill(-1), sky = new Uint8Array(CW * CH);
+    const px0 = view.pos % s.w, py0 = (view.pos / s.w) | 0, d0 = view.dir;
+    const ex = px0 + 0.5 - DX[d0] * 0.3, ey = py0 + 0.5 - DY[d0] * 0.3, ang = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][d0];
     const fwx = Math.cos(ang), fwy = Math.sin(ang), rtx = -fwy, rty = fwx, focal = (CW / 2) / Math.tan(FOV / 2), fv = focal * 0.9;
-    const eyeH = view.cam ? 0.75 : 0.36, horizon = view.cam ? -CH * 0.55 : CH * 0.38, night = view.dark ? 0.14 : 1, cache = {};
-    const tileAt = (cx, cy) => { const i = cy * s.w + cx; return cache[i] || (cache[i] = tile(s, r, i)); };
+    const eyeH = 0.4, horizon = CH * 0.36, night = view.dark ? 0.12 : 1, lamp = !!view.dark;
+    const tileAt = (cx, cy) => s.g[cy * s.w + cx];
     const pebble = (wx, wy) => { const gx = Math.floor(wx * 3), gy = Math.floor(wy * 3), q = hash2(gx, gy); if (q < 0.86) return 0; const fx = wx * 3 - gx - 0.5, fy = wy * 3 - gy - 0.5, rr = (fx * fx + fy * fy) * 6; return Math.max(0, 1 - rr) * (q - 0.86) * 0.5; };
     const hAt = (wx, wy) => {
       const cx = Math.floor(wx), cy = Math.floor(wy);
@@ -615,9 +368,7 @@
       const c = tileAt(cx, cy), fx = wx - cx - 0.5, fy = wy - cy - 0.5, base = vnoise(wx * 1.3, wy * 1.3) * 0.06;
       if (c === '#') { const k = 0.6 + hash2(cx, cy) * 0.5, ox = (hash2(cy, cx) - 0.5) * 0.22, oy = (hash2(cx + 9, cy) - 0.5) * 0.22, r1 = ((fx - ox) * (fx - ox) + (fy - oy) * (fy - oy)) * 4.4, r2 = ((fx + ox) * (fx + ox) + (fy + oy * 0.5) * (fy + oy * 0.5)) * 7; return base + Math.max(Math.pow(Math.max(0, 1 - r1), 0.55) * 0.4 * k, Math.pow(Math.max(0, 1 - r2), 0.6) * 0.26 * k) + vnoise(wx * 3, wy * 3) * 0.04 * (r1 < 1 ? 1 : 0); }
       if (c === 'X') return Math.abs(fx) < 0.42 && Math.abs(fy) < 0.42 ? -3 : base;
-      if (c === '~') return base + 0.04 + Math.sin((wx * 0.7 + wy) * 11 + vnoise(wx * 2, wy * 2) * 5) * 0.012;
-      if (SLOPE[c] != null) { const d = SLOPE[c], along = DX[d] * fx + DY[d] * fy; let n = 0; while (n < 4 && inside(s, cx - DX[d] * (n + 1), cy - DY[d] * (n + 1)) && tileAt(cx - DX[d] * (n + 1), cy - DY[d] * (n + 1)) === c) n++; return base + (n + 0.5 - along) * 0.16; }
-      if (c === 'V') return base - 0.06 * Math.max(0, 1 - (fx * fx + fy * fy) * 7);
+      if (c === '=' || c === 'g') return base * 0.3 + 0.01;
       return base + pebble(wx, wy);
     };
     const SUN = [-0.62, -0.45, 0.5];
@@ -626,18 +377,16 @@
       let a = 0.6;
       if (inside(s, cx, cy)) {
         const i = cy * s.w + cx, c = tileAt(cx, cy), fx = wx - cx - 0.5, fy = wy - cy - 0.5;
-        a = c === '#' ? 0.62 : c === ',' ? 0.78 : c === 'i' ? 0.92 : c === '~' ? 0.8 : c === 'X' ? 0 : c === 'V' ? 0.35 : 0.6;
-        if (c === 'i' && Math.abs(Math.sin(wx * 13 + wy * 7 + Math.sin(wy * 5) * 2)) < 0.07) a = 0.45;     // the cracks in thin ice
-        const rut = (map, off) => { const d = map[i]; if (d == null) return 0; const across = d % 2 ? fy : fx; return Math.abs(Math.abs(across) - off) < 0.05 ? 1 : 0; };
-        if (view.ruts && rut(view.ruts, 0.16)) a *= 0.6;
-        if (view.other && rut(view.other, 0.31)) a *= 0.62;
-        if (c === ':' && Math.abs(Math.abs(fx) - 0.22) < 0.05) a *= 0.6;
-        if (s.shade[i] && !view.dark) a *= 0.32;
+        a = c === '#' ? 0.62 : c === '=' || c === 'g' ? 0.86 : c === 'X' ? 0 : 0.6;
+        if ((c === '=' || c === 'g') && Math.abs(Math.sin(wx * 9 + wy * 4 + Math.sin(wy * 3) * 2)) < 0.05) a = 0.5;
+        const rut = (d, off) => { const across = d % 2 ? fy : fx; return Math.abs(Math.abs(across) - off) < 0.05; };
+        if (view.ruts && view.ruts[i] != null && rut(view.ruts[i], 0.16)) a *= 0.6;
+        if (s.deco[i] === 't' && rut(1, 0.3)) a *= 0.55;
       }
-      if (h < 0.1 && hAt(wx - SUN[0] * 0.3, wy - SUN[1] * 0.3) > h + 0.12) a *= 0.5;            // in the lee of a rock
+      if (h < 0.1 && hAt(wx - SUN[0] * 0.3, wy - SUN[1] * 0.3) > h + 0.12) a *= 0.5;
       return a;
     };
-    const ybufZ = new Float32Array(CW * 48);                                                    // for each column: how high the ground reached by each depth
+    const ybufZ = new Float32Array(CW * 48);
     const column = x => {
       const a = (x - CW / 2) / focal, dxr = fwx + rtx * a, dyr = fwy + rty * a;
       let ybuf = CH, z = 0.15, zi = 0;
@@ -648,8 +397,8 @@
           const e = 0.05, gx = (hAt(wx + e, wy) - h) / e, gy = (hAt(wx, wy + e) - h) / e, nl = Math.hypot(gx, gy, 1);
           const l = Math.max(0, (-gx * SUN[0] - gy * SUN[1] + SUN[2]) / nl);
           let v = albedo(wx, wy, h) * (0.2 + 0.95 * l) * night;
-          if (view.lamp) v += 0.75 * Math.max(0, 1 - z / 3.4) * Math.max(0, 1 - Math.abs(a) * 1.3) * Math.min(1, albedo(wx, wy, h) * 1.4);
-          v = v * (1 - Math.min(0.5, z / 30)) + 0.16 * Math.min(0.5, z / 30);                  // the far haze
+          if (lamp) v += 0.8 * Math.max(0, 1 - z / 2.2) * Math.max(0, 1 - Math.abs(a) * 1.4) * Math.min(1, albedo(wx, wy, h) * 1.4);
+          v = v * (1 - Math.min(0.5, z / 30)) + 0.16 * Math.min(0.5, z / 30) * night;
           if (h < -1) v = 0.02;
           for (let y = Math.max(0, sy); y < ybuf; y++) lum[y * CW + x] = v;
           ybuf = Math.max(0, sy);
@@ -658,69 +407,60 @@
         z += 0.025 + z * 0.02;
       }
       while (zi < 48) { ybufZ[x * 48 + zi] = ybuf; zi++; }
-      // far ridges, then the sky: the gas giant Oram low in the east-northeast, stars at night
+      // far ridges, then the sky: a striped giant planet low in the northeast, stars
       const az = Math.atan2(dyr, dxr), rh = 0.006 + 0.07 * Math.pow(vnoise(az * 3 + 10, 1), 2) + 0.025 * vnoise(az * 11, 2) + 0.008 * vnoise(az * 40, 3), ridge = horizon - rh * fv;
       for (let y = 0; y < ybuf; y++) {
-        if (y >= ridge) { const q = (y - ridge) / Math.max(1, horizon - ridge); lum[y * CW + x] = (0.3 + 0.14 * vnoise(az * 25, y * 0.3) - q * 0.08) * (view.dark ? 0.25 : 1); continue; }
+        if (y >= ridge) { const q = (y - ridge) / Math.max(1, horizon - ridge); lum[y * CW + x] = (0.3 + 0.14 * vnoise(az * 25, y * 0.3) - q * 0.08) * (view.dark ? 0.2 : 1); continue; }
         const el = (horizon - y) / fv;
         let v = view.dark ? 0.02 : 0.02 + 0.16 * Math.exp(-Math.max(0, el) * 9);
-        const oa = -0.32, oe = 0.11, da = ((az - oa + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, dd = Math.hypot(da, el - oe), R0 = 0.15;
+        const oa = -0.95, oe = 0.12, da = ((az - oa + 3 * Math.PI) % (2 * Math.PI)) - Math.PI, dd = Math.hypot(da, el - oe), R0 = 0.17;
         if (dd < R0) { const band = Math.sin((el - oe) * 70 + Math.sin(da * 12) * 0.6) * 0.5 + 0.5, lit = clamp(0.55 - (da + (el - oe) * 0.4) / R0 * 0.8, 0, 1); v = 0.06 + (0.2 + band * 0.25) * (0.2 + lit * 1.1); }
         else if (hash2(x * 7 + 3, y * 13 + 1) > (view.dark ? 0.985 : 0.997)) v = 0.8;
         lum[y * CW + x] = v; sky[y * CW + x] = 2;
       }
     };
     const finish = () => {
-    // things standing on the ground, far ones first
-    const things = [];
-    const put = (cx, cy, kind, o) => things.push(Object.assign({ wx: cx + 0.5, wy: cy + 0.5, kind }, o || {}));
-    s.g.forEach((c, i) => { const cx = i % s.w, cy = (i / s.w) | 0, t2 = tileAt(cx, cy); if (t2 === 'P' || t2 === 'T' || t2 === 'L' || t2 === 'M' || t2 === 'G' || t2 === '*' || t2 === 'x' || t2 === 'p') put(cx, cy, t2); });
-    s.vents.forEach(v => { if (ventOn(v, view.t)) put(v.c % s.w, (v.c / s.w) | 0, 'plume'); });
-    s.devils.forEach(v => { const c = devilAt(v, view.t); put(c % s.w, (c / s.w) | 0, 'devil', { ph: view.t }); });
-    if (view.seven >= 0) put(view.seven % s.w, (view.seven / s.w) | 0, 'rover', { amber: 1, face: view.sevenD || 0 });
-    if (view.mule != null && view.mule >= 0) put(view.mule % s.w, (view.mule / s.w) | 0, 'rover', { amber: view.muleAmber ? 1 : 0, face: view.muleD || 0 });
-    if (view.sled != null && view.sled >= 0) put(view.sled % s.w, (view.sled / s.w) | 0, 'T');
-    things.forEach(t => { const vx = t.wx - ex, vy = t.wy - ey; t.z = vx * fwx + vy * fwy; t.l = vx * rtx + vy * rty; });
-    things.filter(t => t.z > (t.kind === 'rover' ? 0.6 : 0.85) && t.z < 14).sort((a, b) => b.z - a.z).forEach(t => sprite(t));
-    function sprite(t) {
-      const sx = CW / 2 + (t.l / t.z) * focal, k = fv / t.z, base = horizon + (eyeH - hAt(t.wx, t.wy)) * k, zi = Math.min(47, Math.floor(t.z / 0.3));
-      const step2 = 0.7 / Math.max(2, k);
-      const dot = (u, v, val, c) => {                                                          // u, v in ground units around the thing; v up from the ground
-        const px = Math.round(sx + u * k), py = Math.round(base - v * k);
-        if (px < 0 || px >= CW || py < 0 || py >= CH || py >= ybufZ[px * 48 + zi]) return;
-        lum[py * CW + px] = val * (view.dark ? 0.3 : 1) + (view.lamp ? 0.35 * Math.max(0, 1 - t.z / 3) : 0); sky[py * CW + px] = 0; if (c != null) col[py * CW + px] = c;
-      };
-      const box = (u0, v0, u1, v1, val, c) => { for (let v = v0; v < v1; v += step2) for (let u = u0; u < u1; u += step2) dot(u, v, val, c); };
-      // a rover side-on or end-on, as it faces against the camera
-      const side = t.face != null ? Math.abs(Math.sin(([-Math.PI / 2, 0, Math.PI / 2, Math.PI][t.face]) - ang)) > 0.5 : true, L2 = side ? 0.34 : 0.22;
-      switch (t.kind) {
-        case 'rover':
-          box(-L2, 0.1, L2, 0.24, 0.62); box(-L2 - 0.02, 0.22, L2 + 0.02, 0.26, 0.92);
-          if (side) { [-0.26, 0, 0.26].forEach(w => box(w - 0.07, 0, w + 0.07, 0.12, 0.08)); } else { box(-0.24, 0, -0.14, 0.12, 0.08); box(0.14, 0, 0.24, 0.12, 0.08); }
-          box(-0.025, 0.26, 0.025, 0.5, 0.5); box(-0.09, 0.47, 0.09, 0.57, 0.78); box(-0.05, 0.5, 0.01, 0.54, 0.1);
-          if (side) box(-L2, 0.27, -0.06, 0.3, 0.35);
-          if (t.amber) { box(0.04, 0.5, 0.08, 0.545, 1, 0xf2a93b); box(L2 - 0.06, 0.15, L2 - 0.02, 0.19, 1, 0xf2a93b); }
-          break;
-        case 'devil':
-          for (let v = 0; v < 1.7; v += step2 * 0.6) { const wdt = 0.06 + v * 0.2, sw = Math.sin(v * 4 + t.ph * 1.7) * 0.1; for (let u = -wdt; u < wdt; u += step2 * 0.8) if (hash2(Math.round((u + sw) * 30 + t.ph * 7) + Math.round(v * 30) * 9, t.ph) > 0.42) dot(u + sw, v, 0.55 + 0.3 * Math.abs(u / wdt)); }
-          break;
-        case 'plume': for (let v = 0; v < 2.4; v += step2 * 0.6) { const wdt = 0.05 + v * 0.14; for (let u = -wdt; u < wdt; u += step2) if (hash2(Math.round(u * 50), Math.round(v * 50)) > 0.3) dot(u, v, 0.95); } break;
-        case 'P': box(-0.015, 0, 0.015, 0.42, 0.6); box(-0.2, 0, -0.17, 0.26, 0.45); box(0.17, 0, 0.2, 0.26, 0.45); box(-0.24, 0.4, 0.24, 0.45, 0.85); box(-0.08, 0.45, 0.08, 0.58, 0.8); break;
-        case 'T': box(-0.3, 0.04, 0.3, 0.17, 0.66); box(-0.34, 0, 0.34, 0.035, 0.3); box(-0.22, 0.17, 0.22, 0.24, 0.85); break;
-        case 'L': box(-0.38, 0.18, 0.38, 0.5, 0.62); box(-0.44, 0, -0.37, 0.22, 0.4); box(0.37, 0, 0.44, 0.22, 0.4); box(-0.48, 0.5, 0.48, 0.55, 0.85); break;
-        case 'M': box(-0.025, 0, 0.025, 1.3, 0.66); box(-0.22, 1.15, 0.22, 1.2, 0.85); box(-0.15, 0.9, 0.15, 0.94, 0.7); break;
-        case 'G': box(-0.012, 0, 0.012, 0.75, 0.95); box(0.012, 0.58, 0.2, 0.74, 0.82); break;
-        case '*': box(-0.1, 0, 0.1, 0.08, 0.92); break;
-        case 'x': box(-0.012, 0, 0.012, 0.35, 0.85); box(0.012, 0.26, 0.1, 0.35, 0.95); break;
-        case 'p': box(-0.09, 0, 0.09, 0.12, 0.78); box(-0.04, 0.12, 0.04, 0.17, 0.92); break;
+      const things = [];
+      s.g.forEach((c, i) => { if (c === 'G' || c === 'g' || c === 's' || s.deco[i] === 'P') things.push({ c: i, kind: s.deco[i] === 'P' ? 'P' : c === 'g' ? 'G' : c }); });
+      (view.things || []).forEach(t => things.push(t));
+      things.forEach(t => { t.wx = t.c % s.w + 0.5; t.wy = ((t.c / s.w) | 0) + 0.5; const vx = t.wx - ex, vy = t.wy - ey; t.z = vx * fwx + vy * fwy; t.l = vx * rtx + vy * rty; });
+      things.filter(t => t.z > 0.6 && t.z < 14).sort((a, b) => b.z - a.z).forEach(sprite);
+      function sprite(t) {
+        const sx = CW / 2 + (t.l / t.z) * focal, k = fv / t.z, base = horizon + (eyeH - hAt(t.wx, t.wy)) * k, zi = Math.min(47, Math.floor(t.z / 0.3));
+        const step2 = 0.7 / Math.max(2, k);
+        const dot = (u, v, val, c) => {
+          const px = Math.round(sx + u * k), py = Math.round(base - v * k);
+          if (px < 0 || px >= CW || py < 0 || py >= CH || py >= ybufZ[px * 48 + zi]) return;
+          lum[py * CW + px] = val * (view.dark ? 0.3 : 1) + (lamp ? 0.5 * Math.max(0, 1 - t.z / 2.5) : 0); sky[py * CW + px] = 0; if (c != null) col[py * CW + px] = c;
+        };
+        const box = (u0, v0, u1, v1, val, c) => { for (let v = v0; v < v1; v += step2) for (let u = u0; u < u1; u += step2) dot(u, v, val, c); };
+        const side = t.face != null ? Math.abs(Math.sin(([-Math.PI / 2, 0, Math.PI / 2, Math.PI][t.face]) - ang)) > 0.5 : true, L2 = side ? 0.34 : 0.22;
+        switch (t.kind) {
+          case 'rover':
+            box(-L2, 0.1, L2, 0.24, 0.62); box(-L2 - 0.02, 0.22, L2 + 0.02, 0.26, 0.92);
+            if (side) { [-0.26, 0, 0.26].forEach(w => box(w - 0.07, 0, w + 0.07, 0.12, 0.08)); } else { box(-0.24, 0, -0.14, 0.12, 0.08); box(0.14, 0, 0.24, 0.12, 0.08); }
+            box(-0.025, 0.26, 0.025, 0.5, 0.5); box(-0.09, 0.47, 0.09, 0.57, 0.78); box(-0.05, 0.5, 0.01, 0.54, 0.1);
+            if (t.amber) { box(0.04, 0.5, 0.08, 0.545, 1, 0xf2a93b); box(L2 - 0.06, 0.15, L2 - 0.02, 0.19, 1, 0xf2a93b); }
+            break;
+          case 'P':                                                                  // a wreck, half sunk, one lamp still amber
+            box(-0.36, 0, 0.3, 0.16, 0.5); box(-0.3, 0.16, 0.12, 0.22, 0.78); box(0.18, 0, 0.24, 0.36, 0.45); box(0.1, 0.33, 0.3, 0.4, 0.7);
+            box(-0.3, 0, -0.18, 0.08, 0.08); box(0.2, 0.36, 0.24, 0.39, 1, 0xf2a93b);
+            break;
+          case 'devil':
+            for (let v = 0; v < 1.7; v += step2 * 0.6) { const wdt = 0.06 + v * 0.2, sw = Math.sin(v * 4 + t.ph * 1.7) * 0.1; for (let u = -wdt; u < wdt; u += step2 * 0.8) if (hash2(Math.round((u + sw) * 30 + t.ph * 7) + Math.round(v * 30) * 9, t.ph) > 0.42) dot(u + sw, v, 0.55 + 0.3 * Math.abs(u / wdt)); }
+            break;
+          case 'fig':                                                                // somebody, standing, facing the camera
+            box(-0.06, 0, -0.02, 0.42, 0.2); box(0.02, 0, 0.06, 0.42, 0.2); box(-0.09, 0.4, 0.09, 0.78, 0.25); box(-0.13, 0.42, -0.09, 0.72, 0.22); box(0.09, 0.42, 0.13, 0.72, 0.22);
+            box(-0.07, 0.8, 0.07, 0.96, 0.3); box(-0.045, 0.86, 0.045, 0.9, 1, 0xf2a93b);
+            break;
+          case 'G': box(-0.012, 0, 0.012, 0.75, 0.95); box(0.012, 0.58, 0.2, 0.74, 0.82); box(0.03, 0.62, 0.17, 0.7, 1, 0xa3dc8a); break;
+          case 's': box(-0.22, 0, 0.22, 0.06, 0.35); box(-0.2, 0.06, 0.2, 0.1, 0.92); box(-0.02, 0.06, 0.02, 0.12, 0.5); break;
+        }
       }
-    }
-    if (view.glint) { const gx = Math.round(CW * 0.71), gy = Math.round(horizon - 3); [[0, 0], [1, 0]].forEach(([a, b2]) => { const i = (gy + b2) * CW + gx + a; if (i >= 0 && i < lum.length) { col[i] = 0xf2a93b; } }); }
-    if (view.glow) for (let i = 0; i < lum.length; i++) { const x = i % CW, y = (i / CW) | 0; const dd = Math.hypot((x - CW * 0.55) / 46, (y - horizon - 9) / 5); if (dd < 1 && !sky[i] && hash2(x, y) > dd * 0.7) col[i] = 0x55c6c0; }
-    return { lum, col, sky, k: view.k || 0 };
+      return { lum, col, sky, k: view.k || 0 };
     };
     let x = 0;
-    const clock = typeof performance !== 'undefined' ? () => performance.now() : () => Date.now();
+    const clock = () => performance.now();
     const job = { out: null, run(ms) {
       if (job.out) return true;
       const t0 = clock();
@@ -729,10 +469,9 @@
     } };
     return job;
   }
-  function renderFrame(s, view) { const j = renderJob(s, view); j.run(1e9); return j.out; }
-  // the low frame into an image: grain, dither, five grays, the odd colored pixel
+  // the frame into pixels: grain, dither, five grays, the odd colored pixel
   function develop(img, f) {
-    const d = img.data, R2 = rng('grain:' + f.k);
+    const d = img.data, R2 = K.rng('grain:' + f.k);
     for (let i = 0, n = CW * CH; i < n; i++) {
       const x = i % CW, y = (i / CW) | 0;
       let v = f.lum[i];
@@ -744,910 +483,643 @@
     }
     return img;
   }
-  // A frame in words (captions): what stands where, from the rover's eyes
-  function describe(s, r, cells, extra) {
-    const out = [], here = r.y * s.w + r.x, seen = {};
-    const rel = i => { const dx = (i % s.w) - r.x, dy = ((i / s.w) | 0) - r.y, f = dx * DX[r.d] + dy * DY[r.d], l = dx * DX[(r.d + 1) % 4] + dy * DY[(r.d + 1) % 4]; return { f, l, d: Math.abs(f) + Math.abs(l) }; };
-    const word = { '#': 'rock', '~': 'dust drift', X: 'crevasse', i: 'thin ice', V: 'vent', G: 'the waypoint', '*': 'a sample', x: 'a core site', p: 'a spare part', P: 'the old probe', T: 'the sled', ':': 'old tracks', '^': 'slope', '>': 'slope', v: 'slope', '<': 'slope' };
-    cells.filter(i => i !== here).map(i => ({ i, c: tile(s, r, i), q: rel(i) })).filter(x => word[x.c]).sort((a, b) => a.q.d - b.q.d).forEach(x => {
-      if (seen[word[x.c]] || out.length >= 3) return; seen[word[x.c]] = 1;
-      const where = x.q.f > 0 && Math.abs(x.q.l) <= x.q.f / 2 ? x.q.f + ' ahead' : x.q.l < 0 ? 'left' : x.q.l > 0 ? 'right' : 'behind';
-      out.push(word[x.c] + ' ' + where);
-    });
-    (extra || []).forEach(e => out.unshift(e));
-    return out.length ? out.join(' · ') : 'open ground';
+  // static, for a lost signal
+  function snow(img, seed) {
+    const d = img.data, R2 = K.rng(seed);
+    for (let i = 0, n = CW * CH; i < n; i++) { const y = (i / CW) | 0, band = ((y + seed * 7) % 23) < 2 ? 60 : 0, v = Math.min(255, (R2() * 170 + band) | 0); d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v * 0.96; d[i * 4 + 3] = 255; }
+    return img;
+  }
+
+  // =========================================================================
+  // The endless traverse: a long strip northward. A lane that always goes through is kept open.
+  // =========================================================================
+  function traverse(seed) {
+    const r = K.rng('far:' + seed), w = 7, h = 160, g = [], dv = [];
+    for (let i = 0; i < w * h; i++) g.push('.');
+    const at = (x, y) => y * w + x;
+    for (let y = 1; y < h - 2; y++) {
+      const hard = Math.min(1, (h - y) / 90);
+      for (let x = 0; x < w; x++) { const q = r(); if (q < 0.1 + 0.08 * hard) g[at(x, y)] = '#'; else if (q < 0.15 + 0.12 * hard) g[at(x, y)] = 'X'; }
+      if (r() < 0.12) { const x0 = r.int(w - 2), n = 2 + r.int(3); for (let k = 0; k < n && x0 + k < w; k++) g[at(x0 + k, y)] = '='; }
+    }
+    // the lane: a walk from the bottom to the top that is kept clear
+    let x = 3;
+    for (let y = h - 1; y >= 0; y--) {
+      g[at(x, y)] = '.';
+      if (y % 3 === 0) { const nx = clamp(x + (r.int(3) - 1) * (1 + r.int(2)), 0, w - 1); for (let k = Math.min(x, nx); k <= Math.max(x, nx); k++) g[at(k, y)] = '.'; x = nx; }
+    }
+    // solar cells along it, devils across it, haze over some of it
+    for (let y = h - 9; y > 2; y -= 7 + r.int(4)) { let cx = r.int(w); while (g[at(cx, y)] !== '.') cx = (cx + 1) % w; g[at(cx, y)] = 's'; }
+    for (let y = h - 14; y > 4; y -= 9 + r.int(6)) { for (let k = 0; k < w; k++) if (g[at(k, y)] === '#' || g[at(k, y)] === 'X') g[at(k, y)] = '.'; const x0 = r.int(3); dv.push([x0, y, x0 + 3 + r.int(w - x0 - 3), y, r.int(8)]); }
+    for (let i = 0; i < w * h; i++) if (i < w * (h - 4) && r() < 0.06 && (g[i] === '.' || g[i] === '#' || g[i] === 'X')) g[i] = g[i] === '.' ? 'o' : g[i] === '#' ? 'r' : 'x';
+    g[at(3, h - 1)] = '@';
+    return { id: 'far', name: 'Traverse', map: rows(g, w), D: 3, dv, bat: 30, cell: 10 };
   }
 
   // =========================================================================
   // The widget
   // =========================================================================
-  const HELP = `<p>You drive <b>Mule</b> across a far moon. Every order takes <b>three turns</b> to arrive; every picture is three turns old.</p>
-    <p>Queue orders with the buttons, then <b>Send</b>: one goes out each turn. With nothing queued, Send holds for a turn.</p>
-    <p>The map shows the last <b>confirmed</b> position and its time. Gray tags on the line are orders still on their way; faded ones were carried out but not seen yet.</p>
-    <p>The dashed ghost is the console’s reckoning: where Mule must be now, and where your queue takes it. It assumes flat ground where nothing was seen.</p>
-    <p>Dust and slopes slide you. Thin ice breaks behind you. Devils push. Vents erupt on a cycle. Shade and the lamp cost power.</p>
-    <p>Tap the map to read a cell; tap the picture to look closer and keep it.</p>
-    <p>Keys: arrows drive, <kbd>Enter</kbd> sends, <kbd>Backspace</kbd> takes back, <kbd>H</kbd> hold, <kbd>A</kbd> arm, <kbd>D</kbd> drill, <kbd>P</kbd> ping, <kbd>L</kbd> lamp, <kbd>C</kbd> camera.</p>`;
-
   function openNow() {
-    const P = K.prefs(ID, { help: 2, diff: 1, big: 0, cap: 0, hum: 0, speed: 1, left: 0, game: null, miss: {}, made: {} });
-    let G = null, sending = false, stopAsked = false, confirming = false, anim = 0, telling = false;
+    const today = K.dayKey();
+    const IDS = SITES.map(x => x.id);
+    const P = K.prefs(ID, { diff: 1, game: null });
+    let G = null;                                       // the drive at hand
     const F = K.panel({
-      id: ID, title: '🤖 Signal Delay', game: true, sound: true, size: [1000, 720], cls: P.big ? 'sd-big' : '',
+      id: ID, title: '🤖 Signal Delay', game: true, sound: true, size: [460, 760],
       html: `
-        <div class="sd-tapebox"><canvas class="sd-tape" role="img" aria-label="The link"></canvas></div>
-        <div class="sd-cambox"><canvas class="sd-cam" role="img" aria-label="Camera"></canvas><div class="sd-cap" hidden></div></div>
-        <div class="sd-feed" aria-label="What came down the line"></div>
-        <div class="sd-mapbox"><canvas class="sd-map ck-hold" role="img" aria-label="Map"></canvas><div class="sd-info" aria-live="polite"></div></div>
-        <div class="sd-q"><div class="sd-chips"></div><button class="sd-del" data-act="del" aria-label="Take back the last order">${K.icon('undo')}</button></div>
-        <div class="ck-bar sd-bar">
-          <button class="ck-tool" data-act="L"><span class="sd-g">⟲</span>Left</button>
-          <button class="ck-tool" data-act="F"><span class="sd-g">↑</span>Fwd</button>
-          <button class="ck-tool" data-act="R"><span class="sd-g">⟳</span>Right</button>
-          <button class="ck-tool" data-act="B"><span class="sd-g">↓</span>Back</button>
-          <button class="ck-tool" data-act="tools">${K.icon('grid')}Tools</button>
-          <button class="ck-tool go" data-act="send"><span class="sd-g">▶</span><span class="sd-sl">Send</span></button>
+        <div class="ck-stats">
+          <div class="ck-stat"><span class="ck-k" data-k="what">Site</span><b class="ck-v" data-v="what"></b></div>
+          <div class="ck-stat sd-batst"><span class="ck-k">Battery</span><b class="ck-v sd-bat"><i class="sd-fill"></i><i class="sd-star"></i><span data-v="bat"></span></b></div>
+        </div>
+        <div class="ck-stage"><canvas class="ck-hold" role="img" aria-label="Map and camera"></canvas></div>
+        <div class="ck-bar">
+          <button class="ck-tool" data-act="undo">${K.icon('undo')}Undo</button>
+          <button class="ck-tool" data-act="wait">${K.icon('pause')}Wait</button>
+          <button class="ck-tool" data-act="again">${K.icon('restart')}Again</button>
         </div>`,
-      head: [{ id: 'sites', icon: 'route', title: 'Sites', run: () => sitesSheet() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      head: [{ id: 'sites', icon: 'grid', title: 'Sites', run: () => sitesSheet() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
-        { label: 'Mission map', icon: 'globe', run: () => missionMap() },
-        { label: 'Log', icon: 'book', run: () => logSheet() },
-        { label: 'Pictures', icon: 'image', run: () => album() },
-        { label: 'Casebook', icon: 'search', run: () => casebook() },
-        '-',
-        G && G.mode !== 'site' ? { label: 'Back to the mission', icon: 'left', run: () => startSite(missionId()) } : { label: D.state.d[K.dayKey()] ? 'Daily site: done' : 'Daily site', icon: 'calendar', run: () => startMade('day', K.dayKey()) },
-        { label: 'Survey (endless) · ' + D.state.sv, icon: 'compass', run: () => startMade('sv', D.state.sv) },
-        { label: 'Restart this site', icon: 'restart', run: () => restart() }],
-      help: HELP,
-      layout, save, back: () => (G && G.queue.length ? (unqueue(), true) : false),
+        { label: D.state.d[today] ? 'Daily site: done' : 'Daily site', icon: 'calendar', run: () => startDay() },
+        { label: 'Endless traverse', icon: 'compass', run: () => startFar() },
+        G && G.mode !== 'site' ? { label: 'Back to site ' + D.state.at, icon: 'left', run: () => startSite(D.state.at) } : null],
+      help: `<p>Draw a way from the <b>faint</b> rover. Each step lands a few turns later, and each picture is that old.</p>
+        <p><b>Solid</b> rover: last seen. <b>Dashed</b>: where it is now. <b>Faint</b>: where it will be. A red cross marks where the way ends badly.</p>
+        <p>Tap the faint rover (or Wait) to stand still a turn. Undo takes back steps not sent yet.</p>
+        <p><b>?</b> is haze until a picture shows it. Ice slides you on; crevasses, dust devils and the amber rover on your track end the drive.</p>
+        <p>Keys: arrows draw, Space waits, Backspace undoes, R starts again.</p>`,
+      layout, save,
       keys(k) {
-        const map = { ArrowUp: 'F', ArrowDown: 'B', ArrowLeft: 'L', ArrowRight: 'R', h: 'H', w: 'H', a: 'A', d: 'D', l: 'M', c: 'C', p: 'P', x: 'X' };
-        if (map[k]) { order(map[k]); return true; }
-        if (k === 'Enter' || k === ' ') { sendAll(); return true; }
-        if (k === 'Backspace' || k === 'undo') { unqueue(); return true; }
-        if (k === 'r') { restart(); return true; }
-        if (k === 'm') { missionMap(); return true; }
-        if (k === 'j') { logSheet(); return true; }
-        if (k === 'g') { programSheet(); return true; }
+        if (!G) return false;
+        const d = { ArrowUp: 'N', ArrowRight: 'E', ArrowDown: 'S', ArrowLeft: 'W', w: 'N', d: 'E', s: 'S', a: 'W' }[k];
+        if (d) { if (G.over === 'lost') again(); else if (!G.over) add([d]); return true; }
+        if (k === ' ' || k === 'Enter') { if (G.over === 'lost') again(); else if (!G.over) add(['H']); return true; }
+        if (k === 'Backspace' || k === 'undo') { undo(); return true; }
+        if (k === 'r') { again(); return true; }
         return false;
-      },
-      close() { hum(false); if (worker) try { worker.terminate(); } catch (e) {} }
+      }
     });
     if (!F) return;
-    const D = F.follow(K.data(ID, { clean, merge }), () => { if (!sending) draw(); });
-    const TC = F.canvas(F.q('.sd-tape')), CC = F.canvas(F.q('.sd-cam')), MC = F.canvas(F.q('.sd-map'));
-    const L = F.loop(step, false);
-    let worker = null;
-    const big = () => (P.big ? 1.18 : 1);
+    const D = F.follow(K.data(ID, { clean: q => clean(q, IDS), merge: (a, b) => merge(a, b, IDS) }), () => hud());
+    const C = F.canvas(F.q('canvas')), L = F.loop(frame, false);
+    const pic = document.createElement('canvas'); pic.width = CW; pic.height = CH;
+    const pg = pic.getContext('2d'), img = pg.createImageData(CW, CH);
+    let LAY = null, acc = 0, job = null, jobT = -1, shake = 0, sparks = [], held = null, run2 = 0;
 
-    // ---- which site
-    const missionId = () => { const n = clamp(D.state.at, 1, SITES.length); return SITES[n - 1].id; };
-    const siteNo = id => (BYID[id] ? BYID[id].n : 99);
-    const unlocked = (o, mode) => mode !== 'site' || siteNo(G ? G.id : '') >= FROM[o[0]] || !FROM[o[0]];
-    function rawOf(id) { if (BYID[id]) return BYID[id]; const m = P.made[id]; return m || null; }
-    function Deff(raw) { return (raw.D || 3) + DIFF[P.diff].d; }
-    function budgetOf2(raw, s) { const d = DIFF[P.diff]; return battery(s || parse(raw), d.mult, d.plus); }
-
-    // ---- a game on a site. sends: what was sent already (to go on where it was left)
-    function startSite(id, was) {
-      const raw = rawOf(id);
-      if (!raw) { startSite(missionId()); return; }
-      if (sending) stopSending();
-      F.unsheet(); confirming = false;
-      const s = parse(raw);
-      s.budget = budgetOf2(raw, s);
-      const mode = BYID[id] ? 'site' : /^day-/.test(id) ? 'daily' : 'survey';
-      G = { id, raw, s, mode, run: link(s, Deff(raw)), queue: [], marks: [], known: new Uint8Array(s.w * s.h), seenK: new Set(), own: [], devSeen: {}, other: {}, ruts: {}, sevenSeen: -1, last: 0, over: '', info: -1, frame: null, prev: null, dev: 1, shown: {}, pinged: {}, cue: 0 };
-      s.g.forEach((c, i) => { G.known[i] = s.unk[i] ? 0 : 1; });
-      if (was && Array.isArray(was.sends)) { for (const o of was.sends) { if (typeof o !== 'string' || !o) break; send(G.run, o); } if (Array.isArray(was.queue)) G.queue = was.queue.filter(o => typeof o === 'string').slice(0, 30); if (Array.isArray(was.marks)) G.marks = was.marks.filter(i => i >= 0 && i < s.g.length).slice(0, 40); }
-      look(true);
-      layout(); hud(); save();
-      if (!was) intro();
-      coachNow();
-    }
-    function restart() {
-      if (!G) return;
-      const was = { sends: G.run.sent.slice(), queue: G.queue.slice(), marks: G.marks.slice() }, id = G.id;
-      startSite(id, null);
-      if (was.sends.length) F.snack('Site restarted', 'Undo', () => startSite(id, was));
-    }
-    function save() { if (G) P.set('game', { id: G.id, sends: G.run.sent.slice(), queue: G.queue.slice(), marks: G.marks.slice() }); }
-
-    // ---- made sites: the daily and the survey come from the site maker, in a worker
-    function startMade(kind, key) {
-      const id = kind === 'day' ? 'day-' + key : 'sv-' + key;
-      if (rawOf(id)) { startSite(id); return; }
-      const R2 = rng(id), part = kind === 'day' ? 2 + R2.int(7) : 1 + ((key - 1) % 8), i = kind === 'day' ? 2 + R2.int(3) : Math.min(5, 1 + Math.floor((key - 1) / 8));
-      F.flash('Plotting a site…', 2500);
-      const got = raw => {
-        if (!raw) { F.flash('No site came out of that. Try again.', 2000); return; }
-        raw.id = id; raw.name = kind === 'day' ? 'Daily · ' + new Date(key + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Survey ' + key; raw.part = part;
-        const made = {}; Object.keys(P.made).filter(k => k !== id && (/^sv-/.test(k) ? k === 'sv-' + D.state.sv : k === 'day-' + K.dayKey())).forEach(k => { made[k] = P.made[k]; });
-        made[id] = raw; P.set('made', made);
-        F.flash(raw.name, 700); startSite(id);
-      };
-      const q = { part, i, seed: 'signaldelay:' + id, tries: 16 };
-      try {
-        if (!WORKER_URL) throw new Error('no worker');
-        if (!worker) worker = new Worker(WORKER_URL);
-        worker.onmessage = e => { if (F.open && e.data && e.data.seed === q.seed) got(e.data.raw); };
-        worker.onerror = () => { worker = null; F.later(() => got(pick(recipe(part, 1), q.seed, 4, part)), 30); };
-        worker.postMessage(q);
-      } catch (e) { F.later(() => got(pick(recipe(part, 1), q.seed, 4, part)), 30); }
-    }
-
-    // ---- what has come down the line: pictures, telemetry
-    const darkAt = t => !!(G.s.night && t >= G.s.night - 4);
-    function look(quiet) {
-      const run = G.run, s = G.s;
-      let fresh = false;
-      for (let k = 0; k <= run.c; k++) {
-        if (G.seenK.has(k) || arrives(run, k) > run.c || frameLost(run, k)) continue;
-        G.seenK.add(k); fresh = true;
-        const r = run.hist[k], t = r.t, cells = sight(s, r, darkAt(t));
-        cells.forEach(i => { G.known[i] = 1; });
-        G.own.push({ k, c: r.y * s.w + r.x, d: r.d });
-        s.devils.forEach((v, j) => { if (cells.indexOf(devilAt(v, t)) >= 0) G.devSeen[j] = Math.max(G.devSeen[j] || 0, k + 1); });
-        if (s.seven) { const at = sevenAt(s, t); if (at >= 0 && cells.indexOf(at) >= 0) { G.sevenSeen = k; if (!quiet) trigger('see7'); } for (let q = 0; q < t + 3 && q < s.seven.length; q++) { const c = s.seven[q]; let nx = q + 1; while (nx < s.seven.length - 1 && s.seven[nx] === c) nx++; if (c >= 0 && nx <= t + 3 && s.seven[nx] !== c && cells.indexOf(c) >= 0 && G.other[c] == null) G.other[c] = dirBetween(s, c, s.seven[nx]); } }
-        if (r.ev && r.ev.some(e => e.k === 'ping')) {
-          G.pinged[k] = 1;
-          for (let i = 0; i < s.g.length; i++) { const dx = i % s.w - r.x, dy = ((i / s.w) | 0) - r.y; if (dx * dx + dy * dy > 36) continue; const c = tile(s, r, i); if (isSolid(c) || c === 'X' || c === 'V') G.known[i] = 1; }
-          s.devils.forEach((v, j) => { const c = devilAt(v, t), dx = c % s.w - r.x, dy = ((c / s.w) | 0) - r.y; if (dx * dx + dy * dy <= 36) G.devSeen[j] = Math.max(G.devSeen[j] || 0, k + 1); });
-          if (s.seven) { const at = sevenAt(s, t), dx = at % s.w - r.x, dy = ((at / s.w) | 0) - r.y; if (at >= 0 && dx * dx + dy * dy <= 36) { G.sevenSeen = k; if (!quiet) trigger('see7'); } }
-        }
+    // ---- a drive
+    function setUp(o, was) {
+      let raw = o.mode === 'day' ? dayRaw(o.day) : o.mode === 'far' ? traverse(o.seed) : SITES[o.n - 1];
+      const s = parse(raw), diff = DIFF[P.diff] || DIFF[1];
+      if (o.mode !== 'far') s.bat = s.par + Math.max(6, 2 * s.D + 4) + (s.fog.some(Boolean) ? 4 : 0) + diff.bat;
+      G = { mode: o.mode, n: o.n || 0, day: o.day || '', seed: o.seed || 0, s, run: link(s), known: new Uint8Array(s.w * s.h), over: false, rk: null,
+        figT: -1, said: {}, ruts: {}, shown: -1, seenAt: 0, far: 0, line: '', lineAt: 0, view: 0, pos: [], ghostPos: null, streak: 0 };
+      s.starts.forEach(p => sight(s, p, 0, s.dark).forEach(i => { G.known[i] = 1; }));
+      G.line = s.line || (o.mode === 'day' ? 'Daily site. Same ground for everybody today.' : o.mode === 'far' ? 'North, as far as the battery goes.' : '');
+      G.lineAt = performance.now();
+      if (was && typeof was.sent === 'string') {                         // go on where it was left: the same orders through the same link
+        for (const c of was.sent.slice(1)) { if ('NESWH.'.indexOf(c) < 0) break; G.run.queue.push(c); R_tick(true); if (G.over) break; }
+        if (G.over) { setUp(o); return; }
+        if (typeof was.queue === 'string') G.run.queue = was.queue.split('').filter(c => 'NESWH.'.indexOf(c) >= 0).slice(0, 48);
       }
-      const k = newest(run);
-      if (k !== G.last || !G.frame) {
-        G.last = k;
-        // own ruts on the ground, from what is confirmed
-        G.ruts = {}; for (let q = 1; q <= k; q++) { const a = run.hist[q - 1], b = run.hist[q], ca = a.y * s.w + a.x, cb = b.y * s.w + b.x; if (ca !== cb) { G.ruts[ca] = G.ruts[ca] == null ? dirBetween(s, ca, cb) : G.ruts[ca]; G.ruts[cb] = dirBetween(s, ca, cb); } }
-        if (G.frame && !G.frame.ready) readyNow(G.frame);
-        G.prev = G.frame; G.frame = frameOf(k); G.frame.quiet = !!(quiet || K.still()); G.dev = 1; L.start();
-        if (!quiet) { snd('frame'); if (run.hist[k].ev && run.hist[k].ev.some(e => e.k === 'do' && /[FB]/.test(e.o) || e.k === 'prog' || e.k === 'push')) snd('motor'); }
-      }
-      if (fresh && !quiet) anim = 1;
-      const r = run.hist[k];
-      if (!G.over && r.won) { G.over = 'won'; F.later(finish, K.still() ? 60 : 700); }
-      else if (!G.over && r.lost) { G.over = 'lost'; snd('lost'); F.later(lostSheet, K.still() ? 60 : 900); }
+      G.rk = null; acc = 0; job = null; jobT = -1; sparks = []; shake = 0;
+      F.unsheet(); layout(); hud(); newPicture(true);
+      if (o.mode === 'site' && o.n <= 2) F.coach('Draw from the rover to the beacon', 'draw', { at: 'top' });
+      else if (s.timed && o.mode === 'site') F.coach('Tap the faint rover to wait a turn', 'wait', { at: 'top' });
+      else F.coach.done();
+      L.start();
     }
-    function dirBetween(s, a, b) { if (b == null || b < 0) return 0; const dx = b % s.w - a % s.w, dy = ((b / s.w) | 0) - ((a / s.w) | 0); return dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0; }
-    function frameOf(k) {
-      const run = G.run, s = G.s, r = run.hist[k], t = r.t;
-      const job = renderJob(s, { x: r.x, y: r.y, d: r.d, cam: r.cam, lamp: r.lamp, t, r, dark: darkAt(t), seven: s.seven ? sevenAt(s, t) : -1, sevenD: s.seven ? sevenDir(s, t) : 0, sled: r.sled, ruts: Object.assign({}, G.ruts), other: s.seven ? Object.assign({}, G.other) : null, k: G.id + k });
-      const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
-      const cells = sight(s, r, darkAt(t)), extra = [];
-      if (s.seven && cells.indexOf(sevenAt(s, t)) >= 0) extra.push('a second rover');
-      s.devils.forEach(v => { if (cells.indexOf(devilAt(v, t)) >= 0 && extra.indexOf('a dust devil') < 0) extra.push('a dust devil'); });
-      return { k, t, cv, job, ready: false, cap: describe(s, r, cells, extra), lost: r.lost, won: r.won };
+    // the daily site is made from the date (the same for everybody), once a day on this device
+    function dayRaw(day) {
+      if (P.dayRaw && P.dayRaw.day === day && P.dayRaw.raw && P.dayRaw.raw.map) return P.dayRaw.raw;
+      const raw = pick(DAY, 'day:' + day, 6) || pick(Object.assign({}, DAY, { dv: 0 }), 'day2:' + day, 6) || SITES[(K.hash(day) >>> 0) % SITES.length];
+      const out = Object.assign({}, raw, { id: 'day', name: 'Daily', line: '' });
+      P.set('dayRaw', { day, raw: out });
+      return out;
     }
-    // a few columns of the newest picture per animation frame; → true while there is more to do
-    function pump(ms) {
-      const f = G && G.frame; if (!f || f.ready) return false;
-      if (!f.job.run(ms)) return true;
-      const g = f.cv.getContext('2d'); g.putImageData(develop(g.createImageData(CW, CH), f.job.out), 0, 0);
-      f.ready = true; f.job = null; G.dev = f.quiet ? 1 : 0; drawCam();
-      return G.dev < 1;
-    }
-    const readyNow = f => { if (f && !f.ready) { const was = G.frame; G.frame = f; pump(1e9); G.frame = was; } return f; };
+    const startSite = n => { setUp({ mode: 'site', n: clamp(n, 1, SITES.length) }); save(); };
+    const startDay = () => { setUp({ mode: 'day', day: today }); save(); };
+    const startFar = () => { setUp({ mode: 'far', seed: (Date.now() / 1000) | 0 }); save(); };
+    function again() { if (!G) return; setUp({ mode: G.mode, n: G.n, day: G.day, seed: G.seed }); F.play('go'); save(); }
+    function save() { if (G && !G.over) P.set('game', { mode: G.mode, n: G.n, day: G.day, seed: G.seed, sent: G.run.sent.join(''), queue: G.run.queue.join('') }); }
+    function reach(n) { if (n > D.state.at) { D.state.at = Math.min(n, SITES.length); D.save(); } }
 
-    // ---- the console's reckoning: from the last picture, the orders on the way and the queue, on the ground as far as it is known
-    function believed() {
-      const s = G.s, b = Object.assign({}, s);
-      b.g = s.g.map((c, i) => (G.known[i] ? c : c === 'G' ? 'G' : '.'));
-      b.devils = s.devils.filter((v, j) => G.devSeen[j]);
-      b.itemAt = {}; b.items = []; s.items.forEach((it, j) => { b.items.push(G.known[it.c] ? it : { c: it.c, k: '*' }); b.itemAt[it.c] = j; });
-      return b;
+    // ---- drawing the way
+    const look = i => (G.known[i] || !G.s.fog[i] ? G.s.g[i] : '.');
+    function rk() { if (!G.rk) G.rk = reckon(G.run, look); return G.rk; }
+    const ghost = () => rk().ghost.pos[0];
+    function add(list) {
+      if (!G || G.over) return;
+      if (G.run.queue.length + list.length > 48) { F.play('bad'); return; }
+      const was = R.busy(G.run);
+      list.forEach(o => G.run.queue.push(o)); G.rk = null; G.drawn = (G.drawn || 0) + list.length;
+      F.play(list[0] === 'H' ? 'tock' : 'tick', { up: Math.min(12, G.run.queue.length) });
+      F.coach.done();
+      if (!was) { acc = 0; R_tick(); }
+      hud(); save(); L.start();
     }
-    function reckon() {
-      const run = G.run, s = G.s, k = G.last, b = believed();
-      let r = clone(run.hist[k]); const inbox = run.ibx[k].slice(), path = [{ k, x: r.x, y: r.y, d: r.d, lost: r.lost }];
-      const end = run.c + run.D - 1 + G.queue.length;
-      let now = null;
-      for (let j = k + 1; j <= end; j++) {
-        const st = j - run.D, p = st < 0 ? null : st < run.sent.length ? run.sent[st] : G.queue[st - run.sent.length] || null;
-        r = linkStep(b, r, inbox, p, st >= 0 && stormLost(s, st + 3));
-        path.push({ k: j, x: r.x, y: r.y, d: r.d, lost: r.lost, won: r.won, used: r.used });
-        if (j === run.c) now = path[path.length - 1];
-        if (r.lost) break;
-      }
-      if (!now) now = path[path.length - 1];
-      return { path, now, end: path[path.length - 1] };
+    function undo() {
+      if (!G || G.over || !G.run.queue.length) { F.play('bad'); return; }
+      G.run.queue.pop(); G.rk = null; F.play('put'); hud(); save(); L.start();
     }
-
-    // ---- orders
-    function order(o) {
-      if (!G || G.over || confirming || telling) return;
-      if (!unlocked(o, G.mode)) return;
-      if (G.queue.length >= 24) { F.flash('The queue is full', 900); return; }
-      G.queue.push(o); F.play('tap', { up: 3 }); F.buzz(5);
-      chips(); drawMap(); save(); coachNow();
-    }
-    function unqueue(i) {
-      if (!G || !G.queue.length) return;
-      if (i == null) i = G.queue.length - 1;
-      G.queue.splice(i, 1); F.play('slide'); chips(); drawMap(); save();
-    }
-    function sendOne() {
-      const o = G.queue.length ? G.queue.shift() : 'H';
-      send(G.run, o); snd('chirp');
-      look(false);
-      chips(); hud(); anim = 1; L.start();
-      trigger('t');
-      coachNow(); save();
-    }
-    function sendAll() {
-      if (!G || G.over || confirming || telling) return;
-      if (sending) { stopAsked = true; return; }
-      sending = true; stopAsked = false; hud();
-      const tick = () => {
-        if (!F.open || !G) return;
-        if (G.over || telling) { stopSending(); return; }
-        sendOne();
-        if (G.run.hist[G.run.c].won && !G.over) { stopSending(); awaitConfirm(); return; }
-        if (!G.queue.length || stopAsked || G.over) { stopSending(); return; }
-        F.later(tick, turnMs());
-      };
-      tick();
-    }
-    function stopSending() { sending = false; stopAsked = false; hud(); }
-    const turnMs = () => (K.still() ? 120 : P.speed ? 300 : 560);
-    // Mule is through: wait for the picture that says so
-    function awaitConfirm() {
-      if (confirming || G.over) return;
-      confirming = true; hud(); F.flash('Waiting for confirmation', 1200, 0.3);
-      const tick = () => { if (!F.open || !G || G.over) { confirming = false; hud(); return; } sendOne(); if (!G.over) F.later(tick, K.still() ? 60 : 230); else { confirming = false; hud(); } };
-      F.later(tick, 200);
-    }
-
-    F.acts({
-      F: () => order('F'), B: () => order('B'), L: () => order('L'), R: () => order('R'),
-      send: () => sendAll(), del: () => unqueue(),
-      tools: b => {
-        if (!G) return;
-        const it = (o, icon) => (unlocked(o, G.mode) ? { label: label(o) + '  ' + short(o), icon, run: () => order(o) } : null);
-        F.menu(b, [it('H', 'pause'), it('A', 'hand'), it('D', 'target'), it('P', 'scan'), it('M', 'sun'), it('C', 'camera'),
-          unlocked('G', G.mode) ? { label: 'Program…', icon: 'list', run: () => programSheet() } : null, it('X', 'x'), '-',
-          { label: 'Pencil on the map', icon: 'edit', on: !!G.pencil, run: () => { G.pencil = !G.pencil; F.flash(G.pencil ? 'Tap cells to mark a route' : 'Pencil away', 1000); drawMap(); } },
-          G.marks.length ? { label: 'Rub out the pencil', icon: 'trash', run: () => { G.marks = []; save(); drawMap(); } } : null]);
-      }
-    });
-    function programSheet() {
-      if (!G || !unlocked('G', G.mode)) return;
-      let n = 4, rule = 'f';
-      const sh = F.sheet({ title: 'Program', html: '<div class="sd-prog"><div class="ck-k">Drive forward</div><div class="sd-n"></div><div class="ck-k">Stop</div><div class="sd-r"></div><p class="ck-p sd-pv"></p></div>',
-        buttons: [{ label: 'Cancel' }, { label: 'Queue it', go: true, run: () => { order('G' + n + rule); } }] });
-      const pv = () => { sh.q('.sd-pv').textContent = 'One packet: Mule drives up to ' + n + ' cells and checks the ground itself before each one.'; };
-      sh.q('.sd-n').append(K.stepper({ value: n, min: 2, max: 8, step: 1, show: v => '× ' + v, onChange: v => { n = v; pv(); } }));
-      sh.q('.sd-r').append(K.seg({ options: [['n', 'Never'], ['b', 'If blocked'], ['f', 'If not flat']], value: rule, onChange: v => { rule = v; pv(); } }));
-      pv();
-    }
-
-    // ---- the queue as chips (tap one to take it out)
-    function chips() {
-      const box = F.q('.sd-chips');
-      if (!G) return;
-      box.innerHTML = G.queue.length ? G.queue.map((o, i) => `<button class="sd-chip" data-i="${i}" aria-label="${K.esc(label(o))}: take out">${K.esc(short(o))}</button>`).join('') : `<span class="sd-empty">${G.over ? '' : sending ? '' : 'Queue orders, then Send'}</span>`;
-      F.q('.sd-del').disabled = !G.queue.length;
-      const last = box.lastElementChild; if (last && last.scrollIntoView && G.queue.length > 6) box.scrollLeft = box.scrollWidth;
-    }
-    F.on(F.q('.sd-chips'), 'click', e => { const b = e.target.closest('[data-i]'); if (b) unqueue(+b.dataset.i); });
-
-    function hud() {
-      if (!G) return;
-      const sl = F.q('.sd-sl'), btn = F.q('[data-act="send"]');
-      sl.textContent = sending ? 'Stop' : confirming ? '…' : G.queue.length ? 'Send' : 'Hold';
-      btn.querySelector('.sd-g').textContent = sending ? '■' : G.queue.length ? '▶' : '·';
-      btn.disabled = !!G.over || confirming || telling;
-      ['F', 'B', 'L', 'R', 'tools'].forEach(a => { F.q('[data-act="' + a + '"]').disabled = !!G.over || confirming; });
-      F.panel.querySelector('.cade-panel-title') && (F.panel.querySelector('.cade-panel-title').textContent = '🤖 ' + (G.mode === 'site' ? G.raw.n + ' · ' + G.raw.name : G.raw.name));
-      chips(); drawTape(); drawCam(); drawMap();
-    }
-
-    // ---- story
-    const cast = who => (STORY.cast[who] || { name: who, role: '' });
-    const fits = b => !b.if || Object.keys(b.if).every(k => (b.if[k] === '*' ? !!D.state.ch[k] : String(b.if[k]).split('|').indexOf(D.state.ch[k] || '-') >= 0)) && (!b.ifp || proofs() >= b.ifp) && (!b.ifnp || proofs() < b.ifnp);
-    const proofs = () => Object.keys(D.state.pf).length;
-    function beats(id, at) { return STORY.beats.filter(b => b.site === id && b.at === at && fits(b)); }
-    function intro() { if (G.mode !== 'site') return; const list = beats(G.id, 'in').filter(b => !D.state.seen[b.id]); if (list.length) tell(list); }
-    function trigger(kind) {
-      if (!G || G.mode !== 'site') return;
-      const list = STORY.beats.filter(b => b.site === G.id && !D.state.seen[b.id] && !G.shown[b.id] && fits(b) && (kind === 'see7' ? b.at === 'see7' : /^t\d+$/.test(b.at) && G.run.c >= +b.at.slice(1)));
-      // telemetry while driving comes in as a line that doesn't stop the sending; the rest is a card
-      const quiet = list.filter(b => b.kind === 'tel' && kind !== 'see7'), loud = list.filter(b => quiet.indexOf(b) < 0);
-      quiet.forEach(b => { G.shown[b.id] = 1; D.state.seen[b.id] = 1; D.save(); F.snack(cast(b.who).name + ': ' + b.text.split('\n')[0], 'Read', () => readBeat(b)); F.play('tick'); });
-      if (loud.length) { if (sending) stopAsked = true; tell(loud); }
-    }
-    // cards one after the other; a choice holds until it is made
-    function tell(list, then) {
-      list = list.slice();
-      if (!list.length) { if (then) then(); return; }
-      telling = true; hud();
-      const b = list.shift();
-      G && (G.shown[b.id] = 1);
-      D.state.seen[b.id] = 1;
-      if (b.pic && BYID[b.site]) keepPic([b.site].concat(b.pic));
-      D.save();
-      const who = cast(b.who), stamp = b.stamp || '';
-      const html = `<div class="sd-card sd-${b.kind || 'log'}"><div class="sd-from"><b>${K.esc(KIND[b.kind] || 'LOG')}</b><span>${K.esc(who.name)}${who.role ? ' · ' + K.esc(who.role) : ''}${stamp ? ' · ' + K.esc(stamp) : ''}</span></div>${b.pic ? '<canvas class="sd-pic"></canvas>' : ''}<div class="sd-text">${b.text.split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div></div>`;
-      const next = () => { telling = false; hud(); tell(list, then); };
-      let picked = null;
-      const opts = b.choice ? STORY.choices[b.choice].opts.filter(o => !o[2] || proofs() >= o[2]) : null;
-      const sh = F.sheet({ title: PARTS[(b.part || partOf(b.site)) - 1] || '', html, stay: !!opts, cls: 'sd-story',
-        buttons: opts ? opts.map(o => ({ label: o[1], go: o === opts[opts.length - 1] && false, run: () => { picked = o[0]; } }))
-          : [{ label: 'Skip', run: () => { list.forEach(x => { D.state.seen[x.id] = 1; if (x.pic && BYID[x.site]) keepPic([x.site].concat(x.pic)); }); D.save(); list = []; } }, { label: list.length ? 'Next' : 'Go on', go: true }],
-        closed: () => { if (opts && picked) { D.state.ch[b.choice] = picked; D.save(); F.flash('Logged', 900); } next(); } });
-      if (b.pic) { const cv = sh.q('.sd-pic'); drawPic(cv, [b.site].concat(b.pic)); }
-      F.play('card');
-    }
-    const KIND = { log: 'SHIFT LOG', mail: 'MAIL', memo: 'OUTREACH', tel: 'TELEMETRY', frame: 'FRAME', print: 'PRINTOUT', end: 'END OF MISSION' };
-    const partOf = id => (BYID[id] ? BYID[id].part : 1);
-
-    // ---- the end of a site
-    function finish() {
-      if (!G || G.over !== 'won') return;
-      const run = G.run, s = G.s, raw = G.raw, kw = run.hist.findIndex(r => r.won), rw = run.hist[kw];
-      const t = rw.t, used = rw.used, tm = t <= raw.par[0] + 2 + Math.round(raw.par[0] * 0.1), pm = used <= raw.par[1] + 2 + Math.round(raw.par[1] * 0.1), stars = 1 + tm + pm;
-      const was = D.state.st[G.id], better = !was || t < was[0];
-      D.state.st[G.id] = was ? [Math.min(was[0], t), Math.min(was[1], used), Math.max(was[2], stars)] : [t, used, stars];
-      if (G.mode === 'site' && raw.n >= D.state.at) D.state.at = Math.min(SITES.length, raw.n + 1);
-      if (G.mode === 'survey' && G.id === 'sv-' + D.state.sv) D.state.sv++;
-      if (G.mode === 'daily') { const day = G.id.slice(4); D.state.d[day] = Math.min(D.state.d[day] || 1e9, t); K.daily(ID, t + ' turns', { day }); }
-      D.save(); P.set('game', null);
-      snd('win'); F.play('win');
-      const ends = G.mode === 'site' && raw.n === SITES.length;
-      const show = () => F.result({
-        title: G.mode === 'site' ? raw.name + ': done' : raw.name + ': done', stars, party: stars === 3,
-        rows: [['Turns', t + ' / ' + raw.par[0], better && !!was], ['Power', used + ' / ' + raw.par[1]], ['Medals', tm && pm ? 'Turns, power' : tm ? 'Turns' : pm ? 'Power' : 'None']],
-        buttons: [{ label: 'Again', icon: 'restart', run: () => { startSite(G.id); return false; } }, { label: ends ? 'The end' : 'Next', icon: 'next', go: true, run: () => { if (ends || G.mode === 'survey') { F.later(next, 0); return; } next(); return false; } }]
-      });
-      const next = () => {
-        if (G.mode === 'survey') { startMade('sv', D.state.sv); return; }
-        if (G.mode === 'daily') { startSite(missionId()); return; }
-        if (ends) { ending(); return; }
-        const id = SITES[Math.min(SITES.length - 1, raw.n)].id;
-        F.unsheet(); startSite(id);
-      };
-      const out = G.mode === 'site' ? beats(G.id, 'out').filter(b => !D.state.seen[b.id]) : [];
-      if (out.length) tell(out, show); else show();
-    }
-    function lostSheet() {
-      if (!G || G.over !== 'lost') return;
-      const k = G.last, r = G.run.hist[k], why = { fell: 'Mule went over the edge of a crevasse.', sled: 'The sled went through the ice.', vent: 'A vent erupted under Mule.', power: 'The battery ran flat.', night: 'Night fell with Mule out in the open.' }[r.lost] || 'The signal stopped.';
-      F.play('lose'); hud();
-      F.result({ title: 'Signal lost at T+' + k, html: '<p class="ck-p">' + why + ' The picture is the last one that came down.</p>', buttons: [{ label: 'Look back' }, { label: 'Restart', icon: 'restart', go: true, run: () => { startSite(G.id); return false; } }] });
-    }
-    function ending() {
-      const c = D.state.ch.final || 'filter', n = proofs();
-      const id = c === 'answer' && n >= 6 ? 'step38' : c === 'abort' ? (n >= 4 ? 'abort' : 'glass') : c === 'let' ? 'glass' : 'filed';
-      const list = STORY.beats.filter(b => b.at === 'end:' + id && fits(b));
-      tell(list, () => {
-        D.state.end[id] = 1; D.save();
-        const e = STORY.endings[id], seen = Object.keys(D.state.end).length;
-        F.result({ title: e.title, party: id !== 'filed', html: '<p class="ck-p">' + K.esc(e.line) + '</p>', rows: [['Endings', seen + ' of 4'], ['Proofs', n + ' of ' + STORY.proofs.length]],
-          buttons: [{ label: 'Choose again', icon: 'restart', run: () => { delete D.state.ch.final; Object.keys(D.state.seen).forEach(b => { if (/^e-|^c3/.test(b)) delete D.state.seen[b]; }); D.save(); startSite(SITES[56].id); return false; } }, { label: 'Mission map', go: true, run: () => { F.later(missionMap, 0); } }] });
-      });
-    }
-
-    // ---- coaching on the first sites: one line at a time
-    function coachNow() {
-      if (!G || G.mode !== 'site') return;
-      const n = G.raw.n, c = G.run.c;
-      if (n === 1 && c === 0 && G.queue.length < 3) F.coach('Tap Fwd three times: that is your queue', 'q');
-      else if (n === 1 && c === 0) { F.coach.done(); F.coach('Send. One order goes out each turn', 's'); }
-      else if (n === 1 && c > 0 && c < 7) { F.coach.done(); F.coach('The picture is three turns old. The dashed ghost is where Mule is now', 'g'); }
-      else if (n === 1 && c >= 9 && !G.queue.length && !G.over) { F.coach.done(); F.coach('Nothing queued: Hold until a picture shows Mule there', 'h'); }
-      else if (n === 1 && c >= 7) F.coach.done();
-      else if (n === 3 && c === 0) F.coach('Stand on the sample, then Tools › Arm', 'arm');
-      else if (n === 9 && c === 0) F.coach('Dust slides you on until something stops you', 'dust');
-      else if (n === 17 && c === 0) F.coach('Devils keep to their course: one cell a turn. Ping shows them', 'devil');
-      else if (n === 33 && c === 0) F.coach('The storm tears out packets on the hatched turns: hold there', 'storm');
-      else if (n > 3) F.coach.done();
-    }
-
-    // ---- pictures kept: [site, x, y, d, cam + lamp·2, t, flags (1 Mule seen from outside, 2 the other one, 4 glow, 8 static)]
-    function keepPic(p) {
-      const key = p.join(',');
-      if (D.state.pics.some(q => q.join(',') === key)) return false;
-      D.state.pics.push(p); if (D.state.pics.length > 120) D.state.pics.shift(); D.save(); return true;
-    }
-    function picFrame(p) {
-      const raw = BYID[p[0]]; if (!raw) return null;
-      const s = parse(raw), r = rover(s); r.x = p[1]; r.y = p[2]; r.d = p[3]; r.cam = p[4] & 1; r.lamp = p[4] & 2 ? 1 : 0;
-      const t = p[5], fl = p[6];
-      let mule = -1, muleD = 0;
-      if (fl & 1) { let q = rover(s); q = stepWith(s, q, null); q = stepWith(s, q, null); for (const o of s.sol) { if (q.t >= t) break; q = stepWith(s, q, o); } mule = q.y * s.w + q.x; muleD = q.d; }
-      const seven = s.seven ? sevenAt(s, t) : -1;
-      return renderJob(s, { x: r.x, y: r.y, d: r.d, cam: r.cam, lamp: r.lamp, t, r, dark: !!(s.night && t >= s.night - 4), seven: fl & 1 ? -1 : seven, sevenD: s.seven ? sevenDir(s, t) : 0, mule, muleD, muleAmber: 0, glow: !!(fl & 4), glint: !!(fl & 16), k: p.join('') });
-    }
-    // a kept picture, made a few columns at a time; done() when it is on the canvas
-    function drawPic(cv, p, w, done) {
-      const job = picFrame(p); if (!job) return;
-      const W0 = w || cv.parentNode.clientWidth || 300; F.canvas(cv).size(W0, Math.round(W0 / (CW / CH)));
-      const go = () => { if (!F.open || !cv.isConnected) return; if (!job.run(8)) { F.later(go, 16); return; } show(job.out); if (done) done(); };
-      go();
-      function show(f) {
-      const off = document.createElement('canvas'); off.width = CW; off.height = CH;
-      const g0 = off.getContext('2d'); g0.putImageData(develop(g0.createImageData(CW, CH), f), 0, 0);
-      const W = w || cv.parentNode.clientWidth || 300, H = Math.round(W / (CW / CH));
-      const C = F.canvas(cv).size(W, H), g = C.g;
-      g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, W, H);
-      if (p[6] & 8) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, H); }
-      if (W < 260) return;
-      g.font = '600 ' + 12 * big() + 'px ' + MONO; g.fillStyle = 'rgba(230,228,215,.85)'; g.textBaseline = 'top';
-      g.fillText((BYID[p[0]] ? BYID[p[0]].name.toUpperCase() : '') + ' · T+' + p[5], 6, 5);
-      }
-    }
-
-    // =========================================================================
-    // Drawing: the tape (the line between desk and rover), the camera, the map
-    // =========================================================================
-    function layout() {
-      if (!G) return;
-      const tb = F.q('.sd-tapebox'), cb = F.q('.sd-cambox'), mb = F.q('.sd-mapbox');
-      TC.size(tb.clientWidth, tb.clientHeight); CC.size(cb.clientWidth, cb.clientHeight); MC.size(mb.clientWidth, mb.clientHeight);
-      F.q('.sd-cap').hidden = !P.cap;
-      drawTape(); drawCam(); drawMap();
-    }
-    function step(dt) {
-      let busy = pump(7);
-      if (anim < 1) { anim = Math.min(1, anim + dt / (turnMs() / 1000 * 0.9)); busy = true; }
-      if (G && G.dev < 1) { G.dev = Math.min(1, G.dev + dt / 0.55); busy = true; }
-      drawTape(); if (G && (G.dev < 1 || busy)) drawCam();
-      if (!busy) { L.stop(); drawMap(); }
-    }
-    const ease = k => 1 - Math.pow(1 - k, 3);
-    function tag(g, x, y, text, o) {
-      o = o || {};
-      g.font = '600 ' + Math.round(12 * big()) + 'px ' + MONO;
-      const w = Math.max(18, g.measureText(text).width + 8) * (o.s || 1), h = 17 * big() * (o.s || 1);
-      g.globalAlpha = o.a == null ? 1 : o.a;
-      K.rr(g, x - w / 2, y - h / 2, w, h, 4);
-      g.fillStyle = o.fill || BG2; g.fill();
-      g.strokeStyle = o.line || INK; g.lineWidth = 1; if (o.dash) g.setLineDash([3, 2]); g.stroke(); g.setLineDash([]);
-      g.fillStyle = o.ink || INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 1);
-      if (o.cross) { g.strokeStyle = RED; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - w / 2 + 2, y + h / 2 - 2); g.lineTo(x + w / 2 - 2, y - h / 2 + 2); g.stroke(); }
-      g.globalAlpha = 1;
-      return w;
-    }
-    function drawTape() {
-      if (!G || !TC.w) return;
-      const g = TC.clear(), W = TC.w, H = TC.h, run = G.run, s = G.s, c = run.c, Dl = run.D, b = big(), p = ease(anim);
-      g.fillStyle = BG; K.rr(g, 0, 0, W, H, 10); g.fill();
-      // room on the left for the clock and the next order, on the right for the orders carried out and not seen yet
-      g.font = '700 ' + Math.round(17 * b) + 'px ' + MONO;
-      const low = H < 72 * b, slots = Math.min(4, Dl), x0 = Math.max(64 * b, g.measureText('T+' + Math.max(10, c)).width + 28 * b), x1 = W - (40 + (slots - 1) * 20) * b;
-      const yU = H * (low ? 0.34 : 0.36), yD = H * (low ? 0.585 : 0.63), len = x1 - x0;
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = DIM;
-      g.fillText('DESK', 10, yU - 12 * b);
-      g.font = '700 ' + Math.round(17 * b) + 'px ' + MONO; g.fillStyle = INK; g.fillText('T+' + c, 10, yU + 8 * b);
-      g.textAlign = 'right'; g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = DIM; g.fillText('MULE', W - 10, yU - 12 * b);
-      // the lanes
-      g.strokeStyle = FAINT; g.lineWidth = 1; g.setLineDash([2, 4]);
-      g.beginPath(); g.moveTo(x0, yU); g.lineTo(x1, yU); g.moveTo(x0, yD); g.lineTo(x1, yD); g.stroke(); g.setLineDash([]);
-      g.fillStyle = DIM; g.beginPath(); g.moveTo(x1 + 4, yU); g.lineTo(x1 - 2, yU - 4); g.lineTo(x1 - 2, yU + 4); g.fill(); g.beginPath(); g.moveTo(x0 - 4, yD); g.lineTo(x0 + 2, yD - 4); g.lineTo(x0 + 2, yD + 4); g.fill();
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = DIM; if (W >= 390 && H >= 88 * b) { g.globalAlpha = 0.6; g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 14 * b, yU - 16 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 14 * b); g.globalAlpha = 1; }
-      const tNow = tauOf(run, c); let word = null;
-      if (s.storm && tNow >= s.storm[0] - 2 && tNow <= s.storm[1]) {                    // the storm sits between us
-        g.save(); g.beginPath(); g.rect(x0 + len * 0.3, yU - 12, len * 0.4, yD - yU + 24); g.clip();
-        g.strokeStyle = 'rgba(238,106,91,.35)'; g.lineWidth = 1; for (let x = x0; x < x1 + 40; x += 7) { g.beginPath(); g.moveTo(x, yU - 14); g.lineTo(x - 30, yD + 14); g.stroke(); }
-        g.restore();
-        word = ['STORM', RED];
-      }
-      if (relayOn(s, tNow)) word = ['RELAY', CYAN];
-      // orders on their way out: a packet stamped st reaches Mule at st + D
-      for (let st = Math.max(0, c - Dl); st < c; st++) {
-        const fr = clamp((c - st - (1 - p)) / Dl, 0, 1), o = run.sent[st];
-        if (o === 'H') { g.fillStyle = DIM; g.beginPath(); g.arc(x0 + len * fr, yU, 2.5, 0, 7); g.fill(); continue; }
-        tag(g, x0 + len * fr, yU, short(o), { fill: '#1b2620' });
-      }
-      if (G.queue.length) tag(g, x0 - 2, yU, short(G.queue[0]), { dash: 1, line: AMBER, ink: AMBER, a: 0.9 });
-      // carried out, not seen yet (or seen missing: torn out by the storm)
-      const done2 = [];
-      for (let st = Math.max(0, c - 2 * Dl - 2); st <= c - Dl; st++) { const k = st + Dl, o = run.sent[st]; if (o === 'H') continue; if (k > G.last) done2.push({ o, gone: false }); else if (stormLost(s, st + 3) && k > G.last - 3) done2.push({ o, gone: true }); }
-      done2.slice(-slots).forEach((q, i, a) => tag(g, W - 16 * b - (a.length - 1 - i) * 20 * b, yU + 14 * b, short(q.o), { a: 0.5, s: 0.82, cross: q.gone }));
-      // pictures on their way down
-      for (let k = Math.max(1, c - Dl - 1); k <= c; k++) {
-        const ar = arrives(run, k); if (ar <= c - (1 - p) * 0 && ar <= c) continue;
-        const fr = clamp((c - k - (1 - p)) / (ar - k), 0, 1), x = x1 - len * fr;
-        if (frameLost(run, k)) { if (fr < 0.5) { g.strokeStyle = 'rgba(238,106,91,.55)'; g.strokeRect(x - 6, yD - 5, 12, 10); } continue; }
-        g.fillStyle = '#2a3530'; g.fillRect(x - 7, yD - 6, 14, 12); g.strokeStyle = DIM; g.strokeRect(x - 7.5, yD - 6.5, 15, 13);
-        g.fillStyle = INK; g.fillRect(x - 4, yD - 3, 8, 6);
-      }
-      // the numbers
-      const r = run.hist[G.last], left = s.budget - r.used, yS = H - 10 * b;
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.textAlign = 'left'; g.textBaseline = 'middle';
-      const bits = [['PWR', left + '/' + s.budget, left < s.budget * 0.2 ? RED : INK], ['TASKS', tasks(r), INK], ['DLY', Dl + (relayOn(s, tNow) ? '·1' : ''), INK]];
-      if (s.night) bits.push(['DARK', 'T+' + Math.max(0, s.night + Dl - 3), darkAt(tNow) ? AMBER : INK]);
-      if (r.prog) bits.push(['PROG', '×' + r.prog[0], AMBER]);
-      let x = 10;
-      bits.forEach(q => { g.fillStyle = DIM; g.fillText(q[0], x, yS); x += g.measureText(q[0] + ' ').width; g.fillStyle = q[2]; g.fillText(q[1], x, yS); x += g.measureText(q[1]).width + 12 * b; });
-      if (word && x + g.measureText(word[0]).width <= W - 10) { g.textAlign = 'right'; g.fillStyle = word[1]; g.fillText(word[0], W - 10, yS); }
-      TC.el.setAttribute('aria-label', 'Clock T+' + c + '. ' + Math.max(0, Math.min(Dl, c)) + ' orders on the way. Power ' + left + ' of ' + s.budget + '. Tasks ' + tasks(r) + '.');
-    }
-    function tasks(r) {
-      const s = G.s; let n = 1, d = r.won ? 1 : 0;
-      s.items.forEach((it, j) => { n++; if (r.got & (1 << j)) d++; });
-      if (s.probe >= 0) { n++; d += r.fix; } if (s.sled >= 0) { n++; d += r.sled >= 0 ? 1 : 0; }
-      if (s.track.length) { n++; d += r.vis === (1 << s.track.length) - 1 ? 1 : 0; }
-      return d + '/' + n;
-    }
-    function drawCam() {
-      if (!G || !CC.w) return;
-      const g = CC.clear(), W = CC.w, H = CC.h, f = G.frame, b = big();
-      g.fillStyle = '#050606'; K.rr(g, 0, 0, W, H, 10); g.fill();
-      g.save(); K.rr(g, 0, 0, W, H, 10); g.clip();
-      g.imageSmoothingEnabled = false;
-      const sc = Math.max(W / CW, H / CH), fw = CW * sc, fh = CH * sc, ox = (W - fw) / 2, oy = (H - fh) / 2;   // fill the box, cut the edges
-      if (G.prev && G.prev.ready && (G.dev < 1 || (f && !f.ready))) g.drawImage(G.prev.cv, ox, oy, fw, fh);
-      if (f && f.ready) {
-        const rows = Math.max(1, Math.round(CH * (G.dev >= 1 ? 1 : G.dev)));
-        g.drawImage(f.cv, 0, 0, CW, rows, ox, oy, fw, fh * rows / CH);
-        if (G.dev < 1) { g.fillStyle = 'rgba(235,235,220,.55)'; g.fillRect(0, oy + fh * rows / CH - 1, W, 2); }
-      }
-      if (f && f.lost && G.dev >= 1) { const R2 = rng('static' + f.k); for (let i = 0; i < 900; i++) { g.fillStyle = R2() > 0.5 ? 'rgba(230,230,220,.5)' : 'rgba(0,0,0,.6)'; g.fillRect(R2() * W, R2() * H, 2, 1.5); } }
-      g.restore();
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.textBaseline = 'top'; g.textAlign = 'left';
-      const r = f ? G.run.hist[f.k] : null, hudTxt = f ? 'CAM T+' + f.k + ' · ' + (r.cam ? 'GROUND' : 'FAR') + (r.lamp ? ' · LAMP' : '') : 'NO FRAME';
-      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(4, 4, g.measureText(hudTxt).width + 8, 15 * b);
-      g.fillStyle = 'rgba(235,232,220,.92)'; g.fillText(hudTxt, 8, 6);
-      if (f) {
-        const age = G.run.c - f.k, t2 = age ? '−' + age : 'NOW';
-        g.textAlign = 'right'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(W - g.measureText(t2).width - 12, 4, g.measureText(t2).width + 8, 15 * b);
-        g.fillStyle = age > G.run.D ? AMBER : 'rgba(235,232,220,.92)'; g.fillText(t2, W - 8, 6);
-        if (f.lost) { g.textAlign = 'center'; g.font = '700 ' + Math.round(15 * b) + 'px ' + MONO; g.fillStyle = RED; g.fillText('SIGNAL LOST', W / 2, H / 2 - 8); }
-      }
-      if (P.cap && f) F.q('.sd-cap').textContent = f.cap;
-      CC.el.setAttribute('aria-label', f ? 'Camera, turn ' + f.k + ': ' + f.cap : 'No picture yet');
-    }
-
-    // ---- the map: fine lines on a dark plotter
-    let MAP = null;                                                                    // { u, ox, oy } where the cells are
-    function drawMap() {
-      if (!G || !MC.w) return;
-      const g = MC.clear(), W = MC.w, H = MC.h, s = G.s, b = big();
-      g.fillStyle = BG; K.rr(g, 0, 0, W, H, 10); g.fill();
-      const lab = 15 * b, u = Math.max(8, Math.floor(Math.min((W - lab - 10) / s.w, (H - lab - 26 * b) / s.h))), ox = Math.round((W - u * s.w + lab) / 2), oy = Math.round(lab + 4 + (H - lab - 26 * b - u * s.h) / 2);
-      MAP = { u, ox, oy };
-      const run = G.run, k = G.last, r = run.hist[k], t = r.t, cx = i => ox + (i % s.w) * u, cy = i => oy + ((i / s.w) | 0) * u;
-      // coordinates: letters across, numbers down
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = DIM; g.textAlign = 'center'; g.textBaseline = 'middle';
-      if (u >= 20) { for (let x = 0; x < s.w; x++) g.fillText(String.fromCharCode(65 + x), ox + x * u + u / 2, oy - lab / 2 - 1); for (let y = 0; y < s.h; y++) g.fillText(String(y + 1), ox - lab / 2 - 1, oy + y * u + u / 2); }
-      // the grid
-      g.strokeStyle = FAINT; g.lineWidth = 1; g.beginPath();
-      for (let x = 0; x <= s.w; x++) { g.moveTo(ox + x * u + 0.5, oy); g.lineTo(ox + x * u + 0.5, oy + s.h * u); }
-      for (let y = 0; y <= s.h; y++) { g.moveTo(ox, oy + y * u + 0.5); g.lineTo(ox + s.w * u, oy + y * u + 0.5); }
-      g.stroke();
-      // the ground, as far as it is known (from the newest picture)
-      for (let i = 0; i < s.g.length; i++) {
-        const x = cx(i), y = cy(i);
-        if (!G.known[i]) { g.fillStyle = 'rgba(190,205,185,.05)'; g.fillRect(x + 1, y + 1, u - 1, u - 1); g.fillStyle = 'rgba(190,205,185,.35)'; g.font = '600 ' + Math.max(12, Math.round(u * 0.42)) + 'px ' + MONO; if (u >= 18) g.fillText('?', x + u / 2, y + u / 2 + 1); continue; }
-        cellArt(g, s, r, i, x, y, u, t);
-      }
-      // the shade, hatched
-      g.save(); g.beginPath(); Object.keys(s.shade).forEach(i => { if (G.known[i]) g.rect(cx(+i), cy(+i), u, u); }); g.clip();
-      g.strokeStyle = 'rgba(120,140,170,.35)'; g.lineWidth = 1; for (let d = -H; d < W + H; d += 5) { g.beginPath(); g.moveTo(d, 0); g.lineTo(d + H, H); g.stroke(); }
-      g.restore();
-      if (darkAt(t)) { g.fillStyle = 'rgba(10,16,40,.35)'; g.fillRect(ox, oy, s.w * u, s.h * u); }
-      // the old rover's tracks, where a camera saw them
-      if (s.seven) {
-        g.strokeStyle = ROSE; g.lineWidth = 1.3; g.setLineDash([2, 3]);
-        Object.keys(G.other).forEach(i => { const d = G.other[i], x = cx(+i) + u / 2, y = cy(+i) + u / 2, o = u * 0.3; g.beginPath(); if (d % 2) { g.moveTo(x - u / 2, y - o); g.lineTo(x + u / 2, y - o); g.moveTo(x - u / 2, y + o); g.lineTo(x + u / 2, y + o); } else { g.moveTo(x - o, y - u / 2); g.lineTo(x - o, y + u / 2); g.moveTo(x + o, y - u / 2); g.lineTo(x + o, y + u / 2); } g.stroke(); });
-        g.setLineDash([]);
-        if (G.sevenSeen >= 0) { const tt = run.hist[G.sevenSeen].t, at = sevenAt(s, tt); if (at >= 0) { roverGlyph(g, cx(at) + u / 2, cy(at) + u / 2, u, sevenDir(s, tt), ROSE, true); tinyLabel(g, 'T+' + G.sevenSeen, cx(at) + u / 2, cy(at) - 2, ROSE); } }
-      }
-      // devils: their courses (known from orbit), where they were last seen, and (console) where they are now
-      s.devils.forEach((v, j) => {
-        g.strokeStyle = 'rgba(121,207,212,.45)'; g.lineWidth = 1; g.setLineDash([1, 3]); g.beginPath();
-        v.path.forEach((c, q) => { const x = cx(c) + u / 2, y = cy(c) + u / 2; if (q) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); g.stroke(); g.setLineDash([]);
-        if (G.devSeen[j]) {
-          const at = devilAt(v, t); devilGlyph(g, cx(at) + u / 2, cy(at) + u / 2, u * 0.36, CYAN, 1);
-          if (P.help) { const nowT = tauOf(run, run.c), at2 = devilAt(v, nowT); if (at2 !== at) devilGlyph(g, cx(at2) + u / 2, cy(at2) + u / 2, u * 0.32, CYAN, 0.45); }
-        }
-      });
-      // vents: a ring of ticks, the filled one erupts next
-      s.vents.forEach(v => { if (!G.known[v.c]) return; const x = cx(v.c) + u / 2, y = cy(v.c) + u / 2; for (let q = 0; q < v.p; q++) { const a = -Math.PI / 2 + q / v.p * Math.PI * 2, on = mod(t + q + v.ph, v.p) === 0; g.fillStyle = on ? AMBER : DIM; g.beginPath(); g.arc(x + Math.cos(a) * u * 0.36, y + Math.sin(a) * u * 0.36, on ? u * 0.07 + 1 : u * 0.045 + 0.6, 0, 7); g.fill(); } if (ventOn(v, t)) { g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, u * 0.2, 0, 7); g.stroke(); } });
-      // our own tracks, confirmed
-      g.strokeStyle = 'rgba(217,221,204,.55)'; g.lineWidth = 1.4; g.beginPath();
-      for (let q = 0; q <= k; q++) { const h2 = run.hist[q], x = ox + h2.x * u + u / 2, y = oy + h2.y * u + u / 2; if (q) g.lineTo(x, y); else g.moveTo(x, y); }
-      g.stroke();
-      // the pencil
-      if (G.marks.length) { g.strokeStyle = AMBER; g.globalAlpha = 0.75; g.setLineDash([2, 3]); g.beginPath(); G.marks.forEach((c, q) => { const x = cx(c) + u / 2, y = cy(c) + u / 2; if (q) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.setLineDash([]); G.marks.forEach((c, q) => { g.fillStyle = BG; g.beginPath(); g.arc(cx(c) + u / 2, cy(c) + u / 2, u * 0.2, 0, 7); g.fill(); g.strokeStyle = AMBER; g.stroke(); g.fillStyle = AMBER; g.font = '600 ' + Math.max(12, Math.round(u * 0.36)) + 'px ' + MONO; g.fillText(String(q + 1), cx(c) + u / 2, cy(c) + u / 2 + 1); }); g.globalAlpha = 1; }
-      // the console's reckoning
-      if (P.help && !G.over) {
-        const rk = reckon(), pth = rk.path;
-        if (P.help === 2 && pth.length > 1) {
-          g.strokeStyle = AMBER; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath();
-          pth.forEach((q, i) => { const x = ox + q.x * u + u / 2, y = oy + q.y * u + u / 2; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
-          const e = rk.end;
-          if (e.x !== rk.now.x || e.y !== rk.now.y || e.d !== rk.now.d) { roverGlyph(g, ox + e.x * u + u / 2, oy + e.y * u + u / 2, u, e.d, AMBER, true, 0.6); tinyLabel(g, 'END', ox + e.x * u + u / 2, oy + e.y * u - 2, AMBER); }
-          if (e.lost) { g.strokeStyle = RED; g.lineWidth = 2.5; const x = ox + e.x * u + u / 2, y = oy + e.y * u + u / 2, q = u * 0.3; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x + q, y - q); g.lineTo(x - q, y + q); g.stroke(); }
-        }
-        const n = rk.now;
-        if (n.x !== r.x || n.y !== r.y || n.d !== r.d) { roverGlyph(g, ox + n.x * u + u / 2, oy + n.y * u + u / 2, u, n.d, AMBER, true); tinyLabel(g, 'NOW', ox + n.x * u + u / 2, oy + n.y * u - 2, AMBER); }
-      }
-      // Mule as last confirmed
-      roverGlyph(g, ox + r.x * u + u / 2, oy + r.y * u + u / 2, u, r.d, INK, false);
-      if (r.sled >= 0) { const x = cx(r.sled), y = cy(r.sled); g.strokeStyle = INK; g.lineWidth = 1.4; g.strokeRect(x + u * 0.22, y + u * 0.25, u * 0.56, u * 0.5); g.beginPath(); g.moveTo(x + u / 2, y + u / 2); g.lineTo(ox + r.x * u + u / 2, oy + r.y * u + u / 2); g.stroke(); }
-      tinyLabel(g, 'T+' + k, ox + r.x * u + u / 2, oy + r.y * u - 2, INK);
-      { const av = [{ x: ox + r.x * u + u / 2, y: oy + r.y * u + u / 2 }]; if (P.help && !G.over) { const rk = reckon(); av.push({ x: ox + rk.now.x * u + u / 2, y: oy + rk.now.y * u + u / 2 }, { x: ox + rk.end.x * u + u / 2, y: oy + rk.end.y * u + u / 2 }); } flushLabels(g, u, av); }
-      // the cell being read
-      if (G.info >= 0) { g.strokeStyle = AMBER; g.lineWidth = 1.5; g.strokeRect(cx(G.info) + 1, cy(G.info) + 1, u - 2, u - 2); }
-      feed();
-      MC.el.setAttribute('aria-label', 'Map. Mule confirmed at ' + cellName(s, r.y * s.w + r.x) + ' facing ' + 'north east south west'.split(' ')[r.d] + ' at turn ' + k + '.');
-      info();
-    }
-    // the desk printout (wide screens): what each confirmed turn did, newest first
-    function feed() {
-      const box = F.q('.sd-feed'); if (!box || !G || !box.offsetParent) return;
-      const run = G.run, s = G.s, lines = [];
-      const say = e => ({ slide: 'slid', bump: 'blocked', push: 'pushed by a devil', crack: 'ice cracked behind', take: 'sample stowed', core: 'core drilled', fix: 'probe repaired', hitch: 'sled hitched', miss: 'arm found nothing', ping: 'ping', lostup: 'order torn out', halt: 'program halted', abort: 'abort', prog: 'program step' }[e.k]);
-      for (let k = G.last; k >= 1 && lines.length < 14; k--) {
-        const r = run.hist[k], ev = (r.ev || []).filter(e => e.k !== 'do' && say(e)).map(say);
-        const did = (r.ev || []).find(e => e.k === 'do'), st = k - run.D, o = did ? did.o : st >= 0 ? run.sent[st] : null;
-        if (frameLost(run, k)) { lines.push(`<p class="sd-lost"><b>T+${k}</b> no picture</p>`); continue; }
-        const what = did ? label(did.o) : (r.ev || []).some(e => e.k === 'prog') ? 'Program' : o && o !== 'H' ? '' : 'Hold';
-        const pos = cellName(s, r.y * s.w + r.x);
-        lines.push(`<p${r.lost ? ' class="sd-lost"' : r.won ? ' class="sd-won"' : ''}><b>T+${k}</b> ${K.esc(what)}${ev.length ? ' · ' + K.esc([...new Set(ev)].join(', ')) : ''} <i>${pos}</i>${r.lost ? ' · lost' : r.won ? ' · done' : ''}</p>`);
-      }
-      box.innerHTML = '<div class="sd-fh">DOWNLINK</div>' + (lines.join('') || '<p><i>Waiting for the first picture</i></p>');
-    }
-
-    // labels of things on the map: each tries above, below, right, left of its cell, and never covers another label or rover
-    let LABELS = [];
-    function tinyLabel(g, text, x, y, color) { LABELS.push({ text, cx: x, cy: y, color }); }
-    function flushLabels(g, u, avoid) {
-      const b = big(), h = 12 * b, taken = avoid.map(a => ({ x: a.x - u * 0.36, y: a.y - u * 0.36, w: u * 0.72, h: u * 0.72 }));
-      g.font = '700 ' + Math.round(12 * b) + 'px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const hit = (a, c) => a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h;
-      LABELS.forEach(l => {
-        const w = g.measureText(l.text).width + 6, cx2 = l.cx, cy2 = l.cy + u / 2 + 2;            // l.cy was the cell's top edge
-        const tries = [[cx2, cy2 - u / 2 - h / 2 - 1], [cx2, cy2 + u / 2 + h / 2], [cx2 + u / 2 + w / 2, cy2], [cx2 - u / 2 - w / 2, cy2], [cx2, cy2 - u / 2 - h * 1.5 - 2], [cx2, cy2 + u / 2 + h * 1.5 + 1]];
-        let best = tries[0];
-        for (const t of tries) { const box = { x: t[0] - w / 2, y: t[1] - h / 2, w, h }; if (!taken.some(c => hit(box, c))) { best = t; break; } }
-        const box = { x: best[0] - w / 2, y: best[1] - h / 2, w, h }; taken.push(box);
-        g.fillStyle = 'rgba(12,17,15,.85)'; g.fillRect(box.x, box.y, w, h); g.fillStyle = l.color; g.fillText(l.text, best[0], best[1] + 0.5);
-      });
-      LABELS = [];
-    }
-    function roverGlyph(g, x, y, u, d, color, hollow, alpha) {
-      const a = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][d], q = u * 0.34;
-      g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2); g.globalAlpha = alpha || 1;
-      g.beginPath(); g.moveTo(0, -q * 1.15); g.lineTo(q * 0.85, q * 0.55); g.lineTo(q * 0.85, q); g.lineTo(-q * 0.85, q); g.lineTo(-q * 0.85, q * 0.55); g.closePath();
-      if (hollow) { g.setLineDash([3, 2]); g.strokeStyle = color; g.lineWidth = 1.8; g.stroke(); g.setLineDash([]); }
-      else { g.fillStyle = color; g.fill(); g.fillStyle = BG; g.fillRect(-q * 0.5, q * 0.25, q, q * 0.3); }
-      g.restore();
-    }
-    function devilGlyph(g, x, y, rr, color, alpha) {
-      g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath();
-      for (let a = 0; a < 12; a += 0.25) { const q = rr * a / 12, px = x + Math.cos(a) * q, py = y + Math.sin(a) * q; if (a) g.lineTo(px, py); else g.moveTo(px, py); }
-      g.stroke(); g.restore();
-    }
-    // One cell in ink: hatching, stipple, hachures
-    function cellArt(g, s, r, i, x, y, u, t) {
-      const c = tile(s, r, i), R2 = rng('cell' + i), mx = x + u / 2, my = y + u / 2;
-      g.lineWidth = 1; g.strokeStyle = INK; g.fillStyle = INK;
-      switch (c) {
-        case '.': case 'V': g.fillStyle = 'rgba(217,221,204,.18)'; g.fillRect(mx - 0.5, my - 0.5, 1, 1); break;
-        case ',': g.strokeStyle = 'rgba(160,200,215,.28)'; g.beginPath(); for (let q = 1; q < 4; q++) { g.moveTo(x + u * 0.2, y + u * q / 4); g.lineTo(x + u * 0.8, y + u * q / 4); } g.stroke(); break;
-        case '#': {
-          g.beginPath(); const n = 7;
-          for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, rr = u * (0.3 + R2() * 0.12); if (q) g.lineTo(mx + Math.cos(a) * rr, my + Math.sin(a) * rr); else g.moveTo(mx + Math.cos(a) * rr, my + Math.sin(a) * rr); }
-          g.closePath(); g.fillStyle = '#26302a'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
-          g.save(); g.clip(); g.strokeStyle = 'rgba(217,221,204,.4)'; g.lineWidth = 1; for (let d = -u; d < u; d += 3.5) { g.beginPath(); g.moveTo(mx + d, my - u); g.lineTo(mx + d + u, my); g.stroke(); } g.restore();
+    // one step from the end of the drawn way toward a cell, the longer side first; back over the last step takes it back
+    const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+    function toward(c) {
+      const s = G.s;
+      for (let guard = 0; guard < 14; guard++) {
+        const R0 = rk(), end = R0.ghost.pos[0];
+        if (end === c || R0.ghost.lost) return;
+        const q = G.run.queue, st = R0.steps;
+        if (q.length && st.length >= 2 && q[q.length - 1] !== 'H' && st[st.length - 2].pos[0] === c) { q.pop(); G.rk = null; F.play('put'); continue; }
+        if (q.length && st.length === 1 && q[q.length - 1] !== 'H' && G.run.S[R.seenT(G.run)].pos[0] === c) { q.pop(); G.rk = null; F.play('put'); continue; }
+        const dx = c % s.w - end % s.w, dy = ((c / s.w) | 0) - ((end / s.w) | 0);
+        const pref = Math.abs(dx) >= Math.abs(dy) ? [dx > 0 ? 'E' : 'W', dy > 0 ? 'S' : dy < 0 ? 'N' : ''] : [dy > 0 ? 'S' : 'N', dx > 0 ? 'E' : dx < 0 ? 'W' : ''];
+        let moved = false;
+        for (const o of pref) {
+          if (!o || (q.length && OPP[q[q.length - 1]] === o)) continue;
+          const t = step(s, R0.ghost, o, look);
+          if (t.pos[0] === end) continue;
+          add([o]); moved = true;
+          if (rk().ghost.lost) { F.play('bad'); F.buzz(12); }
           break;
         }
-        case '~': g.fillStyle = 'rgba(232,212,160,.55)'; for (let q = 0; q < 9; q++) g.fillRect(x + u * (0.12 + R2() * 0.76), y + u * (0.12 + R2() * 0.76), 1.3, 1.3); g.strokeStyle = 'rgba(232,212,160,.5)'; g.beginPath(); for (let q = 0; q < 2; q++) { const yy = y + u * (0.35 + q * 0.3); g.moveTo(x + u * 0.15, yy); g.quadraticCurveTo(mx, yy - u * 0.12, x + u * 0.85, yy); } g.stroke(); break;
-        case '^': case '>': case 'v': case '<': {
-          const d = SLOPE[c]; g.save(); g.translate(mx, my); g.rotate([-Math.PI / 2, 0, Math.PI / 2, Math.PI][d]);
-          g.strokeStyle = 'rgba(217,221,204,.6)'; g.lineWidth = 1; g.beginPath(); for (let q = -1; q <= 1; q++) { g.moveTo(-u * 0.32, q * u * 0.26); g.lineTo(u * 0.05, q * u * 0.26); } g.stroke();
-          g.lineWidth = 1.6; g.strokeStyle = INK; g.beginPath(); g.moveTo(u * 0.12, -u * 0.18); g.lineTo(u * 0.32, 0); g.lineTo(u * 0.12, u * 0.18); g.stroke(); g.restore(); break;
-        }
-        case 'X': g.fillStyle = '#030404'; g.fillRect(x + 1, y + 1, u - 1, u - 1); g.strokeStyle = 'rgba(238,106,91,.7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + u * 0.15, y + u * 0.2); for (let q = 1; q <= 4; q++) g.lineTo(x + u * (0.15 + q * 0.175), y + u * (q % 2 ? 0.75 : 0.3)); g.stroke(); break;
-        case 'i': g.strokeStyle = 'rgba(160,215,235,.65)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + u * 0.2, y + u * 0.3); g.lineTo(x + u * 0.5, y + u * 0.55); g.lineTo(x + u * 0.8, y + u * 0.35); g.moveTo(x + u * 0.5, y + u * 0.55); g.lineTo(x + u * 0.45, y + u * 0.85); g.stroke(); g.strokeRect(x + u * 0.12, y + u * 0.12, u * 0.76, u * 0.76); break;
-        case 'G': g.strokeStyle = GREEN; g.lineWidth = 1.6; const q2 = u * 0.32; g.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(p => { g.moveTo(mx + p[0] * q2, my + p[1] * q2 * 0.4); g.lineTo(mx + p[0] * q2, my + p[1] * q2); g.lineTo(mx + p[0] * q2 * 0.4, my + p[1] * q2); }); g.stroke(); if (s.shelter) { g.beginPath(); g.arc(mx, my + u * 0.12, u * 0.2, Math.PI, 0); g.stroke(); } else { g.fillStyle = GREEN; g.beginPath(); g.arc(mx, my, u * 0.07, 0, 7); g.fill(); } break;
-        case '*': g.fillStyle = AMBER; g.beginPath(); g.moveTo(mx, my - u * 0.2); g.lineTo(mx + u * 0.16, my); g.lineTo(mx, my + u * 0.2); g.lineTo(mx - u * 0.16, my); g.closePath(); g.fill(); break;
-        case 'x': g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, u * 0.22, 0, 7); g.moveTo(mx - u * 0.13, my - u * 0.13); g.lineTo(mx + u * 0.13, my + u * 0.13); g.moveTo(mx + u * 0.13, my - u * 0.13); g.lineTo(mx - u * 0.13, my + u * 0.13); g.stroke(); break;
-        case 'p': g.strokeStyle = AMBER; g.lineWidth = 1.5; g.beginPath(); for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, rr = q % 2 ? u * 0.13 : u * 0.2; if (q) g.lineTo(mx + Math.cos(a) * rr, my + Math.sin(a) * rr); else g.moveTo(mx + rr, my); } g.closePath(); g.stroke(); break;
-        case 'P': g.strokeStyle = r.fix ? GREEN : INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(mx, my - u * 0.05); g.lineTo(mx - u * 0.25, my + u * 0.3); g.moveTo(mx, my - u * 0.05); g.lineTo(mx + u * 0.25, my + u * 0.3); g.moveTo(mx, my - u * 0.05); g.lineTo(mx, my + u * 0.3); g.stroke(); g.beginPath(); g.ellipse(mx, my - u * 0.18, u * 0.26, u * 0.1, 0, 0, 7); g.stroke(); break;
-        case 'T': g.strokeStyle = INK; g.lineWidth = 1.5; g.strokeRect(x + u * 0.22, y + u * 0.28, u * 0.56, u * 0.36); g.beginPath(); g.moveTo(x + u * 0.15, y + u * 0.74); g.lineTo(x + u * 0.85, y + u * 0.74); g.stroke(); break;
-        case ':': g.strokeStyle = ROSE; g.lineWidth = 1.3; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(x + u * 0.3, y + u * 0.15); g.lineTo(x + u * 0.3, y + u * 0.85); g.moveTo(x + u * 0.7, y + u * 0.15); g.lineTo(x + u * 0.7, y + u * 0.85); g.stroke(); g.setLineDash([]); if (r.vis & (1 << s.trackAt[i])) { g.fillStyle = ROSE; g.beginPath(); g.arc(mx, my, u * 0.08, 0, 7); g.fill(); } break;
-        case 'L': case 'M': g.strokeStyle = INK; g.lineWidth = 1.4; g.strokeRect(x + u * 0.2, y + u * 0.2, u * 0.6, u * 0.6); g.beginPath(); g.moveTo(x + u * 0.2, y + u * 0.2); g.lineTo(x + u * 0.8, y + u * 0.8); g.stroke(); break;
+        if (!moved) return;
+        if (Math.abs(dx) + Math.abs(dy) > 1) continue;
       }
-      if (s.g[i] === 'V') { g.strokeStyle = 'rgba(242,169,59,.6)'; g.lineWidth = 1; g.beginPath(); g.arc(mx, my, u * 0.12, 0, 7); g.stroke(); }
     }
-    function info() {
-      const el = F.q('.sd-info'); if (!G) return;
-      if (G.info < 0) { el.textContent = G.over === 'lost' ? 'Signal lost' : G.pencil ? 'Pencil: tap cells to mark a route' : ''; return; }
-      const s = G.s, i = G.info, r = G.run.hist[G.last];
-      let t = cellName(s, i) + ' · ' + (G.known[i] ? NAMES[tile(s, r, i)] || '' : 'Not seen yet');
-      if (s.shade[i] && G.known[i]) t += ' · in shade';
-      const v = s.vents.find(q => q.c === i); if (v && G.known[i]) t += ' · erupts every ' + v.p + ' turns';
-      el.textContent = t;
+    function cellAt(x, y) {
+      if (!LAY) return -1;
+      const m = LAY.map, cx = Math.floor((x - m.x) / m.u), cy = Math.floor((y - m.y) / m.u + G.view);
+      return inside(G.s, cx, cy) && x >= m.x && y >= m.y && y < m.y + m.h ? cy * G.s.w + cx : -1;
     }
-    // tap a cell: read it (or pencil it)
-    F.off(K.drag(MC.el, {
+    F.off(K.drag(C.el, {
+      down(p) {
+        if (!G) return;
+        if (G.over === 'lost') { again(); return false; }
+        if (G.over) { if (G.final && G.mode !== 'far' && !F.busy) won(G.final[0], G.final[1]); return false; }
+        const c = cellAt(p.x, p.y);
+        held = { c, drew: false, t: performance.now(), first: c };
+        if (c >= 0 && c === ghost()) held.onGhost = true;
+      },
+      move(p) {
+        if (!held || G.over) return;
+        const c = cellAt(p.x, p.y);
+        if (c < 0 || c === held.c) return;
+        if (!held.drew && !held.onGhost && held.first >= 0 && held.first !== ghost()) toward(held.first);
+        held.drew = true; held.c = c; toward(c);
+      },
       up(p) {
-        if (!G || !MAP || p.moved) return;
-        const x = Math.floor((p.x - MAP.ox) / MAP.u), y = Math.floor((p.y - MAP.oy) / MAP.u);
-        if (!inside(G.s, x, y)) { G.info = -1; drawMap(); return; }
-        const i = y * G.s.w + x;
-        if (G.pencil) { const q = G.marks.indexOf(i); if (q >= 0) G.marks.splice(q, 1); else if (G.marks.length < 40) G.marks.push(i); save(); F.play('tick'); }
-        G.info = G.info === i && !G.pencil ? -1 : i; drawMap();
+        const h = held; held = null;
+        if (!h || !G || G.over || h.drew) return;
+        const c = cellAt(p.x, p.y);
+        if (c < 0) return;
+        if (c === ghost()) { add(['H']); return; }
+        const was = G.drawn;
+        toward(c);
+        if (G.drawn === was) { F.play('bad'); flashCell(c); }
       }
     }));
-    F.on(F.q('.sd-cambox'), 'click', () => bigCam());
-    function bigCam() {
-      if (!G || !G.frame) return;
-      const f = readyNow(G.frame), r = G.run.hist[f.k], s = G.s, can = G.mode === 'site';
-      const sh = F.sheet({ title: 'Frame T+' + f.k, html: '<canvas class="sd-pic"></canvas><p class="ck-p sd-capline">' + K.esc(f.cap) + '</p>',
-        buttons: can ? [{ label: 'Keep', icon: 'star', go: true, run: () => { const ok = keepPic([G.id, r.x, r.y, r.d, r.cam + (r.lamp ? 2 : 0), r.t, 0]); F.flash(ok ? 'Kept in Pictures' : 'Already kept', 900); } }] : [] });
-      const cv = sh.q('.sd-pic'), W = Math.min(sh.body.clientWidth || 340, 900), H = Math.round(W / (CW / CH)), C = F.canvas(cv).size(W, H);
-      C.g.imageSmoothingEnabled = false; C.g.drawImage(f.cv, 0, 0, W, H);
+    let bad = null;
+    function flashCell(c) { bad = { c, t: 0.5 }; L.start(); }
+
+    F.acts({
+      undo, wait: () => { if (G && !G.over) add(['H']); },
+      again: () => again()
+    });
+
+    // ---- the clock
+    function turnMs() { const ms = (DIFF[P.diff] || DIFF[1]).ms; return G.run.queue.length || G.held ? ms : ms * 0.55; }
+    function R_tick(quiet) {
+      const run = G.run;
+      const sentNow = run.queue.length ? run.queue[0] : '.';
+      R.tick(run);
+      G.rk = null;
+      const a = R.seen(run), tS = R.seenT(run);
+      // what the new picture shows
+      if (!quiet) {
+        if (DIRS.indexOf(sentNow) >= 0) F.play('tick', { up: 7, loud: 0.5 });
+        const land = run.sent[run.t - run.D];
+        if (DIRS.indexOf(land) >= 0 && !run.S[run.t].lost) { G.streak++; F.play('move', { up: Math.min(14, G.streak) }); } else if (land !== 'H') G.streak = 0;
+      }
+      if (tS !== G.shown) {
+        G.shown = tS;
+        const st = run.S[tS];
+        st.pos.forEach((p, i) => { if (i === 0) { const prev = tS > 0 ? run.S[tS - 1].pos[0] : p; if (prev !== p) G.ruts[prev] = st.dir[0]; } });
+        st.pos.forEach((p, i) => sight(G.s, p, st.dir[i], G.s.dark).forEach(c => { if (!G.known[c]) { G.known[c] = 1; if (!quiet && G.s.fog[c]) reveal(c); } }));
+        const saw = sight(G.s, st.pos[0], st.dir[0], G.s.dark);
+        if (G.figT >= 0 && tS > G.figT && !G.said.gone) { G.said.gone = 1; if (!quiet) say('Nobody there now.'); }
+        if (G.figT < 0 && saw.some(c => G.s.deco[c] === 'f')) { G.figT = tS; if (!quiet) say('Somebody is standing out there.'); }
+        if (!G.said.t && saw.some(c => G.s.deco[c] === 't')) { G.said.t = 1; if (!quiet) say('Tracks. Six wheels. Not ours.'); }
+        if (!G.said.P && saw.some(c => G.s.deco[c] === 'P')) { G.said.P = 1; if (!quiet) say('A wreck. Unit seven markings.'); }
+        if (!G.said.pk && trailAt(G.s, st) >= 0) { G.said.pk = 1; if (!quiet && G.n <= 18 && G.mode === 'site') say('Amber lamp behind us. On our track.'); }
+        if (!quiet) seenEvents(st);
+        if (G.mode === 'far') { const y = (st.pos[0] / G.s.w) | 0, far = G.s.h - 1 - y; if (far > G.far) G.far = far; }
+        if (!quiet) newPicture();
+      }
+      if (a.won || a.lost) end(a, quiet);
+      else if (!quiet) save();
+      hud();
+    }
+    function say(text) { G.line = text; G.lineAt = performance.now(); L.start(); }
+    function seenEvents(st) {
+      (st.ev || []).forEach(e => {
+        if (e.k === 'bump') { F.play('thud'); shake = 0.25; }
+        if (e.k === 'move' && e.slid) F.play('slide');
+        if (e.k === 'cell') { F.play('coin'); burst(e.c, GREEN); }
+      });
+    }
+    const revealed = [];
+    function reveal(c) { revealed.push({ c, t: 0.6 }); if (G.s.g[c] === 'X' || G.s.g[c] === '#') F.play('hit', { up: -5, loud: 0.6 }); }
+    function burst(c, color) { if (K.still() || !LAY) return; const p = center(c); for (let k = 0; k < 14; k++) sparks.push({ x: p[0], y: p[1], vx: (Math.random() - 0.5) * 180, vy: (Math.random() - 0.7) * 180, t: 0.6, c: color }); }
+
+    function frame(dt) {
+      if (!G) { L.stop(); return; }
+      const run = G.run;
+      let busy = false;
+      if (!G.over && (R.busy(run))) {
+        acc += dt * 1000; busy = true;
+        const ms = turnMs();
+        while (acc >= ms && !G.over) { acc -= ms; R_tick(); }
+      } else acc = 0;
+      if (job && !job.run(7)) busy = true; else if (job) { develop(img, job.out); pg.putImageData(img, 0, 0); G.wipe = 0; job = null; }
+      if (G.wipe != null && G.wipe < 1) { G.wipe = Math.min(1, G.wipe + dt * 7); busy = true; }
+      if (G.over === 'lost' && !K.still()) busy = true;
+      if (shake > 0) { shake -= dt; busy = true; }
+      if (bad) { bad.t -= dt; if (bad.t <= 0) bad = null; busy = true; }
+      for (let i = revealed.length - 1; i >= 0; i--) { revealed[i].t -= dt; if (revealed[i].t <= 0) revealed.splice(i, 1); else busy = true; }
+      sparks = sparks.filter(s => { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 300 * dt; return s.t > 0; });
+      if (sparks.length) busy = true;
+      if (ease(dt)) busy = true;
+      if (performance.now() - G.lineAt < 4000) busy = true;
+      draw();
+      if (!busy) L.stop();
+    }
+    // the drawn rovers glide to where they belong
+    function ease(dt) {
+      if (!LAY) return false;
+      const want = drawnRovers();
+      let moving = false;
+      want.forEach((w, i) => {
+        const p = G.pos[i];
+        if (!p || K.still() || Math.hypot(p[0] - w[0], p[1] - w[1]) > LAY.map.u * 3.2) { G.pos[i] = w.slice(); return; }
+        const k = Math.min(1, dt * 14);
+        p[0] += (w[0] - p[0]) * k; p[1] += (w[1] - p[1]) * k;
+        if (Math.hypot(p[0] - w[0], p[1] - w[1]) > 0.5) moving = true; else { p[0] = w[0]; p[1] = w[1]; }
+      });
+      G.pos.length = want.length;
+      // the traverse follows the rover north
+      if (G.mode === 'far') {
+        const m = LAY.map, rows = m.h / m.u, y = (rk().now.pos[0] / G.s.w) | 0, target = clamp(y - rows * 0.55, 0, G.s.h - rows), v = G.view + (target - G.view) * Math.min(1, dt * 4);
+        if (Math.abs(v - target) > 0.01) { G.view = v; moving = true; } else G.view = target;
+      }
+      return moving;
+    }
+    // seen rovers, then rovers now, then the ghosts
+    function drawnRovers() {
+      const run = G.run, a = R.seen(run), R0 = rk(), out = [];
+      a.pos.forEach(p => out.push(center(p)));
+      R0.now.pos.forEach(p => out.push(center(p)));
+      return out;
+    }
+    function center(c) { const m = LAY.map; return [m.x + (c % G.s.w + 0.5) * m.u, m.y + (((c / G.s.w) | 0) - G.view + 0.5) * m.u]; }
+
+    // ---- the end of a drive, as the picture shows it
+    function end(a, quiet) {
+      if (G.over) return;
+      const s = G.s;
+      if (a.won) {
+        G.over = 'won';
+        const t = a.t, st = G.mode === 'far' ? 0 : stars(s, t, (DIFF[P.diff] || DIFF[1]).slack);
+        P.set('game', null); G.final = [t, st];
+        if (quiet) return;
+        F.play('win'); s.goals.forEach(c => burst(c, GREEN));
+        F.later(() => won(t, st), K.still() ? 50 : 650);
+      } else {
+        G.over = 'lost';
+        P.set('game', null);
+        if (quiet) return;
+        F.play('lose'); F.play('slide', { up: -12, loud: 2 }); shake = 0.35;
+        if (G.mode === 'far') F.later(() => farDone(), K.still() ? 50 : 900);
+      }
+      hud();
+    }
+    function won(t, st) {
+      if (!G || G.over !== 'won') return;
+      const s = G.s;
+      if (G.mode === 'day') {
+        const was = D.state.d[G.day], better = !was || t < was;
+        if (better) D.state.d[G.day] = t; D.save();
+        K.daily(ID, t + ' turns', { day: G.day });
+        F.result({ title: 'Daily site reached', stars: st, rows: [['Turns', t, better && !!was], ['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]], party: st === 3,
+          buttons: [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Signal Delay ' + G.day + ': ' + t + ' turns ' + '★'.repeat(st) + '☆'.repeat(3 - st) }); return false; } }, { label: 'Again', icon: 'restart', run: () => { again(); return false; } }, { label: 'Site ' + D.state.at, go: true, run: () => startSite(D.state.at) }] });
+        return;
+      }
+      const id = s.id, best = D.state.st[id], better = !best || t < best[0];
+      D.state.st[id] = [best ? Math.min(best[0], t) : t, Math.max(best ? best[1] : 0, st)]; D.save(); reach(G.n + 1);
+      const last = G.n >= SITES.length;
+      F.result({ title: last ? 'The rim' : s.name, stars: st, rows: [['Turns', t, better && !!best], ['Three stars', 'by turn ' + (s.par + (DIFF[P.diff] || DIFF[1]).slack)]], party: st === 3,
+        buttons: [{ label: 'Again', icon: 'restart', run: () => { again(); return false; } }, last ? { label: 'Traverse', go: true, run: () => startFar() } : { label: 'Next', go: true, run: () => startSite(G.n + 1) }] });
+    }
+    function farDone() {
+      if (!G || G.mode !== 'far') return;
+      const far = G.far, better = far > D.state.far;
+      if (better) { D.state.far = far; D.save(); }
+      F.result({ title: WHY[R.seen(G.run).lost] || 'Signal lost', rows: [['Distance', far, better && far > 0], ['Best', D.state.far]], party: better && far > 10,
+        buttons: [{ label: 'Site ' + D.state.at, run: () => startSite(D.state.at) }, { label: 'Again', go: true, icon: 'restart', run: () => startFar() }] });
     }
 
-    // =========================================================================
-    // Sheets: sites, settings, log, pictures, casebook, mission map
-    // =========================================================================
+    // ---- the picture
+    function newPicture(first) {
+      const run = G.run, tS = R.seenT(run), a = run.S[tS], s = G.s;
+      if (a.lost) { G.lost = 1; return; }
+      const things = [];
+      s.devils.forEach(v => things.push({ c: devilAt(v, a.t), kind: 'devil', ph: a.t }));
+      a.pos.forEach((p, i) => { if (i) things.push({ c: p, kind: 'rover', face: a.dir[i], amber: 1 }); });
+      const tc = trailAt(s, a); if (tc >= 0 && tc !== a.pos[0]) things.push({ c: tc, kind: 'rover', face: a.dir[0], amber: 1 });
+      if (G.figT === tS) s.deco.forEach((d, i) => { if (d === 'f') things.push({ c: i, kind: 'fig' }); });
+      job = renderJob({ s, pos: a.pos[0], dir: a.dir[0], t: a.t, ruts: G.ruts, things, dark: s.dark, k: s.id + ':' + tS });
+      if (K.still()) { while (!job.run(1e9)); develop(img, job.out); pg.putImageData(img, 0, 0); job = null; G.wipe = 1; }
+      L.start();
+    }
+
+    // ---- the readouts
+    function hud() {
+      if (!G) return;
+      const s = G.s, run = G.run, now = G.over ? R.seen(run) : run.S[run.t], left = Math.max(0, s.bat + now.bat - now.t), full = s.bat + now.bat;
+      F.q('[data-k="what"]').textContent = G.mode === 'far' ? 'Distance' : G.mode === 'day' ? 'Daily' : 'Site ' + G.n;
+      F.q('[data-v="what"]').textContent = G.mode === 'far' ? String(G.far) : G.mode === 'day' ? new Date(G.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : s.name;
+      F.q('[data-v="bat"]').textContent = String(left);
+      const fill = F.q('.sd-fill'), star = F.q('.sd-star');
+      fill.style.width = clamp(left / Math.max(1, G.mode === 'far' ? 40 : full), 0, 1) * 100 + '%';
+      fill.classList.toggle('low', left <= 5);
+      const three = G.mode === 'far' ? -1 : s.bat - s.par - (DIFF[P.diff] || DIFF[1]).slack;
+      star.style.display = three > 0 && left > three ? '' : 'none';
+      star.style.left = clamp(three / full, 0, 1) * 100 + '%';
+      F.q('[data-act="undo"]').disabled = !run.queue.length || !!G.over;
+      F.q('[data-act="wait"]').disabled = !!G.over;
+      F.q('[data-act="again"]').classList.toggle('sd-hot', G.over === 'lost');
+      C.el.setAttribute('aria-label', (G.mode === 'site' ? 'Site ' + G.n + ', ' + s.name : 'Drive') + '. Battery ' + left + '. ' + (G.over === 'lost' ? WHY[R.seen(run).lost] : ''));
+    }
+
+    // ---- where things go
+    function layout() {
+      if (!G) return;
+      const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
+      if (!w || !h) return;
+      C.size(w, h);
+      const wide = w > h * 1.15, gap = 8, s = G.s;
+      let cam, link, map;
+      if (wide) {
+        const cw = Math.min(w * 0.5, (h - 48) * 2.6);
+        cam = { x: 0, y: 0, w: cw, h: Math.round(cw / 2.6) };
+        link = { x: 0, y: cam.h + gap, w: cw, h: 40 };
+        map = { x: cw + gap * 1.5, y: 0, w: w - cw - gap * 1.5, h };
+      } else {
+        const low = h < 460, ch = Math.round(Math.min(w / 2.6, h * (low ? 0.17 : 0.25))), lh = low ? 30 : 38;
+        cam = { x: 0, y: 0, w: Math.round(ch * 2.6), h: ch }; cam.x = Math.round((w - cam.w) / 2);
+        link = { x: 0, y: ch + 4, w, h: lh };
+        map = { x: 0, y: ch + lh + 8, w, h: h - ch - lh - 8 };
+      }
+      const far = G.mode === 'far', u = Math.floor(Math.min(map.w / s.w, far ? map.w / s.w : map.h / s.h, 72));
+      const mw = u * s.w, mh = far ? Math.floor(map.h / u) * u : u * s.h;
+      LAY = { cam, link, map: { x: Math.round(map.x + (map.w - mw) / 2), y: Math.round(map.y + (far ? 0 : (map.h - mh) / 2)), u, w: mw, h: mh } };
+      if (far) { LAY.map.h = map.h; if (!G.viewSet) { G.viewSet = 1; G.view = clamp(((G.s.starts[0] / s.w) | 0) - map.h / u * 0.55, 0, s.h - map.h / u); } }
+      G.pos = [];
+      draw();
+    }
+
+    // ---- the picture of it all
+    function draw() {
+      if (!G || !LAY) return;
+      const g = C.clear(), s = G.s, run = G.run, m = LAY.map, u = m.u, R0 = rk(), a = R.seen(run), now = performance.now();
+      const sh = shake > 0 && !K.still() ? Math.sin(now / 18) * 3 * shake / 0.3 : 0;
+      g.save(); g.translate(sh, 0);
+      drawCam(g, a, now);
+      drawLink(g, now);
+      // the ground
+      g.save(); g.beginPath(); g.rect(m.x - 2, m.y - 2, m.w + 4, m.h + 4); g.clip();
+      g.fillStyle = BG; K.rr(g, m.x - 2, m.y - 2, m.w + 4, m.h + 4, 8); g.fill();
+      const y0 = Math.floor(G.view), y1 = Math.min(s.h, Math.ceil(G.view + m.h / u) + 1);
+      for (let y = y0; y < y1; y++) for (let x = 0; x < s.w; x++) cell(g, y * s.w + x, x, y);
+      // devil lines, as known
+      s.devils.forEach(v => {
+        g.strokeStyle = 'rgba(214,196,160,.22)'; g.lineWidth = 2; g.setLineDash([2, 5]); g.beginPath();
+        const ends = [v.path[0], v.path[Math.floor(v.path.length / 2)]].map(center); g.moveTo(ends[0][0], ends[0][1]); g.lineTo(ends[1][0], ends[1][1]); g.stroke(); g.setLineDash([]);
+      });
+      // the way: done but not seen (thin), on the way up (pulsing), drawn (bright)
+      way(g, R0, a);
+      // devils: where seen (solid), where they will be when the ghost gets there (faint)
+      s.devils.forEach(v => {
+        swirl(g, center(devilAt(v, a.t)), u, 1, now);
+        if (R0.steps.length) swirl(g, center(devilAt(v, R0.ghost.t)), u, 0.28, now);
+      });
+      // the trailer
+      const tc = trailAt(s, a); if (tc >= 0) rover(g, center(tc), u, a.dir[0], 'amber', 1);
+      if (s.pk && R0.steps.length) { const t2 = R0.steps[R0.steps.length - 1].tr; if (t2 >= 0) rover(g, center(t2), u, a.dir[0], 'amber', 0.3); }
+      // the rovers: faint (will be), dashed (now), solid (seen)
+      const n = a.pos.length;
+      R0.ghost.pos.forEach((p, i) => { if (R0.steps.length && p !== R0.now.pos[i]) rover(g, center(p), u, R0.ghost.dir[i], i ? 'amber' : 'white', 0.32); });
+      R0.now.pos.forEach((p, i) => { if (p !== a.pos[i] || R0.now.lost) rover(g, G.pos[n + i] || center(p), u, R0.now.dir[i], i ? 'amber' : 'white', 'dash'); });
+      a.pos.forEach((p, i) => rover(g, G.pos[i] || center(p), u, a.dir[i], i ? 'amber' : 'white', 1, a.lost && a.at === p));
+      if (bad) { const p = center(bad.c); g.strokeStyle = K.alpha(RED, bad.t * 2); g.lineWidth = 3; g.strokeRect(p[0] - u / 2 + 3, p[1] - u / 2 + 3, u - 6, u - 6); }
+      sparks.forEach(q => { g.globalAlpha = Math.min(1, q.t * 2); g.fillStyle = q.c; g.fillRect(q.x - 2, q.y - 2, 4, 4); }); g.globalAlpha = 1;
+      g.restore();
+      if (G.over === 'lost') band(g, WHY[a.lost] || 'Signal lost', G.mode === 'far' ? '' : 'Tap to try again');
+      g.restore();
+    }
+    function cell(g, i, x, y) {
+      const s = G.s, m = LAY.map, u = m.u, px = m.x + x * u, py = m.y + (y - G.view) * u, c = s.g[i], hazed = s.fog[i] && !G.known[i];
+      g.fillStyle = (x + y) & 1 ? GROUND : GROUND2; g.fillRect(px, py, u, u);
+      g.strokeStyle = LINE; g.lineWidth = 1; g.strokeRect(px + 0.5, py + 0.5, u - 1, u - 1);
+      const r = hash2(x, y);
+      if (hazed) {
+        g.fillStyle = HAZE; K.rr(g, px + 2, py + 2, u - 4, u - 4, u * 0.2); g.fill();
+        g.strokeStyle = 'rgba(200,210,200,.12)'; g.lineWidth = 1; for (let k = -u; k < u; k += 6) { g.beginPath(); g.moveTo(px + Math.max(0, k), py + Math.max(0, -k)); g.lineTo(px + Math.min(u, u + k), py + Math.min(u, u - k)); g.stroke(); }
+        g.fillStyle = DIM; g.font = '700 ' + Math.max(13, Math.round(u * 0.42)) + 'px ' + K.colors().font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', px + u / 2, py + u / 2 + 1);
+        return;
+      }
+      const fresh = revealed.find(q => q.c === i);
+      if (c === '.' || c === 'G' || c === 's') { g.fillStyle = 'rgba(220,225,210,.07)'; for (let k = 0; k < 3; k++) { const a = hash2(x * 3 + k, y * 5 - k); g.fillRect(px + a * (u - 4) + 2, py + hash2(y + k, x * 7) * (u - 4) + 2, 2, 2); } }
+      if (s.deco[i] === 't' && G.known[i]) { g.strokeStyle = 'rgba(242,169,59,.35)'; g.lineWidth = 2; g.setLineDash([3, 3]); [0.3, 0.7].forEach(f => { g.beginPath(); g.moveTo(px + u * f, py); g.lineTo(px + u * f, py + u); g.stroke(); }); g.setLineDash([]); }
+      if (G.ruts[i] != null) { g.strokeStyle = 'rgba(230,228,214,.13)'; g.lineWidth = 2; const d = G.ruts[i]; [0.36, 0.64].forEach(f => { g.beginPath(); if (d % 2) { g.moveTo(px, py + u * f); g.lineTo(px + u, py + u * f); } else { g.moveTo(px + u * f, py); g.lineTo(px + u * f, py + u); } g.stroke(); }); }
+      if (c === '#' || s.deco[i] === 'P') {
+        const cx = px + u / 2, cy = py + u / 2, rr = u * (0.3 + r * 0.08);
+        g.beginPath(); for (let k = 0; k < 7; k++) { const an = k / 7 * Math.PI * 2 + r * 3, q = rr * (0.8 + hash2(x + k, y - k) * 0.3); g[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * q, cy + Math.sin(an) * q * 0.9); } g.closePath();
+        g.fillStyle = s.deco[i] === 'P' ? '#4b4136' : ROCK; g.fill(); g.strokeStyle = s.deco[i] === 'P' ? AMBER : ROCK2; g.lineWidth = 1.5; g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx + k * rr * 0.3 - rr * 0.2, cy - rr * 0.3); g.lineTo(cx + k * rr * 0.3 + rr * 0.2, cy + rr * 0.4); g.stroke(); }
+      } else if (c === 'X') {
+        g.fillStyle = '#030505'; g.beginPath();
+        const vert = hash2(y, x) < 0.5, n = 6;
+        for (let k = 0; k <= n; k++) { const f = k / n, j = (hash2(x * 9 + k, y * 3) - 0.5) * u * 0.2, wd = u * (0.16 + 0.12 * Math.sin(f * Math.PI)); if (vert) g.lineTo(px + u / 2 + j - wd, py + f * u); else g.lineTo(px + f * u, py + u / 2 + j - wd); }
+        for (let k = n; k >= 0; k--) { const f = k / n, j = (hash2(x * 9 + k, y * 3) - 0.5) * u * 0.2, wd = u * (0.16 + 0.12 * Math.sin(f * Math.PI)); if (vert) g.lineTo(px + u / 2 + j + wd, py + f * u); else g.lineTo(px + f * u, py + u / 2 + j + wd); }
+        g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,107,91,.55)'; g.lineWidth = 1.5; g.stroke();
+      }
+      if (c === '=' || c === 'g') {
+        g.fillStyle = ICE; g.fillRect(px + 1, py + 1, u - 2, u - 2);
+        g.strokeStyle = K.alpha(ICE2, 0.55); g.lineWidth = 1.5; g.beginPath(); g.moveTo(px + u * 0.2, py + u * 0.75); g.lineTo(px + u * 0.55, py + u * 0.25); g.moveTo(px + u * 0.5, py + u * 0.85); g.lineTo(px + u * 0.8, py + u * 0.45); g.stroke();
+      }
+      if (c === 'G' || c === 'g') {
+        const cx = px + u / 2, cy = py + u / 2, k = u * 0.34, beat = K.still() ? 1 : 0.75 + 0.25 * Math.sin(performance.now() / 300);
+        g.strokeStyle = K.alpha(GREEN, beat); g.lineWidth = 2.5;
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { g.beginPath(); g.moveTo(cx + sx * k, cy + sy * k * 0.45); g.lineTo(cx + sx * k, cy + sy * k); g.lineTo(cx + sx * k * 0.45, cy + sy * k); g.stroke(); });
+        g.fillStyle = GREEN; g.beginPath(); g.arc(cx, cy, u * 0.08, 0, 7); g.fill();
+      } else if (c === 's') {
+        if (!(R.seen(G.run).got && R.seen(G.run).got[i])) { const cx = px + u / 2, cy = py + u / 2; g.fillStyle = '#2d4a5a'; g.strokeStyle = CYAN; g.lineWidth = 1.5; g.beginPath(); g.rect(cx - u * 0.26, cy - u * 0.18, u * 0.52, u * 0.36); g.fill(); g.stroke(); g.beginPath(); g.moveTo(cx, cy - u * 0.18); g.lineTo(cx, cy + u * 0.18); g.moveTo(cx - u * 0.26, cy); g.lineTo(cx + u * 0.26, cy); g.stroke(); }
+      }
+      if (fresh) { g.strokeStyle = K.alpha('#ffffff', fresh.t * 1.2); g.lineWidth = 2; g.strokeRect(px + 2, py + 2, u - 4, u - 4); }
+    }
+    // the way the rover is told to go
+    function way(g, R0, a) {
+      const s = G.s, u = LAY.map.u, st = R0.steps;
+      if (!st.length) return;
+      const fly = performance.now() / 1000;
+      let prev = center(a.pos[0]), dead = false;
+      st.forEach((q, k) => {
+        const p = center(q.pos[0]);
+        if (q.pos[0] !== (k ? st[k - 1].pos[0] : a.pos[0])) {
+          g.lineCap = 'round';
+          if (dead) { g.strokeStyle = 'rgba(160,160,160,.25)'; g.lineWidth = 3; g.setLineDash([]); }
+          else if (q.kind === 'done') { g.strokeStyle = 'rgba(127,214,220,.35)'; g.lineWidth = 2; g.setLineDash([3, 5]); }
+          else if (q.kind === 'fly') { g.strokeStyle = 'rgba(127,214,220,.6)'; g.lineWidth = 4; g.setLineDash([]); }
+          else { g.strokeStyle = CYAN; g.lineWidth = Math.max(4, u * 0.11); g.setLineDash([]); }
+          g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke(); g.setLineDash([]);
+          if (q.kind === 'fly' && !dead && !K.still()) { const f = (fly * 2 + k * 0.3) % 1; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(prev[0] + (p[0] - prev[0]) * f, prev[1] + (p[1] - prev[1]) * f, 2.5, 0, 7); g.fill(); }
+          if (q.kind === 'queue' && !dead) { const an = Math.atan2(p[1] - prev[1], p[0] - prev[0]), mx = (prev[0] + p[0]) / 2, my = (prev[1] + p[1]) / 2, z = u * 0.13; g.fillStyle = BG; g.beginPath(); g.moveTo(mx + Math.cos(an) * z, my + Math.sin(an) * z); g.lineTo(mx + Math.cos(an + 2.4) * z, my + Math.sin(an + 2.4) * z); g.lineTo(mx + Math.cos(an - 2.4) * z, my + Math.sin(an - 2.4) * z); g.closePath(); g.fill(); }
+        } else if (q.o === 'H' && q.kind !== 'done' && !dead) {
+          g.strokeStyle = q.kind === 'queue' ? CYAN : 'rgba(127,214,220,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], u * 0.3 + (k % 3) * 2, 0, 7); g.stroke();
+        }
+        if (q.lost && !dead) { dead = true; cross(g, p, u * 0.28, RED); }
+        prev = p;
+      });
+      // the second rover's way, thin
+      if (a.pos.length > 1) {
+        let p0 = center(a.pos[1]);
+        g.strokeStyle = 'rgba(242,169,59,.55)'; g.lineWidth = 3; g.lineCap = 'round';
+        st.forEach(q => { const p = center(q.pos[1]); if (p[0] !== p0[0] || p[1] !== p0[1]) { g.setLineDash(q.kind === 'done' ? [3, 5] : []); g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p[0], p[1]); g.stroke(); } p0 = p; });
+        g.setLineDash([]);
+      }
+    }
+    function cross(g, p, z, c) { g.strokeStyle = c; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0] - z, p[1] - z); g.lineTo(p[0] + z, p[1] + z); g.moveTo(p[0] + z, p[1] - z); g.lineTo(p[0] - z, p[1] + z); g.stroke(); }
+    function swirl(g, p, u, alpha, now) {
+      const sp = K.still() ? 0 : now / 220;
+      g.strokeStyle = K.alpha('#d6c4a0', 0.85 * alpha); g.lineWidth = 2;
+      for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(p[0], p[1], u * (0.14 + k * 0.1), sp + k * 2, sp + k * 2 + 3.6); g.stroke(); }
+      g.fillStyle = K.alpha('#d6c4a0', 0.3 * alpha); g.beginPath(); g.arc(p[0], p[1], u * 0.4, 0, 7); g.fill();
+    }
+    // a rover from above: style 1 solid, 'dash' outline, a number: faint
+    function rover(g, p, u, dir, tint, style, dead) {
+      const z = u * 0.34, col = tint === 'amber' ? AMBER : INK;
+      g.save(); g.translate(p[0], p[1]); g.rotate([0, Math.PI / 2, Math.PI, -Math.PI / 2][dir || 0]);
+      const body = () => { g.beginPath(); K.rr(g, -z * 0.72, -z, z * 1.44, z * 2, z * 0.3); };
+      if (style === 'dash') {
+        g.setLineDash([4, 3]); g.strokeStyle = col; g.lineWidth = 2; body(); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(0, -z * 0.7); g.lineTo(z * 0.35, -z * 0.15); g.lineTo(-z * 0.35, -z * 0.15); g.closePath(); g.fillStyle = col; g.fill();
+      } else {
+        g.globalAlpha = style === 1 ? 1 : style;
+        g.fillStyle = '#111'; [-1, 1].forEach(sx => [-0.7, 0, 0.7].forEach(sy => { g.fillRect(sx * z * 0.95 - z * 0.18, sy * z - z * 0.2, z * 0.36, z * 0.4); }));
+        body(); g.fillStyle = col; g.fill();
+        g.fillStyle = '#222'; g.fillRect(-z * 0.4, -z * 0.55, z * 0.8, z * 0.32);
+        g.beginPath(); g.arc(0, z * 0.35, z * 0.22, 0, 7); g.fill();
+        g.globalAlpha = 1;
+      }
+      g.restore();
+      if (dead) cross(g, p, z * 0.8, RED);
+    }
+    function band(g, title, sub) {
+      const m = LAY.map, w = Math.min(m.w - 24, 300), x = m.x + (m.w - w) / 2, y = m.y + m.h * 0.42, h = sub ? 62 : 44, f = K.colors().font;
+      g.fillStyle = 'rgba(8,10,10,.88)'; K.rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = 'rgba(255,107,91,.6)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 17px ' + f; g.fillText(title, x + w / 2, y + (sub ? 22 : h / 2));
+      if (sub) { g.fillStyle = DIM; g.font = '500 14px ' + f; g.fillText(sub, x + w / 2, y + 44); }
+    }
+    // the camera, with the line from the desk at its foot
+    function drawCam(g, a, now) {
+      const c = LAY.cam;
+      g.save(); K.rr(g, c.x, c.y, c.w, c.h, 10); g.clip();
+      g.imageSmoothingEnabled = false;
+      if (G.over === 'lost' || (a.lost && !G.over)) { snow(img, (now / 70) | 0); pg.putImageData(img, 0, 0); g.drawImage(pic, c.x, c.y, c.w, c.h); }
+      else {
+        g.drawImage(pic, c.x, c.y, c.w, c.h);
+        if (G.wipe != null && G.wipe < 1) { const y = c.y + c.h * G.wipe; g.fillStyle = 'rgba(200,220,210,.18)'; g.fillRect(c.x, y - 3, c.w, 3); }
+      }
+      g.imageSmoothingEnabled = true;
+      // the line of the story, typed out
+      const text = G.line, n = K.still() ? text.length : Math.min(text.length, Math.floor((now - G.lineAt) / 45));
+      if (text) {
+        const f = K.colors().font; g.font = '600 13px ' + f; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        const grd = g.createLinearGradient(0, c.y + c.h - 30, 0, c.y + c.h); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.72)');
+        g.fillStyle = grd; g.fillRect(c.x, c.y + c.h - 30, c.w, 30);
+        g.fillStyle = '#e8e2c8'; g.fillText(text.slice(0, n) + (n < text.length && ((now / 250) | 0) % 2 ? '▌' : ''), c.x + 10, c.y + c.h - 9);
+      }
+      g.restore();
+      g.strokeStyle = 'rgba(200,215,200,.18)'; g.lineWidth = 1; K.rr(g, c.x + 0.5, c.y + 0.5, c.w - 1, c.h - 1, 10); g.stroke();
+    }
+    // the link: orders go up the top lane, pictures come down the bottom one, D steps each way
+    function drawLink(g, now) {
+      const L0 = LAY.link, run = G.run, D0 = run.D, x0 = L0.x + 26, x1 = L0.x + L0.w - 26, yU = L0.y + L0.h * 0.3, yD = L0.y + L0.h * 0.72;
+      const f = G.over || !R.busy(run) ? 0 : clamp(acc / turnMs(), 0, 1);
+      // the dish and the rover at the ends
+      g.strokeStyle = DIM; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(L0.x + 12, L0.y + L0.h / 2 + 2, 8, Math.PI * 1.05, Math.PI * 1.95); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(L0.x + 12, L0.y + L0.h / 2 - 2); g.lineTo(L0.x + 17, L0.y + L0.h / 2 - 9); g.stroke();
+      g.fillStyle = DIM; K.rr(g, x1 + 8, L0.y + L0.h / 2 - 5, 16, 10, 3); g.fill(); g.fillRect(x1 + 14, L0.y + L0.h / 2 - 11, 2, 6);
+      // the lanes and their D marks
+      g.strokeStyle = 'rgba(160,175,165,.25)'; g.lineWidth = 1;
+      [yU, yD].forEach(y => { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); });
+      for (let k = 0; k <= D0; k++) { const x = x0 + (x1 - x0) * k / D0; g.fillStyle = 'rgba(160,175,165,.35)'; g.fillRect(x - 1, yU - 3, 2, 6); g.fillRect(x - 1, yD - 3, 2, 6); }
+      // orders on the way up
+      for (let c = Math.max(1, run.t - D0 + 1); c <= run.t; c++) {
+        const o = run.sent[c], p = (run.t - c + f) / D0;
+        if (p > 1) continue;
+        const x = x0 + (x1 - x0) * p;
+        if (o === '.' || o === 'H') { g.fillStyle = o === 'H' ? CYAN : 'rgba(127,214,220,.4)'; g.beginPath(); g.arc(x, yU, o === 'H' ? 4 : 2.5, 0, 7); g.fill(); continue; }
+        g.save(); g.translate(x, yU); g.rotate([-Math.PI / 2, 0, Math.PI / 2, Math.PI][DIRS.indexOf(o)]);
+        g.fillStyle = CYAN; g.shadowColor = CYAN; g.shadowBlur = 8; g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, -6); g.lineTo(-5, 6); g.closePath(); g.fill(); g.restore();
+      }
+      // pictures on the way down
+      for (let t = Math.max(0, run.t - D0 + 1); t <= run.t; t++) {
+        const p = (run.t - t + f) / D0; if (p > 1) continue;
+        const x = x1 - (x1 - x0) * p;
+        g.fillStyle = run.S[t].lost ? RED : 'rgba(230,228,214,.75)'; g.fillRect(x - 6, yD - 4, 12, 8); g.fillStyle = BG; g.fillRect(x - 4, yD - 2, 8, 4);
+      }
+    }
+
+    F.peek = () => ({ G, run: G && G.run, rk: G && rk(), at: c => { const r = C.el.getBoundingClientRect(), p = center(c); return [r.left + p[0], r.top + p[1]]; }, ghost: () => ghost(), lay: LAY });
+
+    // ---- sheets
     function sitesSheet() {
-      const html = PARTS.map((name, p) => {
-        const list = SITES.filter(x => x.part === p + 1);
-        if (list[0].n > D.state.at) return `<div class="sd-ph">${p + 1} · ${K.esc(name)}</div><div class="sd-locked">${K.icon('lock')} ${list.length} sites</div>`;
-        return `<div class="sd-ph">${p + 1} · ${K.esc(name)}</div><div class="sd-sites">` + list.map(x => {
-          const st = D.state.st[x.id], locked = x.n > D.state.at;
-          return `<button class="sd-site${st ? ' done' : ''}" data-id="${x.id}"${G && x.id === G.id ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''}><b>${x.n}</b><span>${locked ? '' : K.esc(x.name)}</span>${st ? K.stars(st[2]) : locked ? K.icon('lock') : ''}</button>`;
-        }).join('') + '</div>';
-      }).join('');
-      const sh = F.sheet({ title: 'Sites', html, full: true });
-      sh.body.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b && !b.disabled) { F.unsheet(); startSite(b.dataset.id); } });
-      const here = sh.q('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' });
+      const at = D.state.at;
+      const sh = F.sheet({ title: 'Sites', html: `<div class="ck-btns sd-modes"><button class="ck-b" data-m="day">${K.icon('calendar')}Daily${D.state.d[today] ? ' ✓' : ''}</button><button class="ck-b" data-m="far">${K.icon('compass')}Traverse${D.state.far ? ' · ' + D.state.far : ''}</button></div>` +
+        '<div class="ck-cells">' + SITES.map((x, k) => {
+          const n = k + 1, st = D.state.st[x.id], locked = n > at;
+          return `<button class="ck-cell${st ? ' done' : ''}" data-n="${n}"${G && G.mode === 'site' && n === G.n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Site ${n}">${n}${st ? K.stars(st[1]) : locked ? K.icon('lock') : ''}</button>`;
+        }).join('') + '</div>' });
+      sh.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'), mm = e.target.closest('[data-m]'); if (b) startSite(+b.dataset.n); else if (mm) { if (mm.dataset.m === 'day') startDay(); else startFar(); } });
+      const here = sh.q('[aria-current]') || sh.q('[data-n="' + at + '"]'); if (here) here.scrollIntoView({ block: 'center' });
     }
     function settings() {
-      const body = K.el('div', { class: 'sd-set' });
-      const row = (name, node) => body.append(K.el('div', { class: 'sd-row sd-segrow' }, [K.el('span', { class: 'sd-lab' }, name), node]));
-      const sw = node => body.append(K.el('div', { class: 'sd-row' }, [node]));
-      sw(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); hum(!!v); } }));
-      sw(K.toggle({ label: 'Carrier hum', value: !!P.hum, onChange: v => { P.set('hum', v ? 1 : 0); hum(!!v); } }));
-      row('Console reckoning', K.seg({ options: [[2, 'Full'], [1, 'Where now'], [0, 'Off']], value: P.help, onChange: v => { P.set('help', v); drawMap(); } }));
-      row('Difficulty', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => {
-        const old = P.diff, was = G && { sends: G.run.sent.slice(), queue: G.queue.slice(), marks: G.marks.slice() }, id = G && G.id;
-        P.set('diff', v); if (!G) return; F.unsheet(); startSite(id, null);
-        F.snack(DIFF[v].name + (v === 2 ? ': four turns of delay' : '') + ', site restarted', 'Undo', () => { P.set('diff', old); startSite(id, was); });
-      } }));
-      row('Turn speed', K.seg({ options: [[0, 'Calm'], [1, 'Quick']], value: P.speed, onChange: v => P.set('speed', v) }));
-      sw(K.toggle({ label: 'Larger text', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('sd-big', !!v); F.layout(); } }));
-      sw(K.toggle({ label: 'Captions on pictures', value: !!P.cap, onChange: v => { P.set('cap', v ? 1 : 0); layout(); } }));
-      sw(K.toggle({ label: 'Send button on the left', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); F.root.classList.toggle('sd-left', !!v); } }));
-      body.append(K.el('button', { class: 'ck-b no full sd-over', type: 'button', onclick: () => {
-        F.confirm({ title: 'Start over?', text: 'All sites, medals, pictures, proofs and choices on every device go back to the first night.', ok: 'Start over', no: true }).then(yes => {
-          if (!yes) return;
-          D.state = clean({}); D.save(); P.set('game', null); P.set('made', {}); P.set('miss', {}); F.unsheet(); startSite(SITES[0].id);
-        });
+      const box = K.el('div', { class: 'sd-set' });
+      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => F.setSound(v) }));
+      box.append(K.el('div', { class: 'ck-field' }, [K.el('label', {}, 'Difficulty'), K.seg({ options: DIFF.map((d, i) => [i, d.name]), value: P.diff, onChange: v => { P.set('diff', +v); if (G && G.mode !== 'far' && !G.run.t) again(); hud(); } })]));
+      box.append(K.el('button', { class: 'ck-b no full', type: 'button', onclick: async () => {
+        if (!(await F.confirm({ title: 'Start over?', text: 'All sites, stars and bests are cleared.', ok: 'Start over', no: true }))) return;
+        D.state = clean({ v: 2 }, IDS); D.save(); P.set('game', null); F.unsheet(); startSite(1);
       } }, 'Start over'));
-      F.sheet({ title: 'Settings', node: body });
-    }
-    function readBeat(b) {
-      const who = cast(b.who);
-      const sh = F.sheet({ title: PARTS[(b.part || partOf(b.site)) - 1] || '', cls: 'sd-story', html: `<div class="sd-card sd-${b.kind || 'log'}"><div class="sd-from"><b>${K.esc(KIND[b.kind] || 'LOG')}</b><span>${K.esc(who.name)}${who.role ? ' · ' + K.esc(who.role) : ''}${b.stamp ? ' · ' + K.esc(b.stamp) : ''}</span></div>${b.pic ? '<canvas class="sd-pic"></canvas>' : ''}<div class="sd-text">${b.text.split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div>${b.choice && D.state.ch[b.choice] ? '<p class="ck-p sd-chose">You chose: ' + K.esc((STORY.choices[b.choice].opts.find(o => o[0] === D.state.ch[b.choice]) || ['', '—'])[1]) + '</p>' : ''}</div>`, buttons: [{ label: 'Close', go: true }] });
-      if (b.pic) drawPic(sh.q('.sd-pic'), [b.site].concat(b.pic));
-    }
-    function logSheet() {
-      const seen = STORY.beats.filter(b => D.state.seen[b.id]);
-      if (!seen.length) { F.sheet({ title: 'Log', html: '<div class="ck-empty">' + K.icon('book') + '<b>Nothing logged yet</b></div>' }); return; }
-      const parts = {};
-      seen.forEach(b => { const p = /^end:/.test(b.at) ? 9 : b.part || partOf(b.site); (parts[p] = parts[p] || []).push(b); });
-      const html = Object.keys(parts).sort((a, b) => a - b).map(p => `<div class="sd-ph">${p == 9 ? 'Endings' : p + ' · ' + K.esc(PARTS[p - 1])}</div>` + parts[p].map(b => `<button class="sd-logrow" data-b="${b.id}"><b>${K.esc(cast(b.who).name)}</b><span>${K.esc(b.text.slice(0, 160))}</span></button>`).join('')).join('');
-      const sh = F.sheet({ title: 'Log · ' + seen.length + ' entries', html, full: true });
-      sh.body.addEventListener('click', e => { const q = e.target.closest('[data-b]'); if (q) readBeat(STORY.beats.find(b => b.id === q.dataset.b)); });
-      const last = sh.body.lastElementChild; if (last) last.scrollIntoView({ block: 'end' });
-    }
-    function album() {
-      const pics = D.state.pics.filter(p => BYID[p[0]]);
-      if (!pics.length) { F.sheet({ title: 'Pictures', html: '<div class="ck-empty">' + K.icon('image') + '<b>No pictures kept</b></div>' }); return; }
-      const sh = F.sheet({ title: 'Pictures · ' + pics.length, full: true, html: '<div class="sd-album">' + pics.map((p, i) => `<button class="sd-thumb" data-i="${i}" aria-label="${K.esc(BYID[p[0]].name)}, turn ${p[5]}"><canvas></canvas><span>${K.esc(BYID[p[0]].name)} · T+${p[5]}</span></button>`).join('') + '</div>' });
-      const cvs = sh.qa('.sd-thumb canvas');
-      let i = 0;
-      const more = () => { if (!sh.open || i >= cvs.length) return; const j = i++; drawPic(cvs[j], pics[j], cvs[j].parentNode.clientWidth || 150, () => F.later(more, 0)); };
-      more();
-      sh.body.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const p = pics[+b.dataset.i], s2 = F.sheet({ title: BYID[p[0]].name + ' · T+' + p[5], html: '<canvas class="sd-pic"></canvas>', buttons: [{ label: 'Close', go: true }] }); drawPic(s2.q('.sd-pic'), p, Math.min(s2.body.clientWidth || 340, 900)); });
-    }
-    function casebook() {
-      const open2 = STORY.proofs.filter(q => D.state.seen[q.after]);
-      if (!open2.length) { F.sheet({ title: 'Casebook', html: '<div class="ck-empty">' + K.icon('search') + '<b>Nothing to prove yet</b></div>' }); return; }
-      const html = open2.map(q => {
-        const ok = D.state.pf[q.id], miss = P.miss[q.id] && P.miss[q.id] >= D.state.at;
-        return `<div class="sd-proof${ok ? ' ok' : ''}" data-q="${q.id}"><p class="sd-qq">${K.esc(q.q)}</p>` + (ok ? `<p class="sd-why">${K.icon('check')} ${K.esc(q.why)}</p>` : miss ? `<p class="sd-why">That doesn’t add up. Look again after the next site.</p>` : '<div class="sd-opts">' + q.opts.map((o, i) => `<button class="ck-b soft" data-a="${i}">${K.esc(o)}</button>`).join('') + '</div>') + '</div>';
-      }).join('');
-      const sh = F.sheet({ title: 'Casebook · ' + proofs() + ' of ' + STORY.proofs.length + ' proved', html, full: true });
-      sh.body.addEventListener('click', e => {
-        const b = e.target.closest('[data-a]'); if (!b) return;
-        const q = STORY.proofs.find(x => x.id === b.closest('[data-q]').dataset.q);
-        if (+b.dataset.a === q.a) { D.state.pf[q.id] = 1; D.save(); F.play('star'); F.flash('Proved', 900); }
-        else { const m = Object.assign({}, P.miss); m[q.id] = D.state.at; P.set('miss', m); F.play('bad'); }
-        sh.close(); casebook();
-      });
-    }
-    // the mission map: one strip of ground per part, the sites side by side, filling in as they are driven
-    function missionMap() {
-      const sh = F.sheet({ title: 'Mission map', full: true, html: '<canvas class="sd-mission ck-hold" role="img" aria-label="Mission map"></canvas><p class="ck-p sd-mm"></p>' });
-      const cv = sh.q('canvas'), cs = getComputedStyle(sh.body), W = Math.min(960, Math.floor((sh.body.clientWidth || 340) - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0)));
-      const lab = Math.round(16 * big()), tw = Math.floor((W - 8) / 8), th = Math.round(tw * 1.1), rowH = th + lab;
-      const C = F.canvas(cv).size(W, rowH * 8 + 6), g = C.g, boxes = [], R2 = rng('mission');
-      g.fillStyle = BG; K.rr(g, 0, 0, C.w, C.h, 10); g.fill();
-      const centers = [];
-      SITES.forEach(x => {
-        const p = x.part - 1, j = (x.n - 1) % 8, col = p % 2 ? 7 - j : j, bx = 4 + col * tw, by = 3 + p * rowH + lab;   // a snake: the road turns at each end
-        const st = D.state.st[x.id], here = G && G.id === x.id, locked = x.n > D.state.at, s = parse(x);
-        if (j === 0) { g.font = '700 ' + Math.round(12 * big()) + 'px ' + MONO; g.fillStyle = DIM; g.textAlign = p % 2 ? 'right' : 'left'; g.textBaseline = 'middle'; g.fillText((p + 1) + ' · ' + PARTS[p].toUpperCase(), p % 2 ? W - 8 : 8, 3 + p * rowH + lab / 2); }
-        boxes.push({ id: x.id, x: bx, y: by, w: tw, h: th, locked });
-        // the ground: each site's cells scaled into its tile
-        const q = Math.min(tw / s.w, th / s.h), ox = bx + (tw - q * s.w) / 2, oy = by + (th - q * s.h) / 2;
-        if (st || here) {
-          s.g.forEach((c, i) => { g.fillStyle = c === '#' ? '#4d5a51' : c === 'X' ? '#020303' : c === '~' ? '#6d6448' : c === ',' || c === 'i' ? '#4b626c' : SLOPE[c] != null ? '#34403a' : s.shade[i] ? '#121815' : '#1d2723'; g.fillRect(ox + (i % s.w) * q, oy + ((i / s.w) | 0) * q, q + 0.5, q + 0.5); });
-          if (s.seven && st) { g.fillStyle = ROSE; s.seven.forEach(c => { if (c >= 0) g.fillRect(ox + (c % s.w) * q + q * 0.3, oy + ((c / s.w) | 0) * q + q * 0.3, Math.max(1, q * 0.4), Math.max(1, q * 0.4)); }); }
-          const gc = s.goal >= 0 ? s.goal : s.start; centers.push([ox + (gc % s.w) * q + q / 2, oy + ((gc / s.w) | 0) * q + q / 2, ox + (s.start % s.w) * q + q / 2, oy + ((s.start / s.w) | 0) * q + q / 2]);
-        } else {
-          for (let i = 0; i < 26; i++) { g.fillStyle = 'rgba(217,221,204,' + (0.03 + R2() * 0.04) + ')'; g.fillRect(bx + R2() * tw, by + R2() * th, 1.5, 1.5); }   // unread ground
-        }
-        g.strokeStyle = here ? AMBER : 'rgba(217,221,204,.08)'; g.lineWidth = here ? 2 : 1; g.strokeRect(bx + 0.5, by + 0.5, tw - 1, th - 1);
-        if (st) { for (let k = 0; k < 3; k++) { g.fillStyle = k < st[2] ? AMBER : 'rgba(217,221,204,.25)'; g.beginPath(); g.arc(bx + tw - 8 - k * 7, by + th - 7, 2.4, 0, 7); g.fill(); } }
-        if (locked) { g.fillStyle = 'rgba(217,221,204,.16)'; g.font = '600 ' + Math.round(12 * big()) + 'px ' + MONO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(x.n), bx + tw / 2, by + th / 2); }
-      });
-      // Mule's road across the sites driven
-      g.strokeStyle = 'rgba(217,221,204,.55)'; g.lineWidth = 1.2; g.setLineDash([3, 3]); g.beginPath();
-      centers.forEach((c, i) => { if (i) g.lineTo(c[2], c[3]); else g.moveTo(c[2], c[3]); g.lineTo(c[0], c[1]); }); g.stroke(); g.setLineDash([]);
-      const done = Object.keys(D.state.st).filter(k => BYID[k]).length;
-      sh.q('.sd-mm').textContent = done + ' of ' + SITES.length + ' sites · ' + Object.values(D.state.st).reduce((a, v) => a + v[2], 0) + ' stars · ' + proofs() + ' proofs · ' + Object.keys(D.state.end).length + ' of 4 endings';
-      K.drag(cv, { up(p) { if (p.moved) return; const b = boxes.find(z => p.x >= z.x && p.x <= z.x + z.w && p.y >= z.y && p.y <= z.y + z.h); if (b && !b.locked) { F.unsheet(); startSite(b.id); } } });
+      F.sheet({ title: 'Settings', node: box });
     }
 
-    // =========================================================================
-    // Sounds, made here: carrier hum, packet chirps, the motor three turns late
-    // =========================================================================
-    let humN = null;
-    function hum(on) {
-      const a = K.audio && on ? K.audio() : null;
-      if (!on || !F.soundOn || !P.hum || !a) { if (humN) { const n = humN; humN = null; try { n.g.gain.setTargetAtTime(0, n.a.currentTime, 0.15); setTimeout(() => { try { n.src.stop(); n.o.stop(); } catch (e) {} }, 600); } catch (e) {} } return; }
-      if (humN) return;
-      try {
-        const buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), o = a.createOscillator(), og = a.createGain();
-        src.buffer = buf; src.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.8; g.gain.value = 0; g.gain.setTargetAtTime(0.018, a.currentTime, 0.4);
-        o.frequency.value = 57; og.gain.value = 0.008; src.connect(f); f.connect(g); o.connect(og); og.connect(g); g.connect(a.destination); src.start(); o.start();
-        humN = { a, g, src, o };
-      } catch (e) { humN = null; }
-    }
-    function snd(kind) {
-      if (!F.soundOn) return;
-      const a = K.audio(); if (!a) return;
-      try {
-        const t = a.currentTime + 0.005, g = a.createGain(); g.connect(a.destination);
-        const tone = (type, f0, f1, at, len, vol) => { const o = a.createOscillator(), gg = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(f1, t + at + len); gg.gain.setValueAtTime(0.0001, t + at); gg.gain.exponentialRampToValueAtTime(vol, t + at + 0.008); gg.gain.exponentialRampToValueAtTime(0.0001, t + at + len); o.connect(gg); gg.connect(g); o.start(t + at); o.stop(t + at + len + 0.02); };
-        g.gain.value = 1;
-        if (kind === 'chirp') { tone('square', 1500, 2300, 0, 0.045, 0.018); tone('square', 2300, 1800, 0.05, 0.03, 0.012); }
-        if (kind === 'frame') { tone('sine', 880, 620, 0, 0.07, 0.03); tone('sine', 660, 520, 0.08, 0.07, 0.025); }
-        if (kind === 'motor') { const o = a.createOscillator(), f = a.createBiquadFilter(), gg = a.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(62, t); o.frequency.linearRampToValueAtTime(96, t + 0.18); o.frequency.linearRampToValueAtTime(70, t + 0.42); f.type = 'lowpass'; f.frequency.value = 320; gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.05, t + 0.05); gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(f); f.connect(gg); gg.connect(g); o.start(t); o.stop(t + 0.5); }
-        if (kind === 'lost' || kind === 'win') {
-          const buf = a.createBuffer(1, a.sampleRate * 0.6, a.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-          const src = a.createBufferSource(), f = a.createBiquadFilter(), gg = a.createGain(); src.buffer = buf; f.type = 'bandpass'; f.frequency.value = kind === 'lost' ? 1300 : 3000; gg.gain.value = kind === 'lost' ? 0.06 : 0.02; src.connect(f); f.connect(gg); gg.connect(g); src.start(t);
-        }
-      } catch (e) {}
-    }
-    F.on(F.root, 'pointerdown', () => { if (P.hum && F.soundOn) hum(true); }, { passive: true });
-
-    F.onTheme(() => { if (G) { drawTape(); drawCam(); drawMap(); } });
-    F.peek = () => G && ({ id: G.id, n: G.raw.n, c: G.run.c, last: G.last, over: G.over, queue: G.queue.slice(), now: G.run.hist[G.run.c], seen: G.run.hist[G.last], sol: G.raw.sol, D: G.run.D, telling, sending, confirming, known: Array.from(G.known).reduce((a, v) => a + v, 0), map: MAP && { u: MAP.u, ox: MAP.ox, oy: MAP.oy, w: G.s.w } });
-
-    if (P.big) F.root.classList.add('sd-big');
-    if (P.left) F.root.classList.add('sd-left');
+    // ---- go on where it was left
     const was = P.game;
-    if (was && was.id && rawOf(was.id)) startSite(was.id, was); else startSite(missionId());
+    try {
+      if (was && was.mode === 'site' && was.n >= 1 && was.n <= D.state.at && was.n <= SITES.length) setUp({ mode: 'site', n: was.n }, was);
+      else if (was && was.mode === 'day' && was.day === today) setUp({ mode: 'day', day: today }, was);
+      else if (was && was.mode === 'far' && was.seed) setUp({ mode: 'far', seed: was.seed }, was);
+      else setUp({ mode: 'site', n: D.state.at });
+    } catch (e) { P.set('game', null); setUp({ mode: 'site', n: D.state.at }); }
   }
 
   Cade.registerWidget({
     name: 'Signal Delay',
-    description: 'Drive a rover on a far moon with a three-turn delay on every order and every picture — 64 sites in eight parts, a second set of tracks, four endings',
+    description: 'Draw a way for a far-off rover whose orders and pictures both run a few turns late — 40 sites, a daily and an endless traverse',
     icon: '🤖',
-    tags: 'game,strategy,space,rover,mystery,turn-based,story,puzzle,delay,planning,camera,daily,endless',
+    tags: 'game,puzzle,space,rover,mystery,delay,planning,camera,daily,endless',
     open
   });
 })();

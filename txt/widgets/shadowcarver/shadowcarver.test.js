@@ -1,170 +1,113 @@
-// Shadow Carver: the rules and every commission, in node.  node txt/widgets/shadowcarver/shadowcarver.test.js
+/* Shadow Carver: the rules and every level, without a page. node txt/widgets/shadowcarver/shadowcarver.test.js */
 'use strict';
-const G = require('./shadowcarver.js');
-const D = require('./shadowcarver-levels.js');
-
+const G = require('./shadowcarver.js'), X = require('./shadowcarver-levels.js'), K = require('../../core/widget-kit.js');
 let right = 0, wrong = 0;
-function test(name, fn) {
-  let ok = false, why = '';
-  try { const r = fn(); ok = r === undefined || r === true; if (typeof r === 'string') why = r; } catch (e) { why = e && e.message; }
-  if (ok) right++; else wrong++;
-  console.log((ok ? 'right  ' : 'WRONG  ') + name + (ok ? '' : '  → ' + why));
-}
-const words = t => String(t || '').split(/\s+/).filter(Boolean).length;
-
-// play a plan through the real rules: every stroke must be accepted
-function play(L, strokes) {
-  const st = G.start(L);
-  for (const s of strokes) { const r = G.strike(st, s); if (r.why) return { st, bad: s, why: r.why }; }
-  return { st };
-}
-
-const LEVELS = [];
-D.chapters.forEach((c, ci) => c.levels.forEach(l => LEVELS.push(Object.assign({ ch: ci, no: LEVELS.length + 1 }, l))));
-
-// ---- the rules on their own
-test('a T carves out of a 5-block with the chisel', () => {
-  const L = G.make({ n: 5, front: '#####/..#../..#../..#../..#..', side: '.###./.###./.###./.###./.###.', top: null, tools: 'c' }, 'a');
-  if (L.loss) return 'loss ' + L.loss;
-  const info = G.run(G.study(L)), p = play(L, info.plan);
-  if (p.why) return p.why;
-  return G.judge(p.st).ok || 'not judged true';
-});
-test('a stroke that would take gold is refused and changes nothing', () => {
-  const L = G.make({ n: 5, front: '#####/#####/#####/#####/#####', side: '#####/#####/#####/#####/#####', top: null, cells: { '2,4,4': 'A' } }, 'g');
-  const st = G.start(L), before = st.t.slice();
-  const r = G.strike(st, { k: 's', i: G.idx(5, 2, 4, 4), f: 2 });
-  return (r.why === 'gold' || r.why === 'closed') && st.t.every((v, i) => v === before[i]) || 'took ' + JSON.stringify(r);
-});
-test('undo puts every cube back', () => {
-  const L = G.make({ n: 6, front: '..##../..##../######/######/######/######', side: '######/######/######/######/######/######', top: null }, 'u');
-  const st = G.start(L), before = st.t.slice(), info = G.run(G.study(L));
-  info.plan.slice(0, 5).forEach(s => G.strike(st, s));
-  for (let k = 0; k < 5; k++) G.undo(st);
-  return st.t.every((v, i) => v === before[i]) && st.strokes === 0 || 'differs after undo';
-});
-test('what nothing holds falls', () => {
-  const L = G.make({ n: 5, front: '#####/#####/#####/#####/#####', side: '#####/#####/#####/#####/#####', top: null }, 'f');
-  const st = G.start(L);
-  const r = G.strike(st, { k: 's', i: G.idx(5, 0, 0, 0), f: 3 });   // saw the bottom layer away from below
-  return r.why ? 'refused: ' + r.why : (G.count(st) === 0 || 'still ' + G.count(st));
-});
-
-// ---- the commissions
-test('8 series of 15 and the last piece: ' + LEVELS.length + ' commissions', () => D.chapters.length === 8 && LEVELS.length === 121 && D.chapters.every((c, i) => c.levels.length === (i === 7 ? 16 : 15)) || D.chapters.map(c => c.levels.length).join(','));
-test('every series opens and closes with pages, under 60 words each', () => {
-  const bad = [];
-  D.chapters.forEach((c, i) => { if (!c.intro || !c.intro.length || !c.outro || !c.outro.length) bad.push('series ' + (i + 1)); [...(c.intro || []), ...(c.outro || [])].forEach(p => { if (words(p.text) > 60) bad.push(p.text.slice(0, 30)); }); });
-  return !bad.length || bad.join('; ');
-});
-test('every letter and note is under 60 words, and every sender exists', () => {
-  const bad = [];
-  LEVELS.forEach(l => {
-    if (!l.letter || words(l.letter) > 60) bad.push(l.no + ' letter');
-    if (l.after && words(l.after) > 60) bad.push(l.no + ' after');
-    if (!D.people[l.who]) bad.push(l.no + ' who ' + l.who);
-  });
-  D.chapters.forEach(c => [...c.intro, ...c.outro].forEach(p => { if (p.who && p.who !== 'letter' && !D.people[p.who]) bad.push('page who ' + p.who); }));
-  ['ask', 'plain', 'signed'].forEach(k => (D.ending[k] || []).forEach(p => { if (p.who && !D.people[p.who]) bad.push('ending who ' + p.who); if (words(p.text) > 60) bad.push('ending words'); }));
-  return !bad.length || bad.join('; ');
-});
-test('the ending asks once and has both answers', () => D.ending && D.ending.ask.length > 0 && D.ending.plain.length > 0 && D.ending.signed.length > 0 && D.ending.ask.some(p => p.wall) || 'ending incomplete');
-test('the Lamp orders eight pieces, the last one in the middle of the plinth', () => {
-  const p = LEVELS.filter(l => l.patron);
-  return p.length === 8 && p[7].no === 121 && !!p[7].finale || p.map(l => l.no).join(',');
-});
-test('no stock names in the story', () => {
-  const all = JSON.stringify(D), banned = ['Elara', 'Thorne', 'Blackwood', 'Raven', 'Evergreen', 'Whispering', 'Lyra', 'Seraphina', 'Kael', 'Eldoria'];
-  const hit = banned.filter(w => all.indexOf(w) >= 0);
-  return !hit.length || hit.join(', ');
-});
-
+const ok = (c, what) => { if (c) right++; else wrong++; console.log((c ? 'ok    ' : 'WRONG ') + what); };
+const dec = s => (s ? s.split(' ').map(w => ({ d: +w[0], u0: +w[1], v0: +w[2], u1: +w[3], v1: +w[4] })) : []);
+const P = (...r) => r.join('/');
 const t0 = Date.now();
-let stars3 = 0;
-LEVELS.forEach(l => {
-  test('No. ' + l.no + ' ' + l.name + ' (' + l.n + '³): drawn shadows whole, carved through the rules', () => {
-    const L = G.make(l, 'L' + l.no);
-    if (L.loss) return 'the drawings lose ' + L.loss + ' cells';
-    if (L.badGold) return 'gold that cannot stay';
-    if (l.hang && L.anchor < 0) return 'no eye';
-    const info = G.run(G.study(L));
-    if (!info) return 'no plan';
-    const p = play(L, info.plan);
-    if (p.why) return 'stroke ' + JSON.stringify(p.bad) + ' refused: ' + p.why;
-    const j = G.judge(p.st);
-    if (!j.ok) return 'not true: ' + JSON.stringify(j);
-    if (L.limited && info.plan.length > G.limitOf(info.par, 2)) return 'over the limit';
-    let s = G.starsOf(p.st, info, 2);
-    if (!(s & 4)) return 'par not met by its own plan';
-    if (info.two === 'light' && info.lightSeq) {
-      const q = play(L, info.plan.concat(info.lightSeq));
-      if (q.why) return 'light stroke refused: ' + q.why;
-      s |= G.starsOf(q.st, info, 2);
-    } else if (info.two === 'piece') s |= 2;
-    if (!(s & 2)) return 'second star out of reach';
-    stars3++;
+
+// ---- the rules on small blocks
+{
+  const L = G.make({ n: 4, front: P('....', '....', '####', '#..#'), side: P('....', '....', '####', '####'), top: null });
+  const st = G.start(L);
+  let r = G.strike(st, { d: 4, u0: 0, v0: 1, u1: 3, v1: 1 });
+  ok(r.crack === 'hole' && G.count(st) === 64 && st.cracks === 1 && !st.past.length, 'a cut through the seat cracks: nothing changes, it costs a stroke');
+  r = G.strike(st, { d: 4, u0: 0, v0: 2, u1: 3, v1: 2 });
+  ok(!r.crack && r.take.length === 16 && r.fell.length === 16 && G.count(st) === 32, 'a swipe under the top: 16 cut, the 16 above fall');
+  r = G.strike(st, { d: 4, u0: 1, v0: 0, u1: 2, v1: 0 });
+  ok(G.judge(st).ok && G.strokes(st) === 3, 'the bench fits after two strokes and one crack');
+  G.undo(st);
+  ok(!G.judge(st).ok && G.count(st) === 32, 'undo puts the cubes back');
+  const s2 = G.start(L); G.strike(s2, { d: 4, u0: 0, v0: 3, u1: 0, v1: 3 });
+  const one = []; G.line(s2.t, 4, 4, 0, 3, one);
+  ok(one.length === 0, 'a line that is cut is empty');
+  const s3 = G.start(L); G.strike(s3, { d: 0, u0: 3, v0: 1, u1: 3, v1: 1 }); const r3 = G.preview(s3, { d: 4, u0: 0, v0: 3, u1: 3, v1: 3 });
+  ok(r3.take.length === 4 * 4 - 1 - 3 || r3.take.length < 16, 'the chisel stops where it breaks out into air');
+}
+{
+  const L = G.make({ n: 4, front: P('....', '....', '####', '####'), side: P('....', '....', '####', '.##.'), top: null, layers: '...H' });
+  const st = G.start(L);
+  const r = G.preview(st, { d: 4, u0: 0, v0: 3, u1: 3, v1: 3 });
+  ok(r.take.length === 0 && r.hard, 'iron stops the chisel');
+  G.strike(st, { d: 4, u0: 0, v0: 2, u1: 3, v1: 2 });
+  ok(G.count(st) === 32, 'iron falls when the stone under it is cut');
+}
+{
+  const L = G.make({ n: 5, front: P('.....', '.....', '#####', '#...#', '#####'), side: P('.....', '.....', '#####', '#####', '#####'), top: null, layers: '...B' });
+  const st = G.start(L), r = G.strike(st, { d: 4, u0: 0, v0: 3, u1: 0, v1: 3 });
+  ok(r.take.length === 25 && r.fell.length === 25, 'one cut in chalk stone breaks the whole layer, the top falls');
+}
+{
+  const L = G.make({ n: 4, front: P('.##.', '....', '####', '####'), side: P('.##.', '....', '####', '####'), top: null, layers: '..G.' });
+  ok(L.F[G.idx(4, 1, 3, 1)] === 1 && L.tgt[1][1 + 4 * 2] === 0, 'glass throws no shadow and holds what is above it');
+  const st = G.start(L), r = G.preview(st, { d: 4, u0: 0, v0: 2, u1: 3, v1: 2 });
+  ok(r.crack === 'hole', 'cutting the glass drops the hat: crack');
+}
+{
+  const L = G.make({ n: 4, front: P('####', '####', '#..#', '#..#'), side: P('####', '####', '#..#', '#..#'), top: null, cells: { '1,3,1': 'A' } });
+  const st = G.start(L), r = G.preview(st, { d: 2, u0: 1, v0: 1, u1: 1, v1: 1 });
+  ok(r.crack === 'gold', 'a cut through the gold cracks');
+  const H = G.make({ n: 4, hang: 1, front: P('.##.', '####', '....', '....'), side: P('.##.', '####', '....', '....'), top: null });
+  const sh = G.start(H); G.strike(sh, { d: 4, u0: 0, v0: 1, u1: 3, v1: 1 });
+  ok(H.anchor >= 0 && G.count(sh) === 32, 'a hanging block: what is under the cut falls');
+}
+
+// ---- every level: its solution through the real rules, its par and its lightest body
+const LV = X.levels;
+ok(LV.length >= 55, LV.length + ' levels');
+ok(new Set(LV.map(l => l.name)).size === LV.length, 'every name once');
+let bad = [];
+LV.forEach((lv, k) => {
+  const L = G.make(lv);
+  if (L.loss || L.lostGold) bad.push(k + 1 + ' draws what cannot be carved');
+  const st = G.start(L);
+  if (G.judge(st).ok) bad.push(k + 1 + ' fits at the start');
+  dec(lv.sol).forEach(s => { const r = G.strike(st, s); if (r.crack || !r.take.length) bad.push(k + 1 + ' stroke does nothing'); });
+  if (!G.judge(st).ok || G.strokes(st) !== lv.par) bad.push(k + 1 + ' solution does not fit in par');
+  if (G.starsOf(st, lv, 2) & 2 ? 0 : 1) bad.push(k + 1 + ' no stroke star at par');
+  const s2 = G.start(L);
+  dec(lv.lsol).forEach(s => G.strike(s2, s));
+  if (!G.judge(s2).ok || G.count(s2) !== lv.light) bad.push(k + 1 + ' lightest body not reached');
+  if (G.starsOf(s2, lv, 1) !== (G.starsOf(s2, lv, 1) | 5)) bad.push(k + 1 + ' no light star');
+});
+ok(!bad.length, 'every level is won by its stored solution in par, and its lightest body is reached' + (bad.length ? ': ' + bad.slice(0, 5).join('; ') : ''));
+ok(LV.slice(0, 5).every(l => l.par <= 4 && l.n === 4), 'levels 1 to 5: small blocks, four strokes at most');
+ok(LV.slice(0, 20).every((l, k) => k < 1 || l.n >= LV[k - 1].n - 1), 'the blocks grow, never by a jump back');
+ok(LV.slice(-10).every(l => l.par >= 7), 'the last ten want seven strokes or more');
+
+// ---- a careless player: any stroke that cuts, until it fits. It finishes (nothing is lost), but not within the stroke star
+{
+  const r = K.rng('careless');
+  let tried = 0, missed = 0;
+  LV.slice(29).forEach((lv, k) => {
+    if (k % 3) return;
+    const L = G.make(lv), st = G.start(L);
+    for (let g = 0; g < 300 && !G.judge(st).ok; g++) { const m = G.moves(st); const s = r.pick(m); G.strike(st, s); }
+    tried++; if (!(G.starsOf(st, lv, 1) & 2)) missed++;
   });
-});
-test('all ' + LEVELS.length + ' commissions checked in ' + ((Date.now() - t0) / 1000).toFixed(1) + 's, ' + stars3 + ' with all three stars reachable', () => stars3 === LEVELS.length);
+  ok(missed >= tried * 0.8, 'a careless player misses the stroke star on later levels (' + missed + ' of ' + tried + ')');
+}
 
-// ---- made by the program
-test('the daily: the same block all day, a new one the next', () => {
-  const a = G.run(G.dailySpec(D.lib, '2027-03-04')), b = G.run(G.dailySpec(D.lib, '2027-03-04')), c = G.run(G.dailySpec(D.lib, '2027-03-05'));
-  return a && JSON.stringify(a.spec) === JSON.stringify(b.spec) && JSON.stringify(a.spec) !== JSON.stringify(c.spec) || 'not repeatable';
-});
-test('a month of dailies can be carved', () => {
-  for (let d = 1; d <= 30; d++) {
-    const day = '2027-04-' + String(d).padStart(2, '0'), x = G.run(G.dailySpec(D.lib, day));
-    if (!x) return day + ' made nothing';
-    const L = G.make(x.spec, day), info = G.run(G.study(L));
-    if (!info) return day + ' no plan';
-    const p = play(L, info.plan);
-    if (p.why || !G.judge(p.st).ok) return day + ' not carved';
-  }
-});
-test('the quarry: blocks 1 to 40 can be carved', () => {
-  for (let k = 1; k <= 40; k++) {
-    const x = G.run(G.quarrySpec(D.lib, k));
-    if (!x) return 'block ' + k + ' made nothing';
-    const L = G.make(x.spec, 'q' + k), info = G.run(G.study(L));
-    if (!info) return 'block ' + k + ' no plan';
-    const p = play(L, info.plan);
-    if (p.why || !G.judge(p.st).ok) return 'block ' + k + ' not carved';
-  }
-});
-test('workshop codes go there and back', () => {
-  const n = 7, rows = s => G.pic(s, n);
-  const three = [rows('.......\n'.repeat(0) + '..###../.#####./#######/#######/#######/.#####./..###..'), rows('...#.../..###../.#####./#######/#######/#######/#######'), rows('#######/#######/#######/#######/#######/#######/#######')];
-  const code = G.encodeDesign(n, three), back = G.decodeDesign(code);
-  return back && back.n === n && back.three.every((r, p) => r.every((row, y) => row.every((v, x) => !!v === !!three[p][y][x]))) || 'differs';
-});
-test('broken workshop codes are refused without a crash', () => {
-  const bad = ['', 'x', '3.AAAA', '11.AAAA', '7.', '7.***', null, undefined, 42, '7.' + 'A'.repeat(5000)];
-  return bad.every(c => G.decodeDesign(c) === null) || 'accepted a broken code';
-});
-test('stored data: garbage is cleaned, not trusted', () => {
-  const junk = [null, undefined, 'x', 7, [], { at: 'lots', st: { 1: 'x', abc: 7, 2: 99 }, w: { 3: '<script>' }, d: { tomorrow: 7 }, end: 'both' }, { at: 1e9, q: -5, st: [], seen: 'all' }];
-  for (const j of junk) {
-    const o = G.clean(j);
-    if (!(o.at >= 1 && o.at <= 999) || o.q < 1 || typeof o.st !== 'object' || o.w[3] || o.d.tomorrow || (o.end && o.end !== 'plain' && o.end !== 'signed')) return 'kept junk from ' + JSON.stringify(j);
-  }
-});
-test('stored data: two devices merge to the best of both', () => {
-  const a = { at: 12, st: { 1: 7, 2: 1 }, sk: { 1: 30 }, d: { '2027-01-01': 1 } }, b = { at: 9, st: { 2: 5, 3: 1 }, sk: { 1: 22 }, d: { '2027-01-01': 3 } };
-  const m = G.merge(a, b);
-  return m.at === 12 && m.st[1] === 7 && m.st[2] === 5 && m.st[3] === 1 && m.sk[1] === 22 && m.d['2027-01-01'] === 3 || JSON.stringify(m);
-});
-test('stored data stays small with everything finished', () => {
-  const full = { at: 121, st: {}, sk: {}, w: {}, seen: {}, d: {}, q: 500, end: 'signed' };
-  LEVELS.forEach(l => { full.st[l.no] = 7; full.sk[l.no] = 99; full.w[l.no] = 'A'.repeat(300); full.seen['l' + l.no] = 1; });
-  for (let d = 0; d < 730; d++) full.d[new Date(Date.UTC(2027, 0, 1 + d)).toISOString().slice(0, 10)] = 7;
-  const size = JSON.stringify(G.clean(full)).length;
-  return size < 190000 || size + ' bytes';
-});
-test('a level made of broken data does not crash the rules', () => {
-  const odd = [{ n: 5 }, { n: 6, front: '###', side: null, top: 7 }, { n: 5, front: '#####/#####/#####/#####/#####', side: '#####/#####/#####/#####/#####', layers: 'zzzzz', cells: { 'a,b,c': 'Q', '9,9,9': 'S' } }];
-  for (const s of odd) { const L = G.make(s, 'odd'); G.judge(G.start(L)); }
-});
+// ---- kept data
+{
+  const n = LV.length;
+  const old = { at: 87, st: { 1: 7, 2: 3, 50: 1 }, sk: { 1: 20 }, w: { 1: 'AAAA' }, seen: { c0: 1 }, end: 'signed', d: { '2026-12-28': 5, bad: 3 }, q: 12 };
+  const c = G.clean(old, n);
+  ok(c.at === Math.min(87, n) && !c.st && !c.w && c.d['2026-12-28'] === 5 && !c.d.bad && c.qb === 0, 'an old save: how far one got and the dailies stay, the old stars of commissions that are gone fall away');
+  ok(K.same(G.clean(null, n), { at: 1, s: {}, k: {}, d: {}, qb: 0 }) && K.same(G.clean('x', n), G.clean({}, n)) && G.clean({ at: -5, s: { 999: 7, 3: 'x', 2: 6 }, k: { 2: -1 }, qb: 'z' }, n).s[2] === 7, 'broken data becomes a sound state');
+  const a = { at: 4, s: { 1: 3, 2: 1 }, k: { 1: 5 }, d: { '2026-12-29': 1 }, qb: 3 }, b = { at: 6, s: { 1: 4, 5: 1 }, k: { 1: 4 }, d: { '2026-12-29': 2 }, qb: 2 };
+  ok(K.same(G.merge(a, b, n), G.merge(b, a, n)) && G.merge(a, b, n).s[1] === 7 && G.merge(a, b, n).k[1] === 4 && G.merge(a, b, n).qb === 3, 'two devices: the better of both, the same either way');
+}
 
-console.log(right + ' right' + (wrong ? ', ' + wrong + ' wrong' : ''));
+// ---- the daily and the quarry: made from the pictures, solved quickly, the same for everybody
+{
+  const t1 = Date.now(), d1 = G.run(G.dailySpec(X.lib, '2026-12-29')), d2 = G.run(G.dailySpec(X.lib, '2026-12-29'));
+  const f = d1;
+  ok(d1 && K.same(d1, d2) && f && f.par > 0 && !G.make(d1).loss, 'the daily block: the same every time, carvable, par ' + (f && f.par) + ' (' + (Date.now() - t1) + ' ms)');
+  let all = true;
+  for (let k = 1; k <= 9; k += 2) { const s = G.run(G.quarrySpec(X.lib, k, 'abc')); const L = s && G.make(s); if (!s || L.loss || L.lostGold || !s.par) all = false; }
+  ok(all, 'quarry blocks 1 to 9 can all be carved');
+}
+console.log(right + ' right' + (wrong ? ', ' + wrong + ' wrong' : '') + ' (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)');
 process.exitCode = wrong ? 1 : 0;

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.29-8",
+  "version": "2026.12.29-9",
   "modules": [
     {
       "id": "crawler",
@@ -2879,6 +2879,7 @@
       "icon": "🧤",
       "tags": "game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train,occult,horror,radio,lighthouse,numbers station,hotel,time loop,dollhouse,miniature,theater,magic,magician,space,spaceship,brain teaser,riddle,logic,daily",
       "category": "story",
+      "offlineNote": "story packs: in its settings",
       "entry": "widgets/keepers/keepers.js",
       "css": "widgets/keepers/keepers.css",
       "precache": [
@@ -4801,12 +4802,14 @@
       "precache": [
         "widgets/birding/birding-data.js",
         "widgets/weather/geo.js",
-        "widgets/weather/geo.css"
+        "widgets/weather/geo.css",
+        "widgets/birding/img/list.json"
       ],
       "needs": [
         "widgets/weather/geo.css",
         "widgets/birding/birding-data.js"
-      ]
+      ],
+      "pictures": "widgets/birding/img/"
     },
     {
       "id": "ambience",
@@ -5033,9 +5036,14 @@
       "css": "widgets/crystals/crystals.css",
       "precache": [
         "widgets/crystals/crystals-data.js",
+        "widgets/crystals/crystals-art.js",
+        "widgets/crystals/img/list.json"
+      ],
+      "needs": [
+        "widgets/crystals/crystals-data.js",
         "widgets/crystals/crystals-art.js"
       ],
-      "needs": true
+      "pictures": "widgets/crystals/img/"
     },
     {
       "id": "eartrainer",
@@ -5727,32 +5735,28 @@
       "id": "erratum",
       "type": "widget",
       "name": "The Erratum",
-      "description": "Change one word of a town ordinance a day and watch the residents read it literally: keep the carts moving, keep the circus out",
+      "description": "Change one word of the town law and watch the residents slip through the new loophole: keep the carts moving, keep the circus out",
       "icon": "🎪",
-      "tags": "game,puzzle,words,law,town,story,ordinance,circus,logic,loophole,gazette,daily",
+      "tags": "game,puzzle,words,law,town,ordinance,circus,logic,loophole,daily",
       "category": "puzzle",
       "since": "2026-12-29T18:00",
       "entry": "widgets/erratum/erratum.js",
       "css": "widgets/erratum/erratum.css",
-      "precache": [
-        "widgets/erratum/erratum-book.js"
-      ],
       "kit": true
     },
     {
       "id": "ghostkeys",
       "type": "widget",
       "name": "Ghost Keys",
-      "description": "Record a few seconds of keystrokes in one terminal, then play beside the tape in another to open gates at once — 77 levels, a night-shift story, a daily",
+      "description": "Walk one room to its exit, then play the next beside your own ghost: plates in one room open gates in the other",
       "icon": "👻",
-      "tags": "game,puzzle,ascii,terminal,time,story,tape,record,replay,loop,crt,retro,1983,ghost,levels,daily",
+      "tags": "game,puzzle,ascii,terminal,time,ghost,replay,loop,crt,retro,levels,daily,rush",
       "category": "puzzle",
       "since": "2026-12-29T18:00",
       "entry": "widgets/ghostkeys/ghostkeys.js",
       "css": "widgets/ghostkeys/ghostkeys.css",
       "precache": [
-        "widgets/ghostkeys/ghostkeys-levels.js",
-        "widgets/ghostkeys/ghostkeys-story.js"
+        "widgets/ghostkeys/ghostkeys-levels.js"
       ],
       "kit": true
     },
@@ -5760,49 +5764,39 @@
       "id": "indentkingdom",
       "type": "widget",
       "name": "Indent Kingdom",
-      "description": "Indent and outdent the rows of a royal family tree until the crown, the debt and the curse fall to the right heirs",
+      "description": "Drag the rows of a royal family tree in and out until the crown, the money bag and the bat land on the right heirs",
       "icon": "🤴",
-      "tags": "game,puzzle,outline,family tree,logic,story,daily,indent,inheritance,royal,manuscript,chronicle,levels",
+      "tags": "game,puzzle,outline,family tree,logic,drag,daily,indent,inheritance,royal,levels,rush",
       "category": "puzzle",
       "since": "2026-12-29T18:00",
       "entry": "widgets/indentkingdom/indentkingdom.js",
       "css": "widgets/indentkingdom/indentkingdom.css",
-      "precache": [
-        "widgets/indentkingdom/indentkingdom-levels.js",
-        "widgets/indentkingdom/indentkingdom-story.js"
-      ],
       "kit": true
     },
     {
       "id": "lastedition",
       "type": "widget",
       "name": "Last Edition",
-      "description": "Night editor of a small city paper: cut each breaking story to fit the front page without bending a fact, then read the morning’s corrections — a season of 45 stories and four endings",
+      "description": "Strike words with a blue pencil until the article fits the page, without making it say anything false",
       "icon": "🗞️",
-      "tags": "game,words,news,editing,reading,story,newspaper,journalism,press,deadline,corrections,mystery",
+      "tags": "game,words,news,editing,newspaper,pencil,puzzle,deadline,daily",
       "category": "word",
       "since": "2026-12-29T18:00",
       "entry": "widgets/lastedition/lastedition.js",
       "css": "widgets/lastedition/lastedition.css",
-      "precache": [
-        "widgets/lastedition/lastedition-stories.js"
-      ],
       "kit": true
     },
     {
       "id": "linguist",
       "type": "widget",
       "name": "Pocket Linguist",
-      "description": "Watch tiny paper folk act out sentences in six invented languages, work out the grammar and direct the rescues nobody has shown you",
+      "description": "Tap words in a made-up language and tiny paper folk do exactly what you said, right or wrong",
       "icon": "🗣️",
-      "tags": "game,puzzle,language,grammar,deduction,story,linguistics,conlang,words,notebook,adventure",
+      "tags": "game,puzzle,language,grammar,words,deduction,conlang,linguistics",
       "category": "word",
       "since": "2026-12-29T18:00",
       "entry": "widgets/linguist/linguist.js",
       "css": "widgets/linguist/linguist.css",
-      "precache": [
-        "widgets/linguist/linguist-story.js"
-      ],
       "kit": true
     },
     {
@@ -5822,9 +5816,9 @@
       "id": "shadowcarver",
       "type": "widget",
       "name": "Shadow Carver",
-      "description": "Chisel a block of stone until three lamps throw three pictures — 121 commissions in a canal town, a daily, a workshop and a gallery",
+      "description": "Swipe a chisel through a block of stone until three lamps throw the three chalk shapes",
       "icon": "🗿",
-      "tags": "game,puzzle,3d,voxel,sculpture,shadow,daily,story,levels,carve,stone,silhouette,workshop",
+      "tags": "game,puzzle,3d,voxel,sculpture,shadow,daily,levels,carve,stone,silhouette,endless",
       "category": "puzzle",
       "since": "2026-12-29T18:00",
       "entry": "widgets/shadowcarver/shadowcarver.js",
@@ -5864,17 +5858,13 @@
       "id": "belldiver",
       "type": "widget",
       "name": "Bell Diver",
-      "description": "Sound is sight: dive a black wreck by sonar while something listens — a long mystery with a chart you draw by ear, four endings",
+      "description": "Swim a black wreck by sonar, bring what knocks back to the bell, and stay quiet: something in there hunts by sound",
       "icon": "🤿",
-      "tags": "game,adventure,horror,mystery,sonar,underwater,story,exploration,stealth,wreck,diving,echo,lore,endings",
+      "tags": "game,stealth,sonar,underwater,wreck,diving,echo,horror,mystery,levels,daily,salvage",
       "category": "story",
       "since": "2026-12-29T18:00",
       "entry": "widgets/belldiver/belldiver.js",
       "css": "widgets/belldiver/belldiver.css",
-      "precache": [
-        "widgets/belldiver/belldiver-world.js",
-        "widgets/belldiver/belldiver-story.js"
-      ],
       "kit": true
     },
     {
@@ -5898,16 +5888,15 @@
       "id": "signaldelay",
       "type": "widget",
       "name": "Signal Delay",
-      "description": "Drive a rover on a far moon with a three-turn delay on every order and every picture — 64 sites in eight parts, a second set of tracks, four endings",
+      "description": "Draw a way for a far-off rover whose orders and pictures both run a few turns late — 40 sites, a daily and an endless traverse",
       "icon": "🤖",
-      "tags": "game,strategy,space,rover,mystery,turn-based,story,puzzle,delay,planning,camera,daily,endless",
+      "tags": "game,puzzle,space,rover,mystery,delay,planning,camera,daily,endless",
       "category": "story",
       "since": "2026-12-29T18:00",
       "entry": "widgets/signaldelay/signaldelay.js",
       "css": "widgets/signaldelay/signaldelay.css",
       "precache": [
-        "widgets/signaldelay/signaldelay-sites.js",
-        "widgets/signaldelay/signaldelay-story.js"
+        "widgets/signaldelay/signaldelay-sites.js"
       ],
       "kit": true
     },
@@ -5928,17 +5917,13 @@
       "id": "customs",
       "type": "widget",
       "name": "Customs at Dawn",
-      "description": "A harbor desk between two closing borders: check manifests against permits, stamps and rules that change mid-shift — 36 days, a crate that keeps coming back, nine endings",
+      "description": "A harbor counter: compare each boat with its paper, swipe to pass or stop it, and light the hold while the queue grows",
       "icon": "🛃",
-      "tags": "game,simulation,documents,inspection,harbor,deduction,story,papers,customs,stamps,rules,mystery,daily,endless",
+      "tags": "game,harbor,customs,swipe,spot the difference,smugglers,inspection,quick,arcade,daily,endless",
       "category": "sims",
       "since": "2026-12-29T18:00",
       "entry": "widgets/customs/customs.js",
       "css": "widgets/customs/customs.css",
-      "precache": [
-        "widgets/customs/customs-world.js",
-        "widgets/customs/customs-story.js"
-      ],
       "kit": true
     },
     {
@@ -5961,16 +5946,13 @@
       "id": "borrowedtime",
       "type": "widget",
       "name": "Borrowed Time",
-      "description": "A dig-site race on a time track: whoever has spent the least time goes next — 42 expeditions in six regions, ten rivals, a relic hidden in the wrong centuries",
+      "description": "Race rival diggers to a buried relic: tap a tile to dig, and whoever has spent the fewest hours goes next",
       "icon": "⛏️",
-      "tags": "game,board game,strategy,dig,relic,ai,story,archaeology,time track,campaign,pass and play,daily,tabletop",
+      "tags": "game,board game,strategy,dig,relic,archaeology,time track,deduction,race,pass and play,daily,endless",
       "category": "board",
       "since": "2026-12-29T18:00",
       "entry": "widgets/borrowedtime/borrowedtime.js",
       "css": "widgets/borrowedtime/borrowedtime.css",
-      "precache": [
-        "widgets/borrowedtime/borrowedtime-story.js"
-      ],
       "kit": true
     },
     {
@@ -5990,32 +5972,26 @@
       "id": "enemydraft",
       "type": "widget",
       "name": "Enemy Draft",
-      "description": "Pick the enemy’s squad from a common pool; the leftovers fight for you on a sand table that uncovers itself pick by pick — 51 battles in 6 lands, a run mode, a daily and two players",
+      "description": "Give the enemy your worst tin soldiers from your own pool; each give uncovers more of the ground, then the rest fight for you",
       "icon": "🛡️",
-      "tags": "game,strategy,auto battler,draft,units,roguelike,ai,story,tin soldiers,sand table,campaign,daily,two players",
+      "tags": "game,strategy,auto battler,draft,tin soldiers,puzzle,daily,two players",
       "category": "board",
       "since": "2026-12-29T18:00",
       "entry": "widgets/enemydraft/enemydraft.js",
       "css": "widgets/enemydraft/enemydraft.css",
-      "precache": [
-        "widgets/enemydraft/enemydraft-story.js"
-      ],
       "kit": true
     },
     {
       "id": "marque",
       "type": "widget",
       "name": "Letters of Marque",
-      "description": "Commit ships to escort, raid or salvage across three lanes; the gazette’s losses are your only clue to the rival — six wars, 45 engagements, a daily deduction",
+      "description": "Drag ships into three sea lanes to guard, raid or salvage, read each rival captain’s habit from the wrecks, and win the gold",
       "icon": "🏴‍☠️",
-      "tags": "game,strategy,ships,bluff,deduction,war,ai,story,naval,campaign,puzzle,daily,newspaper,admirals",
+      "tags": "game,strategy,ships,bluff,deduction,naval,pirates,duel,puzzle,daily,two players",
       "category": "board",
       "since": "2026-12-29T18:00",
       "entry": "widgets/marque/marque.js",
       "css": "widgets/marque/marque.css",
-      "precache": [
-        "widgets/marque/marque-story.js"
-      ],
       "kit": true
     },
     {
@@ -6038,17 +6014,16 @@
       "id": "estatesale",
       "type": "widget",
       "name": "Estate Sale",
-      "description": "Bid on a dead town's junk for a secret collection: every winning bid is split among the losers. Six houses, 36 sales, a stopped courthouse clock, five endings",
+      "description": "Bid on junk for a secret collection: every winning bid is split among the losers",
       "icon": "🕰️",
-      "tags": "game,auction,bluff,collecting,economy,ai,story,bidding,antiques,junk,mystery,campaign,daily,pass and play,board",
+      "tags": "game,auction,bluff,collecting,bidding,antiques,junk,economy,daily,board",
       "category": "board",
       "since": "2026-12-29T18:00",
       "entry": "widgets/estatesale/estatesale.js",
       "css": "widgets/estatesale/estatesale.css",
       "precache": [
         "widgets/estatesale/estatesale-items.js",
-        "widgets/estatesale/estatesale-art.js",
-        "widgets/estatesale/estatesale-story.js"
+        "widgets/estatesale/estatesale-art.js"
       ],
       "kit": true
     },
@@ -6162,16 +6137,15 @@
       "id": "floodplain",
       "type": "widget",
       "name": "Floodplain",
-      "description": "Read a contour map, move a few shovelfuls of earth, then let it rain: keep the village dry and the rice fields wet — 70 valleys down one river, a daily valley and a story",
+      "description": "Drag earth across a valley in relief, then let it rain: keep the village dry and the rice fields full — 45 valleys, a daily valley and a sandbox",
       "icon": "🌊",
-      "tags": "game,puzzle,map,water,terrain,simulation,story,daily,contour,topography,river,flood,rice,shovel,dam,levels",
+      "tags": "game,puzzle,map,water,terrain,simulation,daily,sandbox,contour,relief,river,flood,rice,shovel,dam,levels",
       "category": "puzzle",
       "since": "2026-12-29T18:00",
       "entry": "widgets/floodplain/floodplain.js",
       "css": "widgets/floodplain/floodplain.css",
       "precache": [
-        "widgets/floodplain/floodplain-valleys.js",
-        "widgets/floodplain/floodplain-story.js"
+        "widgets/floodplain/floodplain-valleys.js"
       ],
       "kit": true
     },

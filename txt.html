@@ -4496,15 +4496,17 @@ window.Cade = (function () {
     //      called after each read (and so after every change below) and
     //      returns an unsubscribe function.
     //      The cache manager: scan() → Promise<{ supported, cacheName,
-    //      updating, total, core: { bytes, files }, other: { bytes, files,
-    //      opaque }, modules: [{ id, name, icon, type, keep: 'app' | 'always' |
-    //      'pinned' | null, flagged, pinned: true | false | null, state: 'full'
+    //      updating, all (every widget is kept), total, core: { bytes, files },
+    //      other: { bytes, files, opaque }, modules: [{ id, name, icon, type,
+    //      keep: 'app' | 'always' | 'pinned' | 'all' | null, flagged (kept
+    //      without a pin), pinned: true | false | null, state: 'full'
     //      | 'partial' | 'none', bytes, files, freeable (what clear frees),
     //      borrowedBytes (cached files it uses that are another's), shared,
-    //      usedAt (last opened) }] }>.
+    //      usedAt (last opened), note (the manifest's "offlineNote") }] }>.
     //      keep(id, true | false | null) pins / opts out of the manifest's
     //      "offline": "always" / back to default (downloads when kept);
-    //      download(ids, onProgress(done, total)) → { ok, failed };
+    //      keepAll(on, onProgress) keeps every widget, new ones too;
+    //      download(ids, onProgress(done, total)) → { ok, failed (files), widgets };
     //      clear(ids) → { freed, files } (never the app's own modules);
     //      clearAll() clears every widget that isn't kept offline. ----
     offline: {
@@ -4514,6 +4516,7 @@ window.Cade = (function () {
       onChange(fn) { return window.__cadeOfflineOn ? window.__cadeOfflineOn(fn) : function () {}; },
       scan() { return window.__cadeOfflineApi ? window.__cadeOfflineApi.scan() : Promise.resolve({ supported: false, modules: [] }); },
       keep(id, on) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.keep(id, on) : Promise.resolve(false); },
+      keepAll(on, onProgress) { return window.__cadeOfflineApi && window.__cadeOfflineApi.keepAll ? window.__cadeOfflineApi.keepAll(on, onProgress) : Promise.resolve({ ok: 0, failed: 0, widgets: 0 }); },
       download(ids, onProgress) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.download(ids, onProgress) : Promise.resolve({ ok: 0, failed: 0 }); },
       clear(ids) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.clear(ids) : Promise.resolve({ freed: 0, files: 0 }); },
       clearAll() { return window.__cadeOfflineApi ? window.__cadeOfflineApi.clearAll() : Promise.resolve({ freed: 0, files: 0 }); },
@@ -15016,6 +15019,7 @@ async function _offlineScan() {
     const files = [m.entry, m.css].concat(Array.isArray(m.precache) ? m.precache : []).filter(f => typeof f === 'string' && f);
     _offReady.set(id, files.length > 0 && files.every(f => have.has(abs(f))));
   }
+  _offTopUp();
   _offScanAt = Date.now();
   _offSubs.forEach(fn => { try { fn(); } catch {} });
   try { if (pickerOpen) _pickerRefresh(); } catch {}
@@ -15025,6 +15029,88 @@ function offlineRefresh(force) {
   if (!force && _offScanAt && Date.now() - _offScanAt < 8000) return Promise.resolve();
   _offScanP = _offlineScan().catch(() => {}).finally(() => { _offScanP = null; });
   return _offScanP;
+}
+// Kept, but not all here (a download was cut short, the browser threw something
+// out): the rest is brought soon after the start. "Save all widgets" used to
+// save them that once and no more, and an update dropped the ones never opened:
+// where that button was used, all of them are kept from now on.
+let _offTopped = false;
+function _offTopUp() {
+  if (_offTopped || !_offReady.size) return;
+  const meta = _offMetaGet(), ready = [..._offReady.values()].filter(Boolean).length;
+  if (meta.all === undefined && _offReady.size > 100 && ready >= _offReady.size * 0.9) { meta.all = true; _offMetaSave(false); }
+  if (navigator.onLine === false || _offBusy || (navigator.connection || {}).saveData) return;
+  _offTopped = true;
+  const kept = [..._manifestById.values()].filter(m => m && _offKeepClass(m)).map(m => m.id);
+  const want = kept.filter(id => !_offReady.get(id)).concat(_offPicMods().filter(m => kept.includes(m.id)).map(m => m.id));
+  // (what is all here is only looked at; the start itself comes first)
+  if (want.length) setTimeout(() => { _offDownload([...new Set(want)]).then(r => { if (r.ok) _offChanged(); }).catch(() => {}); }, 15000);
+}
+// ---- Folders full of pictures ("pictures" in the manifest: Birding, Crystals) ----
+// Thousands of small files, in a cache of their own that updates don't empty. sw.js
+// fills it with what was looked at, this with all of them when the widget is kept. The
+// folder's list.json (part of "precache") names them, each with the start of its hash;
+// a copy of that list among them says that they are all here, and which version.
+const OFF_PICS = 'cade-pictures-v1';   // (sw.js: PICTURES)
+const _offPicMods = () => [..._manifestById.values()].filter(m => m && m.type === 'widget' && typeof m.pictures === 'string');
+const _offPicDir = (m) => new URL('./txt/' + m.pictures, location.href).href;
+// id → { all, bytes, urls (what is here), list (their list, when it is here) }
+async function _offPicState() {
+  const out = new Map(), mods = _offPicMods();
+  if (!mods.length) return out;
+  try {
+    const c = await caches.open(OFF_PICS), urls = (await c.keys()).map(q => q.url);
+    for (const m of mods) {
+      const dir = _offPicDir(m), mark = dir + 'list.json', here = urls.filter(u => u.startsWith(dir) && u !== mark);
+      const [want, got] = await Promise.all([caches.match(mark, { cacheName: (await _offCacheNames())[0] }), c.match(mark)].map(p => p.then(r => r ? r.text() : '').catch(() => '')));
+      let list = null; try { list = JSON.parse(want); } catch {}
+      const n = list ? Object.keys(list.files).length : 0, all = !!list && want === got && here.length >= n;
+      out.set(m.id, { all, bytes: list ? all ? list.bytes : Math.round(list.bytes * Math.min(1, here.length / (n || 1))) : 0, urls: here, list, got, want });
+    }
+  } catch {}
+  return out;
+}
+// Bring the pictures of these widgets that aren't here yet (or are another version). → how many came
+let _offPicRun = null;
+function _offBringPics(ids, onOne) {
+  const run = async () => {
+    const c = await caches.open(OFF_PICS);
+    let came = 0;
+    for (const m of _offPicMods()) {
+      if (!ids.includes(m.id)) continue;
+      const st = (await _offPicState()).get(m.id);
+      if (!st || !st.list || st.all) continue;
+      const dir = _offPicDir(m), here = new Set(st.urls), names = Object.keys(st.list.files);
+      let old = {}; try { old = JSON.parse(st.got).files || {}; } catch {}
+      const left = names.filter(f => !here.has(dir + f) || (old[f] && old[f] !== st.list.files[f]));
+      let bad = 0;
+      await Promise.all(Array.from({ length: 6 }, async () => {
+        while (left.length && bad < 40) {
+          const u = dir + left.shift(), r = await _offGet(u);
+          if (r) { await c.put(u, r); came++; } else bad++;
+          if (onOne) onOne(!!r);
+        }
+      }));
+      if (!bad && !left.length) {
+        for (const u of here) if (!st.list.files[u.slice(dir.length)]) await c.delete(u);
+        await c.put(dir + 'list.json', new Response(st.want, { headers: { 'Content-Type': 'application/json' } }));
+        came++;
+      }
+    }
+    return came;
+  };
+  return (_offPicRun = (_offPicRun || Promise.resolve()).catch(() => {}).then(run));
+}
+// One file from the server (no-store: the worker passes it straight through). One that is
+// too busy, or a connection that is gone for a moment, is asked again a few times. → null: not to be had
+async function _offGet(u) {
+  for (const wait of [2000, 6000, 15000, 30000, 0]) {
+    let r = null;
+    try { r = await fetch(u, { cache: 'no-store' }); if (r.ok) return r; } catch { r = null; }
+    if ((r && r.status !== 429 && r.status < 500) || !wait) return null;
+    await new Promise(done => setTimeout(done, Math.min(60000, Math.max(wait, (r && +r.headers.get('retry-after') || 0) * 1000))));
+  }
+  return null;
 }
 // The cache changed: the picker and the Arcade read it when they open, so it is
 // read now only when one of them is on screen.
@@ -15059,10 +15145,12 @@ window.__cadeOfflineOn = function (fn) {
 // ---- What is kept offline, and the cache manager (Cade.offline) -------------
 // The service worker downloads ahead of time only the app itself and the
 // modules kept offline: widgets the manifest marks "offline": "always" and
-// widgets pinned here. Any other widget is cached the first time it is opened,
-// and an app update keeps those opened in the last 90 days (sw.js keepClass /
-// precacheModules). Pins and last-opened times are this device's; they are
-// mirrored to the 'cade-meta' cache, which is where the worker reads them.
+// widgets pinned here, or every widget when "Keep all widgets" is on (`all`:
+// new ones come with the update that brings them). Any other widget is cached
+// the first time it is opened, and an app update keeps those opened in the last
+// 90 days (sw.js keepClass / precacheModules). These choices and the last-opened
+// times are this device's; they are mirrored to the 'cade-meta' cache, which is
+// where the worker reads them.
 const OFF_META_KEY = 'cade-offline-meta';
 const OFF_META_CACHE = 'cade-meta';
 const OFF_META_URL = new URL('./__cade/offline.json', location.href).href;
@@ -15120,10 +15208,10 @@ function _offIdByName(name) {
 function _offKeepClass(m) {
   if (!m) return null;
   if (m.type !== 'widget') return 'app';
-  const pin = _offMetaGet().pins[m.id];
+  const meta = _offMetaGet(), pin = meta.pins[m.id];
   if (m.offline === 'always' && pin !== false) return 'always';
   if (pin === true) return 'pinned';
-  return null;
+  return meta.all === true && pin !== false ? 'all' : null;
 }
 function _offFiles(m) {
   const out = [];
@@ -15250,6 +15338,7 @@ async function _offScanFull() {
     if (!same && v.opaque) out.other.opaque++;
   }
   const meta = _offMetaGet();
+  out.all = meta.all === true;
   // Who still needs each file: modules kept offline or with files cached now.
   const users = new Map(); // url → [ids]
   for (const [id, m] of _manifestById) {
@@ -15258,12 +15347,13 @@ async function _offScanFull() {
     if (!_offKeepClass(m) && !(mine && mine.size)) continue;
     _offFiles(m).forEach(u => { const a = users.get(u) || []; a.push(id); users.set(u, a); });
   }
-  const sz = (u) => (inv.sizes.get(u) || {}).bytes || 0;
+  const sz = (u) => (inv.sizes.get(u) || {}).bytes || 0, picsOf = await _offPicState();
+  for (const p of picsOf.values()) out.total += p.bytes;
   for (const [id, m] of _manifestById) {
     if (!m) continue;
-    const listed = _offLazyFiles(m);
+    const listed = _offLazyFiles(m), pics = picsOf.get(id);
     const mine = inv.owned.get(id) || new Set();
-    let bytes = 0, freeable = 0, borrowedBytes = 0;
+    let bytes = pics ? pics.bytes : 0, freeable = bytes, borrowedBytes = 0;
     mine.forEach(u => {
       bytes += sz(u);
       if (!(users.get(u) || []).some(x => x !== id)) freeable += sz(u);
@@ -15272,43 +15362,49 @@ async function _offScanFull() {
     const have = listed.filter(u => inv.sizes.has(u)).length;
     out.modules.push({
       id, name: m.name || id, icon: m.icon || '', type: m.type || 'widget',
-      keep: _offKeepClass(m), flagged: m.offline === 'always',
+      keep: _offKeepClass(m), flagged: m.offline === 'always' || meta.all === true,
       pinned: meta.pins[id] === true ? true : meta.pins[id] === false ? false : null,
-      state: listed.length && have === listed.length ? 'full' : mine.size ? 'partial' : 'none',
-      bytes, files: mine.size,
+      state: listed.length && have === listed.length && !(pics && !pics.all) ? 'full' : mine.size ? 'partial' : 'none',
+      bytes, files: mine.size + (pics ? pics.urls.length : 0),
       // What clear([id]) would free now (files nothing else needs), and the
       // cached files it uses that belong to another module or the app.
       freeable: _offKeepClass(m) === 'app' ? 0 : freeable, borrowedBytes,
       shared: listed.some(u => (inv.listedBy.get(u) || []).length > 1 || inv.ownerOf(u) !== id),
-      usedAt: +meta.used[id] || null,
+      usedAt: +meta.used[id] || null, note: m.offlineNote || '',
     });
   }
   return out;
 }
-// Fetch from the server (no-store: the worker passes these straight through)
-// and store in the app cache.
+// Fetch what isn't here yet from the server and store it: files in the app cache,
+// pictures in theirs.
 async function _offDownload(ids, onProgress) {
-  ids = [].concat(ids || []);
-  const files = [];
-  ids.forEach(id => { const m = _manifestById.get(id); if (m) _offFiles(m).forEach(u => { if (!files.includes(u)) files.push(u); }); });
-  const name = (await _offCacheNames())[0];
-  if (!name || !files.length) return { ok: 0, failed: files.length };
-  const cache = await caches.open(name);
-  let ok = 0, failed = 0, done = 0, i = 0;
+  ids = [].concat(ids || []).filter(id => _manifestById.has(id));
+  const name = (await _offCacheNames())[0], all = [];
+  ids.forEach(id => _offFiles(_manifestById.get(id)).forEach(u => { if (!all.includes(u)) all.push(u); }));
+  if (!name || !all.length) return { ok: 0, failed: all.length, widgets: 0 };
+  const cache = await caches.open(name), have = new Set((await cache.keys()).map(q => q.url));
+  // (the lists of pictures first: they say how many more there are to come)
+  const files = all.filter(u => !have.has(u)).sort((a, b) => /\/list\.json$/.test(b) - /\/list\.json$/.test(a));
+  let ok = 0, failed = 0, i = 0, more = 0;
+  const one = (good) => { if (good) ok++; else failed++; try { if (typeof onProgress === 'function') onProgress(ok + failed, files.length + more); } catch {} };
   _offBusy++;
   try {
     const worker = async () => {
       while (i < files.length) {
-        const u = files[i++];
-        try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { await cache.put(u, r); ok++; } else failed++; } catch { failed++; }
-        done++;
-        try { if (typeof onProgress === 'function') onProgress(done, files.length); } catch {}
+        const u = files[i++], r = await _offGet(u);
+        if (r) { await cache.put(u, r); have.add(u); }
+        one(!!r);
       }
     };
+    const count = async () => { more = 0; for (const [id, p] of await _offPicState()) if (ids.includes(id) && p.list && !p.all) more += Math.max(0, Object.keys(p.list.files).length - p.urls.length); };
+    while (i < files.length && /\/list\.json$/.test(files[i])) { const u = files[i++], r = await _offGet(u); if (r) { await cache.put(u, r); have.add(u); } one(!!r); }
+    await count();
     await Promise.all([worker(), worker(), worker(), worker()]);
+    if (_offPicMods().some(m => ids.includes(m.id))) await _offBringPics(ids, one);
   } finally { _offBusy--; }
+  const pics = await _offPicState();
   await offlineRefresh(true);
-  return { ok, failed };
+  return { ok, failed, widgets: ids.filter(id => _offFiles(_manifestById.get(id)).every(u => have.has(u)) && !(pics.has(id) && !pics.get(id).all)).length };
 }
 // Remove modules' files from the app caches. A file another module still
 // needs (one that is kept offline or cached and not being cleared) stays.
@@ -15331,6 +15427,11 @@ async function _offClear(ids) {
   for (const n of inv.names) {
     try { const c = await caches.open(n); await Promise.all([...drop].map(u => c.delete(u))); } catch {}
   }
+  for (const [id, p] of await _offPicState()) {
+    if (!want.has(id)) continue;
+    freed += p.bytes;
+    try { const c = await caches.open(OFF_PICS); await Promise.all(p.urls.concat(_offPicDir(_manifestById.get(id)) + 'list.json').map(u => c.delete(u))); } catch {}
+  }
   const meta = _offMetaGet();
   want.forEach(id => { delete meta.used[id]; if (meta.pins[id] === true) delete meta.pins[id]; });
   await _offMetaSave(true);
@@ -15341,23 +15442,34 @@ async function _offClearAll() {
   const r = await _offScanFull();
   return _offClear(r.modules.filter(x => x.keep === null && (x.state !== 'none' || x.files)).map(x => x.id));
 }
-// on: true keeps it offline (and downloads it now), false opts a manifest-
-// flagged widget out, null goes back to the manifest's default.
+// on: true keeps it offline (and downloads it now), false opts a widget out that
+// would be kept (by the manifest, or because all are), null goes back to that.
 async function _offKeep(id, on) {
   const m = _manifestById.get(id);
   if (!m || _offKeepClass(m) === 'app') return false;
   const meta = _offMetaGet();
   if (on === true) meta.pins[id] = true;
-  else if (on === false && m.offline === 'always') meta.pins[id] = false;
+  else if (on === false && (m.offline === 'always' || meta.all === true)) meta.pins[id] = false;
   else delete meta.pins[id];
   await _offMetaSave(true);
   if (_offKeepClass(m)) await _offDownload([id]);
   else await offlineRefresh(true);
   return true;
 }
+// Every widget, now and from now on: what isn't here yet is downloaded, an update
+// brings new ones. Off: what is here stays until it's cleared.
+async function _offKeepAll(on, onProgress) {
+  const meta = _offMetaGet();
+  meta.all = !!on;
+  if (on) Object.keys(meta.pins).forEach(id => { if (meta.pins[id] === false) delete meta.pins[id]; });
+  await _offMetaSave(true);
+  if (on) return _offDownload([..._manifestById.values()].filter(m => m && m.type === 'widget').map(m => m.id), onProgress);
+  await offlineRefresh(true);
+  return { ok: 0, failed: 0, widgets: 0 };
+}
 window.__cadeOfflineFlush = () => _offMetaSave(true);
 window.__cadeOfflineApi = {
-  scan: _offScanFull, keep: _offKeep, download: _offDownload, clear: _offClear, clearAll: _offClearAll,
+  scan: _offScanFull, keep: _offKeep, keepAll: _offKeepAll, download: _offDownload, clear: _offClear, clearAll: _offClearAll,
   used: () => Object.assign({}, _offMetaGet().used),
   always: (id) => !!_offKeepClass(_manifestById.get(id)),
 };
@@ -26988,8 +27100,152 @@ function _refitPanels() {
 }
 window.addEventListener('resize', _refitPanels);
 // iOS: the keyboard and Safari's toolbars change only the visual viewport.
-if (window.visualViewport) window.visualViewport.addEventListener('resize', _refitPanels);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', _refitPanels);
+  // The visible part was moved up or down with the keyboard there: panels end where it ends.
+  let asked = 0;
+  window.visualViewport.addEventListener('scroll', () => {
+    if (!asked) asked = requestAnimationFrame(() => {
+      asked = 0;
+      const vv = window.visualViewport, vb = Math.min(window.innerHeight, vv.offsetTop + vv.height);
+      document.querySelectorAll('.cade-panel').forEach(el => {
+        if (el.__fitMaxH) el.style.maxHeight = Math.max(160, vb - Math.max(0, el.getBoundingClientRect().top) - 4) + 'px';
+        _fitPanel(el);
+      });
+    });
+  });
+}
 window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel)
+
+// ---- What is being typed stays in sight above the on-screen keyboard ------
+// A phone's keyboard covers the lower part of the page. The phone then moves the
+// picture to the field that was tapped; but panels, sheets and dialogs take less
+// room a moment later (see _fitPanel, and room() in widget-kit.js), and the field,
+// or in a long text the line with the caret, could end up below what is left of
+// them. So whenever the visible part, the field or its text changed, that line is
+// looked for and scrolled to: in the text itself, and in everything around it that
+// scrolls. What can't be scrolled is moved up for as long as the keyboard is there.
+// (The note itself does this on its own: CodeMirror, and #18 above.)
+(function () {
+  const vv = window.visualViewport, html = document.documentElement;
+  if (!vv) return;
+  const PLAIN = /^(text|search|number|tel|url|email|password|date|time|datetime-local|month|week|)$/;
+  const typedIn = (el) => !!el && el.nodeType === 1 && !el.readOnly && !el.disabled && el.getAttribute('inputmode') !== 'none' &&
+    (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && PLAIN.test((el.getAttribute('type') || '').toLowerCase())) || el.isContentEditable);
+  let field = null, moved = null, by = 0, pushed = new Map(), until = 0, raf = 0, timers = [], tall = {}, twin = null;
+  // Is the keyboard there? (The tallest the page was at this width, to what is seen of it now.)
+  function open() {
+    const w = Math.round(window.innerWidth), h = Math.max(window.innerHeight, vv.height * vv.scale);
+    tall[w] = Math.max(tall[w] || 0, h);
+    return vv.scale < 1.05 && tall[w] - vv.height > 120;
+  }
+  // Where the typing goes on: [top, bottom] of the line with the caret
+  function line(el) {
+    const r = el.getBoundingClientRect();
+    if (el.tagName === 'INPUT') return [r.top, r.bottom];
+    if (el.tagName !== 'TEXTAREA') {
+      const s = getSelection(), g = s && s.rangeCount && el.contains(s.focusNode) ? s.getRangeAt(0) : null;
+      if (!g) return [r.top, Math.min(r.bottom, r.top + 40)];
+      const q = [...g.getClientRects()].pop() || (g.endContainer.nodeType === 1 ? g.endContainer : g.endContainer.parentElement).getBoundingClientRect();
+      return q.height ? [q.top, q.bottom] : [r.top, Math.min(r.bottom, r.top + 40)];
+    }
+    const cs = getComputedStyle(el), h = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25, top = r.top + parseFloat(cs.borderTopWidth) - el.scrollTop;
+    if (el.scrollHeight <= el.clientHeight && r.height < 2 * h + 24) return [r.top, r.bottom];
+    // (a text box doesn't say where its caret is: the same text is laid out once more, out of sight)
+    if (!twin) { twin = document.createElement('div'); twin.setAttribute('aria-hidden', 'true'); }
+    twin.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;top:0;left:-9999px;height:auto;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;border:0;';
+    for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontFeatureSettings', 'fontVariantLigatures', 'letterSpacing', 'wordSpacing', 'textTransform', 'textIndent', 'tabSize', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'whiteSpace', 'wordBreak', 'overflowWrap']) twin.style[k] = cs[k];
+    twin.style.width = el.clientWidth + 'px';
+    twin.textContent = el.value.slice(0, el.selectionDirection === 'backward' ? el.selectionStart : el.selectionEnd);
+    const mark = document.createElement('span');
+    mark.textContent = '\u200b';
+    twin.appendChild(mark);
+    document.body.appendChild(twin);
+    const y = mark.offsetTop, tallMark = Math.max(h, mark.offsetHeight);
+    twin.remove();
+    return [top + y, top + y + tallMark];
+  }
+  function down() { if (moved) moved.style.translate = ''; moved = null; by = 0; }
+  function back() { pushed.forEach((y, p) => { p.scrollTop = y; }); pushed.clear(); down(); }
+  // what of [a, b] is seen: inside everything that cuts it off
+  const clip = (p, band) => { const q = p.getBoundingClientRect(); return [Math.max(band[0], q.top + p.clientTop), Math.min(band[1], q.top + p.clientTop + p.clientHeight)]; };
+  const over = (p) => p.parentElement || (p.getRootNode && p.getRootNode().host) || null;
+  function show() {
+    raf = 0;
+    const el = field, on = !!el && el.isConnected && typedIn(el) && open();
+    html.classList.toggle('cade-typing', on);
+    if (!on) { back(); return; }
+    let band = [vv.offsetTop, vv.offsetTop + vv.height], fixed = null, outer = [];
+    for (let p = el; p && p !== document.body && p !== html; p = over(p)) {
+      const cs = getComputedStyle(p);
+      if (/(auto|scroll|hidden|clip)/.test(cs.overflowY) && p.clientHeight) outer.push([p, cs.overflowY]);
+      if (cs.position === 'fixed') { fixed = p; break; }
+    }
+    // a margin for the eye: something of what stands around the line
+    const aim = (l, a, b) => {
+      const room = Math.max(0, b - a - (l[1] - l[0])), low = Math.min(18, room / 2), up = Math.min(28, room / 2);
+      return l[1] + low > b ? Math.min(l[1] + low - b, l[0] - up - a) : l[0] - up < a ? Math.max(l[0] - up - a, l[1] + low - b) : 0;
+    };
+    const need = (l, a, b) => l[1] > b - 3 || l[0] < a + 1;
+    const scrollAll = (cut, any) => {
+      for (let i = 0; i < outer.length; i++) {
+        const [p, how] = outer[i];
+        if (p.tagName === 'INPUT' || !(any ? /hidden/ : /auto|scroll/).test(how) || p.scrollHeight - p.clientHeight < 2) continue;
+        let see = cut.slice();
+        for (let j = i; j < outer.length; j++) see = clip(outer[j][0], see);
+        const l = line(el);
+        // (cut off by something further out: that is what has to be scrolled)
+        const was = p.scrollTop;
+        if (see[1] - see[0] < 24) { const own = clip(p, [-1e6, 1e6]); if (need(l, own[0], own[1])) p.scrollTop += aim(l, own[0], own[1]); }
+        else if (need(l, see[0], see[1])) p.scrollTop += Math.round(aim(l, see[0], see[1]));
+        if (any && p.scrollTop !== was && !pushed.has(p)) pushed.set(p, was);
+      }
+    };
+    scrollAll(band);
+    // (a panel too low for all that is in it: its lower end is cut off, and only this gets there)
+    scrollAll(band, true);
+    // Something that stays in its place may lie over the line (a bar at the lower edge):
+    // then what is seen ends there.
+    let l = line(el), mid = (l[0] + l[1]) / 2;
+    const r = el.getBoundingClientRect(), at = mid > band[0] && mid < band[1] ? document.elementFromPoint(Math.min(window.innerWidth - 2, r.left + Math.min(r.width / 2, 60)), mid) : null;
+    if (at && at !== el && !el.contains(at) && !at.contains(el) && !(el.labels && [...el.labels].some(x => x.contains(at)))) {
+      let bar = at;
+      for (let p = at; p && !p.contains(el); p = p.parentElement) if (/sticky|fixed|absolute/.test(getComputedStyle(p).position)) bar = p;
+      const q = bar.getBoundingClientRect();
+      if (q.height && q.height < vv.height * 0.6) scrollAll(q.top - band[0] > band[1] - q.bottom ? [band[0], Math.min(band[1], q.top)] : [Math.max(band[0], q.bottom), band[1]]);
+      l = line(el);
+    }
+    // Nothing (more) to scroll: move what holds it.
+    const lift = fixed && fixed !== document.body ? fixed : null;
+    if (!lift) return;
+    const low = l[1] + by + 10 - band[1];   // (as if it hadn't been moved)
+    const want = low > 0 ? Math.round(Math.min(low, l[0] + by - band[0] - 4)) : 0;
+    if (want <= 0) { down(); return; }
+    if (moved !== lift || Math.abs(want - by) > 2) { if (moved !== lift) down(); moved = lift; by = want; lift.style.translate = '0 ' + -want + 'px'; }
+  }
+  const soon = () => { if (!raf) raf = requestAnimationFrame(show); };
+  // The keyboard takes a moment to come, and panels to follow it.
+  function watch() {
+    until = performance.now() + 1500;
+    timers.forEach(clearTimeout);
+    timers = [60, 200, 420, 800].map(ms => setTimeout(soon, ms));
+  }
+  const inEditor = (el) => { try { return editor.dom.contains(el); } catch { return false; } };
+  document.addEventListener('focusin', (e) => {
+    const el = e.composedPath ? e.composedPath()[0] : e.target;
+    field = typedIn(el) && !inEditor(el) ? el : null;
+    if (field) watch(); else soon();
+  });
+  document.addEventListener('focusout', () => { setTimeout(() => { const a = document.activeElement; if (field && (!a || a === document.body)) { field = null; soon(); } }, 60); });
+  let typed = 0;
+  document.addEventListener('input', () => { if (field && !typed) typed = setTimeout(() => { typed = 0; soon(); }, 90); }, true);
+  vv.addEventListener('resize', () => { open(); if (field) watch(); else soon(); });
+  // (moved by hand, it stays where it was moved to)
+  vv.addEventListener('scroll', () => { if (field && performance.now() < until) soon(); });
+  window.addEventListener('touchmove', () => { until = 0; timers.forEach(clearTimeout); }, { passive: true, capture: true });
+  window.addEventListener('orientationchange', () => { if (field) watch(); });
+  open();
+})();
 
 // ---- Room lock: keep a note-driven panel on one room ----------------------
 // Panels whose content IS the open note (Kanban, Eisenhower, Outline, Stats,

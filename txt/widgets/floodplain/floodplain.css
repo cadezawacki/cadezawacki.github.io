@@ -1,73 +1,53 @@
-/* Floodplain: the map is drawn on the canvas; this is the paper slip, the waiting sign, and the sheets */
-.floodplain .fp-stage { margin: 0 -4px; }
+/* Floodplain: the map is drawn on the canvas; this is the bar on top, the end bar and the sheets */
+.floodplain .fp-stage { margin: 0 -6px; }
+.floodplain .ck-stats .ck-stat.fp-what { flex: 2 1 0; min-width: 0; }
 .floodplain .ck-stats .ck-v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.floodplain .ck-stats .ck-stat:first-child { flex: 2 1 0; min-width: 0; }
-.floodplain .ck-stats .ck-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .floodplain .ck-stats .ck-stars .ck-i { width: 14px; height: 14px; }
 
-/* a page of the field book, laid over the top of the sheet */
-.floodplain .fp-slip {
-  position: absolute; left: 10px; right: 10px; top: 10px; max-width: 460px; margin: 0 auto; z-index: 2;
-  display: flex; align-items: flex-start; gap: 6px; padding: 10px 6px 10px 14px; border-radius: 6px; cursor: pointer;
-  background: color-mix(in srgb, #f6eedb 94%, transparent); color: #3a2e22; border: 1px solid #a4743f;
-  box-shadow: 0 6px 22px rgba(40, 28, 14, .25); font: 500 14px/1.45 var(--font-body);
-  animation: fp-in .22s var(--ck-ease) both;
+/* shovelfuls left: one spade each; used ones fade, the spare one is lighter */
+.floodplain .fp-pips { display: flex; gap: 1px; align-items: center; min-height: 20px; }
+.floodplain .fp-pips i { display: block; width: 17px; height: 17px; color: var(--accent); transition: opacity .15s, transform .15s; }
+.floodplain .fp-pips i.spare { color: var(--text-muted); }
+.floodplain .fp-pips i.used { opacity: .22; transform: scale(.8); }
+.floodplain .fp-spade { width: 100%; height: 100%; display: block; }
+.floodplain .fp-pips.fp-bump { animation: fp-bump .3s; }
+@keyframes fp-bump { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.floodplain .ck-tool .fp-ic { display: block; font-style: normal; }
+.floodplain .ck-tool.fp-go { flex-grow: 1.6; font-weight: 700; color: var(--accent); }
+
+/* the end of a rain that saved the valley: a small bar over the bottom of the map */
+.floodplain .fp-end {
+  position: absolute; left: 50%; bottom: 10px; z-index: 3; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; max-width: calc(100% - 16px);
+  border-radius: 14px; background: var(--surface); border: var(--ck-line); box-shadow: 0 8px 26px rgba(0, 0, 0, .28);
+  animation: fp-up .22s var(--ck-ease) both;
 }
-.floodplain .fp-slip p { margin: 0; flex: 1; }
-.floodplain .fp-slip .ck-x { flex: none; width: 32px; height: 32px; margin: -6px -2px 0 0; border: 0; background: none; color: inherit; opacity: .7; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.ck-touch .floodplain .fp-slip .ck-x { width: 44px; height: 44px; margin: -12px -4px -8px 0; }
-[data-theme="dark"] .floodplain .fp-slip { background: color-mix(in srgb, #2f2a24 95%, transparent); color: #eadfca; border-color: #b48a5e; }
-@keyframes fp-in { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .floodplain .fp-slip { animation: none; } }
+.floodplain .fp-end[hidden] { display: none; }
+.floodplain .fp-got { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; margin-right: 4px; }
+.floodplain .fp-got .ck-stars .ck-i { width: 20px; height: 20px; }
+.floodplain .fp-got span { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.floodplain .fp-end .ck-b { min-height: 44px; white-space: nowrap; }
+.floodplain .fp-end .ck-b.go { min-width: 92px; font-size: 16px; }
+.floodplain .fp-end .ck-b[hidden] { display: none; }
+@keyframes fp-up { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 .floodplain .fp-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2; pointer-events: none; }
+.floodplain .fp-wait[hidden] { display: none; }
 .floodplain .fp-wait span { padding: 8px 16px; border-radius: 99px; background: var(--surface); border: var(--ck-line); color: var(--text-muted); font-size: 14px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
 
-.floodplain .ck-tool[aria-pressed="true"] { color: var(--accent); background: var(--accent-bg); border-color: var(--ck-soft-line); }
-.floodplain .ck-tool.fp-go { font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .floodplain .fp-end, .floodplain .fp-pips.fp-bump { animation: none; } }
 
-/* the river journey */
-.floodplain .fp-sum { margin-bottom: 6px; }
-.floodplain .fp-region { margin: 14px 0 8px; font-size: 14px; }
-.floodplain .fp-region span { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; border: 1.5px solid currentColor; font-size: 12px; }
-.floodplain .fp-cells { grid-template-columns: repeat(5, minmax(44px, 1fr)); }
-.floodplain .fp-cells .ck-cell { min-height: 50px; gap: 1px; }
-.floodplain .fp-cells .ck-stars .ck-i { width: 12px; height: 12px; }
-.floodplain .fp-n { font-size: 14px; line-height: 1; }
+/* sheets */
+.fp-modes { margin-bottom: 12px; }
+.fp-modes .ck-b { flex: 1 1 0; }
+.fp-modes .ck-b .ck-stars .ck-i { width: 12px; height: 12px; }
+.fp-cells .ck-cell .ck-stars .ck-i { width: 11px; height: 11px; }
+.fp-note { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
+.fp-set { display: flex; flex-direction: column; gap: 16px; }
+.fp-over { align-self: flex-start; }
 
-/* the field book */
-.floodplain .fp-entry { padding: 10px 2px; border-bottom: var(--ck-line); }
-.floodplain .fp-entry b { display: block; font-size: 13px; letter-spacing: .02em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 3px; }
-.floodplain .fp-entry p { margin: 0; font-size: 14px; line-height: 1.5; }
-.floodplain .fp-entry .fp-who { margin-top: 4px; font-size: 13px; color: var(--text-muted); font-style: italic; }
-.floodplain .fp-line { font-size: 14px; color: var(--text); margin: 6px 0 10px; }
-
-/* settings */
-.floodplain .fp-set { display: flex; flex-direction: column; gap: 2px; }
-.floodplain .fp-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 4px 10px; border-bottom: var(--ck-line); }
-.floodplain .fp-row .ck-k { font-size: 14px; color: var(--text); text-transform: none; letter-spacing: 0; font-weight: 600; }
-.floodplain .fp-row .ck-seg { width: 100%; }
-.floodplain .fp-row .ck-seg button { flex: 1 1 0; }
-.floodplain .fp-note { margin: 8px 2px 4px; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
-.floodplain .fp-over { align-self: flex-start; margin-top: 8px; }
-.floodplain .fp-word { font-size: 16px; margin-top: 8px; }
-
-/* the legend: only on a wide panel, between the numbers and the tools */
-.floodplain .fp-legend { display: none; }
-.floodplain .fp-legend.fp-under { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; position: absolute; left: 6px; right: 6px; bottom: 2px; color: var(--text-muted); pointer-events: none; }
-.floodplain .fp-legend.fp-under[hidden] { display: none !important; }
-.floodplain.ck-wide .fp-legend { display: flex; flex-direction: column; gap: 3px; overflow: hidden; min-height: 0; flex: 0 1 auto; padding: 8px 2px; border-top: var(--ck-line); color: var(--text-muted); }
-.floodplain.ck-wide.ck-low .fp-legend { display: none; }
-.floodplain .fp-legend div { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.25; }
-.floodplain .fp-legend svg { width: 22px; height: 22px; flex: none; }
-.ck.floodplain.ck-wide:has(> .ck-stage) > .ck-bar > .ck-tool { flex-basis: 28%; }
-/* wide panel and phone sideways: the valley's name gets a line of its own */
-.ck.floodplain.ck-wide .ck-stats { flex-wrap: wrap; }
-.ck.floodplain.ck-wide .ck-stats .ck-stat:first-child { flex: 1 0 100%; }
-.ck.floodplain.ck-wide .ck-stats .ck-stat:first-child .ck-v { white-space: normal; overflow: visible; line-height: 1.2; }
-.ck.floodplain.ck-wide .ck-stats .ck-stat:not(:first-child) { flex: 1 1 0; min-width: 0; }
-/* the word after a failed rain, in the side column instead of over the map */
-.floodplain .fp-after { display: none; }
-.ck.floodplain.ck-wide .fp-after:not([hidden]) { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--ck-card, rgba(127,127,127,.08)); }
-.floodplain .fp-after p { margin: 0; }
-.floodplain .fp-after .ck-btn { min-height: 44px; }
+/* sideways: the name above, shovelfuls and best below it */
+.floodplain.ck-wide .ck-stats { flex-wrap: wrap; row-gap: 8px; }
+.floodplain.ck-wide .ck-stats .ck-stat.fp-what { flex: 1 1 100%; }
+.floodplain.ck-wide .fp-end { bottom: 6px; }
