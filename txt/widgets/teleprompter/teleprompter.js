@@ -1,5 +1,5 @@
 /* Teleprompter — full-screen scrolling script from the selection (or the whole
- * note when nothing is selected).
+ * note when nothing is selected; a box to type or paste one when the note is empty).
  *
  * TEXT: Markdown is reduced to readable text: headings stay as bigger lines,
  * list items keep their bullet / number, quotes are set apart, emphasis /
@@ -523,20 +523,51 @@
   function open() {
     Cade.closeAllMenus();
     if (S) { close(); return; }
+    if (ASK) { ASK(); return; }
     loadPrefs();
-    var src = pickSource();
-    var blocks = toBlocks(src.text);
-    var words = 0;
-    blocks.forEach(function (b) { words += b.w; });
-    if (!words) { Cade.showToast('Nothing to prompt — write or select a script first', 'info', 2600); return; }
-
+    if (!start(pickSource())) ask();
+  }
+  function overlay(cls) {
     var ov = document.createElement('div');
-    ov.id = OV_ID;
-    ov.className = 'tp-ov';
+    ov.className = cls;
     ov.tabIndex = -1;
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', 'Teleprompter');
+    ov.setAttribute('data-cade-full', '');   // (shown when the page was opened by this widget's own link)
+    return ov;
+  }
+  // Nothing in the note yet: a box for the script. ASK() takes it away again.
+  var ASK = null;
+  function ask() {
+    var ov = overlay('tp-ov tp-ask' + (P.light ? ' tp-light' : ''));
+    ov.innerHTML = '<form class="tp-form"><textarea class="tp-ta" placeholder="Type or paste your script" aria-label="Script" spellcheck="false"></textarea>' +
+      '<div class="tp-acts"><button type="button" class="tp-fb">Cancel</button><button type="submit" class="tp-fb primary">Start</button></div></form>';
+    var ta = ov.querySelector('textarea'), form = ov.querySelector('form');
+    ASK = function () { ASK = null; ov.remove(); };
+    ov.querySelector('button[type="button"]').addEventListener('click', function () { ASK(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (start({ text: ta.value.slice(0, MAX_CHARS), own: true })) ASK(); else ta.focus();
+    });
+    ov.addEventListener('keydown', function (e) {
+      e.stopPropagation(); // typing goes to the box, never to the editor / app shortcuts
+      if (e.key === 'Escape') { e.preventDefault(); ASK(); }
+      else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
+    });
+    document.body.appendChild(ov);
+    ta.focus();
+  }
+
+  // false: there are no words in it
+  function start(src) {
+    var blocks = toBlocks(src.text);
+    var words = 0;
+    blocks.forEach(function (b) { words += b.w; });
+    if (!words) return false;
+
+    var ov = overlay('tp-ov');
+    ov.id = OV_ID;
     ov.innerHTML =
       '<div class="tp-view">' +
         '<div class="tp-content">' + blocksHtml(blocks) + '</div>' +
@@ -545,7 +576,7 @@
         '<div class="tp-cd" hidden></div>' +
       '</div>' +
       '<div class="tp-hud"><div class="tp-prog"><i></i></div>' +
-        '<div class="tp-meta"><span class="tp-src">' + (src.sel ? 'Selection' : 'Whole note') + ' · ' + words + ' words</span>' +
+        '<div class="tp-meta"><span class="tp-src">' + (src.own ? 'Your script' : src.sel ? 'Selection' : 'Whole note') + ' · ' + words + ' words</span>' +
         '<span class="tp-pct"></span><span class="tp-left"></span></div></div>' +
       '<div class="tp-bar" role="toolbar" aria-label="Teleprompter controls">' +
         '<div class="tp-sheet" hidden>' +
@@ -675,6 +706,7 @@
     wakeAcquire();
     if (canFs()) { S.fsOurs = true; enterFs(ov); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (S) measure(); });
+    return true;
   }
 
   Cade.registerWidget({

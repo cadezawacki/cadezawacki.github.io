@@ -100,7 +100,7 @@
     var covers = shelf.map(function (x) {
       var m = mine[x.id], kept_ = bag && bag.kept(x.id), tag = (m && m.done) || kept_ ? '<span class="kp-tag is-done">' + icon('check', 12) + 'Solved</span>' : m ? '<span class="kp-tag is-on">' + (x.id === 'practice' ? 'Begun' : 'Ch. ' + m.ch) + '</span>' : x.isNew && !(bag && bag.seen('story:' + x.id)) ? '<span class="kp-tag is-new">New</span>' : '';
       return '<button type="button" class="kp-cover" data-a="story" data-key="' + esc(x.id) + '" data-for="' + fits(x) + '" title="' + esc(x.title) + '"><span class="kp-cover-pic"><span class="kp-cover-in" data-cover="' + esc(x.id) + '"></span>' + mark(K, x) + tag + '</span>' +
-        '<b>' + esc(x.title) + '</b><span class="kp-cover-m">' + icon(x.players === 1 ? 'person' : 'people', 13) + '<span>' + esc(short(x.length)) + '</span>' + dots(K, x.level) + '</span></button>';
+        '<b>' + esc(x.title) + '</b><span class="kp-cover-m">' + icon(x.players === 1 ? 'person' : 'people', 13) + '<span>' + esc(short(x.length)) + '</span>' + dots(K, x.level) + '<span class="kp-ondev" data-ondev="' + esc(x.id) + '" role="img" aria-label="On this device" title="On this device"' + (K.offWas(x.id) ? '' : ' hidden') + '>' + icon('down', 11) + '</span></span></button>';
     }).join('');
 
     el.innerHTML = K.topBar('<span class="kp-brand-mark">' + K.brand(26) + '</span>', '<b>Mysteries</b>', jar(K, 'cabinet') + K.ib('settings', 'gear', 'Settings') + K.ib('close', 'close', 'Close')) +
@@ -108,10 +108,11 @@
       (rows ? '<section class="kp-list">' + rows + '</section>' : '') +
       '<section class="kp-shelf"><div class="kp-shelf-h"><h2>Stories</h2><div class="kp-seg" role="group" aria-label="Which stories">' + [['all', 'All'], ['one', 'For one'], ['two', 'For two']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (UI.filter === f[0]) + '" class="' + (UI.filter === f[0] ? 'is-on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="kp-covers" data-show="' + UI.filter + '">' + covers + '</div></section>' +
-      '<section class="kp-join"><button type="button" class="kp-btn is-quiet" data-a="join-open">' + icon('link', 15) + ' Open an invite link</button><div class="kp-inline" hidden><input class="kp-text-in" data-a="paste" placeholder="Paste the link" aria-label="Invite link" inputmode="url" autocomplete="off"><button type="button" class="kp-btn is-primary" data-a="join">Open</button></div></section>' +
+      '<section class="kp-join">' + (K.offCan() ? '<button type="button" class="kp-btn is-quiet" data-a="downloads">' + icon('down', 15) + ' Download stories</button>' : '') + '<button type="button" class="kp-btn is-quiet" data-a="join-open">' + icon('link', 15) + ' Open an invite link</button><div class="kp-inline" hidden><input class="kp-text-in" data-a="paste" placeholder="Paste the link" aria-label="Invite link" inputmode="url" autocomplete="off"><button type="button" class="kp-btn is-primary" data-a="join">Open</button></div></section>' +
       '</div></div>';
     hang(K, el);
     K.checkVersions(el, locals);
+    setTimeout(function () { if (K.L() === L && L.screen === 'lobby') K.offMarks(); }, 300);
 
     var $ = function (q) { return el.querySelector(q); };
     el.onclick = function (e) {
@@ -122,6 +123,7 @@
       var lg = lk ? locals.filter(function (x) { return x.key === lk; })[0] : null, g = id ? K.findGame(id) : a === 'game' && !lg ? K.findGame(key) : null;
       if (a === 'close') K.closeAll();
       else if (a === 'settings') K.openSettings();
+      else if (a === 'downloads') K.openDownloads();
       else if (a === 'night') K.openNight();
       else if (a === 'cabinet') K.openCabinet();
       else if (a === 'practice') K.startLocal('practice');
@@ -189,10 +191,11 @@
       (kept.length ? '<div class="kp-story-kept">' + kept.slice(0, 6).map(function (g) { return row(K, g, false); }).join('') + '</div>' : '') +
       '<div class="kp-story-go"><button type="button" class="kp-btn is-primary is-big" data-a="go">' + icon('play', 18) + (open ? ' Continue' : ' Play') + '</button>' +
       (open ? '<button type="button" class="kp-btn" data-a="fresh">' + icon('plus', 15) + ' New game</button>' : '') +
-      (two ? '<button type="button" class="kp-btn" data-a="friend">' + icon('people', 15) + ' With a friend</button>' : '') + '</div><div class="kp-story-two" hidden></div></div>';
+      (two ? '<button type="button" class="kp-btn" data-a="friend">' + icon('people', 15) + ' With a friend</button>' : '') + '<button type="button" data-a="off"></button></div><div class="kp-story-two" hidden></div></div>';
     var sh = K.openSheet({ title: x.title, body: body, cls: 'is-story' });
     hang(K, body);
     K.checkVersions(body, locals);
+    K.offButton(body.querySelector('[data-a="off"]'), id, function () { sheet(K, id); });
     var mode = 'free', box = body.querySelector('.kp-story-two');
     body.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;

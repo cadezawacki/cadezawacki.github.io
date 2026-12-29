@@ -970,6 +970,7 @@
       if (D) return;
       var el = document.createElement('div');
       el.className = 'burn-ov';
+      el.setAttribute('data-cade-full', '');   // (shown when the page was opened by this widget's own link)
       var room = Cade.roomsApi && Cade.roomsApi.activeRoom();
       var configured = Cade.cloud.configured();
       var opts = C.PRESETS.map(function (p) { return '<option value="' + p.v + '"' + (p.v === '1h' ? ' selected' : '') + '>' + esc(p.label) + '</option>'; }).join('');

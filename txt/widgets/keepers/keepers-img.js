@@ -41,8 +41,10 @@
  *   turn(svg, d, mins) → moves the hands of such an <svg> on to mins
  *   plate(s, what)  → an <img>, three to two, of a chapter as it opens ('chapter-0' is the prologue) or of
  *                    the ending that was chosen ('end-<choice>'), or '' when that has no picture
+ *   offline.mb(story)     how much its own pictures weigh, at once (null: the list isn't there yet)
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
- *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped }>
+ *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped, full }>; asked for
+ *                    again while it runs, it is the same download, and both are told how far it is
  *   offline.stop(story), offline.remove(story) → Promise
  *   offline.soon(story)  fetches the rest of a story's pictures in the background, once
  * The data: addresses are for drawings that embed a picture (an svg shown as an image
@@ -58,13 +60,14 @@
   var files = {}, bytes = {}, when = {}, miss = {}, base = '', loadP = null, datas = {}, warming = {};
   var rev = {}, bad = {}, alts = {};   // address → key; pictures that would not load; the drawings in their place
   var CACHE = 'cade-keepers-img-v1';   // must match sw.js
+  var PATIENCE = 2000, patience = PATIENCE;   // ms
 
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 
   // { files: { key: 'key.webp?hash' }, bytes: { key: n }, when: { key: 'condition' }, miss: the same } → the entries
   // that look right; anything else is left out
-  function use(j) {
+  function use(j, later) {
     var f = {}, n = {}, w = {}, m = {}, ok = j && typeof j === 'object', src = ok && j.files && typeof j.files === 'object' ? j.files : {};
     var sz = ok && j.bytes && typeof j.bytes === 'object' ? j.bytes : {}, wh = ok && j.when && typeof j.when === 'object' ? j.when : {}, ms = ok && j.miss && typeof j.miss === 'object' ? j.miss : {};
     Object.keys(src).forEach(function (k) {
@@ -75,7 +78,8 @@
     // conditions in their own order (see scene): only for pictures there are
     Object.keys(wh).forEach(function (k) { if (own(f, k) && typeof wh[k] === 'string' && wh[k].length < 200) w[k] = wh[k].trim(); });
     Object.keys(ms).forEach(function (k) { if (KEY.test(k) && !own(f, k) && typeof ms[k] === 'string' && ms[k].length < 200) m[k] = ms[k].trim(); });
-    files = f; bytes = n; when = w; miss = m; rev = {}; bad = {};
+    files = f; bytes = n; when = w; miss = m;
+    if (!later) { rev = {}; bad = {}; }   // (what is on screen was drawn with these)
     return f;
   }
   // A room's picture: '<story>/scenes/<room>', or one of its variants ('<room>-night', '<room>-lamp' …),
@@ -104,20 +108,31 @@
     base = String(b || '');
     var F = fetchFn || (root && root.fetch && root.fetch.bind(root));
     if (!F) { use(null); return (loadP = Promise.resolve(files)); }
-    var url = base + 'img/index.json', fresh = false;
+    var url = base + 'img/index.json', there = false, timer = 0;
     var json = function (r) { if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status)); return r.json(); };
     // fresh from the network when there is one (a new picture shows on the next visit), kept for
-    // when there is none; else the copy kept on this device, else whatever the browser has
-    loadP = F(url, { cache: 'no-store' }).then(function (r) {
-      var copy = r && r.ok && r.clone ? r.clone() : null;
-      return json(r).then(function (j) {
-        fresh = true;
-        if (copy) store().then(function (c) { return c.put(abs(url), copy); }).then(null, function () { /* not kept */ });
-        return j;
-      });
-    }).then(null, function () { return kept(url).then(json); }).then(null, function () { return F(url).then(json); })
-      .then(use, function () { return use(null); })
-      .then(function (f) { if (fresh) sweep(); return f; });
+    // when there is none; else the copy kept on this device, else whatever the browser has.
+    // A network that takes its time isn't waited for where there is a copy: its list is taken when it comes.
+    loadP = new Promise(function (ok) {
+      var take = function (j, fresh) {
+        clearTimeout(timer);
+        if (there && !fresh) return;
+        use(j, there); there = true;
+        if (fresh) sweep();
+        ok(files);
+      };
+      var copy = function () { return Promise.race([kept(url), new Promise(function (ok2, no) { setTimeout(no, 3 * patience, new Error('no answer')); })]).then(json).then(function (j) { take(j); }); };
+      timer = setTimeout(function () { copy().then(null, function () { /* none here */ }); }, patience);
+      F(url, { cache: 'no-store' }).then(function (r) {
+        var c2 = r && r.ok && r.clone ? r.clone() : null;
+        return json(r).then(function (j) {
+          if (c2) store().then(function (c) { return c.put(abs(url), c2); }).then(null, function () { /* not kept */ });
+          take(j, true);
+        });
+      }).then(null, function () { return there ? null : copy(); })
+        .then(null, function () { return F(url).then(json).then(function (j) { take(j); }); })
+        .then(null, function () { clearTimeout(timer); if (!there) { loadP = null; ok(use(null)); } });   // (the next one to ask tries again)
+    });
     return loadP;
   }
   function has(k) { return own(files, k) && !bad[k]; }
@@ -285,8 +300,8 @@
   // copies of pictures the list no longer names (a picture made again) go
   function sweep() {
     var want = {}, dir = abs(base + 'img/');
-    want[abs(base + 'img/index.json')] = 1;
-    Object.keys(files).forEach(function (k) { want[abs(url(k))] = 1; });
+    want[dir + 'index.json'] = 1;
+    Object.keys(files).forEach(function (k) { want[dir + files[k]] = 1; });
     store().then(function (c) {
       return c.keys().then(function (rs) { rs.forEach(function (q) { if (q.url.indexOf(dir) === 0 && !want[q.url]) c['delete'](q); }); });
     }).then(null, function () { /* ignore */ });
@@ -298,42 +313,61 @@
     return Object.keys(files).filter(function (k) { return k.indexOf(story + '/') === 0 || k.indexOf('shared/') === 0 || /^[a-z0-9_-]+\/cover$/.test(k); });
   }
   function ownOf(story) { return setOf(story).filter(function (k) { return k.indexOf(story + '/') === 0 && k !== story + '/cover'; }); }
+  // → Promise<{ 'ambry/cover.webp?hash': 1 }>: what is in the cache. Those who ask in the same breath
+  // (the list of all stories does) share one look; the next one to ask gets a new one.
+  var looking = null;
+  function names() {
+    if (looking) return looking;
+    var dir = abs(base + 'img/');
+    looking = store().then(function (c) { return c.keys(); }).then(function (rs) {
+      var got = {};
+      rs.forEach(function (q) { var u = q.url; if (u.indexOf(dir) === 0) got[u.slice(dir.length)] = 1; });
+      return got;
+    });
+    Promise.resolve().then(function () { looking = null; });
+    return looking;
+  }
   function haveOf(keys) {   // → Promise<{ total, have, missing }>
-    return store().then(function (c) { return c.keys(); }).then(function (rs) {
-      var got = {}; rs.forEach(function (q) { got[q.url] = 1; });
-      var missing = keys.filter(function (k) { return !got[abs(url(k))]; });
+    return names().then(function (got) {
+      var missing = keys.filter(function (k) { return !got[files[k]]; });
       return { total: keys.length, have: keys.length - missing.length, missing: missing };
     });
   }
+  function listed() { for (var k in files) return true; return false; }
   function mbOf(keys) { var n = 0; keys.forEach(function (k) { n += bytes[k] || 0; }); return Math.max(n ? 0.1 : 0, Math.round(n / 1e5) / 10); }
   var jobs = {};
   function status(story) {
     var keys = ownOf(story), out = function (h) { return { story: story, total: keys.length, have: h ? h.have : 0, mb: mbOf(keys), busy: !!jobs[story] }; };
-    if (!keys.length) return Promise.resolve(out(null));
-    return haveOf(keys).then(out, function () { var o = out(null); o.unavailable = true; return o; });
+    var no = function () { var o = out(null); o.unavailable = true; return o; };
+    if (!keys.length) return Promise.resolve(listed() ? out(null) : no());
+    return haveOf(keys).then(out, no);
   }
   // fetch what is missing, four at a time, straight into the cache (past the service worker)
   function get(story, onProgress) {
-    if (jobs[story]) return jobs[story].done;
-    var job = jobs[story] = { stop: false, done: null }, F = root && root.fetch;
-    var tell = function (a, b) { try { if (onProgress) onProgress(a, b); } catch (e) { /* ignore */ } };
-    var mine = {};
+    var job = jobs[story];
+    if (job) {   // (begun quietly when the story was opened, say)
+      if (onProgress) { job.tell.push(onProgress); if (job.at) try { onProgress(job.at[0], job.at[1]); } catch (e) { /* ignore */ } }
+      return job.done;
+    }
+    job = jobs[story] = { stop: false, done: null, tell: onProgress ? [onProgress] : [], at: null };
+    var F = root && root.fetch, mine = {};
+    var tell = function (a, b) { job.at = [a, b]; job.tell.forEach(function (f) { try { f(a, b); } catch (e) { /* ignore */ } }); };
     ownOf(story).forEach(function (k) { mine[k] = 1; });
-    job.done = (F ? haveOf(setOf(story)) : Promise.reject(new Error('no fetch'))).then(function (h) {
-      var total = 0, have = 0, failed = 0, q = [];
+    job.done = (F && listed() ? haveOf(setOf(story)) : Promise.reject(new Error(F ? 'no list' : 'no fetch'))).then(function (h) {
+      var total = 0, have = 0, failed = 0, full = false, q = [];
       Object.keys(mine).forEach(function (k) { total++; if (h.missing.indexOf(k) < 0) have++; });
       h.missing.forEach(function (k) { if (mine[k]) q.push(k); else q.unshift(k); });   // the few shared ones first
       tell(have, total);
       return store().then(function (c) {
         function next() {
           if (job.stop || !q.length) return Promise.resolve();
-          var k = q.shift(), u = url(k);
+          var k = q.shift(), u = base + 'img/' + files[k];
           return F.call(root, u, { cache: 'no-store' }).then(function (r) {
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return c.put(abs(u), r);
-          }).then(function () { if (mine[k]) have++; }, function () { failed++; }).then(function () { tell(have, total); return next(); });
+          }).then(function () { if (mine[k]) have++; }, function (e) { failed++; if (e && e.name === 'QuotaExceededError') full = true; }).then(function () { tell(have, total); return next(); });
         }
-        return Promise.all([next(), next(), next(), next()]).then(function () { return { total: total, have: have, failed: failed, stopped: job.stop }; });
+        return Promise.all([next(), next(), next(), next()]).then(function () { var out = { total: total, have: have, failed: failed, stopped: job.stop }; if (full) out.full = true; return out; });
       });
     });
     var fin = function () { if (jobs[story] === job) delete jobs[story]; };
@@ -344,8 +378,8 @@
   // its own pictures go (not the covers, nor what the stories share)
   function remove(story) {
     stop(story);
-    var keys = ownOf(story);
-    return store().then(function (c) { return Promise.all(keys.map(function (k) { return c['delete'](abs(url(k))); })); }).then(function () { /* done */ });
+    var dir = abs(base + 'img/'), keys = ownOf(story);
+    return store().then(function (c) { return Promise.all(keys.map(function (k) { return c['delete'](dir + files[k]); })); }).then(function () { /* done */ });
   }
   // the rest of a story's pictures, quietly, when it is opened with a connection to spare
   var soonDone = {};
@@ -369,9 +403,9 @@
     picture: function (s, id) { return s + '/pictures/' + id; },
     thingNow: thingNow, moment: moment, views: views,
     scene: scene, closeup: closeup, plate: plate, hands: hands, turn: turn,
-    offline: { status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
-    // for tests: start over with this index
-    _reset: function (j, b) { loadP = null; datas = {}; warming = {}; jobs = {}; soonDone = {}; alts = {}; base = b == null ? '' : b; use(j); }
+    offline: { mb: function (s) { return listed() ? mbOf(ownOf(s)) : null; }, status: status, get: get, stop: stop, remove: remove, soon: soon, CACHE: CACHE },
+    // for tests: start over with this index (ms: how long a slow network is waited for)
+    _reset: function (j, b, ms) { patience = ms || PATIENCE; loadP = null; datas = {}; warming = {}; jobs = {}; soonDone = {}; alts = {}; base = b == null ? '' : b; use(j); }
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersImg = api;

@@ -595,13 +595,16 @@
     // The clips are the same ones played on demand, in the same cache: keeping a story is fetching the
     // rest of them now. keep.jobs[story] = { stop, have, total } while one is under way.
     var keep = { jobs: {} };
-    function keepList(story) {   // → Promise<{ base, urls }> (each clip once)
+    // → Promise<{ base, urls }> (each clip once). here: as listed on this device, the network isn't asked;
+    // sure: only once the list is really kept
+    function keepList(story, here, sure) {
       var v = recV(story);
       if (!v || !opts.recUrl || !win || !win.caches || typeof win.fetch !== 'function') return Promise.reject(new Error('unavailable'));
       var base = opts.recUrl + story + '/', json = function (r) { return r.json(); };
+      var list = function (u) { return here ? win.caches.open(REC_CACHE).then(function (c) { return c.match(u); }).then(function (r) { if (!r) throw new Error('not kept'); return r; }) : recGet(u, true, sure); };
       // and the snippets, where the story is one of theirs
-      var bank = SNIP.v && snip.base ? recGet(snip.base + 'index.json?v=' + SNIP.v, true).then(json).then(null, function () { return null; }) : Promise.resolve(null);
-      return Promise.all([recGet(base + 'index.json?v=' + v, true).then(json), bank]).then(function (js) {
+      var bank = SNIP.v && snip.base ? list(snip.base + 'index.json?v=' + SNIP.v).then(json).then(null, function () { return null; }) : Promise.resolve(null);
+      return Promise.all([list(base + 'index.json?v=' + v).then(json), bank]).then(function (js) {
         var seen = {}, urls = [], j = js[0], sj = js[1];
         var add = function (u) { if (!seen[u]) { seen[u] = 1; urls.push(u); } };
         Object.keys((j && j.clips) || {}).forEach(function (k) { add(base + j.clips[k] + '.mp3'); });
@@ -609,17 +612,24 @@
         return { base: base, urls: urls };
       });
     }
+    // what is in the cache: those who ask in the same breath share one look (as in keepers-img.js)
+    var looking = null;
+    function keepNames() {
+      if (looking) return looking;
+      looking = win.caches.open(REC_CACHE).then(function (c) { return c.keys(); }).then(function (ks) { var got = {}; ks.forEach(function (q) { got[q.url] = 1; }); return got; });
+      Promise.resolve().then(function () { looking = null; });
+      return looking;
+    }
     function keepHave(list) {    // → Promise<{ total, have, missing }>
-      return win.caches.open(REC_CACHE).then(function (c) { return c.keys(); }).then(function (ks) {
-        var got = {}; ks.forEach(function (q) { got[q.url] = 1; });
+      return keepNames().then(function (got) {
         var abs = function (u) { try { return new win.URL(u, win.location.href).href; } catch (e) { return u; } };
         var missing = list.urls.filter(function (u) { return !got[abs(u)]; });
         return { total: list.urls.length, have: list.urls.length - missing.length, missing: missing };
       });
     }
-    function keepStatus(story) {
+    function keepStatus(story, here) {
       if (!recV(story)) return Promise.resolve({ story: story, recorded: false, total: 0, have: 0, mb: 0, busy: false });
-      return keepList(story).then(keepHave).then(function (h) {
+      return keepList(story, here).then(keepHave).then(function (h) {
         return { story: story, recorded: true, total: h.total, have: h.have, mb: recMb(story), busy: !!keep.jobs[story] };
       }, function () { return { story: story, recorded: true, total: 0, have: 0, mb: recMb(story), busy: !!keep.jobs[story], offline: true }; });
     }
@@ -627,17 +637,17 @@
     function keepGet(story, onProgress) {
       if (keep.jobs[story]) return keep.jobs[story].done;
       var job = keep.jobs[story] = { stop: false, have: 0, total: 0, done: null };
-      job.done = keepList(story).then(keepHave).then(function (h) {
+      job.done = keepList(story, false, true).then(keepHave).then(function (h) {
         job.have = h.have; job.total = h.total;
-        var todo = h.missing.slice(), failed = 0;
+        var todo = h.missing.slice(), failed = 0, full = false;
         var tell = function () { if (onProgress) { try { onProgress(job.have, job.total); } catch (e) { /* ignore */ } } };
         tell();
         var worker = function () {
           if (job.stop || dead || !todo.length) return Promise.resolve();
           var u = todo.shift();
-          return recGet(u, false, true).then(function () { job.have++; tell(); }, function () { failed++; }).then(worker);
+          return recGet(u, false, true).then(function () { job.have++; tell(); }, function (e) { failed++; if (e && e.name === 'QuotaExceededError') full = true; }).then(worker);
         };
-        return Promise.all([worker(), worker(), worker(), worker()]).then(function () { return { total: job.total, have: job.have, failed: failed, stopped: job.stop }; });
+        return Promise.all([worker(), worker(), worker(), worker()]).then(function () { var out = { total: job.total, have: job.have, failed: failed, stopped: job.stop }; if (full) out.full = true; return out; });
       }).then(function (r) { delete keep.jobs[story]; return r; }, function (e) { delete keep.jobs[story]; throw e; });
       return job.done;
     }
@@ -971,8 +981,9 @@
         (after || []).forEach(function (l) { say(l.who == null ? null : l.who, l.text, names, true, l.cues); });
       },
       rec: function () { return { state: rec.state, n: rec.clips ? Object.keys(rec.clips).length : 0, snips: snipBank() ? Object.keys(snipFiles(snip.bank)).length : 0 }; },
-      // a story's recordings kept whole on this device: status(story), get(story, onProgress), stop(story), remove(story)
-      offline: { stories: function () { return Object.keys(REC).concat(Object.keys(SCENES)); }, status: keepStatus, get: keepGet, stop: keepStop, remove: keepDrop },
+      // a story's recordings kept whole on this device: status(story, here), get(story, onProgress), stop(story), remove(story);
+      // here: go by the list that is kept on this device, and leave the network alone
+      offline: { stories: function () { return Object.keys(REC).concat(Object.keys(SCENES)); }, mb: recMb, status: keepStatus, get: keepGet, stop: keepStop, remove: keepDrop },
       destroy: function () {
         stop(); dead = true;
         clearTimeout(hd.stall); clearTimeout(rec.timer); rec.tok++;

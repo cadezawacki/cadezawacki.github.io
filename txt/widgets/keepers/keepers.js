@@ -280,7 +280,8 @@
   function Img() { return window.__KeepersImg; }
   var imgP = null;
   function imgs() {   // → Promise, never rejected: the list of pictures there are
-    if (!imgP) imgP = libs().then(function () { return Img().load(BASE); }).then(null, function () { imgP = null; });
+    // (nothing to be had: the next one to ask tries again)
+    if (!imgP) imgP = libs().then(function () { return Img().load(BASE); }).then(function (f) { if (!f || !Object.keys(f).length) imgP = null; }, function () { imgP = null; });
     return imgP;
   }
   // A session that never leaves this device: the practice case, where the
@@ -758,6 +759,7 @@
     var el = h('div', 'kp');
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', NAME);
+    el.setAttribute('data-cade-full', '');   // (shown when the page was opened by the mysteries' own link)
     document.body.appendChild(el);
     L = { el: el, screen: null, offs: [] };
     el.addEventListener('error', onImgError, true);
@@ -1020,9 +1022,12 @@
     });
   }
 
-  // ---------------------------------------------------------------- settings
-  // Downloads can outlive the settings sheet.
-  var offNow = {}, offBox = null;
+  // ---------------------------------------------------------------- stories kept on this device
+  // To be played with no connection a story needs its pictures (keepers-img.js), its recorded voices
+  // (keepers-voice.js) and its scripts. Its own sheet has a button for it (offButton), openDownloads lists
+  // every story, and a story's cover tells that it is here (offMarks). A download goes on when the sheet it
+  // was started from is closed, and when the mysteries are.
+  var offNow = {}, offQueue = null, offViews = [];   // under way, by story; what 'Download all' has still to do; what shows them now
   var sharedScripts = ['keepers.js'].concat(FILES.map(function (f) { return f[0]; }));
   function storyScripts(id) {
     var info = storyInfo(id);
@@ -1039,8 +1044,8 @@
   // A normal fetch can finish before the worker's cache write. Like the app's cache
   // manager, save missing files directly and wait for put. Status checks only read.
   function offCode(cache, files, run) {
+    if (!cache) return Promise.resolve({ unavailable: true });   // (between two versions of the app, say)
     return Promise.all(files.map(function (file) {
-      if (!cache) return false;
       var url = BASE + file;
       return cache.match(url).then(function (hit) {
         if (hit && hit.ok) return true;
@@ -1052,6 +1057,268 @@
       }).catch(function () { return false; });
     })).then(function (saved) { return { failed: !saved.every(Boolean) }; });
   }
+  // (a voice of its own, that never speaks: the one that reads the story goes when the mysteries are closed)
+  var offVoice = null;
+  function offVo() {
+    if (!offVoice && window.__KeepersVoice) offVoice = window.__KeepersVoice.create({ recUrl: BASE + 'vo/' });
+    return offVoice && offVoice.offline;
+  }
+  function offCan() { return !!(window.caches && navigator.serviceWorker && ((Img() && Img().offline) || offVo())); }
+  function offParts(id) {   // where a story's things are kept: its pictures; its voices, when it has them
+    var I = Img(), V = offVo(), ps = [];
+    if (I && I.offline) ps.push(I.offline);
+    if (V && V.stories().indexOf(id) >= 0) ps.push(V);
+    return ps;
+  }
+  function offIds() { return LIBRARY.map(function (x) { return x.id; }).filter(function (id) { return offParts(id).length; }); }
+  // megabytes, known at once; null while the list of pictures is still on its way
+  function offSize(id) { return offParts(id).reduce(function (n, p) { var m = p.mb(id); return n == null || m == null ? null : n + m; }, 0); }
+  // The stories that were here when they were last looked at: shown so until the next look is done.
+  var HERE_KEY = 'cade-keepers-here', offHere = null;
+  function offWas(id) {
+    if (!offHere) offHere = String(Cade.store.get(HERE_KEY) || '').split(' ').filter(Boolean);
+    return offHere.indexOf(id) >= 0;
+  }
+  function offNote(id, here) {
+    if (offWas(id) === here) return;
+    offHere = offHere.filter(function (x) { return x !== id; }).concat(here ? id : []);
+    Cade.store.set(HERE_KEY, offHere.join(' '));
+  }
+  // A phone's storage can take its time over an answer, or never give one.
+  function offSoon(p, ms) { return Promise.race([p, new Promise(function (ok, no) { setTimeout(no, ms || 20000, new Error('no answer')); })]); }
+  // → Promise<{ story, have, total, mb, left, media, lost, ready }>. Pictures and recorded voices are counted
+  // (media: all of them are here), not the scripts (lost: they alone aren't); left: the megabytes still to come.
+  // The network is not asked: a story whose list of voices is not kept here isn't here whole.
+  function offStatus(id, cache, shared) {
+    var ps = offParts(id), no = function () { return { unavailable: true }; };
+    return Promise.all(ps.map(function (p) { return offSoon(p.status(id, true)).catch(no); }).concat(shared, offSoon(offCode(cache, storyScripts(id))).catch(no))).then(function (rs) {
+      var x = { story: id, have: 0, total: 0, mb: 0, left: 0 }, sure = true, code = true, told = true;
+      rs.forEach(function (r, i) {
+        if (r.unavailable) told = false;
+        if (i >= ps.length) { if (r.failed) code = false; return; }
+        var mb = ps[i].mb(id) || 0, known = r.total && !r.offline && !r.unavailable;
+        x.have += r.have || 0; x.total += r.total || 0; x.mb += mb;
+        x.left += known ? mb * (1 - r.have / r.total) : mb;
+        if (r.offline || r.unavailable) sure = false;
+      });
+      x.media = sure && x.total > 0 && x.have >= x.total; x.lost = told && x.media && !code;
+      x.ready = told ? x.media && code : offWas(id);
+      if (told) offNote(id, x.ready);
+      return x;
+    });
+  }
+  // each story by itself: each(row) is told as soon as it is known
+  function offRows(ids, each) {
+    return offSoon(imgs()).catch(function () { /* no list of pictures */ }).then(function () { return offSoon(offCache()).catch(function () { return null; }); }).then(function (cache) {
+      var shared = offSoon(offCode(cache, sharedScripts)).catch(function () { return { failed: true }; });
+      return Promise.all(ids.map(function (id) { return offStatus(id, cache, shared).then(function (x) { if (each) each(x); return x; }); }));
+    });
+  }
+  // A view: { el, ids, rows (by story, as last looked at), draw(id, or nothing for all), tick(id) }. It is drawn
+  // at once, before anything has been looked at, and dropped when its element has gone.
+  function offSeen() { offViews = offViews.filter(function (v) { return v.el.isConnected; }); return offViews; }
+  function offDraw() { offSeen().forEach(function (v) { v.draw(); }); }
+  function offView(v) { v.rows = {}; offViews.push(v); v.draw(); imgs().then(offDraw); offLook(); }
+  // Look at what is stored now, for id and for everything on screen. → Promise<{ id: row }>
+  var offTurn = 0;
+  function offLook(id) {
+    var ids = id ? [id] : [], by = {}, turn = ++offTurn;
+    offSeen().forEach(function (v) { v.ids.forEach(function (x) { if (ids.indexOf(x) < 0) ids.push(x); }); });
+    return offRows(ids, function (x) {
+      by[x.story] = x; x.turn = turn; offMark(x);
+      offSeen().forEach(function (v) {
+        var was = v.rows[x.story];
+        if (v.ids.indexOf(x.story) < 0 || (was && was.turn > turn)) return;   // (a later look was quicker)
+        v.rows[x.story] = x; v.draw(x.story);
+      });
+    }).then(function () { return by; });
+  }
+  // A phone that goes dark puts a download to sleep: it is kept awake for as long as one is under way.
+  var offLock = null;
+  function offAwake() {
+    var on = Object.keys(offNow).length > 0, lock = offLock;
+    if (on && !lock && navigator.wakeLock && document.visibilityState === 'visible') {
+      lock = offLock = {};
+      lock.p = navigator.wakeLock.request('screen').then(function (w) {
+        w.addEventListener('release', function () { if (offLock === lock) offLock = null; });   // (it goes with the page out of sight)
+        return w;
+      }).catch(function () { if (offLock === lock) offLock = null; return null; });
+    } else if (!on && lock) { offLock = null; lock.p.then(function (w) { if (w) w.release(); }); }
+  }
+  document.addEventListener('visibilitychange', offAwake);
+  // → Promise<'ready' | 'failed' | 'full' | 'stopped'>
+  function offGet(id) {
+    if (offNow[id]) return offNow[id].done;
+    var ps = offParts(id), prog = ps.map(function () { return [0, 0]; });
+    var run = offNow[id] = { stopped: false, abort: window.AbortController && new AbortController(), mb: offSize(id) || 0, got: 0, media: false };
+    var halt = new Promise(function (ok) { run.halt = function () { setTimeout(ok, 1500, [[{ stopped: true }], {}]); }; });
+    try { navigator.storage.persist().catch(function () { /* as it was */ }); } catch (e) { /* no such thing here */ }   // (so that the device doesn't clear it away by itself)
+    var tick = function () {
+      run.mb = run.got = 0;
+      prog.forEach(function (q, i) { var mb = ps[i].mb(id) || 0; run.mb += mb; run.got += q[1] ? mb * q[0] / q[1] : 0; });
+      run.media = prog.every(function (q) { return q[1] && q[0] >= q[1]; });
+      offSeen().forEach(function (v) { if (v.ids.indexOf(id) >= 0) v.tick(id); });
+    };
+    // Files that were lost on the way (the phone was asleep for a moment) are asked for again, as long as others get through.
+    var pass = function (n) {
+      var from = [];
+      return imgs().then(function () {   // (the list of pictures, if it couldn't be had before)
+        return run.stopped ? [{ stopped: true }] : Promise.all(ps.map(function (p, i) {
+          return p.get(id, function (have, total) { if (from[i] == null) from[i] = have; prog[i] = [have, total]; tick(); }).catch(function () { return { failed: true }; });
+        }));
+      }).then(function (rs) {
+        var lost = rs.some(function (r) { return r && r.failed; }), more = rs.some(function (r, i) { return r && r.have > from[i]; });
+        return lost && more && n < 4 && !run.stopped ? pass(n + 1) : rs;
+      });
+    };
+    var code = offCache().then(function (cache) { return offCode(cache, sharedScripts.concat(storyScripts(id)), run); }).catch(function () { return { failed: true }; });
+    offDraw(); offAwake();
+    // Every part is waited for, even when one is refused: late progress mustn't bring a failed download back to life.
+    // (Not for long once it is stopped: a server that never answers would hold it.)
+    return (run.done = Promise.race([Promise.all([pass(1), code]), halt]).then(function (r) {
+      var rs = r[0].concat(r[1]);
+      // What is stored is looked at again: the app's cache may have changed during a long download.
+      return offSoon(offLook(id), run.stopped ? 1500 : 0).catch(function () { return {}; }).then(function (by) {
+        delete offNow[id];
+        offDraw(); offAwake();
+        if (run.stopped || rs.some(function (x) { return x && x.stopped; })) return 'stopped';
+        if (by[id] && by[id].ready && !rs.some(function (x) { return !x || x.failed || x.have < x.total; })) return 'ready';
+        return rs.some(function (x) { return x && x.full; }) ? 'full' : 'failed';
+      });
+    }));
+  }
+  function offStop(id) {
+    var run = offNow[id]; if (!run) return;
+    run.stopped = true; run.halt(); if (run.abort) run.abort.abort();
+    offParts(id).forEach(function (p) { p.stop(id); });
+  }
+  function offRemove(id) {
+    var look = function () { return offLook(id).then(offDraw); };
+    return Promise.all(offParts(id).map(function (p) { return p.remove(id); })).then(look, look);
+  }
+  function offSay(id, how) {
+    var name = (storyInfo(id) || {}).title;
+    if (how === 'ready') { if (!offSeen().some(function (v) { return v.ids.indexOf(id) >= 0 && v.el.getClientRects().length; })) toast(name + ' is ready to play offline.', 'success'); }   // (else it can be seen)
+    else if (how === 'full') toast('There is no room left on this device for ' + name + '.', 'error');
+    else if (how === 'failed') toast(navigator.onLine === false ? 'No connection. Try again to finish the download.' : 'Part of ' + name + ' could not be saved. Try again to finish the download.', 'error');
+  }
+  // every story, one after the other
+  function offAll(ids) {
+    offQueue = ids.slice(); offDraw();
+    (function next() {
+      var id = offQueue && offQueue.shift();
+      if (!id) {
+        var done = !!offQueue; offQueue = null; offDraw();
+        if (done) offRows(ids).then(function (rows) { if (rows.every(function (x) { return x.ready; })) toast('Every story is ready to play offline.', 'success'); });
+        return;
+      }
+      offGet(id).then(function (how) {
+        if (how === 'ready' || how === 'stopped') { next(); return; }
+        offQueue = null; offDraw(); offSay(id, how);
+      });
+    })();
+  }
+  function offMb(n) { return Math.max(0.1, Math.round(n * 10) / 10).toFixed(1); }
+  // How a story stands: is ('run', 'queue', 'here', 'get', or 'look' while that isn't known yet), the share of it
+  // that is here, whether some of it is, and the same in words. x: its row, as last looked at.
+  function offHow(id, x) {
+    var run = offNow[id], size = offSize(id), here = x ? x.ready : offWas(id), some = !!x && !here && (x.media || x.left < x.mb - .05);
+    return {
+      is: run ? 'run' : offQueue && offQueue.indexOf(id) >= 0 ? 'queue' : here ? 'here' : x ? 'get' : 'look', some: some,
+      pc: run && run.mb ? Math.min(99, Math.floor(100 * run.got / run.mb)) : 0, left: x ? x.left : size,
+      note: run ? (run.media ? 'Checking files…' : run.mb ? offMb(run.got) + ' of ' + offMb(run.mb) + ' MB' : 'Starting…')
+        : x && x.lost ? 'Story files missing' : some && !x.media ? offMb(x.left) + ' MB left' : size ? offMb(size) + ' MB' : ''
+    };
+  }
+
+  // The list of all stories.
+  function openDownloads() {
+    var ids = offIds(), foot = h('div', 'kp-off-foot', '<button type="button" class="kp-btn is-big"></button>'), all = foot.firstChild;
+    var title = function (id) { return esc((storyInfo(id) || { title: id }).title); };
+    var body = h('div', 'kp-off', ids.map(function (id) {
+      return '<div class="kp-off-row" data-s="' + esc(id) + '"><div class="kp-off-t"><span>' + title(id) + '</span><span class="kp-off-n"></span><div class="kp-vo-bar" hidden><i></i></div></div><button type="button" class="kp-btn is-sm" data-v="' + esc(id) + '"></button></div>';
+    }).join(''));
+    var todo = function () { return ids.filter(function (id) { var is = offHow(id, view.rows[id]).is; return is === 'get' || is === 'look'; }); };
+    // The rows and their buttons stay, only what they say changes: a button that is put in anew slips away under a finger.
+    var show = function (id) {
+      var row = body.querySelector('[data-s="' + id + '"]'), d = offHow(id, view.rows[id]), b = row.lastChild, bar = row.querySelector('.kp-vo-bar');
+      var act = { run: ['off-stop', 'Stop'], here: ['off-del', 'Remove'] }[d.is] || ['off-get', d.some ? 'Finish' : 'Download'];
+      row.className = 'kp-off-row is-' + d.is;
+      row.querySelector('.kp-off-n').innerHTML = d.is === 'here' ? icon('check', 13) + ' On this device' + (d.note ? ' · ' + d.note : '') : d.is === 'queue' ? 'Waiting' : d.note;
+      bar.hidden = d.is !== 'run'; bar.firstChild.style.width = d.pc + '%';
+      if (b.getAttribute('data-a') + b.textContent.trim() === act.join('')) return;
+      b.setAttribute('data-a', act[0]); b.className = 'kp-btn is-sm' + (act[0] === 'off-get' ? '' : ' is-ghost');
+      b.innerHTML = (act[0] === 'off-get' ? icon('down', 14) + ' ' : '') + act[1]; b.setAttribute('aria-label', act[1] + ' ' + (storyInfo(id) || { title: id }).title);
+    };
+    var view = {
+      el: body, ids: ids, tick: show,
+      draw: function (one) {
+        (one ? [one] : ids).forEach(show);
+        var rest = todo(), left = rest.reduce(function (n, id) { var m = offHow(id, view.rows[id]).left; return n == null || m == null ? null : n + m; }, 0), go = !offQueue;
+        foot.parentNode.hidden = go && rest.length < 2;
+        all.setAttribute('data-a', go ? 'off-all' : 'off-halt');
+        all.innerHTML = go ? icon('down', 16) + ' Download all' + (left ? ' · ' + Math.round(left) + ' MB' : '') : 'Stop';
+      }
+    };
+    openSheet({ title: 'Stories on this device', body: body, foot: foot });
+    foot.parentNode.parentNode.addEventListener('click', function (e) {
+      var b = e.target.closest('button'), a = b && b.getAttribute('data-a'), id = b && b.getAttribute('data-v');
+      if (a === 'off-get') offGet(id).then(function (how) { offSay(id, how); });
+      else if (a === 'off-stop') offStop(id);
+      else if (a === 'off-del') offRemove(id);
+      else if (a === 'off-all') offAll(todo());
+      else if (a === 'off-halt') { offQueue = null; Object.keys(offNow).forEach(offStop); offDraw(); }
+    });
+    offView(view);
+  }
+
+  // The button on a story's own sheet: download it; how far it is (a tap stops it); it is here (a tap asks whether to remove it).
+  function offButton(b, id, again) {
+    if (!offCan() || !offParts(id).length) { b.remove(); return; }
+    b.className = 'kp-btn kp-dl'; b.innerHTML = '<i></i><span></span>';
+    var fill = b.firstChild, text = b.lastChild, is = '';
+    var view = {
+      el: b, ids: [id],
+      draw: function () {
+        var d = offHow(id, view.rows[id]), size = d.is === 'get' || d.is === 'look' ? d.left : null;
+        is = d.is;
+        b.className = 'kp-btn kp-dl is-' + is;
+        fill.style.width = is === 'run' ? d.pc + '%' : '0';
+        text.innerHTML = is === 'run' ? 'Downloading · ' + d.pc + '%' + icon('close', 14) : is === 'here' ? icon('check', 15) + ' On this device' : is === 'queue' ? 'Waiting to download'
+          : icon('down', 15) + (d.some ? ' Finish the download' : ' Download for offline') + (size > .05 ? ' · ' + offMb(size) + ' MB' : '');
+        b.title = is === 'run' ? 'Stop' : ''; b.setAttribute('aria-label', is === 'run' ? 'Downloading, ' + d.pc + '%. Stop' : text.textContent.trim());
+      }
+    };
+    view.tick = view.draw;
+    b.onclick = function (e) {
+      e.stopPropagation();
+      if (is === 'run') offStop(id);
+      else if (is === 'here') confirmSheet('Remove this story from the device?', 'Its pictures and voices take ' + offMb(offSize(id) || 0) + ' MB. Your games stay, and you can download it again.', 'Remove', true).then(function (y) { (y ? offRemove(id) : Promise.resolve()).then(again); });
+      else offGet(id).then(function (how) { offSay(id, how); });
+    };
+    offView(view);
+  }
+
+  // The covers of the stories that are whole on this device get a mark.
+  function offMark(x) {
+    if (L && L.el) L.el.querySelectorAll('[data-ondev="' + x.story + '"]').forEach(function (n) { n.hidden = !x.ready; });
+  }
+  function offMarks() {
+    if (!offCan() || !Img() || !Img().offline) return;
+    imgs().then(function () {
+      return Promise.all(LIBRARY.map(function (x) { return Img().offline.status(x.id); }));
+    }).then(function (rows) {
+      // (the rest is only looked at where every picture is here)
+      var ids = [];
+      rows.forEach(function (x) {
+        if (x.total && x.have >= x.total) ids.push(x.story);
+        else if (x.total && !x.unavailable) { offNote(x.story, false); offMark({ story: x.story, ready: false }); }
+      });
+      return ids.length ? offRows(ids, offMark) : [];
+    }).catch(function () { /* the marks stay as they are */ });
+  }
+
+  // ---------------------------------------------------------------- settings
   function openSettings() {
     var p = prefs(), vo = voice(), NV = window.__KeepersVoice ? window.__KeepersVoice.NARRATORS : [];
     var body = h('div', 'kp-settings');
@@ -1059,6 +1326,7 @@
       return '<div class="kp-seg" data-k="' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (p[key] === o[0] ? ' class="is-on"' : '') + '>' + esc(o[1]) + '</button>'; }).join('') + '</div>';
     };
     body.innerHTML =
+      (offCan() ? '<div class="kp-field"><button type="button" class="kp-btn kp-off-open" data-a="downloads">' + icon('down', 15) + ' Download stories for offline</button></div>' : '') +
       '<label class="kp-field"><span class="kp-micro">Music</span><input type="range" min="0" max="1" step="0.05" data-k="music" value="' + p.music + '"></label>' +
       '<label class="kp-field"><span class="kp-micro">Sound effects</span><input type="range" min="0" max="1" step="0.05" data-k="sfx" value="' + p.sfx + '"></label>' +
       '<div class="kp-field"><span class="kp-micro">Keep playing with the screen locked</span>' + seg('bg', [['off', 'Off'], ['on', 'On']]) + '</div>' +
@@ -1067,7 +1335,6 @@
         '<div class="kp-field"><span class="kp-micro">Your own lines, read on request</span>' + seg('own', [['off', 'Off'], ['on', 'On']]) + '</div>' +
         '<div class="kp-field"><span class="kp-micro">Narrator’s voice</span>' + seg('narrator', NV.map(function (n) { return [n.id, n.label]; })) + '</div>' +
         (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') : '') +
-      (window.caches && ((Img() && Img().offline) || (vo && vo.offline)) ? '<div class="kp-field"><span class="kp-micro">Stories, pictures and voices offline</span><div class="kp-off"></div></div>' : '') +
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
@@ -1101,96 +1368,15 @@
       }
       var a = b.getAttribute('data-a');
       if (a === 'vo-get' && VO) VO.download();
-      if (a === 'off-get' || a === 'off-stop' || a === 'off-del') offAct(a, b.getAttribute('data-v'));
+      if (a === 'downloads') { openDownloads(); return; }
       if (a === 'reset-colors') {
         setPref('cA', DEF.cA); setPref('cB', DEF.cB);
         body.querySelector('[data-k="cA"]').value = DEF.cA; body.querySelector('[data-k="cB"]').value = DEF.cB;
       }
       if (a === 'save-name' && G) { var v = body.querySelector('[data-a="name"]').value; G.rename(v); setPref('name', v.trim().slice(0, 24)); closeSheet(); }
     });
-    // Count pictures and recorded voices separately from the scripts needed to start the story.
-    var IMO = Img() && Img().offline, VOO = VO && VO.offline;
-    function offParts(id) {   // where a story's things are kept: its pictures; its voices, when it has them
-      var ps = [];
-      if (IMO) ps.push(IMO);
-      if (VOO && VOO.stories().indexOf(id) >= 0) ps.push(VOO);
-      return ps;
-    }
-    function offStatus(id, cache, shared) {
-      var parts = offParts(id).map(function (p) { return p.status(id).catch(function () { return { unavailable: true }; }); });
-      return Promise.all(parts.concat(shared, offCode(cache, storyScripts(id)))).then(function (rs) {
-        var x = { story: id, have: 0, total: 0, mb: 0, offline: false };
-        rs.forEach(function (r) { x.have += r.have || 0; x.total += r.total || 0; x.mb += r.mb || 0; if (r.offline || r.unavailable) x.offline = true; });
-        x.ready = x.total > 0 && x.have >= x.total && !x.offline && !rs.some(function (r) { return r.failed; });
-        x.mb = Math.round(x.mb * 10) / 10;
-        return x;
-      });
-    }
-    function offRow(x) {
-      var info = storyInfo(x.story) || { title: x.story }, run = offNow[x.story], have = run ? run.have : x.have, total = run ? run.total : x.total;
-      var all = x.ready, pc = total ? Math.min(99, Math.round(100 * have / total)) : 0;
-      var mediaDone = total > 0 && have >= total && !x.offline;
-      var detail = mediaDone ? (run ? 'Checking files…' : 'Story files missing') : have + ' of ' + total;
-      var right = run ? '<div class="kp-vo-bar"><i style="width:' + pc + '%"></i></div><button type="button" class="kp-btn is-sm is-ghost" data-a="off-stop" data-v="' + esc(x.story) + '">Stop</button>'
-        : all ? '<span class="kp-off-ok">' + icon('check', 14) + ' On this device</span><button type="button" class="kp-btn is-sm is-ghost" data-a="off-del" data-v="' + esc(x.story) + '">Remove</button>'
-        : '<button type="button" class="kp-btn is-sm" data-a="off-get" data-v="' + esc(x.story) + '"' + (x.offline && !total ? ' disabled' : '') + '>' + icon('down', 14) + ' ' + (have ? 'Finish' : 'Download') + (mediaDone ? '' : ' · ' + x.mb + ' MB') + '</button>';
-      return '<div class="kp-off-row" data-s="' + esc(x.story) + '"><span class="kp-off-t">' + esc(info.title) + (run || (have && !all) ? '<span class="kp-muted kp-small"> ' + detail + '</span>' : '') + '</span>' + right + '</div>';
-    }
-    function offRows() {
-      var ids = LIBRARY.map(function (x) { return x.id; }).filter(function (id) { return offParts(id).length; });
-      return imgs().then(offCache).then(function (cache) {
-        var shared = offCode(cache, sharedScripts);
-        return Promise.all(ids.map(function (id) { return offStatus(id, cache, shared); }));
-      });
-    }
-    function offPaint(rows) {
-      if (!offBox || !offBox.isConnected) return;
-      offBox._rows = rows;
-      offBox.innerHTML = rows.map(offRow).join('');
-    }
-    function offRefresh() { if (offBox) offRows().then(offPaint); }
-    function offAct(a, id) {
-      var ps = id && storyInfo(id) ? offParts(id) : [];
-      if (!ps.length) return;
-      if (a === 'off-stop') {
-        var job = offNow[id];
-        if (job) { job.stopped = true; if (job.abort) job.abort.abort(); }
-        ps.forEach(function (p) { p.stop(id); });
-        return;
-      }
-      if (offNow[id]) return;
-      if (a === 'off-del') { Promise.all(ps.map(function (p) { return p.remove(id); })).then(offRefresh, offRefresh); return; }
-      var run = offNow[id] = { stopped: false, abort: window.AbortController && new AbortController() };
-      var prog = ps.map(function () { return [0, 0]; });
-      var tick = function () {
-        run.have = run.total = 0;
-        prog.forEach(function (q) { run.have += q[0]; run.total += q[1]; });
-        if (!offBox || !offBox.isConnected) return;
-        var row = offBox.querySelector('[data-s="' + id + '"]'), x = (offBox._rows || []).filter(function (r) { return r.story === id; })[0];
-        if (row && x) row.outerHTML = offRow(x);
-      };
-      tick();
-      var gets = ps.map(function (p, i) {
-        return p.get(id, function (have, total) { prog[i] = [have, total]; tick(); });
-      });
-      gets.push(offCache().then(function (cache) { return offCode(cache, sharedScripts.concat(storyScripts(id)), run); }));
-      // Wait for every part, even when a media request rejects. Late progress mustn't revive a failed run.
-      Promise.all(gets.map(function (get) { return get.catch(function () { return { failed: true }; }); })).then(function (rs) {
-        // Recheck what is still stored. The app cache may have changed during a long download.
-        return offRows().then(function (rows) {
-          delete offNow[id];
-          offPaint(rows);
-          if (run.stopped || rs.some(function (r) { return r && r.stopped; })) return;
-          var failed = rs.some(function (r) { return !r || r.failed || r.have < r.total; });
-          if (!failed && rows.some(function (x) { return x.story === id && x.ready; })) toast('Ready to play offline.');
-          else toast('Some files could not be saved. Try again to finish the download.', 'error');
-        });
-      });
-    }
-    openSheet({ title: 'Settings', body: body, onClose: function () { offBox = null; } });
-    offBox = body.querySelector('.kp-off');
+    openSheet({ title: 'Settings', body: body });
     voPaint();
-    offRefresh();
   }
 
   // ---------------------------------------------------------------- lobby
@@ -1218,7 +1404,7 @@
     STORIES: STORIES, PRACTICE: PRACTICE, storyInfo: storyInfo, forTwo: forTwo, playersKind: playersKind, PLAYERS: PLAYERS, PLAYERS_LONG: PLAYERS_LONG, LEVELS: LEVELS,
     storyArt: storyArt, storyMark: storyMark, imgs: imgs, Img: Img, Art: Art, loadArt: loadArt, brand: function (size) { var A = Art(); return A ? A.item('magnifier', { size: size }) : ''; },
     games: games, localGames: localGames, findGame: findGame, startLocal: startLocal, newLocal: newLocal, dropLocal: dropLocal, dropGame: dropGame, openGame: openGame, openLink: openLink, shareLink: shareLink, linkOf: linkOf, createGame: createGame, copyText: copyText,
-    canHost: canHost, N: N, rootFor: rootFor, openSheet: openSheet, closeSheet: closeSheet, confirmSheet: confirmSheet, puzzleSheet: puzzleSheet, closeAll: closeAll, openSettings: openSettings, checkVersions: checkVersions, VFLAG: VFLAG,
+    canHost: canHost, N: N, rootFor: rootFor, openSheet: openSheet, closeSheet: closeSheet, confirmSheet: confirmSheet, puzzleSheet: puzzleSheet, closeAll: closeAll, openSettings: openSettings, openDownloads: openDownloads, offWas: offWas, offButton: offButton, offMarks: offMarks, offCan: offCan, checkVersions: checkVersions, VFLAG: VFLAG,
     jar: function (act) { return window.__KeepersLobby.jar(KIT, act); }, openLobby: openLobby, openNight: openNight, openCabinet: openCabinet, openStory: function (id) { window.__KeepersLobby.sheet(KIT, id); },
     refreshLobby: function () { if (L && L.screen === 'lobby') window.__KeepersLobby.render(KIT); }
   };

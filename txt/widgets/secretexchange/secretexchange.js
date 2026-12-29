@@ -919,7 +919,7 @@
       const blob = new Blob([html], { type: 'text/html' });
       g.people.forEach(p => { if (g.draw.boxes[p.id] && !g.draw.boxes[p.id].s) g.draw.boxes[p.id].s = now(); }); touch(g); render();
       if (F.touch) { K.give(blob, g.name.replace(/[^\w -]+/g, '') + ' slips.html'); return; }
-      const fr = K.el('iframe', { style: 'position:fixed;right:0;bottom:0;width:0;height:0;border:0', 'aria-hidden': 'true' });
+      const fr = K.el('iframe', { style: 'position:fixed;right:0;bottom:0;width:0;height:0;border:0', 'aria-hidden': 'true', 'data-cade-layer': '' });
       document.body.append(fr); fr.srcdoc = html;
       fr.onload = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { K.give(blob, 'slips.html'); } setTimeout(() => fr.remove(), 60000); };
     }

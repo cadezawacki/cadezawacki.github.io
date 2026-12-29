@@ -1296,6 +1296,7 @@
     var el = pr.el, r = el.getBoundingClientRect();
     var ghost = el.cloneNode(true);
     ghost.classList.add('kb-ghost');
+    ghost.setAttribute('data-cade-layer', '');   // (shown on this widget's own link, too)
     ghost.removeAttribute('tabindex');
     ghost.style.width = r.width + 'px';
     document.body.appendChild(ghost);

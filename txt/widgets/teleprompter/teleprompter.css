@@ -153,3 +153,24 @@
   .tp-b { width: 40px; }
   .tp-b.play { width: 48px; height: 48px; }
 }
+
+/* ---- the box for a script, when the note is empty ---- */
+.tp-ask { display: flex; justify-content: center; -webkit-user-select: auto; user-select: auto; }
+.tp-form {
+  box-sizing: border-box; width: 100%; max-width: 760px; height: 100%; display: flex; flex-direction: column; gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+.tp-ta {
+  flex: 1 1 auto; min-height: 120px; resize: none; box-sizing: border-box; padding: 14px 16px; border-radius: 12px;
+  border: 1px solid var(--tp-band-edge); outline: none; background: var(--tp-band); color: var(--tp-fg);
+  font: 500 20px/1.5 var(--font-body, -apple-system, BlinkMacSystemFont, sans-serif);
+}
+.tp-ta::placeholder { color: var(--tp-faint); }
+.tp-ta:focus { border-color: var(--accent, #0f9598); }
+.tp-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.tp-fb {
+  min-height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid var(--tp-band-edge); background: transparent;
+  color: var(--tp-fg); font: 600 15px/1 var(--font-body, -apple-system, BlinkMacSystemFont, sans-serif); cursor: pointer;
+}
+.tp-fb.primary { border-color: var(--accent, #0f9598); background: var(--accent, #0f9598); color: #fff; }
+.tp-fb:focus-visible { outline: 2px solid var(--tp-fg); outline-offset: 2px; }

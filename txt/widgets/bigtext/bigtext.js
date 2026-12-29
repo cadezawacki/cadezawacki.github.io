@@ -333,6 +333,7 @@
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', 'Big text');
+    ov.setAttribute('data-cade-full', '');   // (shown when the page was opened by this widget's own link)
     ov.innerHTML =
       '<div class="bt-stage"><div class="bt-area"><div class="bt-box"><div class="bt-text" aria-live="polite"></div></div></div></div>' +
       '<div class="bt-count" hidden></div>' +

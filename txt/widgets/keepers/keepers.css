@@ -984,15 +984,28 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-sheet-body .kp-view-note:last-child { margin-bottom: 0; }
 @media (min-width: 700px) { .kp-sheet-wrap.is-viewer { padding: 28px; } }
 
-/* recorded voices kept on the device, a story at a time */
+/* stories kept on the device: the list, and the button on a story's own sheet */
 .kp-off { display: flex; flex-direction: column; border: 1px solid var(--kp-line); border-radius: 10px; background: var(--kp-surface); overflow: hidden; }
 .kp-off:empty { display: none; }
-.kp-off-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 7px 10px 7px 12px; }
+.kp-off-row { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 9px 10px 9px 12px; }
 .kp-off-row + .kp-off-row { border-top: 1px solid var(--kp-line); }
-.kp-off-t { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--kp-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kp-off-ok { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--kp-pos-ink); white-space: nowrap; }
-.kp-off-row .kp-vo-bar { flex: 0 1 110px; }
-.kp-off-row .kp-btn { flex: 0 0 auto; white-space: nowrap; }
+.kp-off-t { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; font-size: 13.5px; font-weight: 500; line-height: 1.3; color: var(--kp-text); }
+.kp-off-n { display: flex; align-items: center; gap: 4px; min-height: 1.35em; font-size: 12px; font-weight: 400; color: var(--kp-muted); font-variant-numeric: tabular-nums; }
+.kp-off-row.is-here .kp-off-n { color: var(--kp-pos-ink); }
+.kp-off-t > .kp-vo-bar { margin-top: 3px; }
+.kp-off-row > .kp-btn { flex: 0 0 auto; min-width: 96px; min-height: 36px; justify-content: center; white-space: nowrap; }
+.kp-off-row.is-queue > .kp-btn { visibility: hidden; }
+/* not looked at yet: a moment to find out what is here, then what can be done shows whether that is known or not */
+.kp-off-row.is-look .kp-off-n, .kp-off-row.is-look > .kp-btn, .kp-dl.is-look > span { animation: kp-late .4s; }
+@keyframes kp-late { 0%, 99% { opacity: 0; } 100% { opacity: 1; } }
+.kp-off-open { align-self: stretch; min-height: 42px; }
+.kp-btn:disabled { opacity: .5; cursor: default; }
+.kp-dl { position: relative; overflow: hidden; font-variant-numeric: tabular-nums; }
+.kp-dl > span { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.kp-dl > i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--kp-accent-tint); }
+.kp-dl.is-run { border-color: var(--kp-accent-line); color: var(--kp-ink); }
+.kp-dl.is-run > i { transition: width .2s linear; }
+.kp-dl.is-here { border-color: var(--kp-pos-line, var(--kp-line)); color: var(--kp-pos-ink); }
 
 /* ---- a story's mark over its cover: a ring and a badge in its own color (storyMark) ---- */
 [data-art] { position: relative; }

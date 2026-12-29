@@ -199,6 +199,17 @@ CSS uses the app's theme variables (`--text`, `--surface`, `--accent`,
 `--text-muted`, `--border`, `--surface-hover`, …). The panel chrome (title bar,
 drag, close ×) is provided by `Cade.mkPanel`; you only style the body.
 
+A widget's own link (`txt.html?widget=<id>`) shows its panel and hides the rest of
+the page. What a widget puts on `document.body` itself is hidden there as well
+unless it is marked: `data-cade-full` on the element of a widget that has no panel
+and fills the page (removed or `hidden` = closed), `data-cade-layer` on anything
+beside the panel (the copy of a card being dragged, a full-screen view, a frame to
+print). Dialogs and menus of `CadeDialog` need nothing. There a panel is as tall as
+its content; one whose CSS gives it a height of its own (or both `top` and `bottom`)
+fills the window. A widget that works on the note itself has `"solo": false` in the
+manifest: its link opens the whole app. `node tools/widget-links/test.js` opens such
+links on a phone (`all`: every widget's).
+
 ### 5.3 Add to `txt/manifest.json`
 
 ```json
@@ -538,6 +549,8 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
                                      // page is idle (rare)
       "offline": "always",           // widget: download with the app, so it works
                                      // offline even if never opened (important widgets)
+      "solo": false,                 // widget: it works on the note itself, so its own link
+                                     // (?widget=<id>) opens the whole app with it switched on
       "scripts": [                   // script-pack only: one palette row per entry;
         { "name": "…", "description": "…", "icon": "…", "tags": "…" }
       ]
