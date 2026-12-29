@@ -21,10 +21,10 @@ const fun = (name) => cut((html.includes('\nasync function ' + name + '(') ? 'as
 const NAMES = {
   const: ['FB_CHUNK_SIZE', 'SPLIT_LCS_MAX', '_streamServer', '_lastPushAt', 'WRITE_STALL_MS', '_RECENT_PUSH_MAX', '_recentPushSigs', 'ROOM_LOCK_SENTINEL', '_fbLink', '_verOwed', '_ours', '_roomPushQ', '_roomOps', '_roomUnsent', 'DIVERGENCE_IDLE_MS', 'DIVERGENCE_REPAIR_MIN_GAP'],
   let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer', '_goneTimer'],
-  fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
+  fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_oursHad', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
     '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_fbHoldText', '_sentArrived', '_writeRoomText', '_serializeRoomPush', 'pushTextToServer', 'pushRoomTextQuiet', '_servicePendingBroadcast', '_doBroadcast', '_holdServerText', 'flushIfDirty',
     '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', '_remoteChanges', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
-    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeWords', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
+    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeHere', '_mergeSameLines', '_mergeWords', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
     '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomFreshen', '_roomSendLater', '_roomSendUnsent'],
 };
 const SRC = [
@@ -60,7 +60,7 @@ const SRC = [
     attachConnListener(db);
     syncState.idleCheckTimer = setInterval(tryApplyPendingRemote, 500);
   };`,
-  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), freshen: () => _roomFreshen("note", true), list(r, read) { rooms.splice(0, 9, ...r); _wsPulledOnce = read; }, beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
+  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, here: _mergeHere, ours: _ours, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), freshen: () => _roomFreshen("note", true), list(r, read) { rooms.splice(0, 9, ...r); _wsPulledOnce = read; }, beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
 ].join('\n');
 
 // ---- time, the database, a device ------------------------------------------------
@@ -431,6 +431,46 @@ test('a lot of lines that both have changed: fast, and each once', () => {
   assert.ok(ms < 1500, 'took ' + Math.round(ms) + ' ms');
 });
 
+test('an older version of a line from here isn’t put in again, but nothing else is left out', () => {
+  const X = world(1).device('A', true).X, B = ['List', '- one', '', 'Shops', '- eggs', '', 'Later', '- tea'];
+  // `ours`: what was here since `base`, each with its lines changed as in { number: lines in its place }
+  const T = (o) => B.flatMap((l, i) => (i in o ? o[i] : [l])).join('\n'), base = B.join('\n');
+  const sent = (ours, mine, theirs, base2 = base) => { X.ours.set('note', ours); return X.merge3(base2, mine, theirs, X.here('note', base2, mine, theirs)); };
+  const had = (text) => ({ text, had: true }), there = { text: base, there: true }, one = T({ 1: ['- one', 'call Ann'] }), more = T({ 1: ['- one', 'call Ann about the car'] });
+  const phone = (text) => text.replace('- one\n', '- one\n- phone\n');
+  // Typed on, or taken out: the server still has it as it was sent, in another place by now.
+  const moved = phone(one).replace('- phone\ncall Ann', 'call Ann\n- phone');
+  for (const theirs of [phone(one), moved]) {
+    assert.strictEqual(sent([there, had(one), { text: more }], more, theirs).split('call Ann').length, 2, 'typed on, once:\n' + theirs);
+    const out = sent([there, had(one), { text: base + '\nend' }], base + '\nend', theirs);
+    assert.ok(!out.includes('call Ann') && out.includes('- phone'), 'taken out here, and the other line comes in:\n' + out);
+  }
+  // It wasn't sent from here: then somebody else wrote it.
+  assert.strictEqual(sent([there, { text: one }, { text: more }], more, moved).split('call Ann').length, 3);
+  // The same line in two places, typed on two devices.
+  const milk = T({ 4: ['- eggs', '- milk'] }), other = T({ 7: ['- tea', '- milk', '- jam'] }), both = T({ 4: ['- eggs', '- milk'], 7: ['- tea', '- milk', '- jam'] });
+  for (const now of [milk, milk + '\nend', milk.replace('- milk', '- milk 2%')]) for (const theirs of [other, both]) {
+    const r = sent([there, had(milk), { text: now }], now, theirs);
+    assert.ok(/- tea[^]*\n- milk\n- jam/.test(r) && /- eggs\n- milk/.test(r), r);
+  }
+  // A line of `base` that somebody moved, and that was changed here in the same way.
+  const tick = ['a', '- [ ] x1', 'b', 'c'].join('\n'), ticked = tick.replace('[ ]', '[x]'), away = ['a', '- y1', 'b', '- [x] x1', 'c'].join('\n');
+  assert.ok(sent([{ text: tick, there: true }, had(ticked), { text: ticked + '\nd' }], ticked + '\nd', away, tick).includes('x1'), 'moved over there');
+  assert.ok(sent([{ text: tick, there: true }, had(ticked), { text: tick + '\nd' }], tick + '\nd', away, tick).includes('x1'), 'and back here');
+  // A line that was there before `base` and was put back over there. Unless the base is from another
+  // window, and the line here has all of it.
+  const back = T({ 1: ['- one', 'call Ann', '- phone'] });
+  assert.ok(sent([had(one), there, { text: base + '\nend' }], base + '\nend', back).includes('call Ann'), 'put back');
+  assert.ok(sent([had(one), Object.assign({ apart: true }, there), { text: base + '\nend' }], base + '\nend', back).includes('call Ann'), 'and not kept here');
+  assert.strictEqual(sent([had(one), Object.assign({ apart: true }, there), { text: more }], more, back).split('call Ann').length, 2, 'it is in the one here');
+  // Without anything from before it's the merge of always; and a lot of lines take no time.
+  assert.strictEqual(X.here('note', 'something else', more, one), X.clash);
+  const n = 4000, L = (f) => Array.from({ length: n }, (_, i) => f(i)).join('\n'), t0 = process.hrtime.bigint(), big = L(i => 'row ' + i), put = L(i => 'row ' + i + (i % 4 ? '' : '\nnew ' + i));
+  assert.strictEqual(sent([{ text: big, there: true }, had(put), { text: big + '\nend' }], big + '\nend', put + '\nphone', big).split('\n').length, n + 2);
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  assert.ok(ms < 1500, 'took ' + Math.round(ms) + ' ms');
+});
+
 test('the caret stays where somebody is typing when changes come in above and below', () => {
   const D = world(1).device('A', true), at = (was, now) => {
     D.cursor = was.indexOf('|'); D.editor.text = was.replace('|', '');
@@ -628,6 +668,41 @@ for (const same of [false, true]) for (const how of [['open', 'open'], ['open', 
   if (same || how[0] === 'open') test('typing letter by letter, 100 rounds, ' + name, () => rounds(first(100), 1, true));
   if (same) test('typing letter by letter, 150 rounds without a hitch, ' + name, () => rounds(first(150), 2, true, true));
 }
+
+// Somebody types in one window; a second one on that device and another device each put in lines
+// of their own meanwhile, as filing a link does.
+async function filing(seed) {
+  const W = world(seed), r = W.rnd, at = W.living('top\n- one\n\nbox\n- two', 'windows', r() < 0.5 ? 'open' : 'closed'), [A, X] = at[0], o = at[1][0], said = [];
+  const types = async () => {
+    let last = '- two';
+    await W.sleep(r() * 1500);
+    for (let n = 1; n <= 10; n++) {
+      const word = 'w' + n + 'x', put = (r() < 0.25 ? '\n' : ' ') + word;
+      let e = A.text.indexOf(last) + last.length, k = 0;
+      for (const c of put) { if (k++) { await W.sleep(28 + r() * 70); e = A.cursor; } A.type(t => t.slice(0, e) + c + t.slice(e)); A.cursor = ++e; }
+      said.push(word); A.cursor = null; last = word;
+      if (r() < 0.4) await W.sleep(300 + r() * 1200);
+    }
+  };
+  const files = async (d, name) => {
+    for (let n = 1; n <= 2; n++) {
+      await W.sleep(400 + r() * 3500);
+      const link = '- [' + name + n + ']';
+      said.push(link);
+      d.type(t => { const l = t.split('\n'); let i = l.length; while (i > 0 && !/^- /.test(l[i - 1])) i--; l.splice(i, 0, link); return l.join('\n'); });
+    }
+  };
+  await W.run((async () => { await Promise.all([types(), files(X, 'small'), files(o, 'phone')]); await W.sleep(60000); if (!o.open) { o.enter(); await W.sleep(20000); } })());
+  const t = W.text(), all = [t, ...[A, X, o].flatMap(d => d.out.copies)].join('\n');
+  for (const w of said) assert.ok(all.includes(w), 'round ' + seed + ': “' + w + '” is lost:\n' + t);
+  for (const d of [A, X, o]) assert.strictEqual(d.text, t, 'round ' + seed);
+  return said.filter(w => t.split(w).length > 2).length;
+}
+test('typing in one window while links are filed in the other one and on the phone, 400 rounds', async () => {
+  let twice = 0;
+  for (const seed of Array.from({ length: 400 }, (_, i) => i + 1)) if (await filing(seed)) twice++;
+  assert.ok(twice <= 1, 'something twice in ' + twice);
+});
 
 (async () => {
   for (const [name, fn] of tests) { all++; try { await fn(); passed++; } catch (e) { console.error('FAIL ' + name + '\n' + (e.stack || e)); process.exitCode = 1; } }
