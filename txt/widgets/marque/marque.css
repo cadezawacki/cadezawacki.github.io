@@ -128,4 +128,6 @@
 @media (prefers-reduced-motion: reduce) { .marque .mq-cell { transition: none; } }
 .marque:not(.ck-wide) > .ck-coach { top: 10px; bottom: auto; }
 .marque .mq-stats .ck-stat { min-width: 0; }
+.marque.ck-wide .mq-stats { flex-wrap: wrap; row-gap: 10px; }
+.marque.ck-wide .mq-stats .ck-stat:first-child { flex: 1 0 100%; }
 .marque .mq-stats .ck-k { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -100,7 +100,7 @@
       k7: { pre: [['pia', 'Everything they have, in the old wing, at once. Lasers, Cormac, Sunny, dust. Hale has asked for a new round. Hollis wrote it.']], post: [['pia', 'One more night. The reel is in the history room. I think he means to let me in. I think he means not to.']], take: 'A porcelain clock', leave: 'A paper crane' },
       k8: { pre: [['hollis', 'My last round. Varga is coming for the reel tonight, for Hale, to burn it. Pia is coming tomorrow. Tonight nobody gets through. Nobody.']], post: [['hollis', 'Varga came to the old wing, looked at my light for a long time, and went home. On my desk at six: a feather, and “Good round, Brandt. Better than the last one.”']] },
       k9: { pre: [['hollis', 'Tonight Sunny and I walk it together. The First Tape is on its plinth. I walk the round I wrote, and I stop at Roz’s post, and I hum. I have always stopped there.'], ['pia', 'He stops at her post. He hums. There it is, Hollis. There is your gap.']],
-        post: [['pia', 'The First Tape. Twelve inches of reel, his handwriting on the label: “New round, 9 March, 11 p.m.” And on the back, in another hand: “by order of C. Hale.” What do I leave in its place?']], take: 'The First Tape', leave: '' }
+        post: [['pia', 'The First Tape. Twelve inches of reel, his handwriting on the label: “New round, March 9, 11 p.m.” And on the back, in another hand: “by order of C. Hale.” What do I leave in its place?']], take: 'The First Tape', leave: '' }
     },
     // what Pia leaves for the last exhibit: the endings
     endings: {

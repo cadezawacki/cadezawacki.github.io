@@ -254,6 +254,6 @@
       'Fetch {trinket} from {place} before the full moon.', 'Escort {first} {last} through the {roadPlace}.', 'Find out who is behind: {settleTrouble}.', 'Recover a stolen heirloom from bandits in the {roadPlace}.', 'Deliver a sealed letter to {first} {last} in {place}, unread.',
       'Clear the {roadPlace} of a {beast:Owlbear}.', 'Win a contest at the {tavA} {tavB} to earn a map.', 'Rescue a hostage held in an old watchtower.'
     ] },
-    { id: 'roadPlace', g: 'story', n: 'Wild places', hide: 1, rows: ['old forest road', 'Whispering Fen', 'Greyspine Hills', 'Weeping Moor', 'ruined abbey', 'Black Pine Pass', 'sunken quarry', 'Long Marsh'] }
+    { id: 'roadPlace', g: 'story', n: 'Wild places', hide: 1, rows: ['old forest road', 'Whispering Fen', 'Grayspine Hills', 'Weeping Moor', 'ruined abbey', 'Black Pine Pass', 'sunken quarry', 'Long Marsh'] }
   ]
 });

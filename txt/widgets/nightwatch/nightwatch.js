@@ -805,12 +805,12 @@
       const m = Math.hypot(vx, vy);
       if (!m) return [0, 0, false];
       let sx = Math.abs(vx) > m * 0.38 ? Math.sign(vx) : 0, sy = Math.abs(vy) > m * 0.38 ? Math.sign(vy) : 0;
-      // nothing moves that way: lean towards the other side of it too (a doorway when standing a little beside it)
+      // nothing moves that way: lean toward the other side of it too (a doorway when standing a little beside it)
       const closed = S.kind === 'heist' ? S.R.F.closed : S.rec.closed, p = G.slide(S.M, closed, x, y, sx, sy);
       if (p[0] === x && p[1] === y && m >= 0.9) { sx = Math.abs(vx) >= 0.5 ? Math.sign(vx) : 0; sy = Math.abs(vy) >= 0.5 ? Math.sign(vy) : 0; }
       return [sx, sy, run];
     }
-    // follow the finger around corners: towards the farthest of the next tiles of the way that can be seen in a straight line
+    // follow the finger around corners: toward the farthest of the next tiles of the way that can be seen in a straight line
     function steer(x, y, w) {
       const M = S.M, tx = K.clamp(Math.floor(w[0]), 0, M.w - 1), ty = K.clamp(Math.floor(w[1]), 0, M.h - 1), goal = [w[0] * 4, w[1] * 4];
       const closed = S.kind === 'heist' ? S.R.F.closed : S.rec.closed, F2 = { closed };

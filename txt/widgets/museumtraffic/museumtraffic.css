@@ -83,3 +83,4 @@
 .museumtraffic .mt-set .ck-field { display: flex; flex-direction: column; gap: 6px; }
 .museumtraffic.ck-wide .mt-goals { flex-wrap: wrap; overflow: visible; }
 @media (max-height: 500px) { .museumtraffic.ck-wide .mt-goals { flex-wrap: nowrap; overflow-x: auto; } }
+.mt-jbody .ck-row .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

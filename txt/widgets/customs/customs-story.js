@@ -224,7 +224,7 @@
     { t: 'Draft Marks', ships: 8, span: 290,
       morning: [
         P('ossian', 'The pilots write you slips now. They read the load off how deep the ship sits. If a ship is heavier than its papers, it carries something its papers don’t. Then you send me down. I like down.')],
-      bulletins: [{ id: 'b16', after: 3, time: '7:40', topic: 'close-abrecq', from: 'ministry', text: 'The Bureau d’Abrecq is closed from 2 November. Its stamps are void from that day.', eff: { close: 'o-abrecq', since: [1931, 11, 2] } }],
+      bulletins: [{ id: 'b16', after: 3, time: '7:40', topic: 'close-abrecq', from: 'ministry', text: 'The Bureau d’Abrecq is closed from November 2. Its stamps are void from that day.', eff: { close: 'o-abrecq', since: [1931, 11, 2] } }],
       evening: [
         P('narr', 'Ouvrard sends a note: forty minutes a hull this week, against the old twenty-two. He has underlined twenty-two as if it were a personal friend.')] },
 
@@ -242,7 +242,7 @@
       morning: [
         P('narr', 'Venn’s old room is above the chandler’s, empty now. The landlord lets you in for a crown and a look at your badge, in that order. The stove is cold. It has a small brass lock.'),
         { w: 'narr', t: 'The key on the fishing line is in your pocket.', choose: [
-          { l: 'Open the stove', fx: { stove: 1 }, then: [P('note', 'A ledger, every trip of LH-114 since August: out, back, out. Last line: “They wait for the census of 1 December. Whoever holds these books that day owns the river villages.”')] },
+          { l: 'Open the stove', fx: { stove: 1 }, then: [P('note', 'A ledger, every trip of LH-114 since August: out, back, out. Last line: “They wait for the census on December 1. Whoever holds these books that day owns the river villages.”')] },
           { l: 'Leave it locked', then: [P('narr', 'You leave the key in the lock, which is a decision, and also isn’t.')] }] }],
       evening: [
         P('narr', 'The census. On the first of December the Ministry counts who was born on Odravan soil. The villages’ births go back and forth across the water in a crate, like a shuttle in a loom.', { stove: 1 }),

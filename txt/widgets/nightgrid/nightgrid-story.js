@@ -475,7 +475,7 @@
         ['21:01', 'royce', 'Calder line is iced on our side. We\'re cutting it loose. Five hours. Sorry. I mean it.'],
         ['23:00', 'obi', 'Obi. We\'re full. People came in to be warm. Keep us lit, please.'],
         ['03:00', 'rusk', 'I\'m at the shelter in the school gym. People are asking about you. I said you were awake.']],
-      win: [['mags', 'Two down. You\'re grey. I\'m grey. Hank is bringing chili.']] }),
+      win: [['mags', 'Two down. You\'re gray. I\'m gray. Hank is bringing chili.']] }),
 
     N({ id: 36, season: 5, title: 'Sleet, the Third Night', date: 'Nov 14', start: { coal: 'on', coalP: 30, lake: 0.35, soc: 0.3, faults: ['A', 'ridge'] }, allow: 0.1, budget: 55000, price: 280,
       events: [{ t: at('22:30'), k: 'fault', line: 'B' }, { t: at('20:00'), k: 'trip', u: 'gasB' }],

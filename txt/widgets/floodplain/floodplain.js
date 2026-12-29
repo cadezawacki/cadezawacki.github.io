@@ -232,8 +232,9 @@
       }
     }
     drain(G.hf, 0.4);
-    G.fix.dd = []; G.fix.pd = [];
-    G.bands.forEach(b => { const f = CUT[b.m[0]], o = b.m[1] || {}; if (f) f(G, b, o); const d = o.deep || R.deep || 1; while (G.fix.dd.length < G.fix.dig.length) G.fix.dd.push(d); while (G.fix.pd.length < G.fix.pile.length) G.fix.pd.push(d); });
+    G.fix.dd = []; G.fix.pd = []; G.fix.dw = []; G.fix.pw = [];
+    G.bands.forEach(b => { const f = CUT[b.m[0]], o = b.m[1] || {}; if (f) f(G, b, o); const d = o.deep || R.deep || 1, w = o.any === 'ch' ? o.who : '';
+      while (G.fix.dd.length < G.fix.dig.length) { G.fix.dd.push(d); G.fix.dw.push(w); } while (G.fix.pd.length < G.fix.pile.length) { G.fix.pd.push(d); G.fix.pw.push(w); } });
     return G;
   }
 
@@ -293,7 +294,7 @@
     return out;
   }
   // Somewhere here a field will go, where the fix brings water and the plain rain does not
-  function fieldZone(G, x0, y0, x1, y1, o) { const z = []; each(G, x0, y0, x1, y1, (x, y, i) => z.push(i)); (G.zones.fields = G.zones.fields || []).push({ z, who: (o && o.who) || '', any: (o && o.any) || '', alt: (o && o.alt) || 0, terrace: (o && o.terrace) || 0, w: (o && o.fw) || 3, h: (o && o.fh) || 2 }); }
+  function fieldZone(G, x0, y0, x1, y1, o) { const z = []; each(G, x0, y0, x1, y1, (x, y, i) => z.push(i)); (G.zones.fields = G.zones.fields || []).push({ z, who: (o && o.who) || '', any: (o && o.any) || '', alt: (o && (o.alt || (o.who === 'b' && o.any === 'ch'))) ? 1 : 0, terrace: (o && o.terrace) || 0, w: (o && o.fw) || 3, h: (o && o.fh) || 2 }); }
   function zone(G, name, x0, y0, x1, y1) { const z = G.zones[name] = G.zones[name] || [], own = []; each(G, x0, y0, x1, y1, (x, y, i) => { own.push(i); if (!z.includes(i)) z.push(i); }); if (name === 'village') (G.zl = G.zl || []).push(own); return z; }
   function spot(G, x, y, why) { G.L.marks.push({ i: ix(cl(x), K.clamp(Math.round(y), 0, H - 1)), why: why || '' }); }
 
@@ -430,7 +431,7 @@
       G.L.springs.push({ c: [ix(cl(G.c(yA) + s * (off + 6.5)), yA)], r: o.spring || 60, salt: o.salt ? 1 : 0 });
       fieldZone(G, Math.min(G.c(ym) + s * (off - 3), G.c(ym) + s * (off + 3)), yA, Math.max(G.c(ym) + s * (off - 3), G.c(ym) + s * (off + 3)), yB + 2, o);
       if (o.two) fieldZone(G, Math.min(G.c(ym) + s * (off - 3), G.c(ym) + s * (off + 3)), yA, Math.max(G.c(ym) + s * (off - 3), G.c(ym) + s * (off + 3)), yB + 2, { who: o.who2 || o.who, any: o.any });
-      zone(G, 'hamlet', G.c(yB + 2) + s * (off + 4) - 2, yB + 1, G.c(yB + 2) + s * (off + 4) + 2, yB + 3);
+      if (o.any !== 'ch') zone(G, 'hamlet', G.c(yB + 2) + s * (off + 4) - 2, yB + 1, G.c(yB + 2) + s * (off + 4) + 2, yB + 3);
     },
     // A pond behind a dam with a sluice: open it once, at the right time
     sluice(G, b, o) {
@@ -550,7 +551,10 @@
       if (G.fork && down.has(key(G.fork.from))) down.set(key(G.fork.to), [G.fork.to, down.get(key(G.fork.from))[1]]);
       up.forEach(([[x, y], d]) => put(x, y, d - 1)); down.forEach(([[x, y], d]) => put(x, y, -(d - 1)));
       const rep = (f, a) => { const o = []; f[a].forEach((p, q) => { const d = dOf(f, a, q); for (let r2 = 0; r2 < d; r2++) o.push(p); }); return o; };
+      const repW = (a, w) => { const o = []; G.fix[a].forEach((p, q) => { const d = dOf(G.fix, a, q); for (let r2 = 0; r2 < d; r2++) o.push(G.fix[w][q]); }); return o; };
+      const dw = repW('dig', 'dw'), pw = repW('pile', 'pw');
       sets.forEach(f => { const d2 = rep(f, 'dig'), p2 = rep(f, 'pile'); f.dig = d2; f.pile = p2; });
+      G.fix.dw = dw; G.fix.pw = pw;
     }
     for (let i = 0; i < N; i++) { L.h[i] = Math.round(G.hf[i]); if (!L.floor[i]) L.floor[i] = L.h[i] - 8; }
     L.st = R.st; L.name = R.name || ''; L.id = R.id || ''; L.k = k; L.R = R;
@@ -582,9 +586,16 @@
       while (p.length < d.length) { const q = spare(G, B, 'pile', d[p.length]); if (!q) return null; p.push(q); }
       return d.map((x, q) => [x[0], x[1], p[q][0], p[q][1]]);
     };
-    const moves = pairUp(G.fix); if (!moves) return no(1);
+    // a choice by the ground: two farms, each with its own fix; the budget serves only one
+    let split = null;
+    if (G.fix.dw.includes('b') || G.fix.pw.includes('b')) {
+      const side = (w, notw) => ({ dig: G.fix.dig.filter((p, q) => G.fix.dw[q] !== notw), pile: G.fix.pile.filter((p, q) => G.fix.pw[q] !== notw) });
+      split = { a: pairUp(side('a', 'b')), b: pairUp(side('b', 'a')) };
+      if (!split.a || !split.b) return no(1);
+    }
+    const moves = split ? split.a : pairUp(G.fix); if (!moves) return no(1);
     const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-    const alt = G.fork ? moves.map(m => same([m[2], m[3]], G.fork.from) ? [m[0], m[1], G.fork.to[0], G.fork.to[1]] : m) : G.alt ? pairUp(G.alt) : null;
+    const alt = split ? split.b : G.fork ? moves.map(m => same([m[2], m[3]], G.fork.from) ? [m[0], m[1], G.fork.to[0], G.fork.to[1]] : m) : G.alt ? pairUp(G.alt) : null;
     if (moves.concat(alt || []).some(m => shovelNo(L, L.h, L.mat, m))) return no(3);
     const times = G.fix.open ? (R.when != null ? [R.when] : G.fix.open.includes('late') ? [290, 260, 320, 240] : [150, 125, 175, 100]) : [null];
     const base = { objs: L.objs.length, lock: Uint8Array.from(L.lock), marks: L.marks.length };
