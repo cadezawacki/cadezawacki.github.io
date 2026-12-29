@@ -287,6 +287,7 @@
           <div class="ck-stat"><span class="ck-k">Time</span><b class="ck-v" data-v="time">0:00</b></div>
           <div class="ck-stat"><span class="ck-k" data-k="best">Best</span><b class="ck-v" data-v="best"></b></div>
         </div>
+        <p class="qu-why" aria-hidden="true"></p>
         <div class="ck-stage"><canvas class="ck-hold" role="img"></canvas></div>
         <div class="ck-bar">
           <button class="ck-tool" data-act="undo">${K.icon('undo')}Undo</button>
@@ -414,8 +415,11 @@
         if (!G || G.over) return;
         const h = hint(G.P, G.sol, G.c);
         if (!h) return;
+        F.coach.done();
         tip = { focus: new Set(h.focus || []), out: new Set(h.out || []), queen: h.queen, t: performance.now(), say: h.say };
-        if (Z && Z.oy >= 48) F.say(h.say); else F.flash(h.say, 2600);       // above the board where there is room, not over it
+        // the reason stands above the board where there is room, else beside it, else over the half of the board that it isn't about
+        if (Z && Z.oy >= 48 || F.q('.qu-why').offsetHeight) F.say(h.say);
+        else { const st = F.q('.ck-stage'), on = [...tip.focus, ...tip.out], y = on.reduce((a, i) => a + ((i / G.P.n) | 0) + 0.5, 0) / (on.length || 1) / G.P.n; F.flash(h.say, 2600, (st.offsetTop + Z.oy + G.P.n * Z.s * (y > 0.5 ? 0.14 : 0.86)) / st.parentNode.clientHeight); }
         F.play('tap');
         if (h.queen != null || (h.out && h.out.length)) {           // what follows is put on the board, as one step to undo
           const was = G.c.join('');
@@ -535,6 +539,8 @@
       const g = C.clear(), col = K.colors();
       if (!G || !Z) { g.fillStyle = col.muted; g.font = '600 14px ' + col.font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Making a puzzle…', C.w / 2, C.h / 2); return; }
       const { s, ox, oy } = Z, n = G.P.n, reg = G.P.reg, a = auto(), bad = clashes(G.P, G.c).bad, now = performance.now();
+      const why = F.q('.qu-why'), say = tip && oy < 48 ? tip.say : '';
+      if (why.textContent !== say) why.textContent = say;
       // pastel regions in both themes, of different lightness too; queens and ×es in dark ink on them
       const fill = gi => K.mix(K.hues[PAL[gi % 10]], col.dark ? col.text : col.surface, col.dark ? SOFT[gi % 10] - 0.12 : SOFT[gi % 10]);
       const ink = col.dark ? col.bg : col.text;

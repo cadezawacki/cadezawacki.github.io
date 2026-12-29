@@ -553,6 +553,7 @@
       rootEl.classList.toggle('ck-low', h < 460);
       F.w = w; F.h = h;
       if (o.layout && given) try { o.layout(w, h); } catch (e) { console.error(e); }
+      seat();
     }
     function soon() { if (!raf && alive) raf = frame(() => { raf = null; relayout(true); }); }
     F.on(window, 'resize', soon);
@@ -692,8 +693,9 @@
 
     // ---- words that come and go
     let flashEl = null, flashT = 0, snackEl = null, snackT = 0;
-    function flash(text, ms) {                                                         // over the widget, for a moment
+    function flash(text, ms, y) {                                                      // over the widget, for a moment; y: how far down (0 to 1), where it covers nothing of interest
       if (!flashEl) { flashEl = el('div', { class: 'ck-flash' }); rootEl.append(flashEl); }
+      flashEl.style.top = y == null ? '' : y * 100 + '%';
       flashEl.textContent = text; flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); F.say(text);
       F.stop(flashT); flashT = F.later(() => flashEl.classList.remove('on'), ms || 1500);
     }
@@ -701,9 +703,10 @@
       if (snackEl) snackEl.remove();
       const n = snackEl = el('div', { class: 'ck-snack' }, [el('span', {}, text), label ? el('button', { type: 'button', onclick: () => { gone(); run(); } }, label) : null]);
       const gone = () => { n.remove(); if (snackEl === n) snackEl = null; };
+      rootEl.append(n); F.say(text); F.stop(snackT); snackT = F.later(gone, ms || 5000);
+      if (view().getComputedStyle(n).bottom !== '10px') return gone;                   // the widget's own style knows a place
       const R = rootEl.getBoundingClientRect(), bar = [...rootEl.children, ...rootEl.querySelectorAll('.ck-bar')].reverse().find(x => { const b = x.getBoundingClientRect(); return b.height && b.height < 130 && b.top > R.top + R.height / 2 && b.bottom > R.bottom - 30 && !x.closest('.ck-shade') && view().getComputedStyle(x).position !== 'absolute' && (x.matches('button') || x.querySelector('button, input')); });
       if (bar) { const b = bar.getBoundingClientRect(); if (b.left > R.left + 60) n.style.right = R.right - b.left + 8 + 'px'; else n.style.bottom = R.bottom - b.top + 8 + 'px'; }
-      rootEl.append(n); F.say(text); F.stop(snackT); snackT = F.later(gone, ms || 5000);
       return gone;
     }
     // One line of help over the widget, once in a lifetime: F.coach('Tap a tube, then another'); F.coach.done() when it was understood
@@ -712,7 +715,18 @@
       const k = 'coach' + (key || '');
       if (prefs[k]) return;
       coach.done();
-      coachEl = el('div', { class: 'ck-coach' }, text); coachEl.dataset.k = k; rootEl.append(coachEl); F.say(text);
+      coachEl = el('div', { class: 'ck-coach' }, text); coachEl.dataset.k = k; rootEl.append(coachEl); F.say(text); seat();
+    }
+    function seat() {                                                                  // a wide panel: beside the board, where the column has room between the numbers and the buttons
+      if (!coachEl) return;
+      coachEl.classList.remove('side'); coachEl.removeAttribute('style');
+      const bar = rootEl.querySelector(':scope > .ck-bar'), st = rootEl.querySelector(':scope > .ck-stage');
+      if (!bar || !st || !rootEl.classList.contains('ck-wide') || view().getComputedStyle(coachEl).bottom !== '84px') return;
+      const R = rootEl.getBoundingClientRect(), b = bar.getBoundingClientRect(), S = st.getBoundingClientRect();
+      if (b.left < S.right) return;
+      const top = [...rootEl.children].reduce((a, x) => { const r = x.getBoundingClientRect(); return x === bar || x === st || x === coachEl || r.height < 4 || r.right < b.left || r.bottom > b.top + 1 ? a : Math.max(a, r.bottom); }, R.top);
+      if (b.top - top < 84) return;
+      coachEl.classList.add('side'); coachEl.style.left = b.left - R.left + 'px'; coachEl.style.width = b.width + 'px'; coachEl.style.bottom = R.bottom - b.top + 14 + 'px';
     }
     coach.done = () => { if (!coachEl) return; prefs.set(coachEl.dataset.k, 1); coachEl.remove(); coachEl = null; };
     let party = null;                                                                  // ends the confetti that flies: the next sheet has the floor

@@ -1,0 +1,8 @@
+/* Block Fit (the rest is the kit's: txt/core/widget-kit.css) */
+.blockfit .bf-modes { display: flex; flex: 2; gap: 0; }
+.blockfit .bf-modes .ck-tool { flex: 1; border-radius: 0; }
+.blockfit .bf-modes .ck-tool:first-child { border-radius: 10px 0 0 10px; }
+.blockfit .bf-modes .ck-tool:last-child { border-radius: 0 10px 10px 0; border-left-width: 0; }
+.blockfit .bf-modes .ck-tool[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); border-color: var(--accent); }
+.blockfit .bf-modes .ck-tool[aria-pressed="true"] + .ck-tool { border-left-width: 0; }
+.blockfit [data-act="undo"] { flex: 1; }
