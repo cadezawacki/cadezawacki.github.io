@@ -506,6 +506,10 @@ test('adapters: every one survives junk and empty stores', function () {
   var ids = M.ADAPTERS.map(function (a) { return a.id; });
   eq(ids.length, new Set(ids).size);
   M.ADAPTERS.forEach(function (a) { ok(a.name && a.title && a.icon, a.id); });
+  // each one opens the widget of that name
+  var mods = {};
+  JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', '..', 'manifest.json'), 'utf8')).modules.forEach(function (e) { mods[e.id] = e; });
+  M.ADAPTERS.forEach(function (a) { ok(mods[a.id], a.id + ' is in the manifest'); eq(mods[a.id].name, a.name); });
 });
 
 test('readOne: the log and today\'s status fold together', function () {

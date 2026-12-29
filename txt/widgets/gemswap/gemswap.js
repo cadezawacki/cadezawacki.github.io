@@ -429,7 +429,7 @@
 
   function open() {
     const F = K.panel({
-      id: ID, title: '💠 Gem Swap', game: true, sound: true, size: [440, 660],
+      id: ID, title: '🔷 Gem Swap', game: true, sound: true, size: [440, 660],
       html: `
         <div class="ck-stats gs-top">
           <div class="ck-stat"><span class="ck-k" data-k="what">Level</span><b class="ck-v" data-v="what"></b></div>
@@ -798,7 +798,7 @@
   Cade.registerWidget({
     name: 'Gem Swap',
     description: 'Swap neighboring gems to line up three or more — levels without end, Relax and a 90 second Rush',
-    icon: '💠',
+    icon: '🔷',
     tags: 'game,puzzle,match 3,gems,jewels,swap,candy,bejeweled,combo,levels,relax,rush',
     open
   });

@@ -116,7 +116,7 @@
   function open() {
     const today = K.dayKey();
     const F = K.panel({
-      id: ID, title: '🧪 Color Pour', game: true, sound: true, size: [430, 660],
+      id: ID, title: '⚗️ Color Pour', game: true, sound: true, size: [430, 660],
       html: `
         <div class="ck-stats">
           <div class="ck-stat"><span class="ck-k" data-k="what">Level</span><b class="ck-v" data-v="what"></b></div>
@@ -395,7 +395,7 @@
   Cade.registerWidget({
     name: 'Color Pour',
     description: 'Pour the tubes until every one holds a single color — levels without end, a daily and hints',
-    icon: '🧪',
+    icon: '⚗️',
     tags: 'game,puzzle,water sort,liquid,tubes,colors,sort,pour,daily,levels,relax',
     open
   });

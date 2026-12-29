@@ -89,5 +89,5 @@
 .tuner.ck-low .tu-line { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .tuner .tu-str, .tuner .tu-dot i { transition: none; } .tuner .tu-bpm b { transform: none; } }
 /* the one line of help sits over the dial, clear of the strings it is about */
-.tuner > .ck-coach { bottom: auto; top: 108px; }
+.tuner > .ck-coach { bottom: auto; top: 124px; }
 .tuner.ck-wide > .ck-coach { top: 58px; left: 29%; }
