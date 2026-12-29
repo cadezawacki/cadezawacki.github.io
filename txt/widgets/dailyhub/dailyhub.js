@@ -460,8 +460,20 @@
         id: 'arena', name: 'Ringward', title: 'Ringward', icon: '💠', kind: 'game', core: false,
         what: function () { return 'Daily challenge'; },
         read: function () { return blank(); }
-      }
+      },
+      // The ones built on the widget kit: K.daily(id, result) writes the log.
+      logged('colorpour', 'Color Pour', '🧪', 'puzzle', 'Daily pour'),
+      logged('nonogram', 'Picture Cross', '🖼️', 'puzzle', '10×10 picture'),
+      logged('queens', 'Queens', '👑', 'puzzle', function (t) { return dow(t) % 6 ? '8×8 board' : '9×9 board'; }),
+      logged('blockfit', 'Block Fit', '🟧', 'puzzle', 'Same pieces for everybody', 'Played'),
+      logged('mahjong', 'Mahjong Solitaire', '🀄', 'puzzle', 'Daily deal', 'Cleared'),
+      logged('patience', 'FreeCell & More', '♣️', 'game', 'Daily deal', 'Won'),
+      logged('fivedice', 'Five Dice', '🎲', 'game', 'Same rolls for everybody', 'Played'),
+      logged('flashcards', 'Flashcards', '🗂️', 'word', 'Cards due today', 'Studied')
     ];
+    function logged(id, name, icon, kind, what, done) {
+      return { id: id, name: name, title: name, icon: icon, kind: kind, core: false, done: done, what: typeof what === 'function' ? what : function () { return what; }, read: function () { return blank(); } };
+    }
     var BY_ID = {};
     ADAPTERS.forEach(function (a) { BY_ID[a.id] = a; });
 

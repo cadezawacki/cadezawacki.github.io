@@ -291,6 +291,8 @@
     return ac;
   }
   K.audio = audio;
+  // With the last panel gone and its last sound faded, the sound engine rests (it would run on for good).
+  const hush = () => setTimeout(() => { if (ac && !frames.size && ac.state === 'running') try { const p = ac.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }, 1500);
   // K.sound('pop', { up: 4 }) — semitones up; after: seconds; loud: factor. (F.play does the same when the panel's sound is on.)
   K.sound = function (name, o) {
     const a = audio(), list = SOUNDS[name];
@@ -481,7 +483,11 @@
     if (o.game) { p.classList.add('ck-game'); Cade.markGamePanel(p); }
     const finger = coarse(), size = o.size || [420, 660], prefs = K.prefs(o.id + '-kit', { sound: 0 }), offs = [], timers = new Set(), sheets = [];
     if (finger) p.classList.add('ck-touch');
-    let alive = true, menu = null, held = false, raf = 0, dims = '', given = false;   // given: the widget has its frame
+    let alive = true, menu = null, held = false, raf = null, dims = '', given = false;   // given: the widget has its frame
+    // The window the panel is in: the page, or one of its own ("Pop out"). The next picture is asked for there: the page
+    // may lie behind another window meanwhile, and then draws none. → a function that takes the wish back
+    const view = () => p.ownerDocument.defaultView || window, unseen = () => p.ownerDocument.hidden;
+    function frame(fn) { const v = view(); let id = v.requestAnimationFrame(t => { id = 0; fn(t); }); return () => { if (id) try { v.cancelAnimationFrame(id); } catch (e) {} id = 0; }; }
 
     const F = {
       id: o.id, panel: p, root: rootEl, touch: finger, w: 0, h: 0, head: {},
@@ -548,11 +554,19 @@
       F.w = w; F.h = h;
       if (o.layout && given) try { o.layout(w, h); } catch (e) { console.error(e); }
     }
-    function soon() { if (!raf && alive) raf = requestAnimationFrame(() => { raf = 0; relayout(true); }); }
+    function soon() { if (!raf && alive) raf = frame(() => { raf = null; relayout(true); }); }
     F.on(window, 'resize', soon);
     if (window.visualViewport) F.on(window.visualViewport, 'resize scroll', soon);
     if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (F.min || !(p.classList.contains('cade-popped') || p.classList.contains('cade-sized'))) return; if (Math.floor(body.clientWidth) + 'x' + Math.floor(body.clientHeight) !== dims) soon(); }); ro.observe(body); offs.push(() => ro.disconnect()); }
-    F.on(p, 'cade-panel-popout cade-panel-popin', () => { keysTo(); soon(); });
+    let leave = null;                                          // the window of its own, no longer listened to
+    F.on(p, 'cade-panel-popout cade-panel-popin', () => {
+      if (leave) leave();
+      const v = view(), seen = () => { if (unseen()) put(); check(); };
+      if (v !== window) { v.addEventListener('resize', soon); v.document.addEventListener('visibilitychange', seen); leave = () => { v.removeEventListener('resize', soon); v.document.removeEventListener('visibilitychange', seen); leave = null; }; }
+      if (raf) { raf(); raf = null; }
+      keysTo(); soon(); check(); loops.forEach(l => l.moved()); moving.forEach(m => m.moved());
+    });
+    offs.push(() => { if (leave) leave(); });
 
     // ---- put away, brought back
     function hold(on) {
@@ -562,19 +576,19 @@
       if (fn) try { fn(); } catch (e) { console.error(e); }
       if (!on) loops.forEach(l => l.kick());
     }
-    const check = () => { if (alive) hold(F.min || document.hidden || sheets.some(s => s.stops)); };
+    const check = () => { if (alive) hold(F.min || unseen() || sheets.some(s => s.stops)); };
     const put = () => { if (o.save) try { o.save(); } catch (e) { console.error(e); } };
     F.on(p, 'cade-panel-minimize', () => { put(); closeMenu(); check(); });
     F.on(p, 'cade-panel-restore', () => { relayout(); check(); });
-    F.on(document, 'visibilitychange', () => { if (document.hidden) put(); check(); });
+    F.on(document, 'visibilitychange', () => { if (unseen()) put(); check(); });
     F.on(window, 'pagehide', put);
 
     // ---- something that moves: L = F.loop((dt, t) => …) (dt: seconds, 0.05 at most); L.start(), L.stop()
-    const loops = new Set();
+    const loops = new Set(), moving = new Set();
     function loop(fn, auto) {
-      let id = 0, on = false, last = 0;
-      const tick = t => { id = 0; if (!on || held || !alive) return; const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t; id = requestAnimationFrame(tick); fn(dt, t); };
-      const L = { get on() { return on; }, start() { on = true; if (!id && !held && alive) { last = 0; id = requestAnimationFrame(tick); } return L; }, stop() { on = false; if (id) cancelAnimationFrame(id); id = 0; }, kick() { if (on) L.start(); } };
+      let id = null, on = false, last = 0;
+      const tick = t => { id = null; if (!on || held || !alive) return; const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t; id = frame(tick); fn(dt, t); };
+      const L = { get on() { return on; }, start() { on = true; if (!id && !held && alive) { last = 0; id = frame(tick); } return L; }, stop() { on = false; if (id) id(); id = null; }, kick() { if (on) L.start(); }, moved() { if (id) id(); id = null; L.kick(); } };
       loops.add(L); offs.push(() => L.stop());
       if (auto !== false) L.start();
       return L;
@@ -582,11 +596,12 @@
 
     // Something that takes a moment: F.tween(200, k => { … k from 0 to 1, eased }, done) → { end() } (at once when no motion is wanted)
     function tween(ms, step, done2) {
-      let id = 0, t0 = 0, over = false;
-      const end = () => { if (over) return; over = true; cancelAnimationFrame(id); if (!alive) return; step(1); if (done2) done2(); };
-      const tick = t => { if (over || !alive) return; if (!t0) t0 = t; const k = (t - t0) / ms; if (k >= 1) { end(); return; } step(1 - Math.pow(1 - k, 3)); id = requestAnimationFrame(tick); };
-      if (still() || !(ms > 0) || document.hidden) end(); else id = requestAnimationFrame(tick);
-      return { end, get on() { return !over; } };
+      let id = null, t0 = 0, over = false;
+      const T = { end, get on() { return !over; }, moved: () => end() };
+      function end() { if (over) return; over = true; if (id) id(); moving.delete(T); if (!alive) return; step(1); if (done2) done2(); }
+      const tick = t => { if (over || !alive) return; if (!t0) t0 = t; const k = (t - t0) / ms; if (k >= 1) { end(); return; } step(1 - Math.pow(1 - k, 3)); id = frame(tick); };
+      if (still() || !(ms > 0) || unseen()) end(); else { moving.add(T); id = frame(tick); }
+      return T;
     }
 
     // ---- keys
@@ -700,16 +715,18 @@
     coach.done = () => { if (!coachEl) return; prefs.set(coachEl.dataset.k, 1); coachEl.remove(); coachEl = null; };
     function confetti() {
       if (still()) return;
-      const c = el('canvas', { class: 'ck-confetti', 'aria-hidden': 'true' }), g = c.getContext('2d'), w = c.width = rootEl.clientWidth, h = c.height = rootEl.clientHeight, t0 = performance.now();
+      const c = el('canvas', { class: 'ck-confetti', 'aria-hidden': 'true' }), g = c.getContext('2d'), w = c.width = rootEl.clientWidth, h = c.height = rootEl.clientHeight;
+      let t0 = 0;
       const bits = Array.from({ length: 90 }, (x, i) => ({ x: w * (0.2 + Math.random() * 0.6), y: h * 0.42, vx: (Math.random() - 0.5) * w * 1.6, vy: -h * (0.5 + Math.random() * 0.8), r: 3 + Math.random() * 4, a: Math.random() * 6, s: (Math.random() - 0.5) * 14, c: K.hues[i % 9] }));
       rootEl.append(c);
-      const step = t => { const s = (t - t0) / 1000; if (s > 1.9 || !alive) { c.remove(); return; } g.clearRect(0, 0, w, h); g.globalAlpha = Math.min(1, (1.9 - s) * 2); bits.forEach(b => { g.save(); g.translate(b.x + b.vx * s, b.y + b.vy * s + h * 1.1 * s * s); g.rotate(b.a + b.s * s); g.fillStyle = b.c; g.fillRect(-b.r, -b.r * 0.55, b.r * 2, b.r * 1.1); g.restore(); }); requestAnimationFrame(step); };
-      requestAnimationFrame(step);
+      const step = t => { if (!t0) t0 = t; const s = (t - t0) / 1000; if (s > 1.9 || s < 0 || !alive) { c.remove(); return; } g.clearRect(0, 0, w, h); g.globalAlpha = Math.min(1, (1.9 - s) * 2); bits.forEach(b => { g.save(); g.translate(b.x + b.vx * s, b.y + b.vy * s + h * 1.1 * s * s); g.rotate(b.a + b.s * s); g.fillStyle = b.c; g.fillRect(-b.r, -b.r * 0.55, b.r * 2, b.r * 1.1); g.restore(); }); frame(step); };
+      frame(step);
+      F.later(() => c.remove(), 4000);
     }
 
     // ---- a sharp canvas: C = F.canvas(node); C.size(w, h); draw on C.g in CSS pixels
     function canvas(node) {
-      const C = { el: node, g: node.getContext('2d'), w: 0, h: 0, k: 1, size(w, h) { const k = Math.min(3, window.devicePixelRatio || 1); w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (w !== C.w || h !== C.h || k !== C.k) { C.w = w; C.h = h; C.k = k; node.width = Math.round(w * k); node.height = Math.round(h * k); node.style.width = w + 'px'; node.style.height = h + 'px'; } C.g.setTransform(k, 0, 0, k, 0, 0); return C; }, clear() { C.g.clearRect(0, 0, C.w, C.h); return C.g; } };
+      const C = { el: node, g: node.getContext('2d'), w: 0, h: 0, k: 1, size(w, h) { const k = Math.min(3, view().devicePixelRatio || 1); w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (w !== C.w || h !== C.h || k !== C.k) { C.w = w; C.h = h; C.k = k; node.width = Math.round(w * k); node.height = Math.round(h * k); node.style.width = w + 'px'; node.style.height = h + 'px'; } C.g.setTransform(k, 0, 0, k, 0, 0); return C; }, clear() { C.g.clearRect(0, 0, C.w, C.h); return C.g; } };
       return C;
     }
 
@@ -718,10 +735,11 @@
     function awake(on) {                                                               // the screen stays on
       wantLock = !!on;
       if (!wantLock) { if (lock) { const l = lock; lock = null; l.release().catch(() => {}); } return; }
-      if (lock || !navigator.wakeLock || document.hidden) return;
-      navigator.wakeLock.request('screen').then(l => { if (!alive || !wantLock) { l.release().catch(() => {}); return; } lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); }, () => {});
+      const n = view().navigator;
+      if (lock || !n.wakeLock || unseen()) return;
+      n.wakeLock.request('screen').then(l => { if (!alive || !wantLock) { l.release().catch(() => {}); return; } lock = l; l.addEventListener('release', () => { if (lock !== l) return; lock = null; if (alive && wantLock && view() !== window) awake(true); }); }, () => {});
     }
-    F.on(document, 'visibilitychange', () => { if (!document.hidden && wantLock) awake(true); });
+    F.on(document, 'visibilitychange', () => { if (!unseen() && wantLock) awake(true); });
     offs.push(() => awake(false));
     // F.camera(video, { front: true }) → Promise(stream); the error's .say is a sentence for the user
     function camera(video, c) {
@@ -756,12 +774,13 @@
       put();
       alive = false;
       frames.delete(o.id);
-      if (raf) cancelAnimationFrame(raf);
+      if (raf) raf();
       timers.forEach(t => { clearTimeout(t); clearInterval(t); });
       if (keyDoc) keyDoc.removeEventListener('keydown', onKey, true);
       offs.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
       if (menu) p.ownerDocument.removeEventListener('pointerdown', menu.out, true);
       if (o.close) try { o.close(); } catch (e) { console.error(e); }
+      if (ac && !frames.size) hush();
       if (!finger) try { Cade.editor.focus(); } catch (e) {}
     }
     p._onClose = done;
@@ -770,7 +789,7 @@
     if (o.sound) F.on(p, 'pointerdown', () => { if (prefs.sound) audio(); }, { capture: true, passive: true });
 
     relayout();
-    requestAnimationFrame(() => { given = true; if (alive) relayout(); });   // before the first picture of it, with everything in place
+    frame(() => { given = true; if (alive) relayout(); });   // before the first picture of it, with everything in place
     if (!finger) try { rootEl.focus({ preventScroll: true }); } catch (e) {}
     return F;
   };
