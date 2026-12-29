@@ -1,0 +1,120 @@
+/* Lift Log */
+.liftlog { display: flex; flex-direction: column; }
+.liftlog .ll-main { flex: 1; min-height: 0; padding: 10px 12px 16px; }
+.liftlog .ll-sub { display: block; color: var(--text-muted); font-size: 13px; font-weight: 500; }
+.liftlog .ll-h { margin: 18px 2px 6px; }
+.liftlog h2 { margin: 0; font-size: 20px; }
+
+/* start */
+.liftlog .ll-repeat { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 14px 16px; border: 1px solid var(--ck-soft-line, var(--border)); border-radius: 14px; background: var(--ck-soft, var(--surface-2)); color: var(--text); text-align: left; cursor: pointer; }
+.liftlog .ll-repeat b { font-size: 20px; }
+.liftlog .ll-repeat .ll-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.liftlog .ll-first:only-child { min-height: 100%; }
+.liftlog .ll-rrow { display: flex; align-items: center; border-bottom: var(--ck-line); }
+.liftlog .ll-rrow .ck-row { border-bottom: 0; flex: 1; min-width: 0; }
+.liftlog .ll-week { padding: 10px 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); }
+.liftlog .ll-wk { font-size: 14px; color: var(--text-muted); margin-bottom: 6px; }
+.liftlog .ll-wk b { color: var(--text); font-size: 16px; }
+.liftlog .ll-mbar { display: grid; grid-template-columns: 92px 1fr 28px; align-items: center; gap: 8px; min-height: 24px; font-size: 13px; }
+.liftlog .ll-mbar span { color: var(--text-muted); }
+.liftlog .ll-mbar i { display: block; height: 10px; border-radius: 5px; background: var(--accent); transform-origin: left; transform: scaleX(var(--f)); }
+.liftlog .ll-mbar b { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* the workout */
+.liftlog .ll-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.liftlog .ll-name { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0; padding: 0 2px; border: 0; background: none; color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer; }
+.liftlog .ll-name .ck-i { width: 15px; height: 15px; color: var(--text-faint); flex: none; }
+.liftlog .ll-clock { font-size: 15px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.liftlog .ll-ex { margin: 0 0 12px; padding: 4px 8px 6px; border: var(--ck-line); border-radius: 14px; background: var(--surface); transition: transform .18s var(--ck-ease, ease); }
+.liftlog .ll-ex.drag { position: relative; z-index: 3; transition: none; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.liftlog .ll-exh { display: flex; align-items: center; gap: 2px; }
+.liftlog .ll-grip { touch-action: none; flex: none; width: 36px; height: 48px; display: grid; place-items: center; border: 0; background: none; color: var(--text-faint); cursor: grab; }
+.liftlog .ll-exn { flex: 1; min-width: 0; min-height: 48px; padding: 4px 2px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.liftlog .ll-exn b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liftlog .ll-note { margin: 0 4px 6px; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); color: var(--text-muted); font-size: 13px; white-space: pre-wrap; }
+.liftlog .ll-set { display: grid; grid-template-columns: 26px minmax(0, 1.25fr) 16px minmax(0, 1fr) minmax(0, auto) 52px; align-items: center; gap: 6px; min-height: 52px; padding: 2px 0; border-radius: 10px; transition: background-color .15s; }
+.liftlog .ll-sn { text-align: center; font-size: 13px; font-weight: 700; color: var(--text-muted); }
+.liftlog .ll-set.wu .ll-sn { color: var(--text-faint); }
+.liftlog .ll-v { min-height: 44px; min-width: 0; display: flex; align-items: baseline; line-height: 42px; justify-content: center; gap: 3px; padding: 0 6px; border: var(--ck-line); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.liftlog .ll-v small { font-size: 12px; font-weight: 500; line-height: 1; color: var(--text-muted); }
+.liftlog .ll-x { text-align: center; color: var(--text-faint); font-size: 14px; }
+.liftlog .ll-set.wu .ll-v { font-size: 16px; color: var(--text-muted); }
+.liftlog .ll-ck { width: 52px; height: 44px; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 12px; background: none; color: var(--text-faint); cursor: pointer; transition: background-color .15s, border-color .15s, transform .12s; }
+.liftlog .ll-ck .ck-i { width: 22px; height: 22px; stroke-width: 2.6; }
+.liftlog .ll-set.done { background: color-mix(in srgb, var(--success) 10%, transparent); }
+.liftlog .ll-set.done .ll-ck { background: var(--success); border-color: var(--success); color: #fff; }
+.liftlog .ll-set.done .ll-v { background: transparent; }
+.liftlog .ll-set.pop .ll-ck { animation: ll-pop .24s ease-out; }
+@keyframes ll-pop { 50% { transform: scale(1.14); } }
+.liftlog .ll-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 99px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.liftlog .ll-badge .ck-i { width: 13px; height: 13px; flex: none; }
+.liftlog .ll-gap { width: 0; }
+.liftlog .ll-add { margin: 2px 0 0 26px; }
+
+/* the rest strip */
+.liftlog .ll-rest { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-top: var(--ck-line); background: var(--surface); }
+.liftlog .ll-rest[hidden] { display: none; }
+.liftlog .ll-rest .ck-b.sq { font-size: 14px; font-weight: 700; width: 52px; }
+.liftlog .ll-rbar { position: relative; flex: 1; height: 44px; border-radius: 10px; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; }
+.liftlog .ll-rbar i { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 30%, transparent); transform-origin: left; transition: transform .25s linear; }
+.liftlog .ll-rbar span { position: relative; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.liftlog .ll-rest.over .ll-rbar { background: color-mix(in srgb, var(--success) 25%, transparent); }
+
+/* sheets */
+.ll-sheet .ll-edit { display: flex; flex-direction: column; gap: 12px; }
+.ll-sheet .ll-erow { display: flex; flex-direction: column; gap: 6px; }
+.ll-sheet .ll-big { display: flex; align-items: center; gap: 10px; }
+.ll-sheet .ll-pm { width: 64px; height: 56px; border-radius: 14px; flex: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.ll-sheet .ll-pm .ck-i { width: 26px; height: 26px; }
+.ll-sheet .ll-num { flex: 1; height: 56px; text-align: center; font-size: 28px !important; font-weight: 750; font-variant-numeric: tabular-nums; }
+.ll-sheet .ll-steps .ck-seg { width: 100%; }
+.ll-sheet .ll-steps .ck-seg button { flex: 1; }
+.ll-sheet .ll-plates { margin: 0; color: var(--text-muted); font-size: 14px; text-align: center; }
+.ll-sheet .ll-pick { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.ll-sheet .ll-plist { overflow-y: auto; }
+.ll-sheet .ll-new b { color: var(--accent); }
+.ll-sheet .ll-newex { display: flex; flex-direction: column; gap: 8px; }
+.ll-sheet .ll-chips { flex-wrap: wrap; }
+.ll-sheet .ll-kinds .ck-seg { flex-wrap: wrap; }
+.ll-restset { display: flex; justify-content: center; padding: 8px 0; }
+.ck-result .ll-recs { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; text-align: left; }
+.ck-result .ll-recs li { display: flex; gap: 8px; align-items: flex-start; }
+.ck-result .ll-recs .ck-i { width: 16px; height: 16px; color: var(--accent); flex: none; margin-top: 2px; }
+
+/* history */
+.liftlog .ll-mhead { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.liftlog .ll-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 6px 0 10px; text-align: center; }
+.liftlog .ll-cal > span { font-size: 11px; font-weight: 700; color: var(--text-faint); padding: 2px 0; }
+.liftlog .ll-day { position: relative; min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.liftlog .ll-day.on { color: var(--text); font-weight: 700; background: var(--surface-2); }
+.liftlog .ll-day i { position: absolute; left: 50%; bottom: 6px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+.liftlog .ll-day.today { box-shadow: inset 0 0 0 1.5px var(--border); }
+.liftlog .ll-day[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.liftlog .ll-day[aria-pressed="true"] i { background: #fff; }
+.liftlog .ll-dtop { margin: 4px 2px 10px; }
+.liftlog .ck-row .ck-i.ck-i { flex: none; }
+.liftlog .ck-row b .ck-i { width: 14px; height: 14px; color: var(--accent); vertical-align: -2px; }
+.liftlog .ll-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.liftlog .ll-acts .ck-b { flex: 1 1 40%; }
+.liftlog .ll-chartbox { margin-top: 12px; }
+.liftlog .ll-chartbox .ck-seg { width: 100%; }
+.liftlog .ll-chartbox .ck-seg button { flex: 1; }
+.liftlog .ll-chart { position: relative; height: 180px; margin-top: 8px; cursor: crosshair; }
+.liftlog .ll-chart canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.liftlog .ll-read { margin: 4px 2px 0; font-size: 14px; font-weight: 600; min-height: 20px; font-variant-numeric: tabular-nums; }
+.liftlog .ll-reps { display: flex; flex-wrap: wrap; gap: 6px; }
+.liftlog .ll-reps span { padding: 4px 10px; border-radius: 99px; background: var(--surface-2); font-size: 13px; color: var(--text-muted); }
+.liftlog .ll-reps b { color: var(--text); }
+
+/* small and sideways */
+.liftlog.ck-wide .ll-main { padding-left: max(12px, calc((100% - 640px) / 2)); padding-right: max(12px, calc((100% - 640px) / 2)); }
+.liftlog.ck-low .ll-chart { height: 130px; }
+/* little height: the rest strip beside the buttons, not over them */
+.liftlog.ck-low { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; }
+.liftlog.ck-low > .ll-main { grid-column: 1 / 3; }
+.liftlog.ck-low > .ll-rest { grid-column: 1; border-top: var(--ck-line); }
+.liftlog.ck-low > .ll-bar { grid-column: 2; }
+.liftlog.ck-low > .ll-rest[hidden] + .ll-bar { grid-column: 1 / 3; }
+.liftlog.ck-low > .ll-bar .ck-tool { min-width: 120px; }
+@media (max-width: 360px) { .liftlog .ll-set { grid-template-columns: 22px minmax(0, 1.25fr) 12px minmax(0, 1fr) minmax(0, auto) 48px; gap: 4px; } .liftlog .ll-ck { width: 48px; } .liftlog .ll-v { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .liftlog .ll-ex, .liftlog .ll-ck, .liftlog .ll-rbar i { transition: none; } .liftlog .ll-set.pop .ll-ck { animation: none; } }

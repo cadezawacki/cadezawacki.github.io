@@ -1922,19 +1922,19 @@
     Cade.registerWidget({
       name: 'Digest now', icon: '↪',
       description: 'File the digest room — or this room’s @digest lines — into your todo list now (' + MOD + '+D)',
-      tags: 'digest,todo,file,move,capture,inbox,tasks,@digest,send to todo',
+      tags: 'digest,todo,file,move,capture,inbox,tasks,@digest,send to todo', category: 'command',
       open: function () { try { Cade.closeAllMenus(); } catch (e) {} digestOpen('command'); },
     });
     Cade.registerWidget({
       name: 'Open Todo', icon: '☑',
       description: 'Your todo list — groups, tags, stats, filters by when and where things came from',
-      tags: 'todo,todos,tasks,checklist,list,digest,done,stats',
+      tags: 'todo,todos,tasks,checklist,list,digest,done,stats', category: 'plan',
       open: function () { goRoom(todoRoom()); },
     });
     Cade.registerWidget({
       name: 'Todo List', icon: '☑',
       description: 'Your todo list in a floating window — tick, add, edit and move items from any room',
-      tags: 'todo,todos,tasks,checklist,list,floating,window,panel,widget,pop out,digest',
+      tags: 'todo,todos,tasks,checklist,list,floating,window,panel,widget,pop out,digest', category: 'plan',
       open: function () {
         try { Cade.closeAllMenus(); } catch (e) {}
         if (V.popped && V.panel && V.panel.isConnected) {
@@ -1946,7 +1946,7 @@
     Cade.registerWidget({
       name: 'Open Digest', icon: '📥',
       description: 'The capture room — anything typed there moves to your todo list when you leave',
-      tags: 'digest,capture,inbox,quick,jot,todo,brain dump',
+      tags: 'digest,capture,inbox,quick,jot,todo,brain dump', category: 'plan',
       open: function () { goRoom(digestRoom()); },
     });
     try {

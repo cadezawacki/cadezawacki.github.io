@@ -1,0 +1,8 @@
+/* Queens (the rest is the kit's: txt/core/widget-kit.css) */
+
+.queens .ck-cell small { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.queens .ck-cell small .ck-i { width: 14px; height: 14px; }
+.queens .ck-cell.done small { color: var(--accent); }
+/* why a hint is right: above the board on the canvas; here only where the board has the whole height */
+.qu-why { display: none; margin: 14px 0 0; min-height: 1px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.queens.ck-wide .qu-why { display: block; }

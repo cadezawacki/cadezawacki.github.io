@@ -285,6 +285,11 @@ test('counts: fractions, plural / singular nouns, containers, x-notation', funct
     ['1 (14 oz) can coconut milk', 2, '2 (14 oz) cans coconut milk'],
     ['2 (15-ounce) cans black beans', 0.5, '1 (15-ounce) can black beans'],
     ['2 x 400g tins chopped tomatoes', 0.5, '1 x 400g tin chopped tomatoes'],
+    ['1 can (28 oz) whole tomatoes', 2, '2 cans (28 oz) whole tomatoes'],           // how large each can is: it stays
+    ['1 can (14-1/2 ounces) diced tomatoes', 0.5, '1/2 can (14-1/2 ounces) diced tomatoes'],
+    ['1 package (8 oz/225g) cream cheese', 2, '2 packages (8 oz/225g) cream cheese'],
+    ['3 cans (42 oz total) broth', 2, '6 cans (5 1/4 lb total) broth'],             // all of them together: it grows
+    ['2 cups (1 can) beans', 2, '4 cups (2 cans) beans'],
     ['x2 eggs', 2, 'x4 eggs'],
     ['3x bananas', 2, '6x bananas'],
     ['1 stick (113g) butter, softened', 2, '2 sticks (225g) butter, softened'],

@@ -1,0 +1,9 @@
+/* Air Hockey: the table is the canvas; everything else is the kit's (txt/core/widget-kit.css) */
+.airhockey { padding: 6px; }
+/* the table needs all of a wide panel: no side column */
+.airhockey.ck-wide > .ck-stage { position: relative; left: auto; top: auto; bottom: auto; width: auto; }
+.airhockey canvas.ah-play { cursor: none; }
+.ah-form { display: flex; flex-direction: column; gap: 14px; }
+.ah-rec { font-size: 12px; color: var(--text-muted); }
+/* the first hint stands over the table, not over the paddle */
+.airhockey .ck-coach { bottom: auto; top: 27%; }

@@ -1,0 +1,60 @@
+/* Backgammon: the board is a canvas, the dice are buttons; the rest is the kit's (txt/core/widget-kit.css) */
+.backgammon .ck-stage { margin: 0; }
+.bg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
+.bg-pl { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: 10px; transition: border-color .16s, background-color .16s; }
+.bg-pl[data-pl="1"] { text-align: right; }
+.bg-pl > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bg-pl .ck-k { overflow: hidden; text-overflow: ellipsis; }
+.bg-pl.on { border-color: var(--ck-soft-line); background: var(--ck-soft); }
+.bg-pl.busy .bg-chk { animation: bg-think 1s ease-in-out infinite; }
+.bg-match { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; text-align: center; }
+.bg-match .ck-v { font-size: 17px; }
+.bg-pl .ck-v small { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; }
+.bg-chk { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.bg-chk.w { background: radial-gradient(circle at 32% 30%, #fffdf7 0, #efe8d8 60%, #cfc5b0 100%); box-shadow: 0 1px 2px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.bg-chk.d { background: radial-gradient(circle at 32% 30%, #6b6b6b 0, #333 55%, #151515 100%); }
+@keyframes bg-think { 50% { transform: scale(.82); } }
+.bg-bar { align-items: stretch; }
+.bg-bar > .ck-tool { flex: 1 1 0; }
+.bg-dice {
+  flex: 2 1 0; min-width: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 8px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text-muted); cursor: pointer; font: 600 12px/1 var(--font-body);
+}
+.bg-dice b { font-size: 13px; font-weight: 700; color: inherit; }
+.bg-dice.go { border-color: var(--accent); background: var(--ck-soft); color: var(--accent); }
+.bg-dice.go .bg-die.blank { animation: bg-nudge 1.6s ease-in-out infinite; }
+.bg-dice:disabled { opacity: 1 !important; cursor: default; }
+.bg-die { position: relative; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); flex: none; width: 36px; height: 36px; padding: 5px; border-radius: 8px; background: linear-gradient(145deg, #ffffff, #e9e6de); box-shadow: 0 1px 2px rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(0, 0, 0, .14), inset 0 -2px 0 rgba(0, 0, 0, .08); transition: opacity .18s, transform .18s; }
+.bg-die s { display: block; place-self: center; width: 7px; height: 7px; border-radius: 50%; }
+.bg-die s.on { background: #2a2622; }
+.bg-die.dark { background: linear-gradient(145deg, #4a4a4a, #222); box-shadow: 0 1px 2px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .3); }
+.bg-die.dark s.on { background: #f4f1ea; }
+.bg-die.sm { width: 30px; height: 30px; padding: 4px; }
+.bg-die.sm s { width: 6px; height: 6px; }
+.bg-die.used { opacity: .28; transform: scale(.9); }
+.bg-die.blank { opacity: .55; }
+.bg-dice.go .bg-die.blank { opacity: .9; }
+.bg-dice.rolling .bg-die { animation: bg-tumble .36s ease-out; }
+.bg-dice.rolling .bg-die:nth-child(2) { animation-duration: .42s; }
+@keyframes bg-tumble { 0% { transform: translate(-14px, -6px) rotate(-120deg); } 60% { transform: translate(3px, 1px) rotate(16deg); } 100% { transform: none; } }
+@keyframes bg-nudge { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(-10deg); } 90% { transform: rotate(8deg); } }
+.bg-op { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bg-op small { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.bg-new { display: flex; flex-direction: column; gap: 14px; }
+.bg-cpu { display: flex; flex-direction: column; gap: 6px; }
+.bg-stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.bg-stats th, .bg-stats td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--border); font-size: 14px; }
+.bg-stats thead th { vertical-align: bottom; font-size: 11px; }
+.bg-stats thead tr:first-child th { padding-top: 0; }
+.bg-stats th.bg-won { text-align: center; padding-bottom: 2px; border-bottom-color: transparent; }
+.bg-stats tbody th { text-align: left; font-weight: 700; }
+.bg-stats tr.on th, .bg-stats tr.on td { color: var(--accent); }
+.bg-stats tr:last-child th, .bg-stats tr:last-child td { border-bottom: 0; }
+.bg-final { display: flex; align-items: baseline; gap: 10px; }
+.bg-final b { font-size: 32px; font-weight: 700; }
+.bg-final i { font-style: normal; color: var(--text-muted); font-size: 24px; }
+.bg-final span { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.ck-wide .bg-top { flex-wrap: wrap; }
+.ck-wide .bg-bar { flex-wrap: wrap; }
+.ck-wide .bg-dice { flex: 1 1 100%; order: -1; }
+.ck-touch .ck.backgammon:not(.ck-wide) { padding-left: 6px; padding-right: 6px; }

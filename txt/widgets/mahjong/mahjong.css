@@ -1,0 +1,15 @@
+/* Mahjong Solitaire: the board is a canvas; everything else is the kit's (txt/core/widget-kit.css) */
+.mahjong .ck-stage { margin: 0 -6px; }
+.mahjong .ck-stat:first-child { flex: 1 1 auto; }
+.mj-stuck { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 20px; border: var(--ck-line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-lg); animation: ck-in .2s var(--ck-ease); }
+.mj-stuck b { font-size: 15px; }
+.mj-lays { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.mj-lay { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 9px; border: var(--ck-line); border-radius: 10px; background: var(--surface-2); color: var(--text); cursor: pointer; }
+.mj-lay[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.mj-lay b { font-size: 14px; }
+.mj-lay span { font-size: 12px; color: var(--text-muted); }
+@media (hover: hover) { .mj-lay:hover { border-color: var(--ck-soft-line); } }
+/* a small phone: the readouts and the tools get smaller, the board larger */
+.mahjong.mj-tight { gap: 6px; padding-top: 6px; padding-bottom: 6px; }
+.mahjong.mj-tight .ck-v { font-size: 15px; }
+.mahjong.mj-tight .ck-tool { min-height: 44px; gap: 2px; padding: 3px 4px; }

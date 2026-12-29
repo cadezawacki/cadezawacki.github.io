@@ -487,21 +487,21 @@
   }
   Cade.registerWidget({
     name: 'Bookmarks', description: 'Bookmarked lines of this room \u2014 click to jump, remove, clear all',
-    icon: '\ud83d\udd16', tags: 'bookmark,bookmarks,mark,line,jump,goto,navigate,f2', open: openPanel,
+    icon: '\ud83d\udd16', tags: 'bookmark,bookmarks,mark,line,jump,goto,navigate,f2', category: 'write', open: openPanel,
   });
   Cade.registerWidget({
     name: 'Toggle Bookmark', description: 'Bookmark the caret\u2019s line, or remove its bookmark (Ctrl/Cmd+F2)',
-    icon: '\ud83d\udccc', tags: 'bookmark,toggle,mark,line,pin',
+    icon: '\ud83d\udccc', tags: 'bookmark,toggle,mark,line,pin', category: 'command',
     open: withEditor(function (ed) { toggle(ed); if (fine()) ed.focus(); }),
   });
   Cade.registerWidget({
     name: 'Next Bookmark', description: 'Jump to the next bookmarked line (F2)',
-    icon: '\u2b07\ufe0f', tags: 'bookmark,next,jump,goto,line,navigate',
+    icon: '\u2b07\ufe0f', tags: 'bookmark,next,jump,goto,line,navigate', category: 'command',
     open: withEditor(function (ed) { jump(ed, 1, fine()); }),
   });
   Cade.registerWidget({
     name: 'Previous Bookmark', description: 'Jump to the previous bookmarked line (Shift+F2)',
-    icon: '\u2b06\ufe0f', tags: 'bookmark,previous,prev,jump,goto,line,navigate',
+    icon: '\u2b06\ufe0f', tags: 'bookmark,previous,prev,jump,goto,line,navigate', category: 'command',
     open: withEditor(function (ed) { jump(ed, -1, fine()); }),
   });
 

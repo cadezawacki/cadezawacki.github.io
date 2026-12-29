@@ -74,6 +74,8 @@ in subfolders. Single-file modules are allowed but a folder is the convention.
 
 Real, working examples to read and copy from:
 - Widget: `txt/widgets/breakout/breakout.js`, `txt/widgets/snake/snake.js`
+- Widget on the widget kit (phone first): `txt/widgets/colorpour/colorpour.js` (a game),
+  `txt/widgets/flashcards/flashcards.js` (a utility)
 - Widget using the room system (`Cade.roomsApi`) + a synced blob: `txt/widgets/calendar/calendar.js`
 - Widget with core shims + module-registered settings: `txt/widgets/timer/timer.js`
 - Script pack (many scripts, one file): `txt/scripts/pack-lines/pack-lines.js`
@@ -148,6 +150,12 @@ A module file **must** be:
 A widget is a launchable tool — usually a floating panel. It shows up in the
 Ctrl+K palette and opens when selected.
 
+The steps below show what a widget is made of. A new one is best built on the
+**widget kit** (`"kit": true`; `cade-api.md`, “The widget kit”): its panel fits a
+phone, a desktop, its own window and its own page, and sheets, buttons, icons,
+sounds, saving and dragging are there and look the same everywhere. Start from
+`widgets/colorpour` (a game) or `widgets/flashcards` (a utility).
+
 ### 5.1 Create `txt/widgets/hello/hello.js`
 
 ```js
@@ -201,6 +209,8 @@ drag, close ×) is provided by `Cade.mkPanel`; you only style the body.
   "description": "A tiny example widget",
   "icon": "👋",
   "tags": "example,hello,demo",
+  "category": "home",
+  "since": "2026-12-29",
   "entry": "widgets/hello/hello.js",
   "css": "widgets/hello/hello.css"
 }
@@ -213,7 +223,7 @@ version replaces it after load — they dedupe by `name`).
 ### 5.4 Finish
 
 Validate, then `node tools/release.js`. Done — the widget now appears in Ctrl+K
-and loads on first open.
+and in the Widget Library, and loads on first open.
 
 > Patterns worth copying from the games: persistent high score via
 > `Cade.store.get/set`, a `requestAnimationFrame` loop that self-stops when
@@ -509,12 +519,18 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "description": "…",            // palette description
       "icon": "🐍",                  // emoji or inline <svg> string
       "tags": "game,snake,arcade",   // comma list, fuzzy-search keywords
+      "category": "action",          // widget: its shelf in the Widget Library, and for a
+                                     // game in the Arcade (the ids: CATS in
+                                     // widgets/library/library.js; “command”: not listed)
+      "since": "2026-12-29",         // widget: the day it came; shown under New for a while
       "entry": "widgets/snake/snake.js",   // REQUIRED. path RELATIVE to ./txt/
       "css": "widgets/snake/snake.css",    // optional, precached for offline
       "precache": ["widgets/snake/assets/x.png"], // optional extra files for offline
       "needs": true,                 // widget: every script and style in `precache` is
                                      // asked for as soon as it opens, so fetch them along
                                      // with the entry (a list: only these are)
+      "kit": true,                   // widget: built on the widget kit (window.CadeKit),
+                                     // which is loaded before its entry
       "settingKey": "plugins.foo",   // plugin only: gates load behind a toggle
       "section": "Editor",           // plugin only: Settings section for the toggle
       "default": false,              // plugin only: initial toggle value
@@ -547,14 +563,15 @@ the `entry`, `css`, and `precache` files of the modules **kept offline**:
   the rest of an eager widget (core, panel, styles) is cached when it's used
   and can be cleared like any other widget's;
 - widgets marked `"offline": "always"`: use it for an important widget that
-  must work offline even if it has never been opened (Storage Insights, and
-  Reminders, whose alert screen shows every module's alerts);
+  must work offline even if it has never been opened (Storage Insights, the
+  Widget Library, and Reminders, whose alert screen shows every module's alerts);
 - widgets the user pinned ("Keep offline" in Storage Insights);
 - on an update, widgets the previous version had cached that were opened in the
   last 90 days.
 
-Any other widget is cached the first time it's opened, so list every file it
-needs in `css` / `precache`. Pins and last-opened times live in the page
+Any other widget is cached the first time it's opened: what it loads right away,
+and a few seconds later the rest of what it lists, so list every file it needs in
+`css` / `precache`. Pins and last-opened times live in the page
 (`Cade.offline`) and are mirrored to the `cade-meta` cache for the worker.
 **Force reload** empties the app cache and downloads again only what is kept
 offline; Storage Insights lists what is cached, its size, and clears one widget
@@ -583,11 +600,8 @@ page.** What is new comes in afterwards:
   change shows on the second reload.
 
 **A page that is opened** comes from a second copy of `txt.html` that the worker
-makes, with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage` in
-`sw.js`): the start picture (section 15) is on the screen before the browser has
-read the rest, and Chrome keeps the compiled code of script files, but not of
-scripts inside a page. They exist only in the cache. Whenever one is missing, the
-page is served whole.
+makes for the first frame's sake: the start page (section 15). It and its files exist
+only in the cache. Whenever one of them is missing, the page is served whole.
 
 ---
 
@@ -607,6 +621,10 @@ node txt/core/sw-offline.test.js
 node txt/core/startpic.test.js
 # (if you DID edit how rooms are synced, section 16) two devices, bad connections
 node txt/core/sync.test.js
+# (if you DID edit the widget kit) its part without a page
+node txt/core/widget-kit.test.js
+# (if you DID edit the spelling) the dictionary
+node txt/core/spell.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
 ```
@@ -665,14 +683,31 @@ order (search `txt.html` for "STARTING UP"):
 3. the plugins that change the editor, together, in one step. Now the page looks
    like the picture, and the picture goes (`_startShown`);
 4. the sync library, when sync is set up; then the room connects;
-5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling
-   (in a worker of its own).
+5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling.
+
+**The start page.** A browser may run all of a page's scripts before it draws anything
+(Safari does, unless reading the page takes it longer than a frame). So `sw.js` ("the
+start page") makes another one of `txt.html`, which the first frame needs nothing but:
+
+- of the `<head>` everything but its script, and of the app's style (`<style data-app>`)
+  only the rules above the mark `up to here before the first frame`: the colors, `<html>`,
+  `<body>`. A rule that says something about `<html>` or `<body>` themselves goes above it,
+  or everything is laid out twice;
+- the start picture, ready to be drawn, with the fonts it uses;
+- all the rest in a `<template>`, put in place piece by piece once that frame is on the
+  screen; the two big scripts as files (`./__cade/txt-<hash>.js`), of which Chrome keeps
+  the compiled code.
+
+It lies in a small cache of its own (`cade-start`), from which Chrome and newer Safaris
+take the plain address without waking the worker. `sw-offline.test.js` puts the real one
+together again and compares it with `txt.html`.
 
 **The start picture.** The scripts need a moment, on a phone half a second and more.
 `txt/core/startpic.js` saves what is on the screen (markup, the style rules it uses,
 the first lines of the note) once the page is idle, after changes and when the app is
-put away; the first script in `<body>` puts it up at the next start, in the theme of
-the day and with the note's text as it is now. It should look exactly like the page
+put away: into the start page, and into `localStorage`. The first script in `<body>`
+looks at the next start whether it is still right (the room, the theme, the note's text
+as it is now), and otherwise puts up another. It should look exactly like the page
 underneath, so:
 
 - a bar or button that is always on the screen and sits directly in `<body>` belongs
@@ -681,7 +716,7 @@ underneath, so:
 - what a start can't know yet looks in it as it does when the app starts (`FRESH`);
 - rooms with a password, and rooms that keep no copy on this device, are in it
   without a word of their text. Whatever takes a room's text off the device calls
-  `_startPicDrop(name)`;
+  `_startPicDrop(name)`, which clears that room's picture whichever tab made it;
 - nothing depends on it: without a picture the app starts as it would anyway.
 
 What keeps it that way:
@@ -691,6 +726,9 @@ What keeps it that way:
   `await Cade.zipLib()`. Never a `<script src>` in the `<head>`.
 - **An eager widget's `entry` is a small boot file.** The rest loads when the
   widget is opened.
+- **Memory counts as well.** A phone closes the apps that need the most first, and the
+  next look at the app is a cold start. Big data is kept in the form that is used, not in
+  the one it came in (`txt/core/spell.js`: a dictionary in 2 MB instead of 60).
 - **Don't ask for sizes while the page starts** (`innerWidth`, `offsetHeight`,
   `getBoundingClientRect`, `visualViewport.height`, `document.fonts.ready`): each
   makes the browser lay out a half-built page. Wait for `_firstPaint` or a
@@ -740,6 +778,12 @@ What keeps every line:
   was sent are read at one moment (`_openText`), each window has the base of its own text
   in memory (`_inHere`), and the base is moved only when a write was answered or was
   found on the server.
+- **Nothing at all under a room's name is no empty note** (that one is an encrypted empty
+  text). The database is another one now, or was emptied, and the copy here may be the
+  last; or the room was just deleted on another device, which says so a moment later. So
+  the text here stays, and goes up after some seconds if the account still has the room
+  (`_sendGone`). Copies of idle rooms are only dropped here after the server was asked
+  which rooms it has (`_askServerRooms`); one it lacks stays, and can't be made sync-only.
 - **A write that arrived without an answer** is found by `_sentArrived`: by its
   signature or its text, or because every line it changed is there as it is
   (`_mergeHas`). A longer line that has it as a part doesn't count: that may be another

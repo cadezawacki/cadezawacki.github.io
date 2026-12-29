@@ -1,0 +1,14 @@
+/* FreeCell & More: the table is a canvas; everything else is the kit's (txt/core/widget-kit.css) */
+.patience .ck-stage { margin: 0 -4px; }
+.patience .ck-stat em { letter-spacing: .04em; }
+.patience .ck-tool.go span { color: #fff; }
+.patience.ck-wide .ck-seg.tabs { flex-wrap: wrap; margin: 0; padding: 0; }             /* the names whole in the narrow column: two and two */
+.patience.ck-wide .ck-seg.tabs button { flex: 1 0 50%; }
+.pt-stats { display: flex; flex-direction: column; gap: 14px; }
+.pt-st { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: var(--ck-line); }
+.pt-st:last-child { border-bottom: 0; padding-bottom: 0; }
+.pt-st > b { font-size: 14px; }
+.pt-st .ck-stats { align-items: flex-start; justify-content: flex-start; gap: 18px; }
+.pt-st .ck-stat em { display: block; margin: 2px 0 0; }
+.pt-st .ck-stat:last-child { align-items: flex-start; }
+.pt-err { color: var(--error); }

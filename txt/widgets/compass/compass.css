@@ -1,0 +1,36 @@
+/* Compass */
+.ck.cp { align-items: stretch; gap: 6px; }
+.cp .cp-read { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex: none; padding-top: 4px; font-variant-numeric: tabular-nums; }
+.cp .cp-deg { display: inline-flex; align-items: flex-start; }
+.cp .cp-num { font-size: 56px; font-weight: 650; line-height: 1; letter-spacing: -0.02em; min-width: 2.2ch; text-align: right; }
+.cp .cp-unit { font-size: 30px; font-weight: 500; color: var(--text-muted); line-height: 1; }
+.cp .cp-pt { font-size: 26px; font-weight: 600; color: var(--text-muted); min-width: 2ch; }
+.cp .cp-ref { align-self: center; font-size: 12px; font-weight: 700; min-width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; border: var(--ck-line); color: var(--text-muted); }
+.cp .cp-ref:empty { visibility: hidden; }
+.cp .cp-off { text-align: center; min-height: 18px; flex: none; font-size: 14px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cp .cp-off.on { color: var(--accent); }
+.cp .cp-dial { flex: 1; min-height: 140px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.cp .cp-dial canvas { display: block; }
+.cp .cp-sun { display: flex; justify-content: center; gap: 18px; flex: none; min-height: 18px; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cp .cp-sun b { color: var(--text); font-weight: 600; }
+.cp .cp-sun i { font-style: normal; }
+.cp .cp-foot { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.cp .cp-note { margin: 0; text-align: center; font-size: 13px; color: var(--text-muted); }
+.cp .cp-spot, .cp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cp .cp-spot > .ck-i:first-child, .cp-row > .ck-i:first-child { color: var(--accent); flex: none; }
+.cp .cp-spot > .ck-i:last-child, .cp-row > .ck-i:last-child { opacity: .45; flex: none; }
+.cp-spot-n { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.cp-spot-n > b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-spot-n .ck-v { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cp-spot-n .ck-v b { color: var(--text); font-weight: 600; }
+.cp-list { display: flex; flex-direction: column; gap: 6px; }
+.cp-coords { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.cp-c { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+.cp-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cp-acts .ck-b { text-decoration: none; }
+/* sideways: the dial on the left, the rest beside it */
+.ck.cp.ck-wide.ck-low { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr auto; column-gap: 16px; }
+.ck.cp.ck-wide.ck-low .cp-dial { grid-column: 1; grid-row: 1 / 5; min-height: 0; }
+.ck.cp.ck-wide.ck-low .cp-read, .ck.cp.ck-wide.ck-low .cp-off, .ck.cp.ck-wide.ck-low .cp-sun, .ck.cp.ck-wide.ck-low .cp-foot { grid-column: 2; }
+.ck.cp.ck-wide.ck-low .cp-foot { grid-row: 4; }
+.ck.cp.ck-low .cp-num { font-size: 44px; }

@@ -20,16 +20,16 @@ function cut(from, to) {
 const fun = (name) => cut((html.includes('\nasync function ' + name + '(') ? 'async function ' : 'function ') + name + '(', '\n}\n');
 const NAMES = {
   const: ['FB_CHUNK_SIZE', 'SPLIT_LCS_MAX', '_streamServer', '_lastPushAt', 'WRITE_STALL_MS', '_RECENT_PUSH_MAX', '_recentPushSigs', 'ROOM_LOCK_SENTINEL', '_fbLink', '_verOwed', '_ours', '_roomPushQ', '_roomOps', '_roomUnsent', 'DIVERGENCE_IDLE_MS', 'DIVERGENCE_REPAIR_MIN_GAP'],
-  let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer'],
+  let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer', '_goneTimer'],
   fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
     '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_fbHoldText', '_sentArrived', '_writeRoomText', '_serializeRoomPush', 'pushTextToServer', 'pushRoomTextQuiet', '_servicePendingBroadcast', '_doBroadcast', '_holdServerText', 'flushIfDirty',
     '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', '_remoteChanges', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
-    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeLine', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
-    '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomSendLater', '_roomSendUnsent'],
+    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeLine', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
+    '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomFreshen', '_roomSendLater', '_roomSendUnsent'],
 };
 const SRC = [
   'const { store, editor, syncState, sleep, setTimeout, clearTimeout, setInterval, clearInterval, Date, Math, BroadcastChannel, db, out } = env, rooms = ["note"], navigator = { onLine: true }, window = { __cadeMergeCore: env.core }, roomMeta = {}, console = { log() {}, warn() {}, error() {} };',
-  'let activeRoom = env.open ? "note" : "other";',
+  'let activeRoom = env.open ? "note" : "other", _wsPulledOnce = true; const _roomWatches = new Map();',
   ...['const', 'let'].flatMap(kind => NAMES[kind].map(n => cut(kind + ' ' + n + ' = ', '\n'))),
   // What isn't looked at here: a text is "encrypted" with a number, so that no two writes look the same.
   'let nonce = 0; const sessionRoomPasswords = {}, encryptText = async (t) => { await sleep(env.slow()); return env.name + env.run + "." + (++nonce) + "|" + t; }, decodeRoomPlain = async (r, enc) => { await sleep(env.slow() / 4); return enc.slice(enc.indexOf("|") + 1); };',
@@ -60,7 +60,7 @@ const SRC = [
     attachConnListener(db);
     syncState.idleCheckTimer = setInterval(tryApplyPendingRemote, 500);
   };`,
-  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
+  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), freshen: () => _roomFreshen("note", true), list(r, read) { rooms.splice(0, 9, ...r); _wsPulledOnce = read; }, beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
 ].join('\n');
 
 // ---- time, the database, a device ------------------------------------------------
@@ -403,6 +403,102 @@ test('the caret stays where somebody is typing when changes come in above and be
   assert.strictEqual(at('milk, eg| and tea', 'oat milk, eg and green tea'), 'oat milk, eg| and green tea');                // in the same line
   assert.strictEqual(at('one\ntwo mi|', 'two mi\nthree'), 'two mi|\nthree');                                            // the line above is gone
   assert.strictEqual(at('mi|', 'something else'), 'something else|');                                                   // its own word is gone
+});
+
+// ---- nothing at all under the room's name: another database, or a room just deleted elsewhere ----
+test('a room the server has nothing of keeps its text, and that goes up after a while', async () => {
+  const W = world(40), [a] = W.start(BASE, true);
+  W.node = W.v = null;
+  await W.run((async () => {
+    await a.meet();
+    assert.deepStrictEqual([a.text, W.writes], [BASE, 0]);
+    await W.sleep(8000);
+  })());
+  assert.deepStrictEqual([a.text, W.text(), a.X.base('note'), W.writes], [BASE, BASE, BASE, 1]);
+});
+
+test('unless the room is no longer one of the account’s; and not before that is known', async () => {
+  const W = world(41), [a] = W.start(BASE, true);
+  W.node = W.v = null;
+  a.X.list(['note'], false);
+  await W.run((async () => { await a.meet(); await W.sleep(20000); })());
+  assert.deepStrictEqual([a.text, W.writes], [BASE, 0]);
+  a.X.list([], true);
+  await W.run(W.sleep(20000));
+  assert.deepStrictEqual([a.text, W.writes], [BASE, 0]);
+});
+
+test('what another device sends meanwhile is taken, not written over', async () => {
+  const W = world(42), [a] = W.start(BASE, true);
+  W.node = W.v = null;
+  await W.run((async () => { await a.meet(); W.put('text', 'S|' + after(BASE, 'one', 'from B')); W.v = 1; await W.sleep(20000); })());
+  assert.deepStrictEqual([W.text(), W.writes], [after(BASE, 'one', 'from B'), 1]);
+  await W.run(a.meet());
+  assert.strictEqual(a.text, W.text());
+});
+
+test('a note that was emptied elsewhere is empty here, too', async () => {
+  const W = world(43), [a] = W.start(BASE, true);
+  W.node = 'S|'; W.v = 6;
+  await W.run((async () => { await a.meet(); await W.sleep(20000); })());
+  assert.deepStrictEqual([a.text, a.X.base('note'), W.writes], ['', '', 0]);
+});
+
+test('typing goes up with all the rest of the text', async () => {
+  for (let i = 0; i < 40; i++) {
+    const W = world(1000 + i), [[a]] = W.living(BASE, 'open');
+    await W.run((async () => {
+      await W.sleep(3000);
+      if (i % 2) { a.cut(); W.node = W.v = null; await W.sleep(300); a.back(); } else W.put('text', W.v = null);
+      await W.sleep(W.rnd() * 9000);
+      a.type(t => after(t, 'one', 'from A'));
+      await W.sleep(W.rnd() * 900);
+      if (i % 4 > 1) { a.type(() => BASE); await W.sleep(6000); assert.strictEqual(a.text, BASE); a.type(t => after(t, 'one', 'from A')); }      // (taken back, and again)
+      await W.sleep(20000);
+    })());
+    assert.deepStrictEqual([a.text, W.text()], [after(BASE, 'one', 'from A'), a.text]);
+  }
+});
+
+test('a room that isn’t open: its changes go up with all the rest, and reading it anew keeps it', async () => {
+  const W = world(44), [a] = W.start(BASE, false);
+  W.node = W.v = null;
+  let read;
+  await W.run((async () => { read = await a.X.freshen(); })());
+  assert.deepStrictEqual([read, a.text, W.writes], [BASE, BASE, 0]);
+  a.text = after(BASE, 'one', 'from A');
+  assert.strictEqual((await (async () => { let r; await W.run((async () => { r = await a.X.pushOther(); })()); return r; })()).pushed, true);
+  assert.deepStrictEqual([a.text, W.text()], [after(BASE, 'one', 'from A'), a.text]);
+});
+
+// ---- what goes from the device by itself ------------------------------------------------
+const TIDY = cut('const ROOM_CONTENT_PREFIXES = ', '\nwindow.__evictStaleRoomCaches = ') + cut('window.__evictStaleRoomCaches = ', '\n};\n').replace('window.__evictStaleRoomCaches = ', '');
+// kept: what the device has. rooms: the list this tab knows; told: rooms another tab has added to it since.
+// Those in fresh were opened today, the others a month ago. server: the rooms the database lists (null: no answer)
+function tidy(kept, { rooms, told = [], fresh = [], server, full }) {
+  const m = new Map(Object.entries(kept)), DAY = 86400000, now = 1000 * DAY, all = rooms.concat(told);
+  const store = { ok: true, get: k => m.has(k) ? m.get(k) : null, set: (k, v) => { m.set(k, String(v)); }, remove: k => { m.delete(k); }, keys: () => [...m.keys()], sizeOf: k => (m.get(k) || '').length };
+  store.set('cade-firebase-url', 'https://db.example'); store.set('cade-sync-key', 'k'); store.set('cade-rooms', JSON.stringify(all));
+  store.set('cade-room-lastopen', JSON.stringify(Object.fromEntries(all.map(r => [r, fresh.includes(r) ? now : now - 30 * DAY]))));
+  const X = new Function('env', `const { store, Date, rooms, server, full } = env, navigator = { onLine: true }, window = { __roomsApi: {} }, document = { addEventListener() {} }, syncState = { roomName: '' }, roomMeta = {}, activeRoom = 'open',
+    showToast = () => {}, _fmtKB = String, _startPicDrop = () => {}, _syncConfigured = () => true, roomIsSyncOnly = () => false, setTimeout = () => {},
+    _restGetJson = async () => { if (!server) throw new Error('no list'); return Object.fromEntries(server.map(r => [r, true])); }, _restFetchRoomVal = async () => { throw new Error('no answer'); };
+    ${TIDY.replace(/\nfunction _syncConfigured\(.*/, '')}
+    return async () => { await _askServerRooms(); window.__offloadIdleRooms(); window.__evictStaleRoomCaches(full); };`)({ store, Date: { now: () => now }, rooms, server, full });
+  return X().then(() => [...m.keys()].filter(k => k.startsWith('cade-room-cache:')).map(k => k.slice(16)).sort().join(' '));
+}
+const same = (...names) => Object.fromEntries(names.flatMap(r => [['cade-room-cache:' + r, 'text of ' + r], ['cade-room-synced:' + r, 'text of ' + r]]));
+
+test('the clean-up: only what is on the server and has been idle goes', async () => {
+  const kept = Object.assign(same('open', 'idle', 'fresh', 'gone'), { 'cade-room-cache:typed': 'text of typed, and more', 'cade-room-synced:typed': 'text of typed', 'cade-room-cache:never': 'never sent' }), rooms = ['open', 'idle', 'fresh', 'typed', 'never', 'gone'];
+  assert.strictEqual(await tidy(kept, { rooms, fresh: ['fresh'], server: ['open', 'idle', 'fresh', 'typed'] }), 'fresh gone never open typed');
+  assert.strictEqual(await tidy(kept, { rooms, fresh: ['fresh'], server: [] }), 'fresh gone idle never open typed', 'an emptied database: all stay');
+  assert.strictEqual(await tidy(kept, { rooms, fresh: ['fresh'], server: null }), 'fresh gone idle never open typed', 'no answer: all stay');
+});
+
+test('the clean-up: texts of removed rooms go, those of a room from another tab stay', async () => {
+  const kept = same('open', 'here', 'removed', 'other');
+  for (const full of [false, true]) assert.strictEqual(await tidy(kept, { rooms: ['open', 'here'], told: ['other'], fresh: ['open', 'here', 'other'], server: ['open', 'here', 'other'], full }), 'here open other');
 });
 
 // ---- people typing while all this goes on -----------------------------------------------

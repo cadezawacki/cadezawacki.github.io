@@ -273,10 +273,11 @@ test('the server still has an older copy than the list says: kept, and checked a
   assert.deepStrictEqual(e.asked.filter(function (a) { return /pack\.js$/.test(a.url); }).map(function (a) { return a.cache; }), ['default', 'reload']);
 });
 
+var apps = function (e) { return [...e.store.keys()].filter(function (n) { return /^cade-v\d/.test(n); }).sort(); };
 test('cut off in the middle, an update leaves the version at hand alone', async function () {
   var e = update({ down: function (u) { return /pack\.js$/.test(u); } });
   await assert.rejects(e.send('install', {}), /cut short/);
-  assert.deepStrictEqual([...e.store.keys()].sort(), ['cade-meta', 'cade-v1']);
+  assert.deepStrictEqual(apps(e), ['cade-v1']);
   assert.strictEqual(await body(await e.open('cade-v1').match('./txt.html')), 'page 1');
   assert.deepStrictEqual(e.did, []);
   // other sites' files and files that don't exist don't hold it up
@@ -296,7 +297,7 @@ test('a server that is too busy is asked again, and then the update waits for an
   for (const status of [429, 503]) {
     e = update({ busy: function (u) { return pack(u) ? status : 0; } });
     await assert.rejects(e.send('install', {}), /cut short/);
-    assert.deepStrictEqual([...e.store.keys()].sort(), ['cade-meta', 'cade-v1'], 'the version at hand stays');
+    assert.deepStrictEqual(apps(e), ['cade-v1'], 'the version at hand stays');
     assert.strictEqual(e.fetched.filter(pack).length, 2);
   }
 });
@@ -325,7 +326,7 @@ test('force reload: everything from the server', async function () {
   assert.ok(e.fetched.includes(ORIGIN + '/assets/cade-dialog.js'));
   var checked = async function (f) { return !!(await e.own().match(f)).headers.get('x-cade-checked'); };
   assert.ok(await checked('./txt/plugins/plug/plug.js') && !await checked('./txt/scripts/pack/pack.js'), 'checked: only what the list confirms');
-  assert.deepStrictEqual([...e.store.keys()].sort(), ['cade-meta', e.t.CACHE_NAME].sort());
+  assert.deepStrictEqual(apps(e), [e.t.CACHE_NAME]);
 });
 
 // ---- Back online ----
@@ -501,12 +502,13 @@ test('a page that is opened comes with its big scripts as files, on an iPhone an
     assert.strictEqual(await body(await e.get('./txt.html', { mode: 'cors' })), page);
   }
 });
+var parts = function (e) { return [...e.open('cade-start') && e.store.get('cade-start').keys()].filter(function (u) { return /__cade\/txt-/.test(u); }); };
 test('a file of the split page is missing: the whole page', async function () {
   var page = pageOf('a'), e = update({ site: { 'txt.html': page } });
   await e.send('install', {});
-  var names = [...e.store.get(e.t.CACHE_NAME).keys()].filter(function (u) { return /__cade\/txt-/.test(u); });
+  var names = parts(e);
   assert.strictEqual(names.length, 2);
-  await e.own().delete(names[1]);
+  await e.open('cade-start').delete(names[1]);
   assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page);
   assert.strictEqual((await e.get(names[1])).status, 404);
   assert.ok(!e.fetched.includes(names[1]), 'the server is not asked for it');
@@ -520,7 +522,7 @@ test('a file of the split page is broken: the page drops the split copy and load
   await vm.runInNewContext(last, ctx);
   assert.strictEqual(asked.length, 1); assert.strictEqual(loads, 1);
   assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page);
-  assert.ok(![...e.store.get(e.t.CACHE_NAME).keys()].some(function (u) { return /__cade\/txt/.test(u); }), 'the broken file is gone too');
+  assert.ok(!parts(e).length && !await e.own().match('./__cade/txt.html'), 'the broken file is gone too');
   ctx.fetch = function () { return Promise.resolve({ ok: false }); }; loads = 0;
   await vm.runInNewContext(last, ctx);
   assert.strictEqual(loads, 0, 'no endless reloading');
@@ -545,15 +547,172 @@ test('a page the version before has just handed out finds its files in the new o
   assert.strictEqual(await body(await e.get(f)), 'old code');
   assert.strictEqual((await whole(e, await body(await e.get('./txt.html', PAGE)))).html, pageOf('b'));
 });
-test('the real txt.html: two files, and together they are the page', async function () {
+
+// ---- The start page: the first frame's things first, and a picture of the app among them ----
+var FROM = '<!--start picture 2-->', TO = '<!--/start picture 2-->', MARK = '/* ---- up to here before the first frame, from here after it ---- */', PIC = '<div id="start-pic">the note</div>', TXT = ORIGIN + '/txt.html';
+// A page with everything the worker looks for in txt.html.
+function appPage(name) {
+  return '<!DOCTYPE html><html><head><title>' + name + '</title><script>theme()</script><style>lib{}</style><style data-app>:root{--bg:#fff}' + MARK + '.bar{}</style></head><body>\n<script>picture()</script><p>$& $1</p><script>'
+    + big(name + 1) + '</script><script src="./a.js"></script><script>' + big(name + 2) + '</script><i></i></body></html>';
+}
+// The other way round: the page the worker made it from, what is between its marks, and its files.
+async function inOrder(e, html) {
+  var w = await whole(e, html), at = 0, cut = function (to) { var i = w.html.indexOf(to, at), t = w.html.slice(at, i); assert.ok(i >= 0, 'there is ' + to.slice(0, 60)); at = i + to.length; return t; };
+  var top = cut('<link rel="expect" href="#cade-seen" blocking="render">'), head = cut('<style data-app>') + '<style data-app>' + cut('</style>'), after = cut(FROM), picture = cut(TO);
+  assert.strictEqual(cut("<script>if(!document.getElementById('start-pic')){"), ''); var theme = cut('}</script><script id="cade-seen">'); cut('<template id="cade-rest"><style data-app>');
+  var rules = cut('</style>'), rest = cut('</template><script>('); cut(".content)</script>");
+  return { page: top + '<script>' + theme + '</script>' + head + rules + '</style>' + after + rest + w.html.slice(at), picture: picture, parts: w.parts, first: html.slice(0, html.indexOf('<template id="cade-rest">')) };
+}
+// As if the app had saved its picture there (startpic.js).
+async function savePicture(e, room) {
+  var c = e.open('cade-start'), r = await c.match(TXT), t = await r.text(), h = new Headers(r.headers); h.set('x-cade-room', encodeURIComponent(room));
+  assert.ok(t.includes(FROM + TO)); await c.put(TXT, new Response(t.replace(FROM + TO, function () { return FROM + PIC + TO; }), { headers: h }));
+}
+var hasPicture = async function (e, address, o) { return (await body(await e.get(address, o || PAGE))).includes(PIC); };
+
+test('the start page: what the first frame needs, then the rest, and nothing is lost', async function () {
+  var page = appPage('a'), e = update({ site: { 'txt.html': page } });
+  await e.send('install', {}); await e.send('activate', {});
+  for (const address of ['./txt.html', './txt.html?ws=a&room=b']) {
+    var w = await inOrder(e, await body(await e.get(address, PAGE)));
+    assert.strictEqual(w.page, page); assert.strictEqual(w.parts, 2); assert.strictEqual(w.picture, '');
+    assert.ok(w.first.includes('--bg') && !w.first.includes('.bar') && !w.first.includes('picture()'), 'the colors first, everything else after the first frame');
+  }
+  assert.strictEqual(await body(await e.get('./txt.html', { mode: 'cors' })), page, 'a fetch() gets the whole page');
+});
+test('the start page with the picture: for the plain address and the picture\'s room', async function () {
+  var e = update({ site: { 'txt.html': appPage('a') } });
+  await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'my room/ü');
+  e.opts.down = function () { return true; };
+  var room = encodeURIComponent('my room/ü');
+  for (const q of ['', '?ws=home', '?ws=home&room=' + room, '?room=' + room]) assert.ok(await hasPicture(e, './txt.html' + q), q);
+  for (const q of ['?room=other', '?room=' + room + '&clip=x', '?clip=x', '?widget=timer', '?ws=home&room=other']) assert.ok(!await hasPicture(e, './txt.html' + q), q);
+  assert.ok(!await hasPicture(e, './txt.html', { mode: 'cors' }));
+});
+test('an update makes the start page anew, around the picture', async function () {
+  var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
+  await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r'); var first = parts(e);
+  site['txt.html'] = appPage('b');
+  await e.get('./txt.html', PAGE);   // (the page alone changed)
+  var w = await inOrder(e, await body(await e.get('./txt.html', PAGE)));
+  assert.strictEqual(w.page, appPage('b')); assert.strictEqual(w.picture, PIC); assert.ok(await hasPicture(e, './txt.html?room=r'));
+  assert.strictEqual(first.filter(function (u) { return parts(e).includes(u); }).length, 2, 'the files of the page before stay, somebody may just have opened it');
+  site['txt.html'] = appPage('c'); await e.get('./txt.html', PAGE);
+  assert.ok(parts(e).length === 4 && !first.some(function (u) { return parts(e).includes(u); }), 'and go at the next one');
+  // of another version of the worker: not handed out before it has been made anew
+  var c = e.open('cade-start'), r = await c.match(TXT), h = new Headers(r.headers); h.set('x-cade-version', '1');
+  await c.put(TXT, new Response(await r.text(), { headers: h }));
+  assert.ok(!await hasPicture(e, './txt.html')); await e.send('activate', {}); assert.ok(await hasPicture(e, './txt.html'));
+  // the marks are gone from the page: no picture, but a page
+  site['txt.html'] = pageOf('d'); await e.get('./txt.html', PAGE);
+  assert.strictEqual((await whole(e, await body(await e.get('./txt.html', PAGE)))).html, pageOf('d'));
+});
+test('the files of the version before were cleared away meanwhile: made again', async function () {
+  var e = update({ site: { 'txt.html': appPage('a') } });
+  await e.send('install', {});
+  for (const u of parts(e)) await e.open('cade-start').delete(u);   // (the version before cleans up, too)
+  await e.send('activate', {});
+  assert.strictEqual((await inOrder(e, await body(await e.get('./txt.html', PAGE)))).page, appPage('a'));
+});
+test('a file of the start page is broken: whole from then on, still from the cache the browser takes it from', async function () {
+  var page = appPage('a'), e = update({ site: { 'txt.html': page } });
+  await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r');
+  assert.strictEqual((await e.get('./__cade/whole', { mode: 'cors' })).status, 200);
+  assert.strictEqual(await body(await e.open('cade-start').match(TXT)), page); assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page); assert.ok(!parts(e).length);
+  assert.strictEqual((await e.get('./__cade/whole', { mode: 'cors' })).status, 404, 'no endless reloading');
+});
+test('the browser takes the plain address from the cache by itself, where it can', async function () {
+  var e = update({ site: { 'txt.html': appPage('a') } }), rules = null;
+  await e.send('install', { addRoutes: function (r) { rules = r; return Promise.reject(new TypeError('not these')); } });   // (refused: no matter)
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(rules)), [{ condition: { urlPattern: { pathname: '/txt.html', search: '' }, requestMode: 'navigate' }, source: { cacheName: 'cade-start' } }]);
+  await e.send('activate', {});
+  assert.ok((await inOrder(e, await body(await e.open('cade-start').match(TXT)))).page === appPage('a'), 'and there is one');
+});
+test('no room left for the start page: never one of another version', async function () {
+  var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
+  await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r');
+  var c = e.open('cade-start'), r = await c.match(TXT), h = new Headers(r.headers), real = e.caches.open, put, tried = 0; h.set('x-cade-version', '1');
+  await c.put(TXT, new Response(await r.text(), { headers: h }));
+  // only what is small enough still fits: the page without the picture
+  e.caches.open = function (n) { return real(n).then(function (k) { if (n !== 'cade-start') return k; put = k.put; k.put = async function (u, a) { if (String(u.url || u).endsWith('/txt.html')) { tried++; if ((await a.clone().text()).includes(PIC)) throw new Error('QuotaExceededError'); } return put(u, a); }; return k; }); };
+  await e.send('activate', {}); assert.strictEqual(tried, 2);
+  var now = await c.match(TXT); assert.strictEqual(now.headers.get('x-cade-version'), String(e.t.CACHE_VERSION)); assert.ok(!now.headers.has('x-cade-room'));
+  assert.strictEqual((await inOrder(e, await body(now))).page, appPage('a'));
+  // nothing fits at all: none is there, and the page comes from the big cache
+  await c.put(TXT, new Response(await body(await c.match(TXT)), { headers: h }));
+  e.caches.open = function (n) { return real(n).then(function (k) { if (n === 'cade-start') k.put = function () { return Promise.reject(new Error('QuotaExceededError')); }; return k; }); };
+  await e.send('activate', {}); assert.strictEqual(await c.match(TXT), undefined);
+  assert.strictEqual((await inOrder(e, await body(await e.get('./txt.html', PAGE)))).page, appPage('a'));
+});
+test('a worker that has been replaced writes no start page any more', async function () {
+  var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
+  await e.send('install', {}); await e.send('activate', {});
+  var c = e.open('cade-start'); await c.put(TXT, new Response('of the next version', { headers: { 'x-cade-version': '2' } }));
+  e.self.serviceWorker = { state: 'redundant' }; await e.send('activate', {});
+  assert.strictEqual(await body(await c.match(TXT)), 'of the next version');
+  e.self.serviceWorker.state = 'activated'; await e.send('activate', {});
+  assert.strictEqual((await c.match(TXT)).headers.get('x-cade-version'), String(e.t.CACHE_VERSION));
+});
+test('a page that came that way says so: newer page? newer worker?', async function () {
+  var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site }), say = { data: { type: 'CADE_OPENED' } };
+  await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r'); e.asked.length = 0; e.did.length = 0;
+  site['txt.html'] = appPage('b');
+  await e.send('message', say);
+  assert.deepStrictEqual(e.asked.map(function (a) { return a.url; }), [TXT]); assert.deepStrictEqual(e.did, ['update']);
+  var w = await inOrder(e, await body(await e.open('cade-start').match(TXT))); assert.strictEqual(w.page, appPage('b')); assert.strictEqual(w.picture, PIC);
+  e.asked.length = 0; await e.send('message', say); assert.deepStrictEqual(e.asked, [], 'asked a moment ago');
+  // everything on this device was cleared: back again, or the next start without a connection fails
+  await e.caches.delete('cade-start'); await e.caches.delete(e.t.CACHE_NAME); await e.send('message', say);
+  assert.strictEqual((await inOrder(e, await body(await e.open('cade-start').match(TXT)))).page, appPage('b'));
+});
+test('in the page: the rest goes in piece by piece, in its order, after the first frame', async function () {
+  var e = update({ site: { 'txt.html': appPage('a') } }); await e.send('install', {}); await e.send('activate', {});
+  var got = await body(await e.get('./txt.html', PAGE)), seen = /<script id="cade-seen">\(([\s\S]*?)\)\(\)<\/script>/.exec(got)[1], putIn = /<script>\((function putIn[\s\S]*?)\)\(document,document\.getElementById\('cade-rest'\)\.content\)<\/script>/.exec(got)[1];
+  function run(o) {
+    var log = [], frames = [], timers = [], node = function (name, x) { return Object.assign({ nodeName: name, on: {}, addEventListener: function (t, f) { this.on[t] = f; } }, x); };
+    var box = function (list) { return { list: list, get firstChild() { return this.list[0]; }, querySelector: function () { return this.list.find(function (n) { return n.nodeName === 'SCRIPT'; }); } }; };
+    var kids = [node('STYLE', { id: 'css' }), node('SCRIPT', { id: 'picture' }), node('P', { id: 'p' }), node('SCRIPT', { id: 'big', src: 'x.js' }), node('DIV', { id: 'div' }), node('SCRIPT', { id: 'small' }), node('I', { id: 'i' })];
+    var rest = box(kids.slice()), take = function (n) { rest.list = rest.list.filter(function (x) { return x !== n; }); copy.list = copy.list.filter(function (x) { return x !== n; }); }, copy = box([]);
+    var into = function (where) { return { appendChild: function (n) { (n.held || [n]).forEach(function (x) { take(x); log.push(where + x.id); }); if (n.held) n.held = []; return n; } }; };
+    var d = { head: into('head:'), body: into(''), getElementById: function (id) { return id === 'start-pic' ? (o.picture ? {} : null) : { remove: function () { log.push('-' + id); } }; }, importNode: function (r) { copy.list = r.list.slice(); return copy; },
+      createDocumentFragment: function () { return { held: [], appendChild: function (n) { take(n); this.held.push(n); } }; } };
+    var w = { setTimeout: function (f, ms) { timers.push([ms, f]); }, requestAnimationFrame: function (f) { frames.push(f); } }; w.window = w; vm.createContext(w);
+    vm.runInContext('(' + seen + ')()', w); vm.runInContext('(' + putIn + ')', w)(d, rest);
+    return { log: log, kids: kids, frame: function () { frames.splice(0).forEach(function (f) { f(); }); timers.splice(0).filter(function (t) { return t[0] === 0; }).forEach(function (t) { t[1](); }); }, later: function () { timers.splice(0).forEach(function (t) { t[1](); }); } };
+  }
+  var r = run({ picture: true }); assert.deepStrictEqual(r.log, [], 'nothing before the first frame');
+  r.frame(); assert.deepStrictEqual(r.log.splice(0), ['-cade-rest', 'head:css', 'picture', 'p', 'big'], 'up to a script that has to be waited for');
+  r.kids[3].on.load(); assert.deepStrictEqual(r.log.splice(0), ['div', 'small', 'i']); r.later(); assert.deepStrictEqual(r.log, [], 'once');
+  r = run({ picture: false }); assert.deepStrictEqual(r.log.splice(0), ['picture'], 'no picture came along: one is made at once'); r.frame(); assert.ok(r.log.includes('p'));
+  r = run({ picture: true }); r.later(); assert.ok(r.log.includes('p'), 'a window nobody looks at has no frames'); r.kids[3].on.error(); assert.ok(r.log.includes('i'), 'a file that doesn\'t come holds nothing up');
+});
+test('the real txt.html: a start page, two files, and together they are the page', async function () {
   var page = fs.readFileSync(path.join(__dirname, '../../txt.html'), 'utf8');
   var e = makeEnv(MANIFEST, null, null, { site: { 'txt.html': page } });
   await e.get('./txt.html', PAGE);
-  var got = await body(await e.get('./txt.html', PAGE)), w = await whole(e, got);
+  var got = await body(await e.get('./txt.html', PAGE)), w = await inOrder(e, got);
   assert.strictEqual(w.parts, 2);
-  assert.ok(w.html === page, 'put back in, they are the page');
-  assert.ok(got.length < page.length / 4);
+  assert.ok(w.page === page, 'put back in, they are the page');
+  assert.ok(got.length < page.length / 4); assert.ok(w.first.length < 30000, 'little before the picture: ' + w.first.length);
   [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach(function (m) { new vm.Script(m[1]); });
+  assert.ok(!/<\/template/i.test(page.slice(page.indexOf('<body>')).replace(/<script>[\s\S]*?<\/script>/g, '')), 'no template in its markup: the start page is inside of one');
+});
+
+test('in the page: a widget opened once gets the rest of what it lists, for the time without a connection', async function () {
+  var page = fs.readFileSync(path.join(__dirname, '../../txt.html'), 'utf8'), src = /\nfunction _offRest\(m\) \{[\s\S]*?\n\}/.exec(page)[0];
+  async function run(o) {
+    var asked = [], said = 0, timers = [];
+    var w = { _offReady: new Map([['w', !!o.ready]]), _offFiles: function () { return o.files || ['a.js', 'b.js', 'c.js']; }, _offChanged: function () { said++; }, setTimeout: function (f, ms) { timers.push([ms, f]); },
+      navigator: { onLine: !o.offline, serviceWorker: { controller: o.alone ? null : {} }, connection: o.save ? { saveData: true } : undefined },
+      caches: { match: async function (u) { return u === 'a.js' ? {} : undefined; } }, fetch: async function (u) { asked.push(u); if (o.fails) throw new Error('no answer'); return { blob: async function () {} }; } };
+    vm.createContext(w); vm.runInContext(src, w); w._offRest({ id: 'w' });
+    for (var i = 0; i < timers.length; i++) { assert.ok(timers[i][0] >= 3000, 'not while it opens'); await timers[i][1](); }
+    return asked.join(' ') + '|' + said;
+  }
+  assert.strictEqual(await run({}), 'b.js c.js|1', 'what is missing, then the marks in the lists are read again');
+  assert.strictEqual(await run({ ready: true }), '|0', 'all there'); assert.strictEqual(await run({ offline: true }), '|0'); assert.strictEqual(await run({ alone: true }), '|0', 'no worker to keep it');
+  assert.strictEqual(await run({ save: true }), '|0', 'a phone that saves data'); assert.strictEqual(await run({ files: Array(40).fill('x.js') }), '|0', 'a big one'); assert.strictEqual(await run({ fails: true }), 'b.js|0');
+  assert.ok(/_offTouch\([^\n]*if \(m\) _offRest\(m\);/.test(page), 'on every opening');
 });
 
 // ---- The list by which an update knows what changed ----

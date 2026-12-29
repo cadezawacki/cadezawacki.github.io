@@ -1,0 +1,110 @@
+/* Cook Mode — large type, few things, all within a thumb */
+.cm { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.cm-page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.cm-page > .tabs { flex: none; }
+
+/* ---- nothing open yet */
+.cm-none { flex: 1 1 auto; justify-content: center; gap: 10px; }
+.cm-none > .ck-i { width: 40px; height: 40px; color: var(--accent); stroke-width: 1.5; }
+.cm-none > b { font-size: 17px; color: var(--text); font-weight: 600; }
+.cm-start { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; min-width: 220px; }
+.cm-start .ck-b { min-height: var(--ck-hit); justify-content: center; }
+.cm-before { flex: none; display: flex; flex-direction: column; gap: 4px; max-height: 45%; overflow: auto; }
+.cm-before .ck-row .ck-i, .cm-rec .ck-row .ck-i { color: var(--text-muted); width: 16px; height: 16px; }
+.cm-rec { display: flex; align-items: center; gap: 2px; }
+.cm-rec .ck-row { flex: 1 1 auto; min-width: 0; }
+.cm-rec .ck-row[aria-current="true"] b { color: var(--accent); }
+.cm .sub, .ck-sheet .cm-rec .sub { font-size: 12px; color: var(--text-muted); }
+.ck-sheet .cm-paste { width: 100%; min-height: 220px; flex: 1 1 auto; resize: none; font-size: 16px; line-height: 1.45; font-family: var(--font-body); padding: 10px; }
+.cm-found { font-size: 13px; color: var(--text-muted); min-height: 18px; }
+.cm-found b { color: var(--text); }
+
+/* ---- ingredients */
+.cm-head { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.cm-title { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 650; font-family: var(--font-heading, var(--font-body)); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-ctl { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.cm-serves .ck-stepper output { min-width: 92px; text-align: center; font-weight: 600; }
+.cm-ilist { gap: 0; }
+.cm-ilist > .ck-k { margin: 12px 2px 2px; }
+.cm-ilist > .ck-k:first-child { margin-top: 2px; }
+.cm-ing {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: var(--ck-hit); padding: 10px 4px; border: 0; border-bottom: var(--ck-line);
+  background: none; color: var(--text); text-align: left; font-size: 16px; line-height: 1.35; cursor: pointer; transition: color .18s var(--ck-ease);
+}
+.cm-ing:last-child { border-bottom: 0; }
+.cm-ing b { font-weight: 650; }
+.cm-box { flex: none; width: 22px; height: 22px; margin-top: 0; border: 2px solid var(--border-strong, var(--text-muted)); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; transition: background-color .18s var(--ck-ease), border-color .18s; }
+.cm-box .ck-i { width: 15px; height: 15px; stroke-width: 3; color: #fff; opacity: 0; transform: scale(.5); transition: opacity .18s, transform .22s var(--ck-ease); }
+.cm-ing[aria-pressed="true"] { color: var(--text-muted); }
+.cm-ing[aria-pressed="true"] > span { text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.cm-ing[aria-pressed="true"] .cm-box { background: var(--accent); border-color: var(--accent); }
+.cm-ing[aria-pressed="true"] .cm-box .ck-i { opacity: 1; transform: none; }
+.cm-pick .cm-ing { font-size: 15px; padding: 8px 2px; }
+.cm-pick .cm-ing[aria-pressed="false"] { color: var(--text-muted); }
+.cm-pick .cm-ing[aria-pressed="true"] { color: var(--text); }
+.cm-pick .cm-ing[aria-pressed="true"] > span { text-decoration: none; }
+
+/* ---- steps */
+.cm-prog { flex: none; display: flex; gap: 3px; height: 4px; }
+.cm-prog i { flex: 1 1 0; border-radius: 2px; background: var(--border); transition: background-color .2s; }
+.cm-prog i.done { background: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.cm-prog i.on { background: var(--accent); }
+.cm-stage { flex: 1 1 0; min-height: 0; position: relative; display: flex; cursor: pointer; }
+.cm-card { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 6px 4px 12px; transition: transform .22s var(--ck-ease), opacity .22s; }
+.cm-card.long { justify-content: flex-start; overflow: auto; touch-action: pan-y; }                 /* a long step scrolls under the finger */
+.cm-card.in-r { animation: cm-in-r .24s var(--ck-ease); }
+.cm-card.in-l { animation: cm-in-l .24s var(--ck-ease); }
+@keyframes cm-in-r { from { transform: translateX(36px); opacity: 0; } }
+@keyframes cm-in-l { from { transform: translateX(-36px); opacity: 0; } }
+.cm-text { font-size: 30px; line-height: 1.32; font-weight: 500; letter-spacing: -.005em; overflow-wrap: break-word; color: var(--text); }
+.cm-time {
+  display: inline-flex; align-items: center; gap: .18em; padding: .02em .32em .04em .24em; margin: 0 .04em; border: 1.5px solid var(--ck-soft-line); border-radius: .4em;
+  background: var(--ck-soft); color: var(--accent); font: inherit; font-weight: 650; line-height: 1.15; cursor: pointer; vertical-align: baseline;
+}
+.cm-time .ck-i { width: .8em; height: .8em; stroke-width: 2.4; }
+.cm-time.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cm-need { flex: none; border-top: var(--ck-line); padding-top: 10px; }
+.cm-need:empty { display: none; }
+.cm-need ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.cm-need li { font-size: 15px; line-height: 1.35; color: var(--text); }
+.cm-need li b { font-weight: 650; }
+.cm-of { flex: 0 0 auto; align-self: center; min-width: 64px; text-align: center; font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+/* ---- timers: one strip, always there */
+.cm-strip { flex: none; gap: 6px; }
+.cm-tm {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: var(--ck-line); border-radius: 20px;
+  background: var(--surface-2); color: var(--text); font-size: 14px; cursor: pointer; flex: none; white-space: nowrap;
+}
+.ck-touch .cm-tm { min-height: 44px; }
+.cm-tm > i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--k, 0) * 100%); background: var(--ck-soft); pointer-events: none; transition: width .25s linear; }
+.cm-tm > b, .cm-tm > span, .cm-tm > .ck-i { position: relative; }
+.cm-tm > b { font-weight: 600; }
+.cm-tm > span { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--accent); }
+.cm-tm.paused > span { color: var(--text-muted); }
+.cm-tm.paused > span::after { content: ' paused'; font-weight: 500; font-size: 12px; }
+.cm-tm.ring { background: var(--accent); border-color: var(--accent); color: #fff; animation: cm-ring 1s ease-in-out infinite; }
+.cm-tm.ring > span { color: #fff; }
+.cm-tm.ring > i { display: none; }
+.cm-tm .ck-i { width: 16px; height: 16px; }
+@keyframes cm-ring { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .cm-tm.ring { animation: none; } .cm-card.in-r, .cm-card.in-l { animation: none; } }
+.cm-tsheet .cm-big { font-size: 56px; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums; margin: 6px 0 14px; letter-spacing: -.02em; }
+
+.cm .ck-snack { bottom: 72px; }
+.cm .ck-coach { bottom: 84px; }
+
+/* ---- sideways or wide: the step on the left, what it needs on the right */
+.cm.ck-wide .cm-ings .ck-scroll { columns: 2; column-gap: 24px; }
+.cm.ck-wide .cm-ings .cm-ing { break-inside: avoid; }
+.cm.ck-wide .cm-ings .cm-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.cm.ck-wide .cm-ings .cm-title { font-size: 18px; flex: 1 1 auto; min-width: 0; }
+.cm.ck-wide .cm-card { flex-direction: row; align-items: center; gap: 20px; }
+.cm.ck-wide .cm-card > .cm-text { flex: 1 1 62%; }
+.cm.ck-wide .cm-card > .cm-need { flex: 0 0 34%; border-top: 0; border-left: var(--ck-line); padding: 0 0 0 16px; align-self: center; }
+.cm.ck-low .cm-page { gap: 6px; }
+.cm.ck-low .cm-ings .cm-head { display: none; }
+.cm.ck-low.ck-wide .cm-ings .cm-head { display: flex; }
+.cm.ck-low .ck-tool { min-height: 44px; flex-direction: row; gap: 6px; font-size: 13px; }
+.cm.ck-low .ck-tool[data-do="next"]:not(.go) .ck-i { order: 1; }
+.cm-sys .ck-seg button { flex: none; padding-left: 12px; padding-right: 12px; }

@@ -5,8 +5,12 @@
  * toolbar, the first lines of the note, footer) with the style rules it uses. The next start puts
  * that up with its first frame and takes it away once the real thing is drawn underneath.
  *
- * Kept in localStorage under 'cade-start', one picture, about 60 KB:
- *   { v, room, secret, narrow, css, k, html: {attributes}, body: {attributes}, page, gutter, lines: [[text, markup], …], rest }
+ * Kept twice. In the page that the worker hands out ("the start page" in sw.js), between its two
+ * marks, ready to be drawn: that is what a start shows first. And in localStorage under
+ * 'cade-start', from which the first script of the page then sees whether it is still right, or,
+ * without a worker or for another room, puts it up itself. One picture, about 60 KB:
+ *   { v, at, room, secret, narrow, css, k, html: {attributes}, body: {attributes}, page, gutter, lines: [[text, markup], …], rest }
+ *   at      a number for all of the rest: the same in both places when they are the same
  *   secret  a room whose text must not be in it (below)
  *   narrow  taken on a narrow screen (the app puts other things in its bars there)
  *   k       what the style rules were collected for: as long as that is the same they are kept
@@ -21,7 +25,7 @@
  * starts as it always did. */
 (function () {
   'use strict';
-  const KEY = 'cade-start', V = 1, LINES = '<!--lines-->', GUTTER = '<!--gutter-->', NARROW = '(max-width: 768px)';
+  const KEY = 'cade-start', V = 2, LINES = '<!--lines-->', GUTTER = '<!--gutter-->', NARROW = '(max-width: 768px)';
   const PARTS = '.menubar, .mobile-toolbar, .find-panel, .editor-wrap, .mobile-scroll-btns, .footer, #side-nav, #readonly-badge, .cade-tp, .cade-mk';
   // What the body may be marked with while its picture is taken: things that are still so after the
   // next start. Anything else (a dialog mode, zen, a split view, a drag …): not now.
@@ -142,6 +146,8 @@
     out.push(sel.slice(from));
     return out.map(s => s.trim()).filter(Boolean);
   }
+  // In the picture <html> and <body> have names of their own: a page can be given only one of each.
+  const renamed = s => s.replace(/:root\b/g, 'html').replace(/(^|[\s>+~(,])(html|body)(?![\w-])/g, '$1cade-$2');
   // The selector for asking the page: without its pseudo-elements, and for either theme (the next
   // start may have the other one).
   function plain(sel) {
@@ -179,13 +185,19 @@
     }
     return css;
   }
+  // A rule of the page's own style that only gives the colors and sizes their names.
+  function onlyNames(r) {
+    if (!r.style || !/^(:root|\[data-theme="?\w+"?\])$/.test(r.selectorText || '')) return false;
+    for (let i = 0; i < r.style.length; i++) if (!r.style[i].startsWith('--')) return false;
+    return true;
+  }
   function used(rules, find, o) {
     let out = '';
     for (const r of rules) {
       if (r.selectorText !== undefined && r.style) {
-        if (o.own && /^(:root|\[data-theme="?\w+"?\])$/.test(r.selectorText)) { let vars = true; for (let i = 0; i < r.style.length && vars; i++) vars = r.style[i].startsWith('--'); if (vars) continue; }
+        if (o.own && onlyNames(r)) continue;
         const keep = [], hit = [];
-        for (const s of split(r.selectorText)) { const p = plain(s); let el = null; try { el = find(p); } catch (e) {} if (el) { keep.push(s.replace(/:root\b/g, 'html')); hit.push(p); } }
+        for (const s of split(r.selectorText)) { const p = plain(s); let el = null; try { el = find(p); } catch (e) {} if (el) { keep.push(renamed(s)); hit.push(p); } }
         if (!keep.length) continue;
         const css = decls(r.style, hit[0] && o.live(hit[0]), o);
         if (css) out += keep.join(',') + '{' + css + '}\n';
@@ -207,14 +219,14 @@
     const known = new Map(), find = s => { let v = known.get(s); if (v === undefined) known.set(s, v = d.querySelector(s)); return v; };
     const live = s => { try { return document.querySelector(s); } catch (e) { return null; } };
     let css = '', names = null;
-    const own = ownStyle();
+    const own = ownStyles();
     // Which of the page's variables has this color? Of several, the one whose name fits best.
     const name = (color, p) => {
       if (!names) {
         names = [];
         const probe = document.body.appendChild(document.createElement('i')), cs = getComputedStyle(probe), all = new Set();
         probe.hidden = true;
-        for (const r of own && own.sheet ? own.sheet.cssRules : []) if (/^(:root|\[data-theme="?\w+"?\])$/.test(r.selectorText || '')) for (let i = 0; i < r.style.length; i++) if (r.style[i].startsWith('--')) all.add(r.style[i]);
+        for (const s of own) for (const r of s.sheet ? s.sheet.cssRules : []) if (/^(:root|\[data-theme="?\w+"?\])$/.test(r.selectorText || '')) for (let i = 0; i < r.style.length; i++) if (r.style[i].startsWith('--')) all.add(r.style[i]);
         for (const n of all) { probe.style.color = ''; const none = cs.color; probe.style.color = 'var(' + n + ')'; if (cs.color !== none) names.push([cs.color, n]); }
         probe.remove();
       }
@@ -224,8 +236,7 @@
     };
     for (const sh of [...document.styleSheets, ...(document.adoptedStyleSheets || [])]) {
       let rules; try { if (sh.disabled || (sh.media && /^print$/.test(sh.media.mediaText))) continue; rules = sh.cssRules; } catch (e) { continue; }
-      // (the page's own style is the big one; CodeMirror puts its own in front of it)
-      css += used(rules, find, { own: rules.length > 400 || sh.ownerNode === own, live, name, computed: el => getComputedStyle(el), supports: c => CSS.supports(c) });
+      css += used(rules, find, { own: own.includes(sh.ownerNode), live, name, computed: el => getComputedStyle(el), supports: c => CSS.supports(c) });
     }
     return css;
   }
@@ -236,7 +247,7 @@
     return document.styleSheets.length + ' ' + [...seen].sort().join('');
   }
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
-  const ownStyle = () => document.querySelector('head > style:not([id]):not([class])');
+  const ownStyles = () => [...document.querySelectorAll('style[data-app]')];   // (two in the start page)
 
   // ---- taking it -------------------------------------------------------------
   function attrs(el, cls) {
@@ -278,7 +289,82 @@
     } else pic.gutter = '';
     return pic;
   }
-  const whole = pic => pic.page.replace(GUTTER, () => pic.gutter).replace(LINES, () => pic.lines.map(l => l[1]).join(''));
+  const whole = (pic, end) => pic.page.replace(GUTTER, () => pic.gutter).replace(LINES, () => pic.lines.map(l => l[1]).join('') + (end || ''));
+
+  // ---- as a part of the page -----------------------------------------------------
+  // What the first script of the page would make of it (txt.html, START PICTURE), written down: the
+  // browser draws it as it reads it.
+  const HOST = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;contain:strict;background:var(--bg);color:var(--text)';
+  const STILL = '\n*,*::before,*::after{animation:none!important;transition:none!important}';
+  function written(pic, theme) {
+    const at = o => Object.keys(o).map(k => ' ' + k + '="' + esc(o[k]) + '"').join('');
+    return '<div id="start-pic" aria-hidden="true" inert data-at="' + esc(pic.at) + '" style="' + HOST + '"><template shadowrootmode="open"><style>cade-html,cade-body{display:block}'
+      + (pic.css + STILL).replace(/<\//g, '<\\/') + '</style><cade-html' + at(pic.html) + ' data-theme="' + esc(theme || 'light') + '"><cade-body' + at(pic.body) + '>'
+      + whole(pic, pic.rest > 0 ? '<div style="height:' + pic.rest + 'px"></div>' : '') + '</cade-body></cade-html></template></div><script>(' + PUT_UP + ')(document.documentElement,document.getElementById("start-pic"),' + pic.narrow + ',' + JSON.stringify(theme || '').replace(/</g, '') + ')</script>';
+  }
+  // (runs in the page: the theme of the day when none is chosen; a browser that doesn't know this
+  // kind of template; a window that is no longer as narrow, or as wide, as it was)
+  const PUT_UP = `function(r,h,n,d,t){try{
+if(!d){d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}
+r.setAttribute('data-theme',d);
+if(matchMedia('${NARROW}').matches!==n)return h.remove();
+if(t=h.querySelector('template')){h.attachShadow({mode:'open'}).appendChild(t.content);t.remove()}
+h.shadowRoot.querySelector('cade-html').setAttribute('data-theme',d);
+r.classList.add('start-pic')}catch(e){h.remove()}}`.replace(/\n/g, '');
+  // The letters come from another site, after the page. Without them the first frame would be in
+  // others, and each time some arrive the browser lays out everything anew. So the fonts that are
+  // in use go into the start page, too (all their weights: then it needs nothing from there).
+  let letters = { of: null, css: '' };
+  async function fonts() {
+    const link = document.querySelector('link[data-fonts]'), name = f => (f || '').replace(/["']/g, '').trim();
+    const here = new Set(link && document.fonts ? [...document.fonts].filter(f => f.status === 'loaded').map(f => name(f.family)) : []), of = [...here].sort().join();
+    if (letters.of === of) return letters.css;
+    let css = '';
+    if (here.size) for (const m of (await (await fetch(link.href)).text()).matchAll(/@font-face\s*\{([^}]*)\}/g)) {
+      const say = p => (new RegExp('(?:^|[;\\s])' + p + '\\s*:\\s*([^;]+)').exec(m[1]) || [])[1] || '', file = /url\(\s*["']?([^"')]+)["']?\s*\)\s*format\(\s*["']?woff2/.exec(m[1]);
+      if (!file || !here.has(name(say('font-family')))) continue;
+      const b = new Uint8Array(await (await fetch(new URL(file[1], link.href))).arrayBuffer());
+      let s = '';
+      for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      css += "@font-face{font-family:'" + name(say('font-family')) + "';font-weight:" + (say('font-weight').trim() || '400') + ';font-style:' + (say('font-style').trim() || 'normal') + ';src:url(data:font/woff2;base64,' + btoa(s) + ") format('woff2')}\n";
+    }
+    letters = { of, css: css.length < 200000 ? css : '' };
+    return letters.css;
+  }
+  // The start page with this picture in it, or without any (null). One after the other, also with
+  // the worker, which makes the page anew at an update.
+  const START = 'cade-start', FROM = '<!--start picture 2-->', TO = '<!--/start picture 2-->', ROOM = 'x-cade-room', BARE = 'x-cade-bare';   // (headers: whose note is in the picture; it has no words in it)
+  function inTurn(fn) {
+    const locks = navigator.locks;
+    if (!locks) return fn();
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 4000);
+    let mine = false;
+    return locks.request(START, { signal: stop.signal }, () => { mine = true; clearTimeout(timer); return fn(); }).catch(e => { if (mine) throw e; return fn(); });
+  }
+  // With `room`: only if the picture in the page has the words of that one. `still`: asked again just
+  // before it is written (the room may have been locked meanwhile). → true when it was written.
+  let turn = Promise.resolve();
+  function intoPage(pic, room, still) {
+    if (!window.caches || !caches.has) return turn;
+    let block = pic ? written(pic, localStorage.getItem('cade-theme')) : '';
+    return turn = turn.then(async () => {
+      if (!await caches.has(START)) return;
+      const css = pic ? await fonts().catch(() => '') : '';
+      if (css) block = '<style id="start-fonts">' + css + '</style>' + block;
+      return inTurn(async () => {
+        const c = await caches.open(START), url = new URL('./txt.html', document.baseURI).href, r = await c.match(url);
+        if (!r || (room !== undefined && (r.headers.get(ROOM) !== encodeURIComponent(room) || r.headers.has(BARE)))) return;
+        const t = await r.text(), i = t.indexOf(FROM), j = t.indexOf(TO, i);
+        if (i < 0 || j < i || (still && !still())) return;
+        if (t.slice(i + FROM.length, j) === block && (!pic || r.headers.get(ROOM) === encodeURIComponent(pic.room))) return;
+        const headers = new Headers(r.headers);
+        if (pic) headers.set(ROOM, encodeURIComponent(pic.room)); else headers.delete(ROOM);
+        if (pic && pic.secret) headers.set(BARE, '1'); else headers.delete(BARE);
+        await c.put(url, new Response(t.slice(0, i + FROM.length) + block + t.slice(j), { headers }));
+        return true;
+      });
+    }).catch(e => { console.warn('start page:', e); });
+  }
 
   // Opened from an iPhone's Home Screen, the app stands on a picture until there is a page: iOS took
   // it from the page the icon was made on, in the screen's exact size, and shows plain white if there
@@ -298,7 +384,7 @@
   }
 
   function start(host) {
-    let last = null, timer = 0, stored = '', dirty = true, off = false, own = '';
+    let last = null, timer = 0, stored = '', dirty = true, off = false, own = '', inPage = document.getElementById('start-fonts') && window.__cadeStart && window.__cadeStart.at || '';
     try { stored = localStorage.getItem(KEY) || ''; last = JSON.parse(stored); if (!last || last.v !== V) last = null; } catch (e) { last = null; }
     function save() {
       clearTimeout(timer); timer = 0;
@@ -306,25 +392,32 @@
       let pic;
       try {
         if (!(pic = take(host, last))) return false;
-        const markup = whole(pic), page = ownStyle();
-        own = own || (page ? hash(page.textContent) : '-');   // (another version of the app: other rules)
+        const markup = whole(pic);
+        own = own || hash(ownStyles().map(s => s.textContent).join());   // (another version of the app: other rules)
         pic.k = hash(own + JSON.stringify(pic.html) + kind(markup));
         pic.css = last && last.k === pic.k ? last.css : styles(pic, markup);
       } catch (e) { console.warn('start picture:', e); return false; }
       dirty = false; last = pic;
-      const s = JSON.stringify(pic);
-      if (s === stored) return true;
-      try { localStorage.setItem(KEY, s); stored = s; } catch (e) { drop(); }   // full: the notes come first
+      pic.at = hash(JSON.stringify(pic));
+      const s = JSON.stringify(pic), look = pic.at + ' ' + (localStorage.getItem('cade-theme') || '');
+      if (s !== stored) { try { localStorage.setItem(KEY, s); stored = s; } catch (e) { drop(); return true; } }   // full: the notes come first
+      if (look !== inPage) { inPage = look; intoPage(pic, undefined, () => pic.secret || !host.secret(pic.room)); }
       return true;
     }
-    // The picture of a room (it was locked, or its text leaves this device), or any, for good.
+    // The picture of a room (it was locked, or its text leaves this device), or any, for good. What
+    // is kept may be another tab's: that is what counts, not what this one took last.
     function drop(room) {
-      if (room === undefined) off = true;
-      else if (!last || last.room !== room || last.secret) return;
-      stored = ''; last = null;
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      soon();
+      const any = room === undefined, its = p => !!p && (any || (p.room === room && !p.secret));
+      let kept = null;
+      if (any) off = true;
+      try { kept = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      if (any || its(kept)) try { localStorage.removeItem(KEY); stored = ''; } catch (e) {}
+      if (its(last)) last = null;
+      if (any || !stored) soon();
+      intoPage(null, room).then(gone => { if (gone && !any) { inPage = ''; soon(); } });
     }
+    // Another tab has put its own there, or taken it away: this one's next goes over it.
+    window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) stored = inPage = ''; });
     // After a change: once things have been quiet for a moment, and the browser has nothing to do.
     function soon(ms) { dirty = true; clearTimeout(timer); timer = setTimeout(() => host.idle(() => { if (dirty) save(); }), ms || 2500); }
     window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty) save(); }, true);
@@ -332,11 +425,12 @@
     // (a button may have changed what the bars show)
     ['pointerup', 'keyup'].forEach(t => window.addEventListener(t, () => soon(4000), { capture: true, passive: true }));
     window.addEventListener('resize', () => soon(3000));
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { inPage = ''; soon(1000); });
     document.addEventListener('cade-room-switched', () => soon(1500));
     soon(600);
     host.idle(() => { try { launchPicture(); } catch (e) {} });
     return { save, soon, drop };
   }
 
-  window.__cadeStartPic = { start, take, _test: { split, plain, used, kind, esc, decls, shorthands } };
+  window.__cadeStartPic = { start, take, clear: room => intoPage(null, room), _test: { split, plain, renamed, onlyNames, used, kind, esc, decls, shorthands, written, intoPage } };
 })();

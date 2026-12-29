@@ -25,7 +25,7 @@ function seeded(seed) {
 // The real manifest: what Cade.commands() lists at boot (lazy stubs).
 var manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'manifest.json'), 'utf8'));
 var widgets = manifest.modules.filter(function (m) { return m.type === 'widget'; });
-var rows = widgets.map(function (m) { return { name: m.name, description: m.description, icon: m.icon, tags: m.tags, kind: 'widget' }; });
+var rows = widgets.map(function (m) { return { name: m.name, description: m.description, icon: m.icon, tags: m.tags, category: m.category, kind: 'widget' }; });
 rows.push({ name: 'Sort Lines', description: 'a script', icon: '', tags: 'game', kind: 'script' });
 var ids = E.idMapFromManifest(manifest);
 var cat = E.buildCatalog(rows, ids, 'Arcade');
@@ -91,6 +91,9 @@ test('tag heuristics place unknown games', function () {
   assert.strictEqual(c('game,score keeper,tally'), 'tools');
   // the override map wins over tags, by id or by name
   assert.strictEqual(E.classify({ name: 'Renamed', tags: 'game,cards' }, 'snake').cat, 'action');
+  assert.strictEqual(E.classify({ name: 'Mystery', tags: 'game,cards', category: 'puzzle' }, '').cat, 'puzzle');       // what the manifest says
+  assert.strictEqual(E.classify({ name: 'Mystery', tags: 'game,cards', category: 'write' }, '').cat, 'board');
+  assert.strictEqual(E.classify({ name: 'Mystery', tags: 'cards', category: 'puzzle' }, '').cat, null);
   assert.strictEqual(E.classify({ name: 'Score Keeper', tags: 'x' }, '').cat, 'tools');
 });
 

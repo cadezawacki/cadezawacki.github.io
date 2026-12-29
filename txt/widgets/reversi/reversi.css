@@ -1,0 +1,48 @@
+/* Reversi: the board is a canvas; the rest is the kit's (txt/core/widget-kit.css) */
+.reversi .ck-stage { margin: 2px 0; }
+.reversi .rv-col > canvas { border-radius: 10px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.rv-col { display: grid; grid-template: "top" auto "board" auto "bottom" auto / auto; gap: 6px; }
+.rv-col > canvas { grid-area: board; }
+.rv-row { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 4px 12px 4px 6px; border: 1px solid transparent; border-radius: 10px; transition: border-color .16s, background-color .16s; }
+.rv-row[data-row="top"] { grid-area: top; }
+.rv-row[data-row="bottom"] { grid-area: bottom; }
+.rv-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.rv-who .ck-k { overflow: hidden; text-overflow: ellipsis; }
+.rv-who .ck-v { font-size: 19px; }
+.rv-say { flex: none; font-size: 13px; font-weight: 600; color: var(--accent); }
+.rv-row.on { border-color: var(--ck-soft-line); background: var(--ck-soft); }
+.rv-row.busy .rv-disc { animation: rv-think 1s ease-in-out infinite; }
+/* sideways: the two rows stand to the left of the board */
+.ck-wide .rv-col { grid-template: "top board" 1fr "bottom board" 1fr / minmax(120px, 150px) auto; column-gap: 12px; }
+.ck-wide .rv-row { flex-wrap: wrap; align-content: center; padding: 8px 10px; }
+.ck-wide .rv-row[data-row="top"] { align-self: start; }
+.ck-wide .rv-row[data-row="bottom"] { align-self: end; }
+.ck-wide .rv-say { width: 100%; }
+.rv-disc { animation: rv-think 1s ease-in-out infinite; }
+.rv-side .ck-v { font-size: 20px; }
+.rv-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+.rv-mid b { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.rv-disc { display: block; flex: none; width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+.rv-disc.b { background: radial-gradient(circle at 32% 30%, #6a6a68 0, #2a2a29 35%, #0c0c0c 100%); }
+.rv-disc.w { background: radial-gradient(circle at 32% 30%, #fff 0, #f1f0ec 50%, #c6c5bd 100%); box-shadow: 0 1px 2px rgba(0, 0, 0, .4), inset 0 0 0 1px rgba(0, 0, 0, .12); }
+@keyframes rv-think { 50% { transform: scale(.82); } }
+.rv-new { display: flex; flex-direction: column; gap: 14px; }
+.rv-cpu { display: flex; flex-direction: column; gap: 6px; }
+.rv-cpu .ck-field + .ck-field { margin-top: 8px; }
+.rv-lvname { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+.rv-stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rv-stats th, .rv-stats td { padding: 7px 4px; text-align: right; border-bottom: 1px solid var(--border); font-size: 14px; }
+.rv-stats thead th { padding-top: 0; }
+.rv-stats tbody th { text-align: left; font-weight: 700; }
+.rv-stats th small { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.rv-stats tr.on th, .rv-stats tr.on td { color: var(--accent); }
+.rv-stats tr:last-child th, .rv-stats tr:last-child td { border-bottom: 0; }
+.rv-score { display: flex; align-items: center; gap: 10px; font-size: 30px; font-weight: 700; }
+.rv-score span { color: var(--text-muted); font-weight: 500; }
+.rv-score .rv-disc { width: 30px; height: 30px; }
+/* a tall phone: the rows can be a little larger */
+.ck-touch .ck:not(.ck-low):not(.ck-wide) .rv-row { min-height: 56px; }
+.ck-touch .ck:not(.ck-low):not(.ck-wide) .rv-who .ck-v { font-size: 22px; }
+.ck-touch .ck:not(.ck-low):not(.ck-wide) .rv-row .rv-disc { width: 30px; height: 30px; }
+.ck-wide .rv-who { flex: 1 1 0; }
+.ck-wide .rv-who .ck-k { white-space: normal; }
