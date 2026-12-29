@@ -172,6 +172,11 @@ test('a kept game comes back; a broken one does not', () => {
   const back = G.revive(JSON.parse(JSON.stringify(g)));
   assert.deepEqual(back.c, g.c); assert.equal(back.score, g.score); assert.equal(back.moves, g.moves); assert.deepEqual(back.goal, g.goal);
   [null, {}, { mode: 'level', w: 8, h: 8, c: [1, 2] }, Object.assign({}, g, { c: g.c.map(() => 'x') }), Object.assign({}, g, { mode: 'nope' }), Object.assign({}, g, { c: g.c.map(() => EMPTY) })].forEach(x => assert.equal(G.revive(x), null));
+  // a Rush keeps its clock; a damaged goal does not come back (the level's own is used)
+  const r = G.start('rush', 0, 'keep'); r.t = 41500; r.go = 1;
+  const rb = G.revive(JSON.parse(JSON.stringify(r))); assert.equal(rb.t, 41500); assert.equal(rb.go, 1);
+  assert.equal(G.revive(Object.assign({}, JSON.parse(JSON.stringify(r)), { t: 'x' })).t, 90000);
+  assert.deepEqual(G.revive(Object.assign(JSON.parse(JSON.stringify(g)), { goal: { t: 'collect' } })).goal, g.goal);
 });
 
 console.log(n + ' right');

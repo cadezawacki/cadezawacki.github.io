@@ -336,7 +336,8 @@
       if (!(g.w >= 5 && g.w <= 10 && g.h >= 5 && g.h <= 10) || !ok(g.c) || !ok(g.s) || !ok(g.ice) || !ok(g.hole)) return null;
       if (g.c.some((c, i) => c < EMPTY || c > PRISMC || (!g.hole[i] && c === EMPTY)) || g.s.some(s => s < 0 || s > PRISM)) return null;
       const G = Object.assign(start(g.mode, g.n || 1, 1), { c: g.c, s: g.s, ice: g.ice.map(x => K.clamp(x, 0, 2)), hole: g.hole, w: g.w, h: g.h, r: g.r | 0, score: Math.max(0, g.score | 0), moves: Math.max(0, g.moves | 0), crates: Math.max(0, g.crates | 0), got: typeof g.got === 'object' && g.got ? g.got : {}, over: g.over | 0, colors: K.clamp(g.colors | 0, 3, 6) });
-      if (g.mode === 'level') { G.left = g.left > 0 ? g.left | 0 : G.left; if (g.goal && g.goal.t) G.goal = g.goal; }
+      if (g.mode === 'level') G.left = g.left > 0 ? g.left | 0 : G.left;          // the goal comes from the level's number, the same every time
+      if (g.mode === 'rush') { G.t = typeof g.t === 'number' && isFinite(g.t) ? K.clamp(g.t, 0, 90000) : 90000; G.go = g.go ? 1 : 0; }      // the clock of a Rush
       if (!findMove(G)) shuffle(G);
       return G;
     } catch (e) { return null; }
@@ -477,12 +478,12 @@
     const C = F.canvas(F.q('canvas')), L = F.loop(step, false);
     let G = null, past = [];                               // past: Relax only, for undo
     let spr = [], dying = [], fx = [], queue = [], ph = null, gap = 0, swapping = null, pending = null, fast = 1;
-    let cell = 40, ox = 0, oy = 0, cache = {}, bg = null, sel = -1, cur = -1, hint = null, nudge = 0, idle = 0, paused = false, last = 0, ending = false;
+    let cell = 40, ox = 0, oy = 0, cache = {}, bg = null, sel = -1, cur = -1, hint = null, nudge = 0, idle = 0, paused = false, last = 0, ending = false, prior = null, nagged = false;
     const busy = () => !!(swapping || ph || queue.length || spr.some(s => s && (s.go || s.vy || s.y !== ((s.at / G.w) | 0))));
 
     // ---- a game
     function begin(g, fresh) {
-      G = g; past = []; sel = -1; cur = -1; hint = null; queue = []; ph = null; swapping = null; pending = null; dying = []; fx = []; ending = false;
+      G = g; prior = { rush: D.state.rush, pt: G.mode === 'level' ? D.state.pt[G.n] || 0 : 0 }; past = []; sel = -1; cur = -1; hint = null; queue = []; ph = null; swapping = null; pending = null; dying = []; fx = []; ending = false;
       P.set('mode', G.mode);
       F.unsheet(); layout(); sprites(fresh); hud(); quiet(); save();
       if (G.mode === 'level' && G.n === 1 && !G.moves) F.coach('Swipe a gem to swap it with its neighbor'); else F.coach.done();
@@ -493,7 +494,16 @@
       else begin(revive(P[mode]) || fresh(mode), true);
     }
     const fresh = mode => { const g = start(mode, 0, mode + ':' + Date.now()); if (mode === 'rush') g.t = RUSH * 1000; return g; };
-    function save() { if (!G) return; const o = Object.assign({}, G); delete o.best; P.set(G.mode, G.over && G.mode !== 'relax' ? null : o); }
+    function save() { if (!G) return; const o = Object.assign({}, G), out = G.mode === 'rush' && G.go && G.t <= 0; delete o.best; keepEnd(); P.set(G.mode, (G.over && G.mode !== 'relax') || out ? null : o); }
+    // a level won or a Rush run out is kept at once, even when the panel closes before its result shows
+    function keepEnd() {
+      if (G.mode === 'rush' && G.go && G.t <= 0 && G.score > D.state.rush) { D.state.rush = G.score; D.save(); }
+      if (G.mode === 'level' && G.over === 1) {
+        const n = G.n, st = stars(G);
+        if ((D.state.st[n] || 0) >= st && (D.state.pt[n] || 0) >= G.score && D.state.at > n) return;
+        D.state.st[n] = Math.max(D.state.st[n] || 0, st); D.state.pt[n] = Math.max(D.state.pt[n] || 0, G.score); if (n + 1 > D.state.at) D.state.at = n + 1; D.save();
+      }
+    }
     function goalText() { return needs(G).map(x => (x.k === 'score' ? K.num(x.need) + ' points' : x.k === 'ice' ? 'break all ice' : x.k === 'crate' ? 'bring ' + x.need + ' crates down' : x.need + ' ' + NAMES[x.k])).join(', '); }
 
     // ---- sprites follow the board; each knows the cell it is going to
@@ -506,7 +516,7 @@
 
     // ---- what the player does
     function tap(i) {
-      idle = 0; hint = null;
+      idle = 0; hint = null; nagged = false;
       if (!G || G.over || i < 0 || G.hole[i]) { sel = -1; draw(); return; }
       if (sel < 0) { sel = i; F.play('tap'); F.buzz(5); tell(i); draw(); return; }
       if (sel === i) { sel = -1; draw(); return; }
@@ -516,7 +526,7 @@
     function tell(i) { const c = G.c[i], s = G.s[i]; F.say('Row ' + (((i / G.w) | 0) + 1) + ', column ' + (i % G.w + 1) + ': ' + (G.hole[i] ? 'no cell' : c === CRATE ? 'crate' : s === PRISM ? 'prism' : NAMES[c] + (s === BOMB ? ' bomb' : s ? ' line gem' : '')) + (G.ice[i] ? ', on ice' : '')); }
     // a swap now, or as soon as what moves is at rest
     function ask(a, b) {
-      idle = 0; hint = null; F.coach.done();
+      idle = 0; hint = null; nagged = false; F.coach.done();
       if (G.over || (G.mode === 'rush' && G.t <= 0)) return;
       if (busy()) { pending = [a, b]; fast = 2.6; L.start(); return; }
       go(a, b);
@@ -649,22 +659,22 @@
       if (G.mode === 'rush' && G.go && !G.over && G.t > 0) { G.t = Math.max(0, G.t - dt); hudTime(); if (G.t <= 0 && !busy()) finish(); }
       if (G.over || busy() || hint) { idle = 0; return; }
       idle += dt;
-      if (idle > 6000 && sel < 0) { hint = findMove(G); nudge = 0; if (hint) L.start(); }
+      if (idle > 6000 && sel < 0 && !nagged) { nagged = true; hint = findMove(G); nudge = 0; if (hint) L.start(); }      // once, until the player acts again: an idle board draws nothing
     }, 200);
 
     // ---- the end of a level or a Rush
     function finish() {
-      if (ending) return; ending = true; save();
+      if (ending) return; ending = true;
+      save();
       F.later(() => {
         if (G.mode === 'rush') {
-          const better = G.score > D.state.rush; if (better) { D.state.rush = G.score; D.save(); }
+          const better = G.score > prior.rush;
           G.over = 1; P.set('rush', null);
           F.result({ title: 'Time’s up', rows: [['Score', K.num(G.score), better && G.score > 0], ['Best', K.num(D.state.rush)]], party: better && G.score > 0, buttons: [{ label: 'Relax', run: () => to('relax') }, { label: 'Again', go: true, icon: 'restart', run: () => begin(fresh('rush'), true) }] });
           F.play(better ? 'win' : 'goal'); return;
         }
         if (G.over === 1) {
-          const st = stars(G), n = G.n, was = D.state.pt[n] || 0;
-          D.state.st[n] = Math.max(D.state.st[n] || 0, st); D.state.pt[n] = Math.max(was, G.score); if (n + 1 > D.state.at) D.state.at = n + 1; D.save();
+          const st = stars(G), n = G.n, was = prior.pt;
           P.set('level', null);
           F.result({ title: 'Level ' + n + ' done', stars: st, rows: [['Score', K.num(G.score), G.score > was && was > 0], ['Moves left', G.left - G.moves]], party: st === 3, buttons: [{ label: 'Again', icon: 'restart', run: () => to('level', n) }, { label: 'Next', icon: 'next', go: true, run: () => to('level', n + 1) }] });
           F.play('win');

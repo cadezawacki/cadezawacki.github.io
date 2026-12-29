@@ -103,7 +103,7 @@
           <button class="ck-tool" data-act="teams" aria-label="Teams; tap again for more teams">${K.icon('grid')}<span>2 teams</span></button>
         </div>`,
       help: `<p>Everyone puts a finger on the screen and keeps it there.</p>
-        <p>When nobody moves for two seconds, a ring runs around each finger, then the choice comes.</p>
+        <p>When no finger comes or goes for two seconds, a ring runs around each finger, then the choice comes.</p>
         <p><b>Pick one</b> chooses one; tap it again to pick two or three.</p>
         <p><b>Order</b> numbers everyone. <b>Teams</b> makes two, three or four teams.</p>
         <p>With a mouse, click to put fingers down, click one to take it away, <kbd>Space</kbd> to choose.</p>`,
@@ -191,7 +191,7 @@
       if (e === 'chosen') chosen();
       gone = gone.filter(g => now - g.t < 300);
       draw(now);
-      const busy = S.phase === 'wait' || S.phase === 'count' || gone.length || (S.phase === 'done' && now - S.at < 1800);
+      const busy = (S.phase === 'wait' && (ready(S) || S.fingers.some(f => now - f.born < 400))) || S.phase === 'count' || gone.length || (S.phase === 'done' && now - S.at < 1800);
       if (!busy) L.stop();             // still: nobody down, or the choice has settled
     }
     function chosen() {

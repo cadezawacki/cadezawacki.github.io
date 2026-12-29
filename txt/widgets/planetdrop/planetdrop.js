@@ -327,10 +327,10 @@
       fresh() {
         if (!G) return;
         if (!G.drops) return;
-        const was = save(G), wasPast = past.slice();
-        if (!G.over) { D.state.games++; D.save(); }
+        const was = save(G), wasPast = past.slice(), over = G.over;
+        if (!over) { D.state.games++; D.save(); }
         begin(start('planetdrop:' + Date.now()));
-        F.snack('New game', 'Undo', () => { const g = revive(was); if (g) begin(g, wasPast); });
+        if (!over) F.snack('New game', 'Undo', () => { const g = revive(was); if (g) begin(g, wasPast); });      // a finished game does not come back
       }
     };
     F.acts(acts);

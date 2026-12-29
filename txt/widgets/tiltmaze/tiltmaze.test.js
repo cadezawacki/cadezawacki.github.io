@@ -128,6 +128,7 @@ test('stars, and what is kept: two devices in either order, nonsense thrown out'
   assert.deepEqual(G.merge(a, b), G.merge(b, a));
   assert.deepEqual(G.merge(a, b), { at: 7, best: { 1: [9000, 0, 3], 2: [20000, 0, 2], 4: [8000, 1, 3] } });
   assert.deepEqual(G.clean({}), { at: 1, best: {} });
+  assert.equal(G.clean({ at: 1e12 }).at, 99999, 'a level number from damaged data stays small (the Levels sheet draws one cell for each)');
   const L = G.level(5);
   assert.equal(G.cleanRun(null, L), null); assert.equal(G.cleanRun({ n: 4 }, L), null);
   const W = G.cleanRun({ n: 5, x: 'a', y: 1e9, falls: -4, t: NaN, open: 'x', cp: [1e9, -1] }, L);

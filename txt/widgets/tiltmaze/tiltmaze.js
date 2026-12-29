@@ -166,7 +166,7 @@
   const stars = (t, falls, par) => (!falls && t <= par ? 3 : falls <= 2 && t <= par * 2 ? 2 : 1);
   // What is kept on all devices: the level reached, and per level [best ms, fewest falls, stars]
   function clean(raw) {
-    const o = { at: Math.max(1, Math.floor(+raw.at) || 1), best: {} };
+    const o = { at: K.clamp(Math.floor(+raw.at) || 1, 1, 99999), best: {} };
     Object.keys(raw.best || {}).forEach(n => { const b = raw.best[n]; if (/^\d+$/.test(n) && +n > 0 && Array.isArray(b) && b[0] > 0) o.best[n] = [Math.round(+b[0]), Math.max(0, Math.floor(+b[1] || 0)), K.clamp(Math.floor(+b[2]) || 1, 1, 3)]; });
     return o;
   }
@@ -308,7 +308,7 @@
       if (e.beta == null || e.gamma == null) return;
       tilt.b = e.beta; tilt.g = e.gamma;
       if (!tilt.got) { tilt.got = true; level0(); }
-      if (tilt.on && !F.busy) L.start();
+      if (tilt.on && !F.busy && Wd.mode !== 'won') { const v = screenTilt(); if (Math.hypot(v[0], v[1]) > 0.02 || Math.hypot(lean.x - v[0], lean.y - v[1]) > 0.01 || Math.hypot(Wd.vx, Wd.vy) > 0.02) L.start(); }   // a phone held still at level draws nothing
       bubble();
     });
     function level0() { tilt.b0 = tilt.b; tilt.g0 = tilt.g; bubble(); }

@@ -309,7 +309,8 @@
       if (again && was && (was.m.s[0] || was.m.s[1]) && was.m.over < 0) F.snack('New match', 'Undo', () => { M = was.m; S = was.s; B = M.two ? null : brain(M.lvl, Date.now()); head(); halt(true); save(); });
       F.say((M.two ? 'Two players' : 'Against the computer, ' + LEVELS[M.lvl].name) + ', first to ' + M.to);
     }
-    function save() { if (M && S) P.set('match', M.over >= 0 ? null : { two: M.two, lvl: M.lvl, to: M.to, s: M.s, h: H, p: S.p, m: S.m.map(m => ({ x: m.x, y: m.y })) }); }
+    // a puck in the goal is kept where the next serve puts it, or it would go in a second time
+    function save() { if (M && S) P.set('match', M.over >= 0 ? null : { two: M.two, lvl: M.lvl, to: M.to, s: M.s, h: H, p: S.p.out ? { x: CX, y: M.lastGoal === 0 ? H * 0.28 : H * 0.72, vx: 0, vy: 0 } : S.p, m: S.m.map(m => ({ x: m.x, y: m.y })) }); }
     function head() {
       F.head.match.innerHTML = K.icon(M.two ? 'users' : 'robot');
       F.head.pause.innerHTML = K.icon(phase === 'paused' ? 'play' : 'pause');
@@ -320,6 +321,7 @@
     // ---- stopping and going on
     function halt(user) {
       if (!M || phase === 'over') return;
+      if (phase === 'goal' && M.over >= 0) { pt = 0; after(); return; }      // the winning goal: the match is over, not paused
       if (phase === 'goal') { pt = 0; place(); }
       phase = user ? 'paused' : 'held'; fingers.clear(); head(); draw(); save();
       if (user) { F.say('Paused. Tap to go on'); F.play('tap'); }
@@ -353,7 +355,7 @@
       const a = acc / DT;
       const at = q => (prev ? [q[0] + (q[2] - q[0]) * a, q[1] + (q[3] - q[1]) * a] : [q[2], q[3]]);
       const pp = at([prev ? prev.p[0] : 0, prev ? prev.p[1] : 0, S.p.x, S.p.y]);
-      if (!S.p.out) { trail.push({ x: pp[0], y: pp[1], t: 0.16, c: S.last }); }
+      if (!S.p.out && len(S.p.vx, S.p.vy) > 2) { trail.push({ x: pp[0], y: pp[1], t: 0.16, c: S.last }); }
       trail.forEach(q => { q.t -= dt; }); trail = trail.filter(q => q.t > 0);
       sparks.forEach(q => { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; }); sparks = sparks.filter(q => q.t > 0);
       pops = pops.map(v => Math.max(0, v - dt * 2.5)); shake = Math.max(0, shake - dt * 3);
