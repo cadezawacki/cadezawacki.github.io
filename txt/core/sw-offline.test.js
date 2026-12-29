@@ -24,7 +24,9 @@ function text(body, headers) { return new Response(body, { status: 200, headers:
 // opts: site, list (what files.json says), down (function url → true: no connection), local,
 //       chrome (the worker runs in Chrome), cdn (function url → what another site answers: a
 //       status, or false: it can't be asked with CORS), busy (function url, n → the status the
-//       site answers the n-th time instead of the file)
+//       site answers the n-th time instead of the file), day (function → when the release was
+//       made whose files the site hands out), later (ms: so much time has gone by),
+//       patience (ms: a timer set for longer than that never goes off)
 function makeEnv(manifest, meta, prevCached, opts) {
   opts = opts || {};
   var origin = opts.local ? 'http://localhost:8080' : ORIGIN;
@@ -67,9 +69,10 @@ function makeEnv(manifest, meta, prevCached, opts) {
     if (body === null) return Promise.resolve(new Response('', { status: 404 }));
     var busy = opts.busy && opts.busy(url, fetched.filter(function (x) { return x === url; }).length);
     if (busy) return Promise.resolve(new Response('come back later', { status: busy }));
-    var tag = '"' + hash(body) + '"';
+    var tag = '"' + hash(body) + '"', head = { etag: tag, 'content-encoding': 'br' };
+    if (opts.day) head['last-modified'] = new Date(opts.day()).toUTCString();
     if (o && o.headers && o.headers['If-None-Match'] === tag) return Promise.resolve(new Response(null, { status: 304, headers: { etag: tag } }));
-    return Promise.resolve(text(body, { etag: tag, 'content-encoding': 'br' }));
+    return Promise.resolve(text(body, head));
   }
   var listeners = {}, did = [];
   var self = {
@@ -81,8 +84,9 @@ function makeEnv(manifest, meta, prevCached, opts) {
     registration: { update: function () { did.push('update'); return Promise.resolve(); } },
   };
   // (waiting takes no time here: what was waited for is noted)
-  var soon = function (fn, ms) { waits.push(ms); return setImmediate(fn); };
-  var ctx = { self: self, caches: caches, fetch: fetch, URL: URL, Request: Request, Response: Response, Headers: Headers, TextDecoder: TextDecoder, TextEncoder: TextEncoder, crypto: crypto.webcrypto, console: console, setTimeout: soon, Promise: Promise };
+  var soon = function (fn, ms) { waits.push(ms); return ms > (opts.patience || Infinity) ? 0 : setImmediate(fn); };
+  var Clock = class extends Date { static now() { return Date.now() + (opts.later || 0); } };
+  var ctx = { Date: Clock, self: self, caches: caches, fetch: fetch, URL: URL, Request: Request, Response: Response, Headers: Headers, TextDecoder: TextDecoder, TextEncoder: TextEncoder, crypto: crypto.webcrypto, console: console, setTimeout: soon, Promise: Promise };
   vm.createContext(ctx);
   vm.runInContext(SRC + '\n;globalThis.__t = { precacheModules, keepClass, recentlyUsed, CACHE_NAME, CACHE_VERSION, PRECACHE, PRECACHE_CROSS_ORIGIN, PRECACHE_CORS, PINNED };', ctx);
   // Send the worker an event; resolves when all it does with it is done.
@@ -211,7 +215,7 @@ test('force: only what is kept', async function () {
 function update(o) {
   o = o || {};
   var site = Object.assign({ 'txt.html': 'page 2', 'txt/scripts/pack/pack.js': 'pack 2' }, o.site);
-  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn, busy: o.busy });
+  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn, busy: o.busy, local: o.local });
   var files = {};
   e.t.PRECACHE.forEach(function (u) { files[u] = hash(site[u.slice(2)] || u.slice(2)); });
   MANIFEST.modules.forEach(function (m) { [m.entry, m.css].concat(m.precache || []).filter(Boolean).forEach(function (f) { files['./txt/' + f] = hash(site['txt/' + f] || 'txt/' + f); }); });
@@ -225,6 +229,8 @@ function update(o) {
 }
 var own = function (u) { return u.startsWith(ORIGIN); };
 async function body(r) { return r ? r.text() : r; }
+// This version was first tried so many minutes ago (v: or another one).
+function tried(e, minutes, v) { e.open('cade-meta').put('./__cade/update.json', text(JSON.stringify({ v: v || e.t.CACHE_VERSION, at: Date.now() - minutes * 60000 }))); }
 
 test('an update downloads what changed and takes the rest over', async function () {
   var e = update();
@@ -251,9 +257,9 @@ test('an update: libraries with a version in their address are taken over, unles
   assert.ok(await e.own().match(e.t.PRECACHE_CROSS_ORIGIN.find(function (u) { return /firebase-app/.test(u); })));
 });
 
-test('an update without a list for exactly this version downloads everything', async function () {
+test('an update without a list for exactly this version, for good: downloads everything', async function () {
   for (const list of [null, { sw: 1, version: MANIFEST.version, files: {} }, 'versions']) {
-    var e = update();
+    var e = update(); tried(e, 16);
     if (list === 'versions') e.opts.list.version = 'another'; else e.opts.list = list;
     await e.send('install', {});
     assert.ok(e.fetched.includes(ORIGIN + '/assets/cade-dialog.js') && e.fetched.includes(ORIGIN + '/txt/plugins/plug/plug.js'));
@@ -263,8 +269,8 @@ test('an update without a list for exactly this version downloads everything', a
   }
 });
 
-test('the server still has an older copy than the list says: kept, and checked at its next use', async function () {
-  var e = update();
+test('a file is not what the list says, for good: kept, and checked at its next use', async function () {
+  var e = update(); tried(e, 16);
   e.opts.list.files['./txt/scripts/pack/pack.js'] = hash('pack 3');
   await e.send('install', {});
   var r = await e.own().match('./txt/scripts/pack/pack.js');
@@ -274,6 +280,53 @@ test('the server still has an older copy than the list says: kept, and checked a
 });
 
 var apps = function (e) { return [...e.store.keys()].filter(function (n) { return /^cade-v\d/.test(n); }).sort(); };
+// The version at hand stays as it was, and nothing of the new one is left.
+async function putOff(e, why) {
+  await assert.rejects(e.send('install', {}), /put off/, why);
+  assert.deepStrictEqual(apps(e), ['cade-v1'], why);
+  assert.strictEqual(await body(await e.open('cade-v1').match('./txt.html')), 'page 1', why);
+  assert.deepStrictEqual(e.did, [], why);
+}
+test('the host is still switching to the new release: the version at hand stays, and the next open tries again', async function () {
+  var behind = {
+    'the page is the old one': { 'txt.html': 'page 1' },
+    'a file is not there yet': { 'txt/scripts/pack/pack.js': null },
+    'the list is not there yet': { 'txt/files.json': null },
+    'the list is the old one': { 'txt/files.json': JSON.stringify({ sw: 1, version: 'old', files: {} }) },
+    'the list of modules is the old one': { 'txt/manifest.json': JSON.stringify({ version: 'old', modules: [] }) },
+  };
+  for (const why in behind) {
+    var e = update(), now = e.opts.site;
+    e.opts.site = Object.assign({}, now, behind[why]);
+    await putOff(e, why);
+    if (/^the list/.test(why)) assert.deepStrictEqual(e.fetched, [ORIGIN + '/txt/manifest.json', ORIGIN + '/txt/files.json'], why + ': nothing else is downloaded');
+    await putOff(e, why + ', again');
+    e.opts.site = now;
+    await e.send('install', {});
+    assert.deepStrictEqual(e.did, ['skipWaiting'], why);
+    for (const f of ['./txt.html', './txt/scripts/pack/pack.js', './txt/manifest.json']) assert.ok((await e.own().match(f)).headers.get('x-cade-checked'), why + ': ' + f);
+    assert.strictEqual(await body(await e.own().match('./txt.html')), 'page 2', why);
+  }
+});
+test('... but not for longer than a quarter of an hour, and never on a developer\'s own server', async function () {
+  var wrong = function (o) { var e = update(o); e.opts.list.files['./txt/scripts/pack/pack.js'] = hash('pack 3'); return e; };
+  for (const [minutes, v, off] of [[14, 0, true], [16, 0, false], [16, 1, true], [-14, 0, true], [-1e6, 0, false]]) {   // (the last two: a clock that was wrong)
+    var e = wrong(), why = minutes + ' minutes ago, version ' + (v || 'this'); tried(e, minutes, v);
+    if (off) { await putOff(e, why); continue; }
+    await e.send('install', {}); assert.deepStrictEqual(e.did, ['skipWaiting'], why);
+  }
+  // it can't be noted when it began: then not at all
+  e = wrong(); var real = e.caches.open;
+  e.caches.open = function (n) { return real(n).then(function (c) { if (n === 'cade-meta') c.put = function () { return Promise.reject(new Error('QuotaExceededError')); }; return c; }); };
+  await e.send('install', {}); assert.deepStrictEqual(e.did, ['skipWaiting']);
+  e = wrong({ local: true }); await e.send('install', {}); assert.deepStrictEqual(e.did, ['skipWaiting']);
+});
+test('only the browser\'s own copy says that a file is not there: the server has it', async function () {
+  var e = update({ busy: function (u, n) { return /pack\.js$/.test(u) && n === 1 ? 404 : 0; } });
+  await e.send('install', {});
+  assert.strictEqual(await body(await e.own().match('./txt/scripts/pack/pack.js')), 'pack 2');
+  assert.deepStrictEqual(e.asked.filter(function (a) { return /pack\.js$/.test(a.url); }).map(function (a) { return a.cache; }), ['default', 'reload']);
+});
 test('cut off in the middle, an update leaves the version at hand alone', async function () {
   var e = update({ down: function (u) { return /pack\.js$/.test(u); } });
   await assert.rejects(e.send('install', {}), /cut short/);
@@ -397,6 +450,29 @@ test('a page is compared with the server once it has started', async function ()
   assert.strictEqual(e.asked.length, 0, 'not while an update is on its way');
 });
 
+test('a server that is behind: its older copy never replaces a newer one', async function () {
+  var T = Date.parse('2026-12-29T10:00:00Z'), day = T, site = { 'txt.html': 'page 2', 'txt/a.js': 'two' }, o = { site: site, day: function () { return day; } }, e = makeEnv(MANIFEST, null, null, o), c = e.own();
+  var checked = async function (f) { return +(await c.match(f)).headers.get('x-cade-checked') || 0; };
+  var aged = async function (f) { var r = await c.match(f), h = new Headers(r.headers); h.set('x-cade-checked', String(Date.now() - 2 * DAY)); await c.put(f, new Response(await r.text(), { headers: h })); };
+  await e.get('./txt.html', PAGE); await e.get('./txt/a.js'); await e.get('./txt/manifest.json');
+  site['txt.html'] = 'page 1'; site['txt/a.js'] = 'one'; site['txt/manifest.json'] = '{"version":"old"}'; day = T - DAY;
+  for (var i = 0; i < 2; i++) {
+    await aged('./txt/a.js'); e.asked.length = 0;
+    await e.get('./txt.html', PAGE); await e.get('./txt/a.js'); await e.get('./txt/manifest.json', { cache: 'no-cache' });
+    assert.ok(['/txt.html', '/txt/a.js', '/txt/manifest.json'].every(function (u) { return e.asked.some(function (a) { return a.url === ORIGIN + u; }); }), 'they are asked for');
+    assert.deepStrictEqual([await body(await c.match('./txt.html')), await body(await c.match('./txt/a.js')), JSON.parse(await body(await c.match('./txt/manifest.json'))).version], ['page 2', 'two', MANIFEST.version]);
+    assert.ok(Date.now() - await checked('./txt/a.js') > DAY, 'and again at the next use');
+  }
+  // a file that comes for the first time, from such a server: used, and asked for again each time until it fits
+  assert.strictEqual(await body(await e.get('./txt/b.js')), 'txt/b.js'); assert.strictEqual(await checked('./txt/b.js'), 0);
+  await e.get('./txt/b.js'); assert.ok(e.asked[e.asked.length - 1].tag, 'unchanged there'); assert.strictEqual(await checked('./txt/b.js'), 0);
+  // the server has caught up, and then there is a newer release
+  day = T; site['txt/b.js'] = 'b 2'; await e.get('./txt/b.js');
+  assert.strictEqual(await body(await c.match('./txt/b.js')), 'b 2'); assert.ok(await checked('./txt/b.js'));
+  day = T + DAY; site['txt.html'] = 'page 3'; site['txt/a.js'] = 'three'; await e.get('./txt.html', PAGE); await e.get('./txt/a.js');
+  assert.deepStrictEqual([await body(await c.match('./txt.html')), await body(await c.match('./txt/a.js'))], ['page 3', 'three']);
+});
+
 // ---- Answering files ----
 test('the app\'s own files are checked once a day', async function () {
   var site = { 'txt/a.js': 'one' }, e = makeEnv(MANIFEST, null, null, { site: site }), c = e.own();
@@ -418,6 +494,32 @@ test('the app\'s own files are checked once a day', async function () {
   await aged(-3); e.asked.length = 0;
   await e.get('./txt/a.js');
   assert.strictEqual(e.asked.length, 1, 'a clock that was wrong');
+});
+test('a page that starts without this worker\'s knowledge shows up with its first request: nothing in the background for a while', async function () {
+  var e = makeEnv(MANIFEST, null, null, {}), use = function (page) { e.waits.length = 0; return e.send('fetch', { request: new Request(ORIGIN + '/vote/core.js'), clientId: page }); };
+  await use('a'); e.opts.later = DAY / 24;
+  await use('a'); assert.deepStrictEqual(e.waits, [0], 'it has been open for a while');
+  await use('b'); assert.ok(e.waits[0] > 4000);
+  e.opts.later *= 2; await use('b'); assert.deepStrictEqual(e.waits, [0]);
+});
+test('while a new version is on its way, nothing of this one is replaced: they must still fit together', async function () {
+  var site = { 'txt/a.js': 'one', 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site, patience: 10000 }), c = e.own(), did = [];
+  await e.send('install', {}); await e.send('activate', {}); await e.get('./txt/a.js');
+  var r = await c.match('./txt/a.js'); await c.put('./txt/a.js', new Response(await r.text(), { headers: { 'x-cade-checked': String(Date.now() - 2 * DAY) } }));
+  site['txt/a.js'] = 'two'; site['txt.html'] = appPage('b'); site['txt/manifest.json'] = JSON.stringify({ version: 'new', modules: [] });
+  // the page starts: is there a newer version? (that takes a moment)
+  var find = true, go;
+  e.self.registration.update = async function () { did.push('update'); await new Promise(function (r) { setTimeout(r, 20); }); if (find) e.self.registration.installing = {}; };
+  go = function () { e.asked.length = 0; return Promise.all([e.get('./txt/manifest.json', { cache: 'no-cache' }), e.get('./txt/a.js')]); };
+  await go();
+  assert.deepStrictEqual([did, e.asked], [['update'], []], 'yes: that brings its own');
+  assert.strictEqual(JSON.parse(await body(await c.match('./txt/manifest.json'))).version, MANIFEST.version);
+  await go(); assert.deepStrictEqual(e.asked, [], 'nor later, while it is being installed');
+  // it was put off; at the next look there is none
+  e.self.registration.installing = null; find = false;
+  await go();
+  assert.deepStrictEqual(e.asked.map(function (a) { return a.url.slice(ORIGIN.length); }).sort(), ['/txt/a.js', '/txt/manifest.json']);
+  assert.strictEqual(await body(await c.match('./txt/a.js')), 'two');
 });
 test('the site\'s other files, and everything on a developer\'s own server, are checked at every use', async function () {
   var e = makeEnv(MANIFEST, null, null, {});
@@ -664,6 +766,24 @@ test('a page that came that way says so: newer page? newer worker?', async funct
   // everything on this device was cleared: back again, or the next start without a connection fails
   await e.caches.delete('cade-start'); await e.caches.delete(e.t.CACHE_NAME); await e.send('message', say);
   assert.strictEqual((await inOrder(e, await body(await e.open('cade-start').match(TXT)))).page, appPage('b'));
+});
+test('a page that doesn\'t say so: it reads the list of its modules', async function () {
+  var site = { 'txt.html': appPage('a') }, make = async function () { var e = makeEnv(MANIFEST, null, null, { site: site }); site['txt.html'] = appPage('a'); await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r'); await e.own().put('./txt/manifest.json', text(JSON.stringify(MANIFEST), { 'x-cade-checked': String(Date.now()) })); site['txt.html'] = appPage('b'); e.asked.length = e.did.length = e.waits.length = 0; return e; };
+  var pages = function (e) { return e.asked.filter(function (a) { return a.url === TXT; }).length; };
+  var e = await make();
+  e.opts.later = DAY / 24; await e.get('./txt/manifest.json');
+  assert.strictEqual(pages(e), 1); assert.deepStrictEqual(e.did, ['update']); assert.ok(e.waits[0] > 4000 && e.waits[0] <= 5000, 'once it has started');
+  var w = await inOrder(e, await body(await e.open('cade-start').match(TXT))); assert.strictEqual(w.page, appPage('b')); assert.strictEqual(w.picture, PIC);
+  await e.send('message', { data: { type: 'CADE_OPENED' } }); await e.get('./txt/manifest.json'); assert.strictEqual(pages(e), 1, 'once for each start');
+  e = await make(); e.self.registration.update = function () { return new Promise(function (r) { setTimeout(r, 20); }); };
+  await Promise.all([e.get('./txt/manifest.json'), e.send('message', { data: { type: 'CADE_OPENED' } })]); assert.strictEqual(pages(e), 1, 'both at the same time');
+  // one that this worker handed out is asked for already
+  e = await make(); await e.get('./txt.html', PAGE); await e.get('./txt/manifest.json', { cache: 'no-cache' }); assert.strictEqual(pages(e), 1);
+  // there is a newer worker: that brings its own page
+  e = await make(); e.self.registration.update = function () { e.self.registration.installing = {}; return Promise.resolve(); };
+  await e.get('./txt/manifest.json'); assert.strictEqual(pages(e), 0);
+  // no connection, or no answer to that question: the page is asked for all the same
+  for (const no of [function () { return Promise.reject(new TypeError('no connection')); }, function () { return new Promise(function () {}); }]) { e = await make(); e.self.registration.update = no; await e.get('./txt/manifest.json'); assert.strictEqual(pages(e), 1); }
 });
 test('in the page: the rest goes in piece by piece, in its order, after the first frame', async function () {
   var e = update({ site: { 'txt.html': appPage('a') } }); await e.send('install', {}); await e.send('activate', {});
