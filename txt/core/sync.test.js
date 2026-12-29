@@ -463,10 +463,14 @@ test('an older version of a line from here isn’t put in again, but nothing els
   assert.ok(sent([had(one), there, { text: base + '\nend' }], base + '\nend', back).includes('call Ann'), 'put back');
   assert.ok(sent([had(one), Object.assign({ apart: true }, there), { text: base + '\nend' }], base + '\nend', back).includes('call Ann'), 'and not kept here');
   assert.strictEqual(sent([had(one), Object.assign({ apart: true }, there), { text: more }], more, back).split('call Ann').length, 2, 'it is in the one here');
-  // Without anything from before it's the merge of always; and a lot of lines take no time.
+  // Without anything from before it's the merge of always; and a lot of lines take no time,
+  // also when they are on both sides.
   assert.strictEqual(X.here('note', 'something else', more, one), X.clash);
   const n = 4000, L = (f) => Array.from({ length: n }, (_, i) => f(i)).join('\n'), t0 = process.hrtime.bigint(), big = L(i => 'row ' + i), put = L(i => 'row ' + i + (i % 4 ? '' : '\nnew ' + i));
   assert.strictEqual(sent([{ text: big, there: true }, had(put), { text: big + '\nend' }], big + '\nend', put + '\nphone', big).split('\n').length, n + 2);
+  const rows = L(i => 'row ' + i + ' of a paste with ' + i % 7 + ' and some more words'), pasted = base + '\n' + rows, on = pasted.replace('row 7 of', 'row seven of'), first = 'phone\n' + pasted;
+  assert.strictEqual(sent([there, had(pasted), { text: on }], on, first), 'phone\n' + on);
+  assert.ok(sent([had(pasted), Object.assign({ apart: true }, there), { text: on }], on, first).startsWith('phone\n'));
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   assert.ok(ms < 1500, 'took ' + Math.round(ms) + ' ms');
 });

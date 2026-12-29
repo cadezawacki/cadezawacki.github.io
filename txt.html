@@ -18506,15 +18506,26 @@ function _mergeHere(room, base, mine, server) {
   const beside = (l, i) => [-1, 1].map((d) => { let k = i + d; while (k in l && blank(l[k])) k += d; return k in l ? l[k] : null; });
   let old = null, bare = null;
   const find = () => {
-    const S = server.split('\n'), T = after.concat(before).map(p => p.text.split('\n')), was = new Set(base.split('\n')), were = new Set(T.flat());
-    old = new Set(); bare = new Set([...were].filter(blank));
-    const one = S.filter((l, i) => were.has(l) && !was.has(l) && !blank(l) && S.indexOf(l) === i && S.lastIndexOf(l) === i);
+    const S = server.split('\n'), was = new Set(base.split('\n')), times = new Map();
+    const T = after.concat(before).map((p, n) => { const l = p.text.split('\n'), at = new Map(); l.forEach((x, i) => { if (!at.has(x)) at.set(x, i); }); return { l, at, early: n >= after.length }; });
+    old = new Set(); bare = new Set(T.flatMap(t => t.l.filter(blank)));
+    for (const l of S) times.set(l, (times.get(l) || 0) + 1);
+    const one = [...S.keys()].filter(i => times.get(S[i]) === 1 && !was.has(S[i]) && T.some(t => t.at.has(S[i])) && !blank(S[i]));
     if (!one.length) return;
-    const B = count(base), left = count(server), now = mine.split('\n').filter(l => !was.has(l)).map(words);
-    for (const l of one) {
-      const next = beside(S, S.indexOf(l)), w = count(l), kept = now.some(m => inside(words(l), m));
-      const same = T.some((t, n) => { const k = t.indexOf(l); return k >= 0 && (n < after.length || kept) && beside(t, k).some((x, d) => x === next[d]); });
-      if (!same || [...w].some(([x, n]) => B.has(x) && left.get(x) - n < B.get(x))) continue;
+    // Is a line with all of these words new here? (Looked up by the rarest of them.)
+    let lines = null;
+    const kept = (a) => {
+      if (!lines) {
+        lines = new Map();
+        for (const l of mine.split('\n')) if (!was.has(l)) { const w = words(l); for (const x of new Set(w)) { const at = lines.get(x); if (!at) lines.set(x, [w]); else if (at.length < 100) at.push(w); } }
+      }
+      return a.map(x => lines.get(x) || []).sort((x, y) => x.length - y.length)[0].some(w => inside(a, w));
+    };
+    const B = count(base), left = count(server);
+    for (const i of one) {
+      const l = S[i], next = beside(S, i), w = count(l);
+      if (!w.size || !T.some(t => t.at.has(l) && beside(t.l, t.at.get(l)).some((x, d) => x === next[d]) && (!t.early || kept(words(l))))) continue;
+      if ([...w].some(([x, n]) => B.has(x) && left.get(x) - n < B.get(x))) continue;
       w.forEach((n, x) => left.set(x, left.get(x) - n));
       old.add(l);
     }
