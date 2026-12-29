@@ -150,6 +150,17 @@ async function test(browser) {
   await finish();
   console.log('ok - media interruption and script eviction during retry');
 
+  // A recording that is never answered: Stop lets go of it, and the next download doesn't wait for it.
+  await page.evaluate(async u => { await (await caches.open('cade-keepers-vo-v1')).delete(u); }, base + clip);
+  await openList();
+  await Promise.all([new Promise(asked => faults.set(base + clip, () => asked())), get.click()]);
+  await stop.click();
+  await get.waitFor();
+  faults.clear();
+  assert.deepEqual(await takeMessages(), []);
+  await finish();
+  console.log('ok - a lost request holds up neither Stop nor the next download');
+
   // A new page has no loaded libraries, story or remembered script promises.
   assert.equal(await page.evaluate(() => !!window.__KeepersStories?.likeness), false);
   await page.close();

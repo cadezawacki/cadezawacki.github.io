@@ -15101,12 +15101,32 @@ function _offBringPics(ids, onOne) {
   };
   return (_offPicRun = (_offPicRun || Promise.resolve()).catch(() => {}).then(run));
 }
+// One request, read to its end. A phone that changes cells or sleeps for a moment can lose
+// one, with no answer and no error either: after 20 s without a byte it is given up.
+function _offAsk(u) {
+  return new Promise((done, no) => {
+    const ctl = new AbortController(); let t = 0;
+    const beat = () => { clearTimeout(t); t = setTimeout(() => { ctl.abort(); no(new Error('no answer')); }, 20000); };
+    beat();
+    (async () => {
+      const r = await fetch(u, { cache: 'no-store', signal: ctl.signal });
+      beat();
+      if (!r.ok || !r.body) return r;
+      const rd = r.body.getReader(), parts = [], h = new Headers(r.headers);
+      for (let x; !(x = await rd.read()).done;) { parts.push(x.value); beat(); }
+      ['content-encoding', 'content-length'].forEach(k => h.delete(k));
+      const b = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0;
+      parts.forEach(p => { b.set(p, at); at += p.length; });
+      return new Response(b, { status: r.status, headers: h });
+    })().then(done, no).finally(() => clearTimeout(t));
+  });
+}
 // One file from the server (no-store: the worker passes it straight through). One that is
 // too busy, or a connection that is gone for a moment, is asked again a few times. → null: not to be had
 async function _offGet(u) {
   for (const wait of [2000, 6000, 15000, 30000, 0]) {
     let r = null;
-    try { r = await fetch(u, { cache: 'no-store' }); if (r.ok) return r; } catch { r = null; }
+    try { r = await _offAsk(u); if (r.ok) return r; } catch { r = null; }
     if ((r && r.status !== 429 && r.status < 500) || !wait) return null;
     await new Promise(done => setTimeout(done, Math.min(60000, Math.max(wait, (r && +r.headers.get('retry-after') || 0) * 1000))));
   }

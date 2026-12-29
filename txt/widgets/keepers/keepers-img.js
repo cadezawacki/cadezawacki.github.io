@@ -43,8 +43,9 @@
  *                    the ending that was chosen ('end-<choice>'), or '' when that has no picture
  *   offline.mb(story)     how much its own pictures weigh, at once (null: the list isn't there yet)
  *   offline.status(story) → Promise<{ story, total, have, mb, busy }>: its own pictures on this device
- *   offline.get(story, onProgress(have, total)) → Promise<{ total, have, failed, stopped, full }>; asked for
- *                    again while it runs, it is the same download, and both are told how far it is
+ *   offline.get(story, onProgress(have, total, n)) → Promise<{ total, have, failed, stopped, full }>; n: the bytes
+ *                    that came since the last call. Asked for again while it runs, it is the same download, and
+ *                    both are told how far it is; after a stop it is a new one (see keepers-load.js)
  *   offline.stop(story), offline.remove(story) → Promise
  *   offline.soon(story)  fetches the rest of a story's pictures in the background, once
  * The data: addresses are for drawings that embed a picture (an svg shown as an image
@@ -106,7 +107,7 @@
   function load(b, fetchFn) {
     if (loadP) return loadP;
     base = String(b || '');
-    var F = fetchFn || (root && root.fetch && root.fetch.bind(root));
+    var F = fetchFn || (Load() && Load().fetch) || (root && root.fetch && root.fetch.bind(root));
     if (!F) { use(null); return (loadP = Promise.resolve(files)); }
     var url = base + 'img/index.json', there = false, timer = 0;
     var json = function (r) { if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status)); return r.json(); };
@@ -291,6 +292,7 @@
   }
 
   // ---------------------------------------------------------------- kept on this device
+  function Load() { return root && root.__KeepersLoad; }
   function abs(u) { try { return new root.URL(u, root.location.href).href; } catch (e) { return u; } }
   function store() {
     try { if (root && root.caches) return Promise.resolve(root.caches.open(CACHE)); } catch (e) { /* fall through */ }
@@ -342,39 +344,31 @@
     if (!keys.length) return Promise.resolve(listed() ? out(null) : no());
     return haveOf(keys).then(out, no);
   }
-  // fetch what is missing, four at a time, straight into the cache (past the service worker)
+  // fetch what is missing straight into the cache (past the service worker)
   function get(story, onProgress) {
-    var job = jobs[story];
-    if (job) {   // (begun quietly when the story was opened, say)
-      if (onProgress) { job.tell.push(onProgress); if (job.at) try { onProgress(job.at[0], job.at[1]); } catch (e) { /* ignore */ } }
-      return job.done;
+    var at = jobs[story];
+    if (at) {   // (begun quietly when the story was opened, say)
+      if (onProgress) { at.tell.push(onProgress); try { onProgress(at.have, at.total, 0); } catch (e) { /* ignore */ } }
+      return at.done;
     }
-    job = jobs[story] = { stop: false, done: null, tell: onProgress ? [onProgress] : [], at: null };
-    var F = root && root.fetch, mine = {};
-    var tell = function (a, b) { job.at = [a, b]; job.tell.forEach(function (f) { try { f(a, b); } catch (e) { /* ignore */ } }); };
-    ownOf(story).forEach(function (k) { mine[k] = 1; });
-    job.done = (F && listed() ? haveOf(setOf(story)) : Promise.reject(new Error(F ? 'no list' : 'no fetch'))).then(function (h) {
-      var total = 0, have = 0, failed = 0, full = false, q = [];
-      Object.keys(mine).forEach(function (k) { total++; if (h.missing.indexOf(k) < 0) have++; });
-      h.missing.forEach(function (k) { if (mine[k]) q.push(k); else q.unshift(k); });   // the few shared ones first
-      tell(have, total);
-      return store().then(function (c) {
-        function next() {
-          if (job.stop || !q.length) return Promise.resolve();
-          var k = q.shift(), u = base + 'img/' + files[k];
-          return F.call(root, u, { cache: 'no-store' }).then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return c.put(abs(u), r);
-          }).then(function () { if (mine[k]) have++; }, function (e) { failed++; if (e && e.name === 'QuotaExceededError') full = true; }).then(function () { tell(have, total); return next(); });
-        }
-        return Promise.all([next(), next(), next(), next()]).then(function () { var out = { total: total, have: have, failed: failed, stopped: job.stop }; if (full) out.full = true; return out; });
+    var L = Load(), own = {}, keys = ownOf(story);
+    at = jobs[story] = { have: 0, total: keys.length, tell: onProgress ? [onProgress] : [], job: null, done: null };
+    var tell = function (n) { at.tell.forEach(function (f) { try { f(at.have, at.total, n); } catch (e) { /* ignore */ } }); };
+    var job = at.job = L.job(tell), out = function (r) { var o = { total: at.total, have: at.have, failed: r.failed, stopped: job.stopped }; if (r.full) o.full = true; return o; };
+    keys.forEach(function (k) { own[abs(base + 'img/' + files[k])] = 1; });
+    at.done = Promise.race([(listed() ? haveOf(setOf(story)) : Promise.reject(new Error('no list'))).then(function (h) {
+      var q = h.missing.map(function (k) { return abs(base + 'img/' + files[k]); }), mine = q.filter(function (u) { return own[u]; });
+      at.have = at.total - mine.length;
+      tell(0);
+      return store().then(function (c) {   // (the few shared ones first)
+        return L.all(job, c, q.filter(function (u) { return !own[u]; }).concat(mine), function (u) { if (own[u]) { at.have++; tell(0); } }, function (u) { return !own[u]; });
       });
-    });
-    var fin = function () { if (jobs[story] === job) delete jobs[story]; };
-    job.done.then(fin, fin);
-    return job.done;
+    }), job.over.then(function () { return { failed: 0 }; })]).then(out);
+    var fin = function () { if (jobs[story] === at) delete jobs[story]; };
+    at.done.then(fin, fin);
+    return at.done;
   }
-  function stop(story) { if (jobs[story]) jobs[story].stop = true; }
+  function stop(story) { var at = jobs[story]; if (at) { delete jobs[story]; at.job.stop(); } }
   // its own pictures go (not the covers, nor what the stories share)
   function remove(story) {
     stop(story);

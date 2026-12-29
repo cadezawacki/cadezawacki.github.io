@@ -5,6 +5,7 @@
 'use strict';
 var fs = require('fs'), path = require('path');
 var K = require('./keepers-testkit.js');
+require('./keepers-load.js');
 var I = require('./keepers-img.js');
 var Pics = require('./keepers-pics.js');
 
@@ -233,7 +234,7 @@ chain.then(function () {
   var G = globalThis, saved = { caches: G.caches, fetch: G.fetch, location: G.location };
   function Res(body, ok_) {
     return { ok: ok_ !== false, status: ok_ === false ? 404 : 200, body: body,
-      json: function () { return Promise.resolve(JSON.parse(body)); }, clone: function () { return Res(body, ok_); } };
+      json: function () { return Promise.resolve(JSON.parse(body)); }, arrayBuffer: function () { return Promise.resolve(new TextEncoder().encode(body).buffer); }, clone: function () { return Res(body, ok_); } };
   }
   var box = new Map();
   var cache = {
@@ -252,8 +253,8 @@ chain.then(function () {
   }, bytes: { 'ambry/cover': 250000, 'ambry/people/ida': 250000, 'ambry/things/key': 250000, 'practice/cover': 250000, 'practice/people/mabel': 250000, 'shared/people/stranger': 250000 } };
   var asked = [], failOnce = { 'https://h/X/img/ambry/things/key.webp?aaaaaa03': 1 };
   G.fetch = function (u, o) {
-    var a = 'https://h/' + u; asked.push(a + (o && o.cache ? ' ' + o.cache : ''));
-    if (failOnce[a]) { delete failOnce[a]; return Promise.reject(new Error('offline')); }
+    var a = new URL(u, 'https://h/').href; asked.push(a + (o && o.cache ? ' ' + o.cache : ''));
+    if (failOnce[a]) { delete failOnce[a]; return Promise.resolve(Res('', false)); }
     return Promise.resolve(Res('img'));
   };
   var tick = function () { return new Promise(function (ok) { setTimeout(ok, 5); }); };
@@ -278,7 +279,7 @@ chain.then(function () {
     ok(r.total === 2 && r.have === 1 && r.failed === 1 && !r.stopped, 'a failed picture is counted: ' + JSON.stringify(r));
     ok(prog[0] === '0/2' && prog[prog.length - 1] === '1/2', 'progress told: ' + prog.join(' '));
     ok(asked.every(function (a) { return / no-store$/.test(a); }) && asked.length === 5, 'fetched past the browser’s cache: ' + asked.length);
-    ok(/shared|cover/.test(asked[0]) && /shared|cover/.test(asked[1]) && /shared|cover/.test(asked[2]), 'the shared ones and the covers first: ' + asked.slice(0, 3).join(' '));
+    ok(asked.slice(0, 4).filter(function (a) { return /shared|cover/.test(a); }).length === 3, 'the shared ones and the covers are among the first: ' + asked.slice(0, 4).join(' '));
     ok(!box.has('https://h/X/img/practice/people/mabel.webp?bbbbbb02') && box.has('https://h/X/img/practice/cover.webp?bbbbbb01') && box.has('https://h/X/img/shared/people/stranger.webp?cccccc01'), 'another story: only its cover, for the library');
     return I2.status('practice').then(function (s3) {
       ok(s3.have === 0 && s3.total === 1, 'another story isn’t counted as begun: ' + JSON.stringify(s3));
