@@ -20,16 +20,16 @@ function cut(from, to) {
 const fun = (name) => cut((html.includes('\nasync function ' + name + '(') ? 'async function ' : 'function ') + name + '(', '\n}\n');
 const NAMES = {
   const: ['FB_CHUNK_SIZE', 'SPLIT_LCS_MAX', '_streamServer', '_lastPushAt', 'WRITE_STALL_MS', '_RECENT_PUSH_MAX', '_recentPushSigs', 'ROOM_LOCK_SENTINEL', '_fbLink', '_verOwed', '_ours', '_roomPushQ', '_roomOps', '_roomUnsent', 'DIVERGENCE_IDLE_MS', 'DIVERGENCE_REPAIR_MIN_GAP'],
-  let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer'],
+  let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer', '_goneTimer'],
   fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
     '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_fbHoldText', '_sentArrived', '_writeRoomText', '_serializeRoomPush', 'pushTextToServer', 'pushRoomTextQuiet', '_servicePendingBroadcast', '_doBroadcast', '_holdServerText', 'flushIfDirty',
     '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', '_remoteChanges', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
-    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeLine', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
-    '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomSendLater', '_roomSendUnsent'],
+    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeLine', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
+    '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomFreshen', '_roomSendLater', '_roomSendUnsent'],
 };
 const SRC = [
   'const { store, editor, syncState, sleep, setTimeout, clearTimeout, setInterval, clearInterval, Date, Math, BroadcastChannel, db, out } = env, rooms = ["note"], navigator = { onLine: true }, window = { __cadeMergeCore: env.core }, roomMeta = {}, console = { log() {}, warn() {}, error() {} };',
-  'let activeRoom = env.open ? "note" : "other";',
+  'let activeRoom = env.open ? "note" : "other", _wsPulledOnce = true; const _roomWatches = new Map();',
   ...['const', 'let'].flatMap(kind => NAMES[kind].map(n => cut(kind + ' ' + n + ' = ', '\n'))),
   // What isn't looked at here: a text is "encrypted" with a number, so that no two writes look the same.
   'let nonce = 0; const sessionRoomPasswords = {}, encryptText = async (t) => { await sleep(env.slow()); return env.name + env.run + "." + (++nonce) + "|" + t; }, decodeRoomPlain = async (r, enc) => { await sleep(env.slow() / 4); return enc.slice(enc.indexOf("|") + 1); };',
@@ -60,7 +60,7 @@ const SRC = [
     attachConnListener(db);
     syncState.idleCheckTimer = setInterval(tryApplyPendingRemote, 500);
   };`,
-  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
+  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), freshen: () => _roomFreshen("note", true), list(r, read) { rooms.splice(0, 9, ...r); _wsPulledOnce = read; }, beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
 ].join('\n');
 
 // ---- time, the database, a device ------------------------------------------------
@@ -403,6 +403,72 @@ test('the caret stays where somebody is typing when changes come in above and be
   assert.strictEqual(at('milk, eg| and tea', 'oat milk, eg and green tea'), 'oat milk, eg| and green tea');                // in the same line
   assert.strictEqual(at('one\ntwo mi|', 'two mi\nthree'), 'two mi|\nthree');                                            // the line above is gone
   assert.strictEqual(at('mi|', 'something else'), 'something else|');                                                   // its own word is gone
+});
+
+// ---- nothing at all under the room's name: another database, or a room just deleted elsewhere ----
+test('a room the server has nothing of keeps its text, and that goes up after a while', async () => {
+  const W = world(40), [a] = W.start(BASE, true);
+  W.node = W.v = null;
+  await W.run((async () => {
+    await a.meet();
+    assert.deepStrictEqual([a.text, W.writes], [BASE, 0]);
+    await W.sleep(8000);
+  })());
+  assert.deepStrictEqual([a.text, W.text(), a.X.base('note'), W.writes], [BASE, BASE, BASE, 1]);
+});
+
+test('unless the room is no longer one of the account’s; and not before that is known', async () => {
+  const W = world(41), [a] = W.start(BASE, true);
+  W.node = W.v = null;
+  a.X.list(['note'], false);
+  await W.run((async () => { await a.meet(); await W.sleep(20000); })());
+  assert.deepStrictEqual([a.text, W.writes], [BASE, 0]);
+  a.X.list([], true);
+  await W.run(W.sleep(20000));
+  assert.deepStrictEqual([a.text, W.writes], [BASE, 0]);
+});
+
+test('what another device sends meanwhile is taken, not written over', async () => {
+  const W = world(42), [a] = W.start(BASE, true);
+  W.node = W.v = null;
+  await W.run((async () => { await a.meet(); W.put('text', 'S|' + after(BASE, 'one', 'from B')); W.v = 1; await W.sleep(20000); })());
+  assert.deepStrictEqual([W.text(), W.writes], [after(BASE, 'one', 'from B'), 1]);
+  await W.run(a.meet());
+  assert.strictEqual(a.text, W.text());
+});
+
+test('a note that was emptied elsewhere is empty here, too', async () => {
+  const W = world(43), [a] = W.start(BASE, true);
+  W.node = 'S|'; W.v = 6;
+  await W.run((async () => { await a.meet(); await W.sleep(20000); })());
+  assert.deepStrictEqual([a.text, a.X.base('note'), W.writes], ['', '', 0]);
+});
+
+test('typing goes up with all the rest of the text', async () => {
+  for (let i = 0; i < 40; i++) {
+    const W = world(1000 + i), [[a]] = W.living(BASE, 'open');
+    await W.run((async () => {
+      await W.sleep(3000);
+      if (i % 2) { a.cut(); W.node = W.v = null; await W.sleep(300); a.back(); } else W.put('text', W.v = null);
+      await W.sleep(W.rnd() * 9000);
+      a.type(t => after(t, 'one', 'from A'));
+      await W.sleep(W.rnd() * 900);
+      if (i % 4 > 1) { a.type(() => BASE); await W.sleep(6000); assert.strictEqual(a.text, BASE); a.type(t => after(t, 'one', 'from A')); }      // (taken back, and again)
+      await W.sleep(20000);
+    })());
+    assert.deepStrictEqual([a.text, W.text()], [after(BASE, 'one', 'from A'), a.text]);
+  }
+});
+
+test('a room that isn’t open: its changes go up with all the rest, and reading it anew keeps it', async () => {
+  const W = world(44), [a] = W.start(BASE, false);
+  W.node = W.v = null;
+  let read;
+  await W.run((async () => { read = await a.X.freshen(); })());
+  assert.deepStrictEqual([read, a.text, W.writes], [BASE, BASE, 0]);
+  a.text = after(BASE, 'one', 'from A');
+  assert.strictEqual((await (async () => { let r; await W.run((async () => { r = await a.X.pushOther(); })()); return r; })()).pushed, true);
+  assert.deepStrictEqual([a.text, W.text()], [after(BASE, 'one', 'from A'), a.text]);
 });
 
 // ---- people typing while all this goes on -----------------------------------------------

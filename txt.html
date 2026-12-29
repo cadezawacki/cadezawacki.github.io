@@ -17490,7 +17490,8 @@ window.syncConnect = async function() {
   if (!roomName) { showToast('Room name is required', 'error'); return; }
   if (!encKey) { showToast('Encryption key is required', 'error'); return; }
 
-  // Save config
+  // Save config. (The rooms' version numbers are those of the database there was.)
+  if (store.get('cade-firebase-url') !== firebaseUrl) store.keys().forEach(k => { if (k.startsWith('cade-room-ver:')) store.remove(k); });
   store.set('cade-firebase-url', firebaseUrl);
   store.set('cade-room-name', roomName);
   store.set('cade-sync-key', encKey);
@@ -17749,6 +17750,12 @@ async function _holdServerText(roomName) {
   const epoch = _switchEpoch, seq = _textEventSeq, srv = await _roomServerText(roomName, true);
   if (!srv || _switchEpoch !== epoch || syncState.pendingReconcile || syncState.conflictResolving) return false;
   if (seq !== _textEventSeq) return true;      // another one came in meanwhile, and that's as new
+  if (srv.none) {                              // (nothing isn't a text to put in: see _sendGone)
+    if (_inHere.room !== roomName) return false;
+    _inHere.sig = '';
+    syncState.pendingRemoteText = null;
+    return true;
+  }
   const known = _sentArrived(roomName, _nodeSig(srv.node), srv.text);
   syncState.pendingRemoteText = known ? null : srv.text;
   syncState.pendingRemoteSig = known ? null : _nodeSig(srv.node);
@@ -18134,6 +18141,22 @@ function _pushSeen(roomName, text, seen) {
   });
 }
 
+// Nothing at all under a room's name isn't an emptied note (that is an encrypted
+// empty text). The database is another one now, or was emptied, and the copy here
+// may be the last one; or the room was just deleted on another device, which says
+// so a moment later. So what's here stays, and goes up when the account's list of
+// rooms has been read and still has this one.
+let _goneTimer = 0;
+function _sendGone(roomName) {
+  const epoch = _switchEpoch;
+  clearTimeout(_goneTimer);
+  _goneTimer = setTimeout(() => {
+    if (_switchEpoch !== epoch || !syncState.connected || syncState.pendingReconcile || localHasUnsyncedEdits(roomName)) return;   // (then it goes up as any edit does)
+    if (!_wsPulledOnce || syncState.conflictResolving || syncState.rekeying) return _sendGone(roomName);
+    if (rooms.includes(roomName)) _pushSeen(roomName, editor.state.doc.toString(), { sig: '', text: '' }).catch(() => {});
+  }, 5000);
+}
+
 // Fetch the latest server text for the active room and reconcile it with local.
 async function reconcileRoom() {
   const roomName = syncState.roomName;
@@ -18191,13 +18214,14 @@ async function reconcileRoom() {
     if (syncState.roomName !== roomName) return;
   }
 
-  _sentArrived(roomName, _nodeSig(snapVal), serverText);
+  if (encoded) _sentArrived(roomName, _nodeSig(snapVal), serverText);
   const localText = editor.state.doc.toString();
   const seen = { sig: _nodeSig(snapVal), text: serverText };
 
   // No unsynced local edits → behave exactly like normal sync: adopt the server.
   if (!localHasUnsyncedEdits(roomName)) {
-    if (serverText !== localText) applyResolvedServer(roomName, serverText, serverVer, seen);
+    if (!encoded && localText) _sendGone(roomName);
+    else if (serverText !== localText) applyResolvedServer(roomName, serverText, serverVer, seen);
     else {
       saveRoomSynced(roomName, localText, seen.sig);
       if (serverVer != null) { saveRoomVersion(roomName, serverVer); syncState.serverVersion = serverVer; }
@@ -21100,7 +21124,7 @@ window.toggleRoomSyncOnly = function(name, forceOn) {
     // memory: have the user open it (which pushes them) before switching.
     if (name !== (activeRoom || syncState.roomName)) {
       const cache = store.get('cade-room-cache:' + name), base = store.get('cade-room-synced:' + name);
-      if (cache != null && cache !== '' && cache !== base) {
+      if (cache != null && cache !== '' && (cache !== base || _serverLacks.has(name))) {
         showToast(`"${name}" has edits not yet synced — open it once so they reach the server, then try again.`, 'error', 5000);
         return;
       }
@@ -21367,15 +21391,41 @@ function _offloadDays() {
 // the local cache IS the document.
 function _syncConfigured() { return !!(store.get('cade-firebase-url') && store.get('cade-sync-key')); }
 
+// A synced base says that a server had this text once. After a change to another
+// database, or when that one was emptied, it isn't this one, and the copy here may
+// be the only one. So the server is asked which rooms it has, once a session,
+// before anything here is dropped for being there. (Where it doesn't list them,
+// it's asked about those that would go.)
+let _serverAsked = null;             // the database that was
+const _serverLacks = new Set();
+async function _askServerRooms() {
+  const url = store.get('cade-firebase-url');
+  if (!_syncConfigured() || !navigator.onLine || _serverAsked === url) return;
+  const cutoff = Date.now() - _offloadDays() * _MS_DAY;
+  let all = null;
+  _serverLacks.clear();
+  try { all = await _restGetJson(url.replace(/\/+$/, '') + '/rooms.json?shallow=true') || {}; } catch {}
+  for (const r of rooms.slice()) {
+    let has = all ? r in all : true;
+    if (!all && roomLastUsedAt(r) < cutoff && store.get('cade-room-cache:' + r)) {
+      try { has = await _restFetchRoomVal(r, 'v', 8000) != null; } catch { return; }
+    }
+    if (!has) _serverLacks.add(r);
+  }
+  _serverAsked = url;
+}
+
 // Rooms whose text is fully on the server and that haven't been opened here in
 // N days lose their local copy (they reload from the server on next open).
 // Skips: the open room, sync-only rooms (nothing stored), rooms with unsynced
-// local edits (cache ≠ synced base — dropping those would lose work) and rooms
-// with no usable stamp (stamped now so they age out from here).
+// local edits (cache ≠ synced base — dropping those would lose work), rooms the
+// server doesn't have, and rooms with no usable stamp (stamped now so they age
+// out from here). opts.full: storage is full, so don't wait for the server's list.
 let _lastOffloadSweep = 0;
 window.__offloadIdleRooms = function(opts) {
   const out = { count: 0, freed: 0, skippedDirty: [] };
   if (!store.ok || !window.__roomsApi || !_syncConfigured()) return out; // room system not up yet
+  if (_serverAsked !== store.get('cade-firebase-url') && !(opts && opts.full)) return out;
   const days = _offloadDays();
   if (!days) return out;
   const cutoff = Date.now() - days * _MS_DAY;
@@ -21396,7 +21446,7 @@ window.__offloadIdleRooms = function(opts) {
     const cache = store.get('cade-room-cache:' + room);
     const base = store.get('cade-room-synced:' + room);
     // Unsynced edits (or text we can't prove reached the server) stay put.
-    if (cache != null && cache !== '' && cache !== base) { out.skippedDirty.push(room); return; }
+    if (cache != null && cache !== '' && (cache !== base || _serverLacks.has(room))) { out.skippedDirty.push(room); return; }
     out.freed += _offloadRoomContent(room);
     out.count++;
   });
@@ -21412,7 +21462,7 @@ window.__offloadIdleRooms = function(opts) {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (Date.now() - _lastOffloadSweep < 6 * 3600e3) return;
-  setTimeout(() => { try { window.__offloadIdleRooms(); } catch {} }, 3000);
+  setTimeout(async () => { try { await _askServerRooms(); window.__offloadIdleRooms(); } catch {} }, 3000);
 });
 
 // Step 1 (automatic): drop offline caches for rooms no longer in view —
@@ -21437,7 +21487,7 @@ window.__evictStaleRoomCaches = function(full) {
   let changed = false;
   Object.keys(_roomLastOpen).forEach(r => { if (!keep.has(r)) { delete _roomLastOpen[r]; changed = true; } });
   if (changed) _saveRoomLastOpen();
-  try { window.__offloadIdleRooms({ quiet: true }); } catch {}
+  try { window.__offloadIdleRooms({ quiet: true, full }); } catch {}
 };
 
 // Image/file payloads land here when IndexedDB is unavailable (private mode,
@@ -21509,7 +21559,7 @@ function _storageCleanupItems() {
     if (g.isCurrent || g.orphan) return;
     const cache = store.get('cade-room-cache:' + g.room);
     const base = store.get('cade-room-synced:' + g.room);
-    g.dirty = cache != null && cache !== '' && cache !== base;
+    g.dirty = cache != null && cache !== '' && (cache !== base || _serverLacks.has(g.room));
   });
   const all = [...groups.values()];
   const big = all.filter(g => g.orphan || g.isCurrent || g.dirty || g.bytes >= STORAGE_SMALL_ROOM_BYTES);
@@ -21626,7 +21676,7 @@ window.__promptStorageCleanup = function(force) {
   let swept = 0;
   try { swept = store.sweepOrphanChunks(); } catch {}
   let offloaded = null;
-  try { offloaded = window.__offloadIdleRooms({ quiet: true }); } catch {}
+  try { offloaded = window.__offloadIdleRooms({ quiet: true, full: true }); } catch {}
   const freedNow = swept + (offloaded ? offloaded.freed : 0);
 
   const current = activeRoom || syncState.roomName || '';
@@ -22027,7 +22077,8 @@ document.getElementById('file-manager-overlay').addEventListener('keydown', (e) 
 // in the tab list (orphans from removals on other tabs, renames, legacy bugs).
 // Delayed so it never competes with first paint; waiting for quota pressure to
 // do this meant orphans sat around bloating storage for months.
-setTimeout(() => {
+setTimeout(async () => {
+  try { await _askServerRooms(); } catch {}
   try { window.__offloadIdleRooms(); } catch {}      // idle rooms → server-only (toasts if any)
   try { window.__evictStaleRoomCaches(); } catch {}  // orphans of removed/renamed rooms
   try { reconcileSyncOnlyStorage(); } catch {}       // sync-only rooms must hold nothing here
@@ -22627,7 +22678,7 @@ async function _roomServerText(name, withVer) {
       text = await decodeRoomPlain(name, enc, getRoomEncKey(name, store.get('cade-sync-key') || ''));
       if (text == null) return null;
     }
-    return withVer ? { text, ver: typeof ver === 'number' ? ver : null, node: val } : text;
+    return withVer ? { text, ver: typeof ver === 'number' ? ver : null, node: val, none: !enc } : text;
   } catch { return null; }
 }
 function _roomDb() {
@@ -22761,7 +22812,7 @@ async function _roomPushOther(name) {
     // Sent from another window meanwhile: then the server had something newer than
     // what was read here.
     if (loadRoomSynced(name) !== was && tries < 5) continue;
-    _sentArrived(name, _nodeSig(srv.node), srv.text);
+    if (!srv.none) _sentArrived(name, _nodeSig(srv.node), srv.text);
     const base = loadRoomSynced(name);
     if (srv.text === local) {
       saveRoomSynced(name, local);
@@ -22769,7 +22820,7 @@ async function _roomPushOther(name) {
       return { pushed: true };
     }
     let out = local;
-    if (!(base != null ? srv.text === base : srv.text === '')) {
+    if (!srv.none && !(base != null ? srv.text === base : srv.text === '')) {
       const m = base != null ? _roomMerge(base, srv.text, local) : null;
       if (m == null) return { pushed: false, pending: 'conflict' };
       out = m;
@@ -22875,8 +22926,9 @@ async function _roomFreshen(name, asked) {
   const srv = await _roomServerText(name, true);
   if (srv == null || name === activeRoom) return;
   if (store.get('cade-room-cache:' + name) !== cache || loadRoomSynced(name) !== base) return;   // moved meanwhile
-  if (srv.ver != null) saveRoomVersion(name, srv.ver);
   const local = cache != null ? cache : base;
+  if (srv.none && local) return local;   // (see _sendGone)
+  if (srv.ver != null) saveRoomVersion(name, srv.ver);
   if (local === srv.text) { if (base !== srv.text) saveRoomSynced(name, srv.text); return local; }
   // An offloaded room stays offloaded — listeners just hear the text.
   if (local != null) { store.set('cade-room-cache:' + name, srv.text); saveRoomSynced(name, srv.text); }

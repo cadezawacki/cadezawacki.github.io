@@ -777,6 +777,12 @@ What keeps every line:
   was sent are read at one moment (`_openText`), each window has the base of its own text
   in memory (`_inHere`), and the base is moved only when a write was answered or was
   found on the server.
+- **Nothing at all under a room's name is no empty note** (that one is an encrypted empty
+  text). The database is another one now, or was emptied, and the copy here may be the
+  last; or the room was just deleted on another device, which says so a moment later. So
+  the text here stays, and goes up after some seconds if the account still has the room
+  (`_sendGone`). Copies of idle rooms are only dropped here after the server was asked
+  which rooms it has (`_askServerRooms`); one it lacks stays, and can't be made sync-only.
 - **A write that arrived without an answer** is found by `_sentArrived`: by its
   signature or its text, or because every line it changed is there as it is
   (`_mergeHas`). A longer line that has it as a part doesn't count: that may be another
