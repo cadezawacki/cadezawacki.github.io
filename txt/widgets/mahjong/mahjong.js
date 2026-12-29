@@ -40,7 +40,7 @@
       [0, 0, ['##.###.##', '#########', '#########', '##.....##', '##.###.##', '##.###.##', '##.###.##', '##.....##', '#########', '#########', '##.###.##']],
       [0, 0, ['##.....##', '##.....##', '.........', '.........', '....#....', '...###...', '....#....', '.........', '.........', '##.....##', '##.....##']],
       [0, 0, ['##.....##', '##.....##', '.........', '.........', '.........', '.........', '.........', '.........', '.........', '##.....##', '##.....##']],
-      [1, 1, ['#......#', '........', '........', '........', '........', '........', '........', '........', '#......#']]] },
+      [1, 1, ['#......#', '........', '........', '........', '........', '........', '........', '........', '........', '#......#']]] },
     { id: 'diamond', name: 'Diamond', layers: [
       [0, 0, ['....#....', '...###...', '..#####..', '.#######.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....']],
       [0, 2, ['....#....', '...###...', '..#####..', '.#######.', '.#######.', '.#######.', '..#####..', '...###...', '....#....']],
@@ -406,10 +406,11 @@
     // ---- a game
     const newSeed = () => String(Date.now() % 1e9) + K.uid().slice(0, 3);
     function setUp(g) {
+      running = null;                                  // the clock of the game before is not this one's
       G = Object.assign(g, replay(g)); Lay = layout(g.id);
       G.over = !left(G.gone);
       sel = -1; hint = null; cursor = -1; fly = []; shakes = {}; lift = {}; fade = {}; born = {}; stopSolve();
-      F.unsheet(); layoutBoard(); hud(); checkStuck();
+      F.unsheet(); layoutBoard(); hud(); checkStuck(); clockGo();
       if (!D.state.L[g.id] || !D.state.L[g.id].p) F.coach('Tap two free tiles that match'); else F.coach.done();
     }
     function start(id, seed, day) {
@@ -437,7 +438,7 @@
     // ---- what the player does
     function tap(i) {
       if (!G || G.over || i < 0) return;
-      F.coach.done(); hint = null;
+      F.coach.done(); hint = null; stopSolve();
       if (!free(Lay, G.gone, i)) { F.play('bad'); shakes[i] = 0.26; F.buzz(4); L.start(); return; }
       if (sel === i) { select(-1); return; }
       if (sel >= 0 && match(G.faces[sel], G.faces[i])) { take(sel, i); return; }
@@ -457,7 +458,7 @@
     const acts = {
       undo() {
         if (!G || !G.h.length || G.over) return;
-        finishFly(); const m = G.h.pop();
+        finishFly(); stopSolve(); const m = G.h.pop();
         if (m.length === 2) { G.gone[m[0]] = G.gone[m[1]] = 0; born[m[0]] = born[m[1]] = 0.2; }
         else { const at = replay(G); G.faces = at.faces; flash2 = 0.25; }
         sel = -1; hint = null; F.play('slide'); hud(); save(); checkStuck(); L.start();
@@ -480,7 +481,7 @@
       },
       shuffle() {
         if (!G || G.over) return;
-        finishFly();
+        finishFly(); stopSolve();
         const s = shuffle(Lay, G.gone, G.faces, G.seed + ':' + G.h.length);
         if (!s) { F.flash('Shuffling can’t help here — undo a few moves'); return; }
         G.faces = s.faces; G.h.push(s.faces.slice()); sel = -1; hint = null; flash2 = 0.32; clockGo();
@@ -520,7 +521,7 @@
       const t = G.t, s = D.state.L[G.id] || (D.state.L[G.id] = { p: 1, w: 0, b: 0 }), better = !s.b || t < s.b;
       s.w++; if (better) s.b = t;
       const rows = [['Time', K.clock(t), better && s.w > 1], ['Best', K.clock(s.b)]];
-      if (G.day) { const was = D.state.d[G.day]; if (!was || t < was) D.state.d[G.day] = t; K.daily(ID, K.clock(D.state.d[G.day])); rows[1] = ['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]; }
+      if (G.day) { const was = D.state.d[G.day]; if (!was || t < was) D.state.d[G.day] = t; K.daily(ID, K.clock(D.state.d[G.day]), { day: G.day }); rows[1] = ['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]; }
       D.save(); F.play('win');
       F.result({ title: G.day ? 'Daily deal cleared' : layout(G.id).name + ' cleared', rows, party: true, buttons: [
         { label: 'Layouts', icon: 'layers', run: () => { F.later(picker, 30); } },

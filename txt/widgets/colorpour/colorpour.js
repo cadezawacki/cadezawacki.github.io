@@ -193,9 +193,10 @@
       const from = picked, segs = [show(from), show(i)], n = move(from, i);
       if (!n) { if (G.tubes[i].length && !done(G.tubes[i])) pick(i); else { F.play('bad'); shake(i); pick(-1); } return; }
       picked = -1; hinted = null; F.coach.done();
+      if (solved(G.tubes)) G.over = true;             // before the pour: with reduced motion it ends at once
       pour(from, i, n, segs); hud(); save();
       F.say(G.moves + ' moves');
-      if (solved(G.tubes)) { G.over = true; P.set('game', null); }
+      if (G.over) P.set('game', null);
     }
     function pick(i) { settle(i); picked = i; if (i >= 0) { F.play('pick'); F.buzz(6); } L.start(); }
     const acts = {
@@ -238,7 +239,7 @@
       if (G.day) {
         const best = D.state.d[G.day], better = !best || G.moves < best;
         if (better) { D.state.d[G.day] = G.moves; D.save(); }
-        K.daily(ID, D.state.d[G.day] + ' moves');
+        K.daily(ID, D.state.d[G.day] + ' moves', { day: G.day });
         F.result({ title: 'Daily solved', stars: s, rows: [['Moves', G.moves, better && !!best], ['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]], party: true, buttons: [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Color Pour ' + G.day + ': ' + G.moves + ' moves ' + '★'.repeat(s) + '☆'.repeat(3 - s) }); return false; } }, { label: 'Levels', go: true, run: () => startLevel(D.state.at) }] });
       } else {
         const best = D.state.mv[G.n], better = !best || G.moves < best;

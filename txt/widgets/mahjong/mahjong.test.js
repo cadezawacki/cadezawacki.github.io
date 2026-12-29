@@ -46,6 +46,16 @@ test('layouts: 72 to 144 tiles, even, nothing floats or overlaps, upright ones f
   assert.equal(G.layout('turtle').n, 144);
 });
 
+test('layouts: what lies on a tile lies right on it (no tile above it with an empty layer between)', () => {
+  G.ids.forEach(id => {
+    const L = G.layout(id), over = (p, q) => Math.abs(p.x - q.x) < 2 && Math.abs(p.y - q.y) < 2;
+    L.pos.forEach((p, i) => L.pos.forEach((q, j) => {
+      if (q.z < p.z + 2 || !over(p, q)) return;
+      assert(L.pos.some(m => m.z === p.z + 1 && over(p, m) && over(m, q)), id + ': tile ' + j + ' (layer ' + q.z + ') hangs over tile ' + i + ' (layer ' + p.z + '), which would count as free');
+    }));
+  });
+});
+
 test('every deal of every layout is won by playing the way it was made (40 each)', () => {
   G.ids.forEach(id => {
     const L = G.layout(id);
