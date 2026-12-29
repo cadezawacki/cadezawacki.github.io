@@ -9,7 +9,7 @@
 .liftlog .ll-repeat { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 14px 16px; border: 1px solid var(--ck-soft-line, var(--border)); border-radius: 14px; background: var(--ck-soft, var(--surface-2)); color: var(--text); text-align: left; cursor: pointer; }
 .liftlog .ll-repeat b { font-size: 20px; }
 .liftlog .ll-repeat .ll-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.liftlog .ll-first p { max-width: 300px; }
+.liftlog .ll-first:only-child { min-height: 100%; }
 .liftlog .ll-rrow { display: flex; align-items: center; border-bottom: var(--ck-line); }
 .liftlog .ll-rrow .ck-row { border-bottom: 0; flex: 1; min-width: 0; }
 .liftlog .ll-week { padding: 10px 12px; border: var(--ck-line); border-radius: 12px; background: var(--surface); }

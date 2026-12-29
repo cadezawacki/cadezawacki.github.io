@@ -327,8 +327,8 @@
     }
     function bar() {
       const b = F.q('.ll-bar'), t = (act, icon, label, go2) => `<button class="ck-tool${go2 ? ' go' : ''}" data-act="${act}">${K.icon(icon)}<span>${label}</span></button>`;
-      b.innerHTML = view === 'work' && live ? t('add', 'plus', 'Add exercise') + t('finish', 'check', live.edit ? 'Save' : 'Finish', true)
-        : view === 'home' ? t('empty', 'plus', 'Empty workout') + (lastW() ? t('repeat', 'restart', 'Repeat', true) : '')
+      b.innerHTML = view === 'work' && live ? t('add', 'plus', 'Add exercise', !live.ex.length) + t('finish', 'check', live.edit ? 'Save' : 'Finish', live.ex.length)
+        : view === 'home' ? t('empty', 'plus', 'Empty workout', !lastW()) + (lastW() ? t('repeat', 'restart', 'Repeat', true) : '')
         : (live ? t('back', 'dumbbell', 'Workout', true) : t('home', 'left', 'Back'));
     }
     const lastW = () => D.state.w.length ? D.state.w[D.state.w.length - 1] : null;
@@ -341,7 +341,7 @@
       const L = lastW(), wk = weekOf(D.state.w, Date.now(), lib()), mx = Math.max(1, ...wk.per.map(p => p[1]));
       const recent = D.state.w.slice(-4).reverse();
       return `${L ? `<button class="ll-repeat" data-act="repeat"><span class="ck-k">Repeat</span><b>${esc(L.n || 'Last workout')}</b><span class="ll-sub">${esc(names(L.x))}</span><span class="ll-sub">${esc(dateText(L.o))}</span></button>`
-          : `<div class="ck-empty ll-first">${K.icon('dumbbell')}<p>Start with an empty workout and add exercises. Next time it comes back with your numbers.</p></div>`}
+          : `<div class="ck-empty ll-first">${K.icon('dumbbell')}<b>No workouts yet</b></div>`}
         ${D.state.r.length ? `<h3 class="ck-k ll-h">Routines</h3><div class="ck-list">${D.state.r.map(r => `<div class="ll-rrow"><button class="ck-row" data-do="routine" data-id="${r.id}"><span class="main"><b>${esc(r.n)}</b><span class="sub ck-cut">${esc(names(r.x))}</span></span>${K.icon('play')}</button><button class="ck-b bare sq" data-do="rmenu" data-id="${r.id}" aria-label="${esc(r.n)}: more">${K.icon('more')}</button></div>`).join('')}</div>` : ''}
         ${D.state.w.length ? `<h3 class="ck-k ll-h">This week</h3><div class="ll-week"><div class="ll-wk"><b>${wk.n}</b> ${wk.n === 1 ? 'workout' : 'workouts'} · <b>${wk.sets}</b> sets</div>
           ${wk.per.map(p => `<div class="ll-mbar"><span>${esc(p[0][0].toUpperCase() + p[0].slice(1))}</span><i style="--f:${(p[1] / mx).toFixed(3)}"></i><b>${p[1]}</b></div>`).join('')}</div>
@@ -364,7 +364,7 @@
       const L = live, el = Date.now() - L.o;
       return `<div class="ll-top"><button class="ll-name" data-do="name">${esc(L.n || (L.edit ? 'Workout' : 'Today’s workout'))}${K.icon('edit')}</button><span class="ll-clock" data-v="clock">${L.edit ? esc(dateText(L.o)) : K.clock(el)}</span></div>
         ${L.ex.map((x, i) => exCard(x, i)).join('')}
-        ${L.ex.length ? '' : '<div class="ck-empty">' + K.icon('dumbbell') + '<p>Add an exercise to begin.</p></div>'}`;
+        ${L.ex.length ? '' : '<div class="ck-empty">' + K.icon('dumbbell') + '<b>No exercises yet</b></div>'}`;
     }
     function exCard(x, i) {
       const e = exOf(x.e), last = lastOf(D.state.w, x.e, live.id), top = last && topSet(last.sets), rest = restOf(x.e);
