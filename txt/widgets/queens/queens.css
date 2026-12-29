@@ -1,0 +1,5 @@
+/* Queens (the rest is the kit's: txt/core/widget-kit.css) */
+
+.queens .ck-cell small { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.queens .ck-cell small .ck-i { width: 14px; height: 14px; }
+.queens .ck-cell.done small { color: var(--accent); }

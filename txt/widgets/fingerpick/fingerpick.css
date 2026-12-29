@@ -1,0 +1,5 @@
+/* Finger Chooser: the surface is a canvas; the rest is the kit's (txt/core/widget-kit.css) */
+.fingerpick .fp-stage { padding: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; border-radius: 12px; }
+.fingerpick .fp-stage canvas { display: block; cursor: crosshair; }
+.fingerpick .fp-modes .ck-tool.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.fingerpick .fp-modes .ck-tool.on span { font-weight: 700; }

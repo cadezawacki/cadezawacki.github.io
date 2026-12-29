@@ -638,7 +638,7 @@
           if (x === '-') { box2.append(el('hr')); return; }
           if (!x) return;
           box2.append(el('button', { type: 'button', role: x.on == null ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': x.on == null ? null : !!x.on, class: x.danger ? 'no' : null, disabled: !!x.off, html: (x.icon ? icon(x.icon) : '') + '<span>' + esc(x.label) + '</span>' + (x.on == null ? '' : icon(x.on ? 'check' : 'x', x.on ? 'on' : 'off')),
-            onclick: () => { const m = menu; closeMenu(); if (m) at.focus({ preventScroll: true }); if (x.run) x.run(); done(x); } }));
+            onclick: () => { const m = menu; closeMenu(); if (m) (o.keys ? rootEl : at).focus({ preventScroll: true }); if (x.run) x.run(); done(x); } }));
         });
         rootEl.append(box2);
         const R = rootEl.getBoundingClientRect(), A = at.getBoundingClientRect(), W = box2.offsetWidth, H = box2.offsetHeight, below = A.bottom - R.top + 4;
@@ -656,7 +656,7 @@
     // F.sheet({ title, html | node, buttons: [{ label, icon, go (the main one), no (a dangerous one), run(sheet) → false: stay open }],
     //           mid: true (always in the middle), full: true (as tall as there is), cls, stay: true (only a button closes it), closed(), live: true (what moves goes on) }) → { el, body, close(), q }
     function sheet(so) {
-      closeMenu();
+      closeMenu(); if (party) party();
       const shade = el('div', { class: 'ck-shade' + (so.mid ? ' mid' : '') + (so.full ? ' full' : '') }), card = el('div', { class: 'ck-sheet' + (so.cls ? ' ' + so.cls : ''), role: 'dialog', 'aria-label': so.title || null, tabindex: '-1' });
       const inner = el('div', { class: 'ck-sheet-body' }), from = p.ownerDocument.activeElement;
       if (so.title || !so.stay) card.append(el('div', { class: 'ck-sheet-head' }, [so.title ? el('b', {}, so.title) : el('span'), so.stay ? null : el('button', { type: 'button', class: 'ck-x', 'aria-label': 'Close', html: icon('x'), onclick: () => s.close() })]));
@@ -684,7 +684,7 @@
     // The end of a game: F.result({ title: 'Solved', stars: 3, rows: [['Time', '1:05'], ['Best', '0:58', true (a new best)]], buttons, party: true })
     function result(r) {
       const rows = (r.rows || []).map(x => '<div class="ck-stat"><span class="ck-k">' + esc(x[0]) + '</span><b class="ck-v">' + esc(x[1]) + (x[2] ? '<em>new best</em>' : '') + '</b></div>').join('');
-      const s = sheet({ mid: true, cls: 'ck-result' + (r.cls ? ' ' + r.cls : ''), title: r.title, html: (r.stars == null ? '' : K.stars(r.stars)) + (r.html || '') + (rows ? '<div class="ck-stats">' + rows + '</div>' : ''), buttons: r.buttons, closed: r.closed, stay: r.stay });
+      const s = sheet({ mid: true, cls: 'ck-result' + (r.cls ? ' ' + r.cls : ''), title: r.title, html: (r.stars == null ? '' : K.stars(r.stars)) + (r.html || '') + (rows ? '<div class="ck-stats">' + rows + '</div>' : ''), buttons: r.buttons, closed: how => { if (party) party(); if (r.closed) r.closed(how); }, stay: r.stay });
       if (r.party) confetti();
       F.say(r.title + (r.rows ? ': ' + r.rows.map(x => x[0] + ' ' + x[1]).join(', ') : ''));
       return s;
@@ -697,10 +697,12 @@
       flashEl.textContent = text; flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); F.say(text);
       F.stop(flashT); flashT = F.later(() => flashEl.classList.remove('on'), ms || 1500);
     }
-    function snack(text, label, run, ms) {                                             // at the bottom, with something to tap: Undo
+    function snack(text, label, run, ms) {                                             // at the bottom, above the bar of buttons, with something to tap: Undo
       if (snackEl) snackEl.remove();
       const n = snackEl = el('div', { class: 'ck-snack' }, [el('span', {}, text), label ? el('button', { type: 'button', onclick: () => { gone(); run(); } }, label) : null]);
       const gone = () => { n.remove(); if (snackEl === n) snackEl = null; };
+      const R = rootEl.getBoundingClientRect(), bar = [...rootEl.children, ...rootEl.querySelectorAll('.ck-bar')].reverse().find(x => { const b = x.getBoundingClientRect(); return b.height && b.height < 130 && b.top > R.top + R.height / 2 && b.bottom > R.bottom - 30 && !x.closest('.ck-shade') && view().getComputedStyle(x).position !== 'absolute' && (x.matches('button') || x.querySelector('button, input')); });
+      if (bar) { const b = bar.getBoundingClientRect(); if (b.left > R.left + 60) n.style.right = R.right - b.left + 8 + 'px'; else n.style.bottom = R.bottom - b.top + 8 + 'px'; }
       rootEl.append(n); F.say(text); F.stop(snackT); snackT = F.later(gone, ms || 5000);
       return gone;
     }
@@ -713,8 +715,10 @@
       coachEl = el('div', { class: 'ck-coach' }, text); coachEl.dataset.k = k; rootEl.append(coachEl); F.say(text);
     }
     coach.done = () => { if (!coachEl) return; prefs.set(coachEl.dataset.k, 1); coachEl.remove(); coachEl = null; };
+    let party = null;                                                                  // ends the confetti that flies: the next sheet has the floor
     function confetti() {
       if (still()) return;
+      if (party) party();
       const c = el('canvas', { class: 'ck-confetti', 'aria-hidden': 'true' }), g = c.getContext('2d'), w = c.width = rootEl.clientWidth, h = c.height = rootEl.clientHeight;
       let t0 = 0;
       const bits = Array.from({ length: 90 }, (x, i) => ({ x: w * (0.2 + Math.random() * 0.6), y: h * 0.42, vx: (Math.random() - 0.5) * w * 1.6, vy: -h * (0.5 + Math.random() * 0.8), r: 3 + Math.random() * 4, a: Math.random() * 6, s: (Math.random() - 0.5) * 14, c: K.hues[i % 9] }));
@@ -722,6 +726,7 @@
       const step = t => { if (!t0) t0 = t; const s = (t - t0) / 1000; if (s > 1.9 || s < 0 || !alive) { c.remove(); return; } g.clearRect(0, 0, w, h); g.globalAlpha = Math.min(1, (1.9 - s) * 2); bits.forEach(b => { g.save(); g.translate(b.x + b.vx * s, b.y + b.vy * s + h * 1.1 * s * s); g.rotate(b.a + b.s * s); g.fillStyle = b.c; g.fillRect(-b.r, -b.r * 0.55, b.r * 2, b.r * 1.1); g.restore(); }); frame(step); };
       frame(step);
       F.later(() => c.remove(), 4000);
+      const end = party = () => { if (party === end) party = null; c.style.opacity = 0; F.later(() => c.remove(), 260); };
     }
 
     // ---- a sharp canvas: C = F.canvas(node); C.size(w, h); draw on C.g in CSS pixels

@@ -461,10 +461,10 @@ What comes with the frame is gone when the panel closes:
 | `F.tween(ms, k => …, done)` → `{ end() }` | one movement, k from 0 to 1, eased; at once with reduced motion |
 | `F.sheet({ title, html \| node, buttons, mid, full, stay, live, closed })` → `{ body, q, qa, go, close() }` | from the bottom on a phone, in the middle elsewhere. `buttons: [{ label, icon, go, no, run(sheet) }]`: `go` the main one, `no` a dangerous one, `run` returning false keeps it open. `F.unsheet()` closes all |
 | `F.confirm({ title, text, ok, no })` → Promise(true/false) | only for what can't be taken back; otherwise do it and offer Undo: |
-| `F.snack('Milk removed', 'Undo', fn)` | at the bottom for 5 s |
+| `F.snack('Milk removed', 'Undo', fn)` | at the bottom, above the bar, for 5 s |
 | `F.flash(text, ms)` | a word over the widget for a moment |
 | `F.coach(text, key)`, `F.coach.done()` | one line of help until it was understood, once in a lifetime |
-| `F.result({ title, stars, rows: [[name, value, newBest]], html, buttons, party })` | the end of a game |
+| `F.result({ title, stars, rows: [[name, value, newBest]], html, buttons, party })` | the end of a game; `party`: confetti until the sheet closes |
 | `F.menu(button, items)`, `F.help()`, `F.confetti()`, `F.say(text)` (screen readers), `F.buzz(ms)`, `F.close()` | |
 | `C = F.canvas(node)`, `C.size(w, h)`, `C.clear()` → 2D context | sharp on every screen; draw in CSS pixels |
 | `F.awake(true)` | the screen stays on |

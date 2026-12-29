@@ -232,6 +232,6 @@ button.ck-row { cursor: pointer; }
 .ck-snack { position: absolute; z-index: 26; left: 10px; right: 10px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 6px 4px 14px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow-lg); animation: ck-up .2s var(--ck-ease); }
 .ck-snack button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--bg) 14%, transparent); color: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
 .ck-coach { position: absolute; z-index: 20; left: 50%; bottom: 84px; width: max-content; max-width: calc(100% - 40px); padding: 8px 14px; border: 1px solid var(--ck-soft-line); border-radius: 99px; background: var(--ck-soft); color: var(--text); font-size: 13px; font-weight: 600; text-align: center; transform: translateX(-50%); pointer-events: none; animation: ck-fade .3s; }
-.ck-confetti { position: absolute; inset: 0; z-index: 35; pointer-events: none; }
+.ck-confetti { position: absolute; inset: 0; z-index: 35; pointer-events: none; transition: opacity .25s; }
 
 @media (prefers-reduced-motion: reduce) { .ck *, .ck *::before, .ck *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
