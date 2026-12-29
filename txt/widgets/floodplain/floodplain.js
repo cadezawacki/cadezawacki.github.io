@@ -205,7 +205,7 @@
     G.c = y => { let i = 0; while (i < pts.length - 2 && y > pts[i + 1][0]) i++; const a = pts[Math.max(0, i - 1)][1], b = pts[i][1], c = pts[i + 1][1], d = pts[Math.min(pts.length - 1, i + 2)][1], t = (y - pts[i][0]) / (pts[i + 1][0] - pts[i][0]); return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); };
     // bands: one per motif, top to bottom
     const ms = R.m || [], top = 3, bot = 49, each = (bot - top) / Math.max(1, ms.length);
-    const LONG = { tarn: 22, levee: 16, notch: 18, bowl: 14, sluice: 18, polder: 16, road: 16, bank: 12 };
+    const LONG = { intake: 14, tarn: 22, levee: 16, notch: 18, bowl: 14, sluice: 18, polder: 16, road: 16, bank: 12 };
     ms.forEach((m, i) => {
       let y0 = Math.round(top + each * i), y1 = Math.round(top + each * (i + 1));
       const most = (m[1] && m[1].len) || LONG[m[0]] || 18;
@@ -232,7 +232,8 @@
       }
     }
     drain(G.hf, 0.4);
-    G.bands.forEach(b => { const f = CUT[b.m[0]]; if (f) f(G, b, b.m[1] || {}); });
+    G.fix.dd = []; G.fix.pd = [];
+    G.bands.forEach(b => { const f = CUT[b.m[0]], o = b.m[1] || {}; if (f) f(G, b, o); const d = o.deep || R.deep || 1; while (G.fix.dd.length < G.fix.dig.length) G.fix.dd.push(d); while (G.fix.pd.length < G.fix.pile.length) G.fix.pd.push(d); });
     return G;
   }
 
@@ -304,13 +305,37 @@
     notch(G, b) { for (let y = b.y0; y <= b.y1; y++) G.wallm[y] = 0.8; },
     sluice(G, b) { for (let y = b.y0; y <= b.y1; y++) G.wallm[y] = 0.5; for (let y = b.y0; y < b.y0 + (b.y1 - b.y0) * 0.5; y++) G.slope[y] = 0.3; },
     polder(G, b) { for (let y = b.y0; y <= b.y1; y++) { G.slope[y] = 0.3; G.wallm[y] = 0.4; } },
-    road(G, b) { for (let y = b.y0; y <= b.y1; y++) { G.slope[y] = 0.5; G.wallm[y] = 0.6; } }
+    road(G, b) { for (let y = b.y0; y <= b.y1; y++) { G.slope[y] = 0.5; G.wallm[y] = 0.6; } },
+    intake(G, b) { for (let y = b.y0; y <= b.y1; y++) { G.slope[y] = 0.35; G.wallm[y] = 0.5; } }
   };
   const CUT = {
+    // A walled basin beside the river with a sluice in the bank: rice at its low end, a house at its high end.
+    // Open it while the river crests and the basin fills to the house; never, and the rice stays dry.
+    intake(G, b, o) {
+      const s = b.side, yi = Math.round((b.y0 + b.y1) / 2), c = G.c(yi), fl = G.fl(yi), bank = fl + (o.bank || 15);
+      const e0 = 2, e1 = o.reach || 14, hy = o.hy || 5, gc = [];
+      for (let y = yi - hy - 1; y <= yi + hy + 1; y++) for (let x = 0; x < W; x++) {
+        const e = s * (x - G.c(y)), i = ix(x, y); if (e < e0 - 0.6 || e > e1 + 1.4) continue;
+        const rim = y === yi - hy - 1 || y === yi + hy + 1 || e > e1 + 0.4, wall = e < e0 + 1.4;
+        if (wall && (y === yi || y === yi + 1)) gc.push(i);
+        if (rim || wall) G.hf[i] = Math.max(G.hf[i], bank - (rim && !wall ? 2 : 0));
+        else G.hf[i] = fl + (o.sill || 2) + (e - e0) * (o.rise || 0.55) + Math.abs(y - yi) * 0.15;
+      }
+      const gx = cl(c + s * (e0 + 0.5)), g = { c: gc, up: 0, x: gx, y: yi }, low = fl + (o.low || 1);
+      g.c.forEach(i => { G.hf[i] = low; }); g.up = Math.round(bank - low + 2);
+      G.L.gates.push(g); g.c.forEach(i => { G.L.gate[i] = G.L.gates.length - 1; G.L.lock[i] = 1; });
+      G.L.objs.push({ t: 'sluice', c: g.c, k: G.L.gates.length - 1 });
+      // a ditch from the river to the gate, so the gate sees the river
+      each(G, Math.min(gx, cl(c)), yi, Math.max(gx, cl(c)), yi + 1, (x, y, i) => { if (!G.L.lock[i]) G.hf[i] = Math.min(G.hf[i], low); });
+      const near = s > 0 ? [c + e0 + 1, c + e0 + 6] : [c - e0 - 6, c - e0 - 1];
+      fieldZone(G, Math.round(near[0]), yi - hy, Math.round(near[1]), yi + hy, o);
+      G.fix.open = G.fix.open || []; G.fix.open[G.L.gates.length - 1] = 'late';
+      G.want = Math.max(G.want || 0, o.want || 30);
+    },
     // A tarn behind a ridge with two saddles: water goes over the lower one. Village below that one, fields below the other.
     tarn(G, b, o) {
-      const yr = Math.round(b.y0 + (b.y1 - b.y0) * (o.ridge || 0.5)), cx = G.c(yr), s = b.side, off = o.off || 6;
-      const xa = cl(cx + s * off), xb = cl(cx - s * off), base = G.fl(yr), crest = base + (o.crest || 18), sa = o.sa || 9, sb = sa - (o.gap || 4);
+      const yr = Math.round(b.y0 + (b.y1 - b.y0) * (o.ridge || 0.5)), cx = G.c(yr), s = b.side, off = o.off || 6; if (o.fork) o.gap = 0;
+      const xa = cl(cx + s * off), xb = cl(cx - s * off), base = G.fl(yr), crest = base + (o.crest || 18), sa = o.sa || 9, sb = sa - (o.gap == null ? 4 : o.gap);
       const ridge = x => crest - sa * bump(Math.abs(x - xa), o.sw || 3.6) - sb * bump(Math.abs(x - xb), o.sw || 3.6);
       const sad = [[xa, crest - sa], [xb, crest - sb]];
       // the tarn itself
@@ -328,11 +353,10 @@
       spot(G, xa, yr, 'saddle'); spot(G, xb, yr, 'saddle');
       const pa = runoff(G, xa, yr, 12), pb = runoff(G, xb, yr, 12), at = (p, n) => p[Math.min(p.length - 1, n)] || [xa, yr + n];
       if (o.fork) {
-        // a choice: the tarn can be sent down either side, to the people there, not to both
+        // a choice: two saddles alike, the tarn split between two farms; block one and the other gets it all
         fieldZone(G, xb - 4, yr + 2, xb + 4, yr + 9, { who: 'a', any: 'ch' });
         fieldZone(G, xa - 4, yr + 2, xa + 4, yr + 9, { who: 'b', any: 'ch', alt: 1 });
-        G.fix.dig.push([xb, yr]); G.fix.pile.push([xa, yr]);
-        G.alt = { dig: [[xa, yr]], pile: [[xb, yr]] };
+        G.fix.pile.push([xa, yr]); G.fork = { from: [xa, yr], to: [xb, yr] }; G.want = Math.max(G.want || 0, o.want || 36);
         return;
       }
       const va = at(pa, o.vat || 5), vx = va[0], vy = Math.max(va[1], yr + 4);
@@ -423,6 +447,7 @@
       const gw = o.empty ? 1 : 0, g = { c: [], up: 0, x: cl(cx), y: yd }, low = base - 3;
       for (let d = -gw; d <= gw; d++) g.c.push(ix(cl(cx + d), yd));
       g.c.forEach(i => { G.hf[i] = low; }); g.up = Math.round(crest - low + 3);
+      if (o.empty) each(G, cx - 1, yd - 4, cx + 1, yd - 1, (x, y, i) => { G.hf[i] = Math.min(G.hf[i], low + 1); });
       each(G, cx - 1, yd + 1, cx + 1, yd + 3, (x, y, i) => { G.hf[i] = Math.min(G.hf[i], low - (y - yd) * 1.5 - Math.abs(x - cx)); });
       G.L.gates.push(g); g.c.forEach(i => { G.L.gate[i] = G.L.gates.length - 1; G.L.lock[i] = 1; });
       // an empty lake: terraces on its shore want it to rise, the village below the spillway doesn't
@@ -515,22 +540,24 @@
   function prepare(R, k) {
     const G = land(R, k), L = G.L, st = G.st;
     // a deeper valley: what must be dug is higher, what must be filled is lower, by whole shovelfuls
-    const deep = R.deep || 1;
+    const deep = Math.max(R.deep || 1, ...(G.fix.dd || []), ...(G.fix.pd || []));
     if (deep > 1) {
-      const put = (x, y, sg) => STAMP.forEach(([ox, oy, v]) => { if (inside(x + ox, y + oy)) G.hf[ix(x + ox, y + oy)] += sg * v * (deep - 1); });
+      const put = (x, y, n) => STAMP.forEach(([ox, oy, v]) => { if (inside(x + ox, y + oy)) G.hf[ix(x + ox, y + oy)] += n * v; });
       const key = p => p[0] + ',' + p[1], up = new Map(), down = new Map(), sets = [G.fix].concat(G.alt ? [G.alt] : []);
-      sets.forEach(f => f.dig.forEach(p => up.set(key(p), p)));
-      sets.forEach(f => f.pile.forEach(p => { if (!up.has(key(p))) down.set(key(p), p); }));
-      up.forEach(([x, y]) => put(x, y, 1)); down.forEach(([x, y]) => put(x, y, -1));
-      const rep = a => { const o = []; a.forEach(p => { for (let q = 0; q < deep; q++) o.push(p); }); return o; };
-      sets.forEach(f => { f.dig = rep(f.dig); f.pile = rep(f.pile); });
+      const dOf = (f, a, q) => (f === G.fix ? (a === 'dig' ? G.fix.dd : G.fix.pd)[q] : null) || R.deep || 1;
+      sets.forEach(f => f.dig.forEach((p, q) => { const k2 = key(p); up.set(k2, [p, Math.max((up.get(k2) || [0, 0])[1], dOf(f, 'dig', q))]); }));
+      sets.forEach(f => f.pile.forEach((p, q) => { const k2 = key(p); if (!up.has(k2)) down.set(k2, [p, Math.max((down.get(k2) || [0, 0])[1], dOf(f, 'pile', q))]); }));
+      if (G.fork && down.has(key(G.fork.from))) down.set(key(G.fork.to), [G.fork.to, down.get(key(G.fork.from))[1]]);
+      up.forEach(([[x, y], d]) => put(x, y, d - 1)); down.forEach(([[x, y], d]) => put(x, y, -(d - 1)));
+      const rep = (f, a) => { const o = []; f[a].forEach((p, q) => { const d = dOf(f, a, q); for (let r2 = 0; r2 < d; r2++) o.push(p); }); return o; };
+      sets.forEach(f => { const d2 = rep(f, 'dig'), p2 = rep(f, 'pile'); f.dig = d2; f.pile = p2; });
     }
     for (let i = 0; i < N; i++) { L.h[i] = Math.round(G.hf[i]); if (!L.floor[i]) L.floor[i] = L.h[i] - 8; }
     L.st = R.st; L.name = R.name || ''; L.id = R.id || ''; L.k = k; L.R = R;
     // weather: rain over the land, the river coming in at the top
     L.rain = R.rains ? R.rains.map(x => ({ t0: x[0], t1: x[1], cm: x[2], side: x[3] || 'all' })) : [{ t0: 0, t1: 220, cm: R.rain || 3, side: 'all' }];
     const c0 = cl(G.c(0)), inflow = R.inflow == null ? Math.max(16, G.want || 0) : R.inflow;
-    if (inflow) L.ins.push({ c: [c0 - 1, c0, c0 + 1].map(x => ix(x, 0)), r: inflow * 10, t0: R.melt ? 120 : 0, t1: R.melt ? 420 : 300, shape: R.melt ? 'rise' : 'hump' });
+    if (inflow) L.ins.push({ c: [c0 - 1, c0, c0 + 1].map(x => ix(x, 0)), r: inflow * 10, t0: R.pulse ? R.pulse[0] : R.melt ? 120 : 0, t1: R.pulse ? R.pulse[1] : R.melt ? 420 : 300, shape: R.melt && !R.pulse ? 'rise' : 'hump' });
     if (R.melt && inflow) L.ins.push({ c: [c0 - 1, c0, c0 + 1].map(x => ix(x, 0)), r: 40, t0: 0, t1: 300, shape: 'hump' });
     if (R.sea) L.sea = { mean: Math.round(10 * (st.bot + R.sea[0])), amp: R.sea[1] * 10, per: R.sea[2] || 210, ph: R.sea[3] || 0 };
     if (R.salt) { const y = R.salt[1], x = cl(G.c(y) + R.salt[0]); L.springs.push({ c: [ix(x, y)], r: R.salt[2] || 60, salt: 1 }); }
@@ -556,9 +583,10 @@
       return d.map((x, q) => [x[0], x[1], p[q][0], p[q][1]]);
     };
     const moves = pairUp(G.fix); if (!moves) return no(1);
-    const alt = G.alt ? pairUp(G.alt) : null;
+    const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+    const alt = G.fork ? moves.map(m => same([m[2], m[3]], G.fork.from) ? [m[0], m[1], G.fork.to[0], G.fork.to[1]] : m) : G.alt ? pairUp(G.alt) : null;
     if (moves.concat(alt || []).some(m => shovelNo(L, L.h, L.mat, m))) return no(3);
-    const times = G.fix.open ? (R.when != null ? [R.when] : [150, 125, 175, 100]) : [null];
+    const times = G.fix.open ? (R.when != null ? [R.when] : G.fix.open.includes('late') ? [290, 260, 320, 240] : [150, 125, 175, 100]) : [null];
     const base = { objs: L.objs.length, lock: Uint8Array.from(L.lock), marks: L.marks.length };
     for (const when of times) {
       L.objs.length = base.objs; L.lock.set(base.lock); L.marks.length = base.marks; L.trees = [];
@@ -640,7 +668,7 @@
     // every motif's own village has a house its fix keeps dry
     for (const z of (G.zl || [])) { const c = z.filter(i => free(i) && wetB(i) && dryX(i) && far(i)).sort((a, b) => B.mx[b] - B.mx[a] || a - b); if (c.length) houses.push(c[0]); }
     // a sluice: a house that opening before the rain floods
-    if (Xn) { const c = []; for (let i = 0; i < N; i++) if (free(i) && Xn.mx[i] >= 12 && B.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2 && ((i / W) | 0) > 1) c.push(i); if (!c.length) return !!no(19); c.sort((a, b) => Xn.mx[b] - Xn.mx[a] || a - b); houses.push(c[0]); }
+    if (Xn) { const c = []; for (let i = 0; i < N; i++) if (free(i) && Xn.mx[i] >= 12 && B.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2 && ((i / W) | 0) > 1) c.push(i); if (c.length) { c.sort((a, b) => Xn.mx[b] - Xn.mx[a] || a - b); houses.push(c[0]); } }
     if (X0) { const c = []; for (let i = 0; i < N; i++) if (free(i) && X0.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2) c.push(i); if (c.length) { c.sort((a, b) => X0.mx[b] - X0.mx[a] || a - b); houses.push(c[0]); } }
     const vz = (G.zones.village || []).concat(G.zones.hamlet || []).filter(i => free(i) && wetB(i) && dryX(i));
     vz.sort((a, b) => B.mx[b] - B.mx[a] || a - b).forEach(i => { if (houses.length < want && far(i)) houses.push(i); });
@@ -658,7 +686,7 @@
       for (const [fw, fh] of [[fz.w, fz.h], [fz.h, fz.w], [2, 2]]) for (const i0 of fz.z) {
         const x0 = i0 % W, y0 = (i0 / W) | 0, c = [];
         let ok = x0 + fw <= W - 1 && y0 + fh <= H - 1, sum = 0;
-        for (let y = y0; ok && y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) { const i = ix(x, y); if (!inz.has(i) || !free(i) || taken.has(i) || (G.zones.village || []).includes(i)) { ok = false; break; } c.push(i); sum += XX.soak[i] - 2 * BB.soak[i]; }
+        for (let y = y0; ok && y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) { const i = ix(x, y); if (!inz.has(i) || !free(i) || taken.has(i) || (G.zones.village || []).includes(i)) { ok = false; break; } c.push(i); sum += XX.soak[i] - (fz.any ? 1 : 2) * BB.soak[i]; }
         const v = ok ? sum / c.length * (c.length >= 6 ? 1.15 : 1) : -1;
         if (ok && v > best) { best = v; at = c; }
       }
@@ -676,6 +704,7 @@
       if (x < b * 1.5 + 20) return !!no(6);
       o.need = Math.floor(b + (x - b) * 0.5);
       o.drown = Math.max(top(XX) + 25, 60);
+      if (X0 && !o.alt) { const t0 = top(X0); if (t0 >= top(XX) + 16) o.drown = top(XX) + ((t0 - top(XX)) >> 1); }
       if (XX.salt) { const sx = o.c.reduce((a, i) => a + XX.salt[i], 0); o.salt = Math.max(40, sx * 3); }
     }
     // a mill where the fix sends more water past it; the village downstream gets what you send
