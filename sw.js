@@ -657,12 +657,12 @@ async function navigationHandler(e) {
 // The page in this form is there twice. SPLIT, without a picture, is for any address. The start
 // page is for the plain address, and for that of the room in its picture. It lies, with the two
 // files, in a cache of its own (START), which is opened much faster than the one with everything
-// in it. An update makes it anew, around the picture that was in it. There is always one: where
-// the browser takes it by itself (straight, below), nothing else would answer offline.
+// in it. An update makes it anew, around the picture that was in it. There should always be one:
+// where the browser takes it by itself (straight, below), it asks the network when there is none.
 const TXT = new URL('./txt.html', self.location.href).href;
 const SPLIT = './__cade/txt.html', START = 'cade-start';
 const PART_PATH = /\/__cade\/txt-[0-9a-f]{12}\.js$/;
-const PARTS = 'x-cade-parts', VERSION = 'x-cade-version', ROOM = 'x-cade-room';   // headers: which files it needs; whose page it is; whose note is in the picture
+const PARTS = 'x-cade-parts', VERSION = 'x-cade-version', ROOM = 'x-cade-room', BARE = 'x-cade-bare';   // headers: which files it needs; whose page it is; whose note is in the picture; it has no words in it
 const BIG_SCRIPT = 50000;
 const MARK = '/* ---- up to here before the first frame';
 const FROM = '<!--start picture 2-->', TO = '<!--/start picture 2-->';   // (another number: what an older version put there no longer fits)
@@ -779,20 +779,29 @@ async function carryParts(old) {
 async function makeStart({ whole, also = [] } = {}) {
   try {
     await inTurn(async () => {
+      if (self.serviceWorker && self.serviceWorker.state === 'redundant') return;   // (the next version has taken over: the page is its own now)
       const cache = await caches.open(CACHE_NAME), start = await caches.open(START);
       let page = whole ? null : await splitCopy(cache);
       if (!page && !whole) { await splitPage(cache); page = await splitCopy(cache); }   // (its files went: another version of this worker was at it, too)
       page = page || await cache.match(TXT);
       if (!page) return;
       const last = await start.match(TXT), t = last && last.headers.has(ROOM) ? await last.text() : '', i = t.indexOf(FROM), j = t.indexOf(TO, i);
-      let html = await page.text();
-      const at = html.indexOf(FROM + TO) + FROM.length, picture = i >= 0 && j > i && at >= FROM.length;
-      if (picture) html = html.slice(0, at) + t.slice(i + FROM.length, j) + html.slice(at);
-      const copy = answerOf(page, html, 0);
-      copy.headers.delete('vary');
-      copy.headers.set(VERSION, String(CACHE_VERSION));
-      if (picture) copy.headers.set(ROOM, last.headers.get(ROOM));
-      await start.put(TXT, copy);
+      const html = await page.text(), at = html.indexOf(FROM + TO) + FROM.length, picture = i >= 0 && j > i && at >= FROM.length;
+      const make = (text) => {
+        const c = answerOf(page, text, 0);
+        c.headers.delete('vary');
+        c.headers.set(VERSION, String(CACHE_VERSION));
+        return c;
+      };
+      const copy = make(picture ? html.slice(0, at) + t.slice(i + FROM.length, j) + html.slice(at) : html);
+      if (picture) for (const h of [ROOM, BARE]) if (last.headers.has(h)) copy.headers.set(h, last.headers.get(h));
+      try { await start.put(TXT, copy); }
+      catch {
+        // No room left. What was there may be of another version, and the browser would go on handing it
+        // out: it goes, and what fits then is the page without the picture.
+        await start.delete(TXT);
+        await start.put(TXT, make(html));
+      }
       // The files of the page before this one stay a while: it may just have been handed out.
       const keep = new Set([...partsOf(copy), ...partsOf(last), ...also].map(n => new URL(n, self.location.href).href));
       for (const q of await start.keys()) if (PART_PATH.test(new URL(q.url).pathname) && !keep.has(q.url)) await start.delete(q);

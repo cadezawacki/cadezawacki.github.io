@@ -628,6 +628,31 @@ test('the browser takes the plain address from the cache by itself, where it can
   await e.send('activate', {});
   assert.ok((await inOrder(e, await body(await e.open('cade-start').match(TXT)))).page === appPage('a'), 'and there is one');
 });
+test('no room left for the start page: never one of another version', async function () {
+  var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
+  await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r');
+  var c = e.open('cade-start'), r = await c.match(TXT), h = new Headers(r.headers), real = e.caches.open, put, tried = 0; h.set('x-cade-version', '1');
+  await c.put(TXT, new Response(await r.text(), { headers: h }));
+  // only what is small enough still fits: the page without the picture
+  e.caches.open = function (n) { return real(n).then(function (k) { if (n !== 'cade-start') return k; put = k.put; k.put = async function (u, a) { if (String(u.url || u).endsWith('/txt.html')) { tried++; if ((await a.clone().text()).includes(PIC)) throw new Error('QuotaExceededError'); } return put(u, a); }; return k; }); };
+  await e.send('activate', {}); assert.strictEqual(tried, 2);
+  var now = await c.match(TXT); assert.strictEqual(now.headers.get('x-cade-version'), String(e.t.CACHE_VERSION)); assert.ok(!now.headers.has('x-cade-room'));
+  assert.strictEqual((await inOrder(e, await body(now))).page, appPage('a'));
+  // nothing fits at all: none is there, and the page comes from the big cache
+  await c.put(TXT, new Response(await body(await c.match(TXT)), { headers: h }));
+  e.caches.open = function (n) { return real(n).then(function (k) { if (n === 'cade-start') k.put = function () { return Promise.reject(new Error('QuotaExceededError')); }; return k; }); };
+  await e.send('activate', {}); assert.strictEqual(await c.match(TXT), undefined);
+  assert.strictEqual((await inOrder(e, await body(await e.get('./txt.html', PAGE)))).page, appPage('a'));
+});
+test('a worker that has been replaced writes no start page any more', async function () {
+  var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
+  await e.send('install', {}); await e.send('activate', {});
+  var c = e.open('cade-start'); await c.put(TXT, new Response('of the next version', { headers: { 'x-cade-version': '2' } }));
+  e.self.serviceWorker = { state: 'redundant' }; await e.send('activate', {});
+  assert.strictEqual(await body(await c.match(TXT)), 'of the next version');
+  e.self.serviceWorker.state = 'activated'; await e.send('activate', {});
+  assert.strictEqual((await c.match(TXT)).headers.get('x-cade-version'), String(e.t.CACHE_VERSION));
+});
 test('a page that came that way says so: newer page? newer worker?', async function () {
   var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site }), say = { data: { type: 'CADE_OPENED' } };
   await e.send('install', {}); await e.send('activate', {}); await savePicture(e, 'r'); e.asked.length = 0; e.did.length = 0;

@@ -578,7 +578,7 @@
       if (!on) loops.forEach(l => l.kick());
     }
     const check = () => { if (alive) hold(F.min || unseen() || sheets.some(s => s.stops)); };
-    const put = () => { if (o.save) try { o.save(); } catch (e) { console.error(e); } };
+    const put = () => { if (o.save) try { o.save(); } catch (e) { console.error(e); } kept.forEach(D => D.flush()); };
     F.on(p, 'cade-panel-minimize', () => { put(); closeMenu(); check(); });
     F.on(p, 'cade-panel-restore', () => { relayout(); check(); });
     F.on(document, 'visibilitychange', () => { if (unseen()) put(); check(); });

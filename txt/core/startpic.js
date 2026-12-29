@@ -333,7 +333,7 @@ r.classList.add('start-pic')}catch(e){h.remove()}}`.replace(/\n/g, '');
   }
   // The start page with this picture in it, or without any (null). One after the other, also with
   // the worker, which makes the page anew at an update.
-  const START = 'cade-start', FROM = '<!--start picture 2-->', TO = '<!--/start picture 2-->', ROOM = 'x-cade-room';
+  const START = 'cade-start', FROM = '<!--start picture 2-->', TO = '<!--/start picture 2-->', ROOM = 'x-cade-room', BARE = 'x-cade-bare';   // (headers: whose note is in the picture; it has no words in it)
   function inTurn(fn) {
     const locks = navigator.locks;
     if (!locks) return fn();
@@ -341,23 +341,27 @@ r.classList.add('start-pic')}catch(e){h.remove()}}`.replace(/\n/g, '');
     let mine = false;
     return locks.request(START, { signal: stop.signal }, () => { mine = true; clearTimeout(timer); return fn(); }).catch(e => { if (mine) throw e; return fn(); });
   }
+  // With `room`: only if the picture in the page has the words of that one. `still`: asked again just
+  // before it is written (the room may have been locked meanwhile). → true when it was written.
   let turn = Promise.resolve();
-  function intoPage(pic) {
+  function intoPage(pic, room, still) {
     if (!window.caches || !caches.has) return turn;
     let block = pic ? written(pic, localStorage.getItem('cade-theme')) : '';
     return turn = turn.then(async () => {
       if (!await caches.has(START)) return;
       const css = pic ? await fonts().catch(() => '') : '';
       if (css) block = '<style id="start-fonts">' + css + '</style>' + block;
-      await inTurn(async () => {
+      return inTurn(async () => {
         const c = await caches.open(START), url = new URL('./txt.html', document.baseURI).href, r = await c.match(url);
-        if (!r) return;
+        if (!r || (room !== undefined && (r.headers.get(ROOM) !== encodeURIComponent(room) || r.headers.has(BARE)))) return;
         const t = await r.text(), i = t.indexOf(FROM), j = t.indexOf(TO, i);
-        if (i < 0 || j < i) return;
+        if (i < 0 || j < i || (still && !still())) return;
         if (t.slice(i + FROM.length, j) === block && (!pic || r.headers.get(ROOM) === encodeURIComponent(pic.room))) return;
         const headers = new Headers(r.headers);
         if (pic) headers.set(ROOM, encodeURIComponent(pic.room)); else headers.delete(ROOM);
+        if (pic && pic.secret) headers.set(BARE, '1'); else headers.delete(BARE);
         await c.put(url, new Response(t.slice(0, i + FROM.length) + block + t.slice(j), { headers }));
+        return true;
       });
     }).catch(e => { console.warn('start page:', e); });
   }
@@ -397,18 +401,23 @@ r.classList.add('start-pic')}catch(e){h.remove()}}`.replace(/\n/g, '');
       pic.at = hash(JSON.stringify(pic));
       const s = JSON.stringify(pic), look = pic.at + ' ' + (localStorage.getItem('cade-theme') || '');
       if (s !== stored) { try { localStorage.setItem(KEY, s); stored = s; } catch (e) { drop(); return true; } }   // full: the notes come first
-      if (look !== inPage) { inPage = look; intoPage(pic); }
+      if (look !== inPage) { inPage = look; intoPage(pic, undefined, () => pic.secret || !host.secret(pic.room)); }
       return true;
     }
-    // The picture of a room (it was locked, or its text leaves this device), or any, for good.
+    // The picture of a room (it was locked, or its text leaves this device), or any, for good. What
+    // is kept may be another tab's: that is what counts, not what this one took last.
     function drop(room) {
-      if (room === undefined) off = true;
-      else if (!last || last.room !== room || last.secret) return;
-      stored = inPage = ''; last = null;
-      try { localStorage.removeItem(KEY); } catch (e) {}
-      intoPage(null);
-      soon();
+      const any = room === undefined, its = p => !!p && (any || (p.room === room && !p.secret));
+      let kept = null;
+      if (any) off = true;
+      try { kept = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      if (any || its(kept)) try { localStorage.removeItem(KEY); stored = ''; } catch (e) {}
+      if (its(last)) last = null;
+      if (any || !stored) soon();
+      intoPage(null, room).then(gone => { if (gone && !any) { inPage = ''; soon(); } });
     }
+    // Another tab has put its own there, or taken it away: this one's next goes over it.
+    window.addEventListener('storage', e => { if (e.key === KEY || e.key === null) stored = inPage = ''; });
     // After a change: once things have been quiet for a moment, and the browser has nothing to do.
     function soon(ms) { dirty = true; clearTimeout(timer); timer = setTimeout(() => host.idle(() => { if (dirty) save(); }), ms || 2500); }
     window.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && dirty) save(); }, true);
@@ -423,5 +432,5 @@ r.classList.add('start-pic')}catch(e){h.remove()}}`.replace(/\n/g, '');
     return { save, soon, drop };
   }
 
-  window.__cadeStartPic = { start, take, clear: () => intoPage(null), _test: { split, plain, renamed, onlyNames, used, kind, esc, decls, shorthands, written, intoPage } };
+  window.__cadeStartPic = { start, take, clear: room => intoPage(null, room), _test: { split, plain, renamed, onlyNames, used, kind, esc, decls, shorthands, written, intoPage } };
 })();

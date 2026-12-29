@@ -56,6 +56,28 @@ test('the rules are collected again only when there are other elements or classe
   assert.strictEqual(a, k('<div class="cm-line">other words</div>')); assert.notStrictEqual(a, k('<div class="cm-line cm-h1">one</div>'));
   doc.styleSheets.push(3); assert.notStrictEqual(a, k('<div class="cm-line">one</div>'), 'or another style sheet');
 });
+test('a room that was locked: its picture goes, whichever tab made it', async () => {
+  // Two tabs of one browser: the same localStorage and the same page in the cache, each with a picture of its own.
+  const store = new Map(), url = 'https://cade.test/txt.html', html = 'top<!--start picture 2--><!--/start picture 2-->end', ROOM = 'x-cade-room';
+  let page = new Response(html, { headers: { 'x-cade-version': '9' } });
+  const caches = { has: async () => true, open: async () => ({ match: async () => page.clone(), put: async (u, r) => { page = r; } }) }, tabs = [];
+  const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, v); }, removeItem: k => { store.delete(k); } };
+  const tab = () => {
+    const on = {}, later = [], w = { caches, addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, __cadeStart: null }, doc = { baseURI: url, styleSheets: [], getElementById: () => null, addEventListener() {}, querySelector: () => null };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'startpic.js'), 'utf8'), { window: w, document: doc, navigator: {}, console, caches, localStorage, URL, Headers, Response, setTimeout: f => { later.push(f); return later.length; }, clearTimeout() {} });
+    const pic = w.__cadeStartPic.start({ idle() {}, secret: () => false }); tabs.push({ pic, on, w }); return tabs[tabs.length - 1];
+  };
+  const text = async () => page.clone().text(), saved = room => ({ v: 1, room, secret: false }), put = async (room, words, bare) => { page = new Response(html.replace('2--><', () => '2-->' + words + '<'), { headers: { 'x-cade-version': '9', [ROOM]: encodeURIComponent(room), ...(bare ? { 'x-cade-bare': '1' } : {}) } }); store.set('cade-start', JSON.stringify(Object.assign(saved(room), { secret: !!bare }))); };
+  const still = () => new Promise(r => setTimeout(r, 20));
+  await put('yard', 'YARD'); const a = tab();                      // this tab shows "yard" …
+  await put('vault', 'SECRET');                                    // … another one has put "vault" there
+  a.pic.drop('yard'); await still(); assert.ok(/SECRET/.test(await text()) && store.has('cade-start'), 'not the one that is meant');
+  a.pic.drop('vault'); await still(); assert.strictEqual(await text(), html); assert.ok(!store.has('cade-start') && !page.headers.has(ROOM)); assert.strictEqual(page.headers.get('x-cade-version'), '9');
+  await put('vault', 'NO WORDS', true); a.pic.drop('vault'); await still(); assert.ok(/NO WORDS/.test(await text()), 'one without any words can stay');
+  // before the saving half has started: the page alone
+  await put('a/ü', 'SECRET'); a.w.__cadeStartPic.clear('b'); await still(); assert.ok(/SECRET/.test(await text())); a.w.__cadeStartPic.clear('a/ü'); await still(); assert.strictEqual(await text(), html);
+  await put('x', 'SECRET'); a.pic.drop(); await still(); assert.strictEqual(await text(), html, 'any'); assert.strictEqual(a.pic.save(), false, 'and for good');
+});
 test('text can\'t become markup', () => { assert.strictEqual(esc('<b a="1">&</b>'), '&lt;b a=&quot;1&quot;&gt;&amp;&lt;/b&gt;'); });
 
 // ---- as a part of the page ----
@@ -156,6 +178,8 @@ test('it goes when the app says so, or at the first touch once there is an edito
   r = open({}); r.on.pointerdown(); assert.ok(!r.host.removed, 'nothing to touch yet'); r.w.editor = {}; r.on.pointerdown(); assert.ok(r.host.removed);
 });
 
-let ok = 0;
-for (const [name, fn] of tests) { try { fn(); ok++; } catch (e) { console.error('FAIL ' + name + '\n' + (e.stack || e)); process.exitCode = 1; } }
-console.log(ok + '/' + tests.length + ' start picture tests passed');
+(async () => {
+  let ok = 0;
+  for (const [name, fn] of tests) { try { await fn(); ok++; } catch (e) { console.error('FAIL ' + name + '\n' + (e.stack || e)); process.exitCode = 1; } }
+  console.log(ok + '/' + tests.length + ' start picture tests passed');
+})();

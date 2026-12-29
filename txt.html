@@ -4330,8 +4330,8 @@ function _startPicInit() {
 function _startPicDrop(room) {
   if (room === undefined) _startPicOff = true;
   if (_startPic) return _startPic.drop(room);
-  try { const pic = JSON.parse(localStorage.getItem('cade-start')); if (!pic || (room !== undefined && (pic.room !== room || pic.secret))) return; localStorage.removeItem('cade-start'); } catch {}
-  loadScriptOnce('./txt/core/startpic.js').then(() => window.__cadeStartPic.clear()).catch(() => {});   // (and out of the page the worker hands out)
+  try { const pic = JSON.parse(localStorage.getItem('cade-start')); if (pic && (room === undefined || (pic.room === room && !pic.secret))) localStorage.removeItem('cade-start'); } catch {}
+  loadScriptOnce('./txt/core/startpic.js').then(() => window.__cadeStartPic.clear(room)).catch(() => {});   // (and out of the page the worker hands out)
 }
 
 // ============================================
@@ -24150,9 +24150,11 @@ async function _sbPushNow(id) {
     const encrypted = await encryptText(JSON.stringify(payload), baseKey);
     if (typeof encrypted === 'string' && encrypted.length > WS_BLOB_MAX) {
       console.warn('synced blob "' + id + '" too large (' + encrypted.length + 'b) — not pushed');
-      showToast('"' + id + '" data too large to sync — not pushed', 'error', 4000);
+      if (!b.saidBig) showToast('"' + id + '" has become too large to sync: it stays on this device', 'error', 5000);   // (said once, not at every save)
+      b.saidBig = true;
       return;
     }
+    b.saidBig = false;
     await db.ref(_sbPath(id, fp)).set(encrypted);
     b.ts = payload.ts;
     _sbSaveLocal(id, b.data, b.ts);
