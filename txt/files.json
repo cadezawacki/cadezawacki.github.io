@@ -1,6 +1,6 @@
 {
- "sw": 333,
- "version": "2026.12.29-4",
+ "sw": 334,
+ "version": "2026.12.29-5",
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
@@ -296,7 +296,7 @@
   "./txt/widgets/customs/customs.css": "3b40f4bc335c",
   "./txt/widgets/customs/customs.js": "baf473610f9e",
   "./txt/widgets/dailyhub/dailyhub.css": "8c6b8cc7158e",
-  "./txt/widgets/dailyhub/dailyhub.js": "5ebc0d23a77f",
+  "./txt/widgets/dailyhub/dailyhub.js": "de508a5bd8c2",
   "./txt/widgets/danger/danger-core.js": "23e12fee7c91",
   "./txt/widgets/danger/danger.css": "c6c398cb2dbe",
   "./txt/widgets/danger/danger.js": "7360478972b2",
@@ -395,6 +395,10 @@
   "./txt/widgets/flappy/flappy.js": "1d5ed19f0e5c",
   "./txt/widgets/flashcards/flashcards.css": "a7c1a82c9863",
   "./txt/widgets/flashcards/flashcards.js": "cdf458d81c9a",
+  "./txt/widgets/floodplain/floodplain-story.js": "34aa5730a8ad",
+  "./txt/widgets/floodplain/floodplain-valleys.js": "b5d7f6383392",
+  "./txt/widgets/floodplain/floodplain.css": "7d2b3e2a7c64",
+  "./txt/widgets/floodplain/floodplain.js": "51e852d24960",
   "./txt/widgets/flowlines/flowlines.css": "d5577eddc9c8",
   "./txt/widgets/flowlines/flowlines.js": "8bbf7d5c75b2",
   "./txt/widgets/fontmaker/fontmaker-core.js": "8ba192cdb723",

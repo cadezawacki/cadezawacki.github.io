@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.29-4",
+  "version": "2026.12.29-5",
   "modules": [
     {
       "id": "crawler",
@@ -6173,6 +6173,23 @@
       "css": "widgets/whoknows/whoknows.css",
       "precache": [
         "widgets/whoknows/whoknows-sample.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "floodplain",
+      "type": "widget",
+      "name": "Floodplain",
+      "description": "Read a contour map, move a few shovelfuls of earth, then let it rain: keep the village dry and the rice fields wet — 70 valleys down one river, a daily valley and a story",
+      "icon": "🌊",
+      "tags": "game,puzzle,map,water,terrain,simulation,story,daily,contour,topography,river,flood,rice,shovel,dam,levels",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/floodplain/floodplain.js",
+      "css": "widgets/floodplain/floodplain.css",
+      "precache": [
+        "widgets/floodplain/floodplain-valleys.js",
+        "widgets/floodplain/floodplain-story.js"
       ],
       "kit": true
     }

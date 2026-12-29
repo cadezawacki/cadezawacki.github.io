@@ -476,6 +476,7 @@
       logged('enemydraft', 'Enemy Draft', '🛡️', 'game', 'Daily pool', 'Played'),
       logged('erratum', 'The Erratum', '🎪', 'puzzle', 'Daily docket', 'Solved'),
       logged('estatesale', 'Estate Sale', '🕰️', 'game', 'Daily sale', 'Played'),
+      logged('floodplain', 'Floodplain', '🌊', 'puzzle', 'Daily valley', 'Solved'),
       logged('ghostkeys', 'Ghost Keys', '👻', 'puzzle', 'Daily night shift', 'Solved'),
       logged('indentkingdom', 'Indent Kingdom', '🤴', 'puzzle', 'Today\'s page', 'Solved'),
       logged('kiln', 'Kiln', '🏺', 'game', 'Daily order', 'Fired'),
