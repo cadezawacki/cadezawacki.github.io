@@ -1,0 +1,90 @@
+/* Grocery List (the rest is the kit's: txt/core/widget-kit.css) */
+.groceries { gap: 6px; padding-bottom: 8px; }
+.groceries .gr-top { display: flex; align-items: center; gap: 8px; flex: none; min-height: 36px; margin: -4px -2px 0; }
+.groceries .gr-name { display: inline-flex; align-items: center; gap: 4px; min-width: 0; min-height: var(--ck-hit); padding: 0 6px; border: 0; border-radius: 8px; background: none; color: var(--text); font-size: 17px; font-weight: 700; letter-spacing: -.01em; cursor: pointer; }
+.groceries .gr-name .ck-i { width: 16px; height: 16px; color: var(--text-muted); }
+.groceries .gr-left { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.groceries .gr-awake { min-height: 32px; }
+.groceries .gr-awake[aria-pressed="false"] .ck-i { color: var(--text-faint); }
+.groceries .gr-awake[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--ck-3) 22%, var(--surface)); border-color: color-mix(in srgb, var(--ck-3) 60%, var(--border)); }
+.groceries .gr-awake[aria-pressed="true"] .ck-i { color: #c88a10; }
+
+.groceries .gr-scroll { margin: 0 -10px; padding: 0 10px; }
+.groceries .gr-list { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; }
+.groceries section h3 { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 2px 4px; background: var(--surface); }
+.groceries section h3 span { color: var(--text-faint); font-weight: 600; }
+.groceries section h3 .ck-b { margin-left: auto; min-height: 30px; letter-spacing: 0; text-transform: none; }
+.groceries .gr-row { display: flex; align-items: stretch; border-bottom: var(--ck-line); background: var(--surface); transition: transform .24s var(--ck-ease), opacity .2s; }
+.groceries section > .gr-row:last-child { border-bottom: 0; }
+.groceries .gr-tap { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: calc(var(--ck-hit) + 4px); padding: 4px 4px 4px 2px; border: 0; background: none; color: var(--text); font-size: 15px; text-align: left; cursor: pointer; }
+.groceries .gr-tap .main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.groceries .gr-n { overflow-wrap: anywhere; line-height: 1.3; }
+.groceries .gr-box { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 50%; color: transparent; transition: background-color .15s, border-color .15s, color .15s; }
+.groceries .gr-box .ck-i { width: 15px; height: 15px; stroke-width: 2.6; }
+.groceries .gr-q { flex: none; align-self: center; min-width: 52px; height: 36px; margin: 0 0 0 4px; padding: 0 10px; border: var(--ck-line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: 600 13px/1 var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.groceries .gr-q.none { min-width: 44px; padding: 0; border-color: transparent; background: none; color: var(--text-faint); }
+.groceries .gr-q.none .ck-i { width: 18px; height: 18px; margin: auto; }
+.ck-touch .groceries .gr-q { height: 40px; }
+/* in the cart */
+.groceries .gr-row.in .gr-box { background: var(--accent); border-color: var(--accent); color: #fff; }
+.groceries .gr-row.in .gr-n { color: var(--text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+.groceries .gr-row.in .gr-q { opacity: .6; }
+.groceries .gr-cart { margin-top: 6px; }
+.groceries .gr-row.hot { animation: gr-hot 1.1s var(--ck-ease); }
+@keyframes gr-hot { 0%, 30% { background: var(--ck-soft); } }
+.groceries .gr-all { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 0 10px; color: var(--text-muted); }
+.groceries .gr-all > .ck-i { width: 32px; height: 32px; color: var(--success); }
+.groceries .gr-all b { font-size: 15px; color: var(--text); }
+.groceries .gr-all .ck-b { min-width: 200px; min-height: 48px; font-size: 15px; }
+.groceries .ck-empty span { max-width: 240px; }
+
+/* the sum and the field at the bottom, for the thumb */
+.groceries .gr-sum { display: flex; align-items: baseline; gap: 6px; flex: none; padding: 6px 2px 0; border-top: var(--ck-line); }
+.groceries .gr-sum b { font-size: 15px; font-weight: 700; margin-right: auto; }
+.groceries .gr-sum b:last-child { margin-right: 0; }
+.groceries .gr-sugs:empty { display: none; }
+.groceries .gr-sugs .ck-chip { min-height: 34px; font-size: 13px; color: var(--text); }
+.groceries .gr-sugs .ck-chip.on .ck-i { width: 13px; height: 13px; color: var(--accent); }
+.groceries .gr-add { display: flex; gap: 8px; flex: none; }
+.groceries .gr-add .ck-in { flex: 1 1 auto; min-height: 44px; }
+.groceries .gr-add .ck-b.sq { width: 44px; min-height: 44px; }
+.groceries .gr-add .ck-b .ck-i { width: 20px; height: 20px; }
+.groceries .ck-snack { bottom: 62px; }
+.groceries .ck-coach { bottom: 64px; }
+.groceries.gr-has-sugs .ck-coach, .groceries.gr-has-sugs .ck-snack { bottom: 104px; }
+
+/* sheets */
+.gr-sheet .gr-amt { display: flex; gap: 8px; }
+.gr-sheet .gr-amt .ck-in { flex: 1 1 auto; text-align: center; font-size: 18px; font-weight: 700; }
+.gr-sheet .gr-amt .ck-b.sq { width: 52px; min-height: 48px; }
+.gr-sheet .gr-price { flex: 0 0 104px; }
+.gr-sheet .gr-aisles .ck-chip { min-height: 32px; }
+.groceries .gr-pick .ck-row { cursor: pointer; }
+.groceries .gr-pick .ck-row[aria-pressed="true"] .gr-box { background: var(--accent); border-color: var(--accent); color: #fff; }
+.groceries .gr-trip { flex: none; font-size: 12px; text-align: right; color: var(--text-muted); }
+.gr-order .gr-ao { position: relative; }
+.gr-order .ck-row { gap: 6px; padding: 2px 0; background: var(--surface); transition: transform .16s var(--ck-ease); }
+.gr-order .ck-row .sub { min-width: 18px; text-align: right; }
+.gr-order .gr-grip { width: 40px; height: 40px; display: grid; place-items: center; color: var(--text-faint); cursor: grab; }
+.gr-order .gr-lift { z-index: 3; transition: none; box-shadow: var(--shadow-lg); border-radius: 8px; }
+.gr-cmp .gr-offers { display: flex; flex-direction: column; gap: 10px; }
+.gr-cmp .gr-offer { display: grid; grid-template-columns: 26px 1fr 1.3fr; grid-template-rows: auto auto; gap: 4px 8px; align-items: end; padding: 8px 10px 8px 8px; border: var(--ck-line); border-radius: 10px; position: relative; }
+.gr-cmp .gr-offer.best { border-color: var(--success); box-shadow: inset 0 0 0 1px var(--success); }
+.gr-cmp .gr-tag { align-self: center; grid-row: 1 / 3; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--surface-2); font-size: 13px; }
+.gr-cmp .gr-offer.best .gr-tag { background: var(--success); color: #fff; }
+.gr-cmp .gr-per { grid-column: 2 / 4; min-height: 18px; font-size: 13px; color: var(--text-muted); }
+.gr-cmp .gr-per b { color: var(--text); }
+.gr-cmp .gr-offer > .ck-b.sq { position: absolute; top: 2px; right: 2px; width: 30px; min-height: 30px; }
+.gr-cmp .gr-offer:has(> .ck-b.sq) .ck-field:last-of-type { margin-right: 26px; }
+.gr-cmp .gr-verdict { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+.gr-cmp .gr-verdict b { color: var(--text); }
+.gr-cmp > .ck-sheet-body > .ck-b.bare { align-self: flex-start; }
+.groceries .gr-tap .sub, .groceries .gr-pick .sub { font-size: 12.5px; line-height: 1.3; color: var(--text-muted); }
+/* sideways or wide: the list on the left, typing on the right */
+.groceries.ck-wide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 36%); grid-template-rows: auto auto auto auto minmax(0, 1fr); column-gap: 14px; row-gap: 8px; align-content: start; }
+.groceries.ck-wide > .gr-scroll { grid-column: 1; grid-row: 1 / -1; margin-right: 0; min-height: 0; height: 100%; }
+.groceries.ck-wide > .gr-top { grid-column: 2; grid-row: 1; margin: 0; flex-wrap: wrap; }
+.groceries.ck-wide > .gr-add { grid-column: 2; grid-row: 2; }
+.groceries.ck-wide > .gr-sugs { grid-column: 2; grid-row: 3; flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+.groceries.ck-wide > .gr-sum { grid-column: 2; grid-row: 4; flex-wrap: wrap; }
+.groceries.ck-wide .ck-snack, .groceries.ck-wide .ck-coach { left: auto; right: 10px; bottom: 10px; width: calc(36% - 4px); max-width: none; transform: none; }

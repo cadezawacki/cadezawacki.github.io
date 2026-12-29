@@ -1,0 +1,61 @@
+/* Trail (the rest is the kit's: txt/core/widget-kit.css) */
+.trail { --big: 96px; }
+.trail .tr-modes { flex: none; }
+.trail .tr-speed { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: end; row-gap: 0; padding: 2px 2px 0; }
+.trail .tr-speed .ck-k { grid-column: 1; }
+.trail .tr-big { grid-column: 1 / 3; display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: .92; }
+.trail .tr-big b { font-size: var(--big); font-weight: 750; letter-spacing: -.045em; color: var(--text); }
+.trail .tr-big span { font-size: calc(var(--big) * .2 + 4px); font-weight: 600; color: var(--text-muted); }
+.trail .tr-state { grid-column: 2; grid-row: 1; justify-self: end; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.trail .tr-state.on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--error); animation: tr-blink 1.6s infinite; }
+.trail .tr-state.held::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--text-muted); }
+@keyframes tr-blink { 50% { opacity: .35; } }
+.trail .tr-stats { gap: 6px; padding: 8px 2px 2px; border-top: var(--ck-line); }
+.trail .tr-stats .ck-stat { flex: 1 1 0; }
+.trail .ck-v small, .trail .tr-grid small, .trail .ck-stats small { margin-left: 2px; font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; }
+.trail .tr-map { border-radius: 10px; }
+.trail .tr-map canvas { position: absolute; inset: 0; }
+.trail .tr-pill { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 48px); padding: 5px 10px; border-radius: 99px; background: var(--surface); border: var(--ck-line); font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.trail .tr-ask { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 260px; padding: 16px; text-align: center; color: var(--text-muted); }
+.trail .tr-ask > .ck-i { width: 34px; height: 34px; stroke-width: 1.4; color: var(--text-faint); }
+.trail .tr-ask p { margin: 0; line-height: 1.45; }
+.trail .tr-ask .ck-b { min-width: 170px; }
+.trail .tr-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: tr-spin .9s linear infinite; }
+@keyframes tr-spin { to { transform: rotate(1turn); } }
+.trail .ck-bar .tr-main { flex-grow: 1.6; }
+.trail .ck-bar .ck-tool span { font-size: 12px; }
+.trail.ck-wide .tr-speed { padding-top: 0; }
+.trail.ck-low .tr-modes button { min-height: 30px; }
+
+/* pages over the live view */
+.trail.tr-away > :not(.tr-page):not(.ck-shade):not(.ck-menu):not(.ck-flash):not(.ck-snack):not(.ck-live):not(.ck-coach) { display: none !important; }
+.trail > .tr-page { position: absolute; inset: 0; width: auto !important; align-self: auto !important; display: flex; flex-direction: column; gap: 10px; padding: 10px; background: var(--surface); z-index: 2; }
+.trail .tr-head { display: flex; align-items: center; gap: 4px; flex: none; margin: -4px -4px 0; }
+.trail .tr-head .ck-h { flex: 1 1 auto; }
+.trail .tr-title { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); font: 700 16px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.trail .tr-thumb { flex: none; width: 44px; height: 44px; border-radius: 8px; background: var(--surface-2); border: var(--ck-line); }
+.trail .tr-thumb polyline { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.trail .tr-name { font-weight: 600; }
+.trail .tr-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--ck-soft); color: var(--accent); font-size: 11px; font-style: normal; font-weight: 600; }
+.trail .ck-row > .ck-i { width: 16px; height: 16px; color: var(--text-faint); }
+.trail .ck-empty span { max-width: 240px; }
+.trail .tr-detail { display: flex; flex-direction: column; gap: 12px; }
+.trail .tr-when { font-size: 13px; color: var(--text-muted); }
+.trail .tr-grid .ck-stat { align-items: flex-start; }
+.trail .tr-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+.trail .tr-dmap { position: relative; flex: none; height: clamp(180px, 38vh, 340px); }
+.trail .tr-dmap canvas, .trail .tr-chart canvas { display: block; }
+.trail .tr-chart { position: relative; flex: none; }
+.trail .tr-read { min-height: 18px; margin-bottom: 4px; font-size: 12.5px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.trail .tr-laps { display: flex; flex-direction: column; gap: 4px; }
+.trail .tr-laps .ck-row { min-height: 34px; padding: 4px 2px; font-size: 13px; gap: 12px; }
+.trail .tr-lapn { width: 22px; height: 22px; border-radius: 5px; border: 1.5px solid var(--text); display: grid; place-items: center; font-size: 11px; }
+.trail .tr-lapp { width: 76px; color: var(--text-muted); }
+.trail .tr-del { align-self: center; color: var(--error); }
+@media (prefers-reduced-motion: reduce) { .trail .tr-state.on::before, .trail .tr-spin { animation: none; } }
+/* sideways: the readouts two by two, the three buttons in one row */
+.trail.ck-wide > .tr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.trail.ck-wide > .tr-stats .ck-stat { align-items: flex-start !important; }
+.trail.ck-wide > .ck-bar { flex-wrap: nowrap !important; }
+.trail.ck-wide > .ck-bar > .ck-tool { flex-basis: 0 !important; min-width: 0; }
+.trail .tr-big b.tr-none { color: var(--text-faint); }

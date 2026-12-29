@@ -1,0 +1,93 @@
+/* Tuner & Metronome */
+.tuner { display: flex; flex-direction: column; }
+.tuner .tu-tabs { flex: none; margin: 8px 12px 0; }
+.tuner .tu-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tuner .tu-page[hidden] { display: none; }
+
+/* tuner */
+.tuner .tu-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 0; }
+.tuner .tu-inst { min-width: 0; max-width: 70%; }
+.tuner .tu-inst span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tuner .tu-inst .ck-i { width: 14px; height: 14px; flex: none; }
+.tuner .tu-a4 { color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tuner .tu-gauge { flex: 1; min-height: 150px; position: relative; }
+.tuner .tu-gauge canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tuner .tu-ask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; background: var(--surface); color: var(--text-muted); font-size: 14px; }
+.tuner .tu-ask[hidden] { display: none; }
+.tuner .tu-ask > .ck-i { width: 28px; height: 28px; color: var(--text-faint); }
+.tuner .tu-ask p { margin: 0; max-width: 300px; }
+.tuner .tu-strings { flex: none; display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: 6px; padding: 4px 12px 8px; }
+.tuner .tu-strings[hidden] { display: none; }
+.tuner .tu-str { position: relative; min-height: 52px; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 1px; padding: 12px 0 0; border: var(--ck-line); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background-color .15s, border-color .15s, transform .12s; }
+.tuner .tu-str b { font-size: 18px; font-weight: 750; }
+.tuner .tu-str small { font-size: 12px; color: var(--text-muted); }
+.tuner .tu-str.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.tuner .tu-str[aria-pressed="true"]:not(.tu-auto) { box-shadow: inset 0 0 0 2px var(--accent); }
+.tuner .tu-str.done .ck-i { position: absolute; top: 3px; right: 3px; width: 13px; height: 13px; color: var(--success); stroke-width: 3; }
+.tuner .tu-str.done { border-color: var(--success); }
+.tuner .tu-str:active { transform: scale(.96); }
+.tuner .tu-auto b { font-size: 12px; font-weight: 650; color: var(--text-muted); }
+.tuner .tu-strings[style*="--n: 11"], .tuner .tu-strings[style*="--n:11"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tuner .tu-gauge.off canvas { opacity: .85; }
+
+/* metronome */
+.tuner .tu-metro { padding: 0 12px; }
+.tuner .tu-tempo { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 0 4px; }
+.tuner .tu-pm { width: 56px; height: 56px; border-radius: 50%; flex: none; }
+.tuner .tu-pm .ck-i { width: 24px; height: 24px; }
+.tuner .tu-bpm { --p: 0; flex: 1; max-width: 220px; display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 16px; cursor: ns-resize; touch-action: none; -webkit-user-select: none; user-select: none; background: color-mix(in srgb, var(--accent) calc(var(--p) * 22%), transparent); }
+.tuner .tu-bpm b { font-size: clamp(56px, 18vw, 96px); line-height: 1; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.02em; transform: scale(calc(1 + var(--p) * .04)); }
+.tuner .tu-bpm > span { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.tuner .tu-slider { flex: none; margin: 6px 0 4px; }
+.tuner .tu-dots { flex: none; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; padding: 10px 0; max-width: 520px; width: 100%; align-self: center; }
+.tuner .tu-dot { height: 52px; min-width: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; touch-action: manipulation; padding: 0; }
+.tuner .tu-dot i { display: block; width: 26px; height: 26px; max-width: 100%; border-radius: 50%; border: 2px solid var(--text-muted); transition: transform .1s, background-color .1s; }
+.tuner .tu-dot.a2 i { width: 34px; height: 34px; background: var(--text); border-color: var(--text); }
+.tuner .tu-dot.a1 i { background: none; border-width: 3px; }
+.tuner .tu-dot.a0 i { border-style: dashed; background: none; border-color: var(--text-faint); width: 22px; height: 22px; }
+.tuner .tu-dot.now i { background: var(--accent); border-color: var(--accent); transform: scale(1.18); }
+.tuner .tu-dot.a0.now i { background: none; border-color: var(--accent); }
+.tuner .tu-set { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; }
+.tuner .ck-stepper output { white-space: nowrap; }
+.tuner .tu-line { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; flex-wrap: wrap; }
+.tuner .tu-line .ck-seg { flex: 1; max-width: 220px; }
+.tuner .tu-line .ck-seg button { min-width: 40px; flex: 1; }
+.tuner .tu-ramp { flex-direction: column; align-items: stretch; }
+.tuner .tu-rampset { display: flex; gap: 8px; justify-content: space-between; }
+.tuner .tu-rampset[hidden] { display: none; }
+.tuner .tu-metro .ck-bar { margin: auto -12px 0; }
+.tuner [data-act="tap"].hit { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+
+/* short */
+.tuner.tu-short .tu-tempo { padding-top: 8px; }
+.tuner.tu-short .tu-bpm b { font-size: 64px; }
+.tuner.tu-short .tu-pm { width: 50px; height: 50px; }
+.tuner.tu-short .tu-dots { padding: 4px 0; }
+.tuner.tu-short .tu-dot { height: 44px; }
+.tuner.tu-short .tu-line { min-height: 44px; }
+.tuner.tu-short .tu-str { min-height: 46px; padding-top: 9px; }
+
+/* low and wide: the dial beside the strings; the number beside its settings */
+.tuner.ck-low .tu-tabs { margin-top: 4px; }
+.tuner.ck-low .tu-tabs button { min-height: 36px; }
+.tuner.ck-wide .tu-tuner:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 42%); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "gauge top" "gauge strings" "gauge bar"; }
+.tuner.ck-wide .tu-gauge { grid-area: gauge; min-height: 0; }
+.tuner.ck-wide .tu-top { grid-area: top; }
+.tuner.ck-wide .tu-strings { grid-area: strings; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: center; }
+.tuner.ck-wide .tu-tuner .ck-bar { grid-area: bar; }
+.tuner.ck-wide .tu-metro:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "tempo slider" "tempo set" "dots set" "bar bar"; column-gap: 20px; overflow: hidden; }
+.tuner.ck-wide .tu-tempo { grid-area: tempo; }
+.tuner.ck-wide .tu-slider { grid-area: slider; }
+.tuner.ck-wide .tu-dots { grid-area: dots; align-self: start; }
+.tuner.ck-wide .tu-set { grid-area: set; overflow-y: auto; justify-content: center; }
+.tuner.ck-wide .tu-metro .ck-bar { grid-area: bar; margin-top: 0; }
+.tuner.ck-low .tu-bpm b { font-size: 52px; }
+.tuner.ck-low .tu-tempo { padding: 4px 0 0; }
+.tuner.ck-wide .tu-slider { align-self: center; margin-top: 10px; }
+.tuner.ck-low .tu-pm { width: 48px; height: 48px; }
+.tuner.ck-low .tu-dot { height: 44px; }
+.tuner.ck-low .tu-line { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .tuner .tu-str, .tuner .tu-dot i { transition: none; } .tuner .tu-bpm b { transform: none; } }
+/* the one line of help sits over the dial, clear of the strings it is about */
+.tuner > .ck-coach { bottom: auto; top: 108px; }
+.tuner.ck-wide > .ck-coach { top: 58px; left: 29%; }

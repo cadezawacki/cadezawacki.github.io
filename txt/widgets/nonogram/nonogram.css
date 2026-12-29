@@ -1,0 +1,31 @@
+/* Picture Cross (the rest is the kit's: txt/core/widget-kit.css) */
+.nonogram .ck-stage { margin: 0 -4px; }
+/* the big switch: Fill or Mark, two halves of one control */
+.nonogram .nono-mode { flex: 2 1 0; display: flex; min-width: 0; }
+.nonogram .nono-mode .ck-tool { flex: 1 1 0; }
+.nonogram .nono-mode .ck-tool:first-child { border-radius: 8px 0 0 8px; border-right-width: 0; }
+.nonogram .nono-mode .ck-tool:last-child { border-radius: 0 8px 8px 0; }
+.nonogram .nono-mode .ck-tool[aria-checked="true"] { background: var(--ck-soft); border-color: var(--ck-soft-line); color: var(--accent); }
+.nonogram .nono-mode .ck-tool:first-child[aria-checked="true"] { border-right-width: 1px; }
+.nonogram .nono-mode .ck-tool:last-child[aria-checked="true"] { margin-left: -1px; }
+.nonogram .nono-done .ck-b { min-height: max(44px, var(--ck-hit)); }
+.nonogram.ck-wide .nono-mode { flex-basis: 100%; }
+/* the album */
+.nonogram .nono-sheet { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.nonogram .nono-album { display: flex; flex-direction: column; gap: 8px; }
+.nonogram .nono-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.nonogram .nono-pic { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 6px 5px; border: var(--ck-line); border-radius: 10px; background: var(--surface); color: var(--text-muted); font: 600 12px/1.2 var(--font-body); cursor: pointer; }
+.nonogram .nono-pic svg { width: 100%; aspect-ratio: 1; border-radius: 5px; background: var(--surface-2); }
+.nonogram .nono-pic svg.nono-paper { background: #f7f4ec; }
+.nonogram .nono-pic span { max-width: 100%; }
+.nonogram .nono-pic.done { color: var(--text); }
+.nonogram .nono-pic[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.nonogram .nono-tgrid { stroke: var(--border); stroke-width: 1.2; fill: none; }
+.nonogram .nono-tq { fill: var(--text-faint); font: 700 38px var(--font-body); text-anchor: middle; dominant-baseline: central; }
+.nonogram .ck-row > .ck-i:first-child { color: var(--accent); }
+.nonogram .ck-row > .ck-i:last-child { width: 16px; height: 16px; color: var(--text-faint); }
+/* the picture on the result card */
+.nonogram .nono-print { width: 132px; padding: 8px; border-radius: 10px; background: #f7f4ec; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.nonogram .nono-print svg { display: block; width: 100%; }
+@media (hover: hover) { .nonogram .nono-pic:hover { border-color: var(--ck-soft-line); } }
+.nonogram.ck-wide .nono-done { flex-direction: column; margin-top: auto; }

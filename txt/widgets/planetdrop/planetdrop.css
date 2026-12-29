@@ -1,0 +1,5 @@
+/* Planet Drop: the box is a canvas; the rest is the kit's (txt/core/widget-kit.css) */
+.planetdrop .ck-stage { align-items: flex-end; }
+.planetdrop .pd-next .ck-v { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.planetdrop .pd-next img { width: 22px; height: 22px; display: block; }
+.planetdrop .ck-tool sup:empty { display: none; }

@@ -1,0 +1,12 @@
+/* Tilt Maze: the board is a canvas that leans; the rest is the kit's (txt/core/widget-kit.css) */
+.tiltmaze .ck-stage { overflow: hidden; }
+.tiltmaze .tm-board { position: relative; flex: none; border-radius: 10px; overflow: hidden; transform-style: preserve-3d; will-change: transform; box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+.tiltmaze .tm-board canvas { display: block; }
+/* the finger's push: a ring where it went down, a knob where it is */
+.tiltmaze .tm-stick { position: absolute; z-index: 3; width: 128px; height: 128px; margin: -64px 0 0 -64px; border: 2px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--bg) 22%, transparent); pointer-events: none; }
+.tiltmaze .tm-stick b { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: color-mix(in srgb, var(--text) 45%, transparent); }
+/* the level bubble */
+.tiltmaze .tm-bubble { position: relative; width: 20px; height: 20px; border: 1.8px solid currentColor; border-radius: 50%; }
+.tiltmaze .tm-bubble i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: currentColor; transition: transform 60ms linear; }
+.tiltmaze .tm-tilt.on .tm-bubble i { background: var(--accent); }
+.tiltmaze .tm-bubble::after { content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border: 1px solid currentColor; border-radius: 50%; opacity: .45; }
