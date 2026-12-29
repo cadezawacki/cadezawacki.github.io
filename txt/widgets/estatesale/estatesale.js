@@ -605,11 +605,11 @@
     const g = f.sale.goal, it = f.sale.item, won = S.won[k];
     if (g.own && !won.includes(it)) return false;
     if (g.set && points(S.seats[k].theme, won.filter(x => x !== it)).n < g.set) return false;
-    if (g.place && ranking(S)[0].k !== k) return false;
+    if (g.place && ranking(S).findIndex(r => r.k === k) + 1 > g.place) return false;
     if (g.guess && score(S)[k].right < g.guess) return false;
     return true;
   }
-  const goalText = id => { const f = saleById(id); if (!f) return ''; const g = f.sale.goal, it = item(f.sale.item); return 'Win ' + (it ? it.n : 'it') + (g.set ? ', and ' + g.set + ' more for your collection' : '') + (g.place ? ', and finish first' : '') + (g.guess ? ', and guess ' + g.guess + ' collections right' : ''); };
+  const goalText = id => { const f = saleById(id); if (!f) return ''; const g = f.sale.goal, it = item(f.sale.item); return 'Win ' + (it ? it.n : 'it') + (g.set ? ', and ' + g.set + ' more for your collection' : '') + (g.place ? (g.place === 1 ? ', and finish first' : ', and finish in the top ' + g.place) : '') + (g.guess ? ', and guess ' + g.guess + ' collections right' : ''); };
   // a free sale: { rivals 2-4, lots, formats: 'open' | 'mixed' | 'all', kinds: 'plain' | 'mixed', str, seed, calm }
   function freeSale(o) {
     const S0 = { r: seedOf(o.seed || 'free') };
@@ -683,6 +683,7 @@
         <p>The winner pays, and the price is <b>split among everybody else</b>. Pushing a rival up pays you.</p>
         <p>Points at the end: each thing’s grade, plus 1, 2, 3… more for every next thing in your collection, a point for every $10 left, and 2 for each rival’s collection you guess right.</p>
         <p>Watch faces. Everybody has a tell. People says what each one gives away.</p>
+        <p>Stars for a sale: its goal, first place, and every guess right.</p>
         <p>Keys: 1, 5, 0 bid; P passes; arrows set a sealed bid; Enter seals, stops the clock or goes on; N opens the notebook.</p>`,
       layout, save: () => saveNow(), pause: () => ambience(false), resume: () => ambience(true), close: () => ambience(false),
       back: () => false,
@@ -740,7 +741,7 @@
       const S = Game.campaignSale(id, { str: P.str, tries, calm: P.pace === 0 });
       G = { mode: 'camp', id, S, me: 0, opts: {}, tries };
       const f = Game.saleById(id), h = f.house;
-      F.unsheet(); clearFx(); layout(); hud(); kick(400);
+      F.stop(timer); hideCover(); F.unsheet(); clearFx(); layout(); hud(); kick(400);
       const pre = () => scene([['', f.sale.set]].concat(f.sale.pre), { key: 'p' + id, title: f.sale.room }, () => begin());
       if (id === h.sales[0].id && !D.state.read['i' + h.n]) scene(h.intro, { key: 'i' + h.n, title: h.name, sub: h.owner + ' · ' + h.life }, pre);
       else if (!first || !D.state.read['p' + id]) pre(); else begin();
@@ -751,7 +752,8 @@
     function startHand(o) { G = { mode: 'hand', id: 'hand', S: Game.handSale(Object.assign({}, o, { seed: 'hand ' + Date.now(), str: P.str })), me: -1, opts: o }; begin(); saveNow(); }
 
     function begin(resumed) {
-      F.unsheet(); clearFx(); looking = false;
+      F.stop(timer); hideCover(); F.unsheet(); clearFx(); looking = false; if (F.coach.done) F.coach.done();
+      if (G && G.S) { let n = 0; G.S.seats.forEach(s => { if (ST.PEOPLE[s.who] && !D.state.flags['m' + s.who]) { D.state.flags['m' + s.who] = 1; n++; } }); if (n) D.save(); }
       layout(); hud();
       if (G.mode === 'hand' && !resumed) return showHands(0, () => pump());
       if (G.mode === 'hand' && G.S.lot && !G.S.lot.done) G.me = -1;
@@ -943,6 +945,7 @@
     function hudEmpty() { bar.innerHTML = '<div class="es-watch"></div>'; }
     function hud() {
       if (!G) return;
+      if (lay && lay.me !== G.me) layout();
       const S = G.S, me = G.me, L = S.lot;
       const v = (k, t) => { const n = F.q('[data-v="' + k + '"]'); if (n.textContent !== t) n.textContent = t; };
       v('cash', me >= 0 ? '$' + S.cash[me] : '—');
@@ -1011,7 +1014,7 @@
       const statusH = Math.round((low ? 42 : 54) * big);
       const py = capH + headsH, ph = H - py - statusH - shelfH - 8;
       const pw = Math.min(W - 20, wide ? Math.max(ph * 2.1, W * 0.62) : 560);
-      lay = { capH, shelfH, headsH, seats, statusH, plate: { x: (W - pw) / 2, y: py, w: pw, h: Math.max(100, ph) }, wide, big, low, status: py + Math.max(100, ph) + 4 };
+      lay = { capH, shelfH, headsH, seats, statusH, plate: { x: (W - pw) / 2, y: py, w: pw, h: Math.max(100, ph) }, wide, big, low, me: G.me, status: py + Math.max(100, ph) + 4 };
       draw();
     }
     const rivals = () => G.S.seats.map((s, k) => k).filter(k => G.mode === 'hand' ? true : k !== G.me);
@@ -1373,13 +1376,14 @@
       const rec = D.state.sales[id] || { done: 0, goal: 0, tries: 0, best: 0, place: 0 };
       rec.done = 1; rec.tries++; rec.goal = rec.goal || (met ? 1 : 0); rec.best = Math.max(rec.best, stars); rec.place = rec.place ? Math.min(rec.place, place) : place;
       D.state.sales[id] = rec;
-      S.won[me].forEach(x => { if (x === f.sale.item && !rec.goal) return; if (!D.state.shop.includes(x) && D.state.shop.length < 600) D.state.shop.push(x); });
-      if (!rec.goal) { const w = winnerOf(f.sale.item); if (w > 0) D.state.choice['w' + id] = S.seats[w].who; }
+      const found = S.won[me].includes(f.sale.item), had = D.state.shop.includes(f.sale.item);
+      S.won[me].forEach(x => { if (!D.state.shop.includes(x) && D.state.shop.length < 600) D.state.shop.push(x); });
+      if (!found && !had) { const w = winnerOf(f.sale.item); if (w > 0) D.state.choice['w' + id] = S.seats[w].who; }
       D.save(); G.tries = rec.tries;
-      F.play(met ? 'win' : 'lose');
+      F.play(met ? 'win' : found ? 'goal' : 'lose');
       const it = Game.item(f.sale.item);
-      F.result({ title: met ? 'Found: ' + it.n : S.won[me].includes(it.id) ? 'Not quite' : winnerOf(it.id) >= 0 ? 'Gone to ' + name(winnerOf(it.id)) : 'It didn’t sell', stars, html: '<p class="es-goalline">' + (met ? K.icon('check') : K.icon('x')) + K.esc(Game.goalText(id)) + '</p>' + table, rows: rows.slice(0, 1).concat([rows[4]]), party: met,
-        buttons: met ? [{ label: 'Again', run: () => startCamp(id) }, { label: 'Go on', go: true, run: () => after(id, true) }] : [{ label: 'Go on', run: () => after(id, false) }, { label: 'Try again', go: true, run: () => startCamp(id) }] });
+      F.result({ title: found ? 'Found: ' + it.n : winnerOf(it.id) >= 0 ? 'Gone to ' + name(winnerOf(it.id)) : 'It didn’t sell', stars, html: '<p class="es-goalline">' + (met ? K.icon('check') : K.icon('x')) + K.esc(Game.goalText(id)) + '</p>' + table, rows: rows.slice(0, 1).concat([rows[4]]), party: met,
+        buttons: met ? [{ label: 'Again', run: () => startCamp(id) }, { label: 'Go on', go: true, run: () => after(id, true) }] : found ? [{ label: 'Try again', run: () => startCamp(id) }, { label: 'Go on', go: true, run: () => after(id, true) }] : [{ label: 'Go on', run: () => after(id, false) }, { label: 'Try again', go: true, run: () => startCamp(id) }] });
     }
     const winnerOf = id => { const r = G.S.log.find(l => l.items.includes(id)); return r && r.k >= 0 ? r.k : -1; };
 
@@ -1396,12 +1400,12 @@
         if (v) steps.push(done => visit(v, done));
         if (h.n === 6) steps.push(done => finale(done));
       }
-      const run = i => { if (!F.open) return; if (i >= steps.length) return startCamp(nextAfter(id)); steps[i](() => run(i + 1)); };
+      const run = i => { if (!F.open) return; if (i >= steps.length) { if (id === '6-6') { startCamp(nextAfter(id), true); return houses(); } return startCamp(nextAfter(id)); } steps[i](() => run(i + 1)); };
       run(0);
     }
     // at the end of a house, one thing that got away comes back to the shop, carried by whoever took it
     function broughtBack(h, done) {
-      const s = h.sales.find(x => !(D.state.sales[x.id] && D.state.sales[x.id].goal) && !D.state.shop.includes(x.item) && !D.state.flags['b' + x.item]);
+      const s = h.sales.find(x => !D.state.shop.includes(x.item) && !D.state.flags['b' + x.item]);
       if (!s) return done();
       const who = D.state.choice['w' + s.id] && ST.PEOPLE[D.state.choice['w' + s.id]] ? D.state.choice['w' + s.id] : s.rivals[0], it = Game.item(s.item);
       D.state.flags['b' + s.item] = 1; if (!D.state.shop.includes(s.item)) D.state.shop.push(s.item); D.save();
@@ -1496,7 +1500,7 @@
         const v = ST.VISITS.find(x => x.after === h.n); if (v) add('v' + h.n, v.title, 'At the shop', v.lines.concat(D.state.choice['v' + h.n] ? v.reply[D.state.choice['v' + h.n]] : []), { title: v.title });
       });
       Object.keys(ST.ENDINGS).forEach(k => add('e' + k, ST.ENDINGS[k].title, 'An ending', ST.ENDINGS[k].lines, { title: ST.ENDINGS[k].title }));
-      const found = Object.keys(D.state.sales).filter(k => D.state.sales[k].goal).length;
+      const found = D.state.shop.filter(id => Game.item(id) && Game.item(id).story).length;
       const sh = F.sheet({ title: 'Journal · ' + found + ' of 36 found', cls: 'es-sheet', html: rows.length ? '<div class="ck-list">' + rows.map((r, i) => '<button type="button" class="ck-row" data-i="' + i + '"><span class="main"><b>' + K.esc(r.title) + '</b>' + (r.sub ? '<span class="sub">' + K.esc(r.sub) + '</span>' : '') + '</span>' + K.icon('book') + '</button>').join('') + '</div>' : '<div class="ck-empty">Nothing yet</div>' });
       sh.qa('[data-i]').forEach(b => b.addEventListener('click', () => { const r = rows[+b.dataset.i]; sh.close(); scene(r.lines, r.o, () => {}); }));
     }
@@ -1515,7 +1519,7 @@
     function people() {
       if (!ST) return;
       const met = {}; ST.HOUSES.forEach(h => h.sales.forEach(s => { if (D.state.sales[s.id] && D.state.sales[s.id].done) s.rivals.forEach(w => { met[w] = 1; }); }));
-      if (G) G.S.seats.forEach(s => { met[s.who] = 1; });
+      if (G) G.S.seats.forEach(s => { met[s.who] = 1; }); ST.BIDDERS.forEach(w => { if (D.state.flags['m' + w]) met[w] = 1; });
       const sh = F.sheet({ title: 'People', cls: 'es-sheet', html: ST.BIDDERS.map(w => { const p = ST.PEOPLE[w], m = met[w]; return '<div class="es-rival' + (m ? '' : ' unmet') + '"><canvas class="es-face" data-who="' + w + '"></canvas><div class="es-rmain"><b>' + K.esc(m ? p.name : '?') + '</b><span class="es-role">' + K.esc(m ? p.role : 'Not met yet') + '</span>' + (m ? '<p>' + K.esc(p.about) + '</p><p class="es-tell">' + K.icon('eye') + K.esc(p.tell) + '</p>' : '') + '</div></div>'; }).join('') });
       sh.qa('.es-face').forEach(c => { const d = Math.min(2, window.devicePixelRatio || 1); c.width = 56 * d; c.height = 60 * d; c.style.width = '56px'; c.style.height = '60px'; const x = c.getContext('2d'); x.scale(d, d); if (met[c.dataset.who]) ART.head(x, ST.PEOPLE[c.dataset.who].look, 28, 28, 54, 'calm', 0); else { x.fillStyle = 'rgba(128,128,128,.25)'; x.beginPath(); x.arc(28, 26, 18, 0, 7); x.fill(); x.fillRect(12, 44, 32, 14); } });
     }

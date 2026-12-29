@@ -172,7 +172,7 @@
     ] },
     'c5-3': { title: 'The reading room', cards: [
       N('Upstairs, the reading room. Letters, ledgers, the minutes of the Feed Exchange. Mrs. Kubiak let me bring a box from the historical society. Agnes Szabo’s letters, 1946 to 1962. People read here, so it has to be quiet. The children have other ideas.'),
-      L('Dear Mr. Gilchrist, I have finished the little picture of the kitchen window, the one you liked. You may have it, if you want it, for the hall. I would not know where else to put it. Respectfully, Agnes Szabo.', 'Letter, March 1961', 'agnes')
+      L('Dear Mr. Gilchrist, I have finished the little picture of the kitchen window, the one you liked. You may have it, if you want it, for the hall. I would not know where else to put it. Respectfully,', 'Letter, March 1961', 'agnes')
     ] },
     'c5-4': { title: 'The Minnow', cards: [
       T('The Minnow, 1971', 'Built in this hall by the Gilchrist High shop class under Mr. Nowicki. Launched by crane through the roof, then brought back by crane in 1990. It cannot leave by the doors.'),
@@ -186,7 +186,7 @@
       G('THE BOAT WAS SO BIG. I want to live in it.', 'Marcus, 3rd grade')
     ] },
     'c5-7': { title: 'The letter', cards: [
-      L('Dear Mr. Gilchrist, Thank you for hanging my picture. I saw it Sunday through the door. I wish it had my name on it, but I understand that a name like mine does not go in a museum. Respectfully, A. Szabo.', 'Letter, June 1962', 'agnes'),
+      L('Dear Mr. Gilchrist, Thank you for hanging my picture. I saw it Sunday through the door. I wish it had my name on it, but I understand that a name like mine does not go in a museum. Respectfully,', 'Letter, June 1962', 'agnes'),
       N('June 1962. She left the Gilchrists that summer. Two weeks later Horace wrote “Dutch School?” on the file. I have the pencil marks right here.')
     ] },
     'c5-out': { title: 'What I owe her', cards: [
@@ -359,7 +359,7 @@
 
   // The guest book after a day, by what stood out
   const guest = {
-    good: [['Lovely afternoon. The cow is bigger in person.', 'The Hendersons, Fort Wayne'], ['We stayed two hours. We meant to stay twenty minutes.', 'Gail & Ron'], ['Best museum in Wood County. Also the only one I have been to.', 'Trevor'], ['Thank you for the benches!', 'Anonymous'], ['I found the egg!!', 'Kayla, age 8 (again)']],
+    good: [['Lovely afternoon. The cow is bigger in person.', 'The Hendersons, Fort Wayne'], ['We stayed two hours. We meant to stay twenty minutes.', 'Gail & Ron'], ['Best museum in Wood County. Also the only one I have been to.', 'Trevor'], ['Thank you for the benches!', 'Anonymous'], ['We came for the cow and stayed for the butter churn. Who knew.', 'Marv & Lou']],
     lost: [['Nice museum. Could not find the way out for a while.', 'Paula, Bowling Green'], ['Went around twice. Not on purpose.', 'D. M.'], ['Signs, please.', 'A tired dad']],
     crowd: [['Too crowded by the big one. Could not see a thing.', 'Linda K.'], ['Bumped into the same man four times. Hi, Steve.', 'Martha'], ['It was like the fair, but indoors.', 'Hank']],
     wheel: [['I could not get my chair through to the back rooms.', 'Dot W.'], ['Lovely what I could see of it.', 'Roy, in a wheelchair']],

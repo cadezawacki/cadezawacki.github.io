@@ -1,6 +1,6 @@
 /* Signal Delay: the story. Mule, unit seven, on the moon Teller; a night desk three turns away; and a second set of tracks.
  * beats: { id, site, at: in | out | see7 (the old rover first in sight) | tN (clock at N) | end:<ending>, who, kind, text, pic: [x, y, d, cam, t, flags], choice, if }
- * 185 beats, 8 proofs, 3 choices, 4 endings, about 5183 words. Written for Cade.txt. */
+ * 185 beats, 8 proofs, 3 choices, 4 endings, about 5183 words. */
 (function () {
   var STORY = { "cast": { "gita": { "name": "Gita Marsh", "role": "Flight director" }, "teo": { "name": "Teo Brandvold", "role": "Telemetry" }, "hollis": { "name": "Hollis Wren", "role": "Long Walk, retired" }, "corinne": { "name": "Corinne Abelard", "role": "Outreach Office" }, "ro": { "name": "Ro", "role": "Station Nine" }, "mule": { "name": "MLE-7", "role": "Mule" }, "relay": { "name": "Channel 7", "role": "via Lantern" }, "desk": { "name": "D.", "role": "Night desk" } }, "beats": [ 
     { "id": "b1", "site": "1-1", "at": "in", "who": "gita", "kind": "log", "text": "Welcome to nights. Mule is on the Sill, three turns of light away. Everything you see down there happened three turns ago. Everything you send happens three turns from now.\nDrive the gap, not the picture. The waypoint is the green bracket.", "stamp": "Sol 1", "part": 1 }, 

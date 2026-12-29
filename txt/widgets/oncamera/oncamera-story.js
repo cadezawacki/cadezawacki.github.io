@@ -74,7 +74,7 @@
     if (!E) return out;
     if (i === 0) add('p1_start');
     const when = {
-      ribbon: () => ok && add(story ? 'ribbon_dog' : 'ribbon_walt'),
+      ribbon: () => { if (ok) add('ribbon_walt'); if (story) add('ribbon_dog'); },
       pumpkin: () => (story || clue) && add('pumpkin_opal'),
       ballgame: () => story && add('ballgame_ines'),
       pancakes: () => ok && add('pancakes_chief'),

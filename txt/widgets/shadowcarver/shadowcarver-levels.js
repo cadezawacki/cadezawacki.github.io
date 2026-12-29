@@ -1,6 +1,6 @@
 /* Shadow Carver: the commissions. 8 series of 15 and the last piece; letters, the people, the ending.
  * A level: { n, front, side, top (null: whatever the other two leave), name, who, letter, after, and the
- * stone: base 'M' (marble) + vein, layers (by height, from the bottom), xl / zl (by x, by z), gold, hang, balance, limit }.
+ * stone: base 'M' (marble) + vein, layers (by height, from the bottom), cells, gold, hang, balance, limit }.
  * Pictures are rows from the top, '#' filled. Made by hand; shadowcarver.test.js proves each can be carved. */
 (function () {
   'use strict';

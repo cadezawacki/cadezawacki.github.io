@@ -1080,7 +1080,7 @@
     function hud() {
       if (!G) return;
       const S = G.S, chips = S.sides.map((sd, s) => `<span class="cr-chip${G.mode === 'hot' && s === G.plot && !G.film ? ' on' : ''}" title="${K.esc(sideName(s))}">${shapeSvg(sideShape(S, s), sideCol(S, s))}<i>${K.esc(shortName(s))}</i><b>${Game.score(S, s)}</b></span>`).join('');
-      F.q('.cr-chips').innerHTML = chips;
+      F.q('.cr-chips').innerHTML = chips; F.q('.cr-chips').classList.toggle('many', S.sides.length > 3);
       // beside the field, when there is room: who sits at this table, and their habit
       F.q('.cr-roll').innerHTML = S.sides.map((sd, s) => { const c = STORY && STORY.CREW[sd.who], habit = G.mode === 'hot' || sd.human ? (G.mode === 'hot' ? '' : (S.task.kind === 'team' ? 'Your partner flies its own way.' : '')) : (c && c.habit) || ''; return `<div class="cr-rollrow${G.mode === 'hot' && s === G.plot && !G.film ? ' on' : ''}">${shapeSvg(sideShape(S, s), sideCol(S, s))}<div><span>${K.esc(sideName(s))}${S.task.kind === 'team' && s && !sd.neutral && sd.team === S.sides[0].team ? ' · with you' : ''}</span>${habit && !sd.human ? `<small>${K.esc(habit)}</small>` : ''}</div><b>${Game.score(S, s)}</b></div>`; }).join('');
       F.q('.cr-round').innerHTML = `<span class="ck-k">Round</span><b>${Math.min(S.round + 1, S.rounds)}<small>/${S.rounds}</small></b>`;
@@ -1733,8 +1733,8 @@
       if (ambNodes) return;
       const a = K.audio(); if (!a) return;
       try {
-        const buf = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = buf.getChannelData(0); let last = 0;
-        for (let i = 0; i < d.length; i++) { last = last * 0.985 + (Math.random() * 2 - 1) * 0.06; d[i] = last; }
+        const buf = a.createBuffer(1, a.sampleRate * 3, a.sampleRate), d = buf.getChannelData(0); let last = 0; const nz = K.rng("crows-wind");
+        for (let i = 0; i < d.length; i++) { last = last * 0.985 + (nz() * 2 - 1) * 0.06; d[i] = last; }
         const src = a.createBufferSource(), lp = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
         src.buffer = buf; src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 520; g.gain.value = 0.0001;
         lfo.frequency.value = 0.09; lg.gain.value = 180; lfo.connect(lg); lg.connect(lp.frequency);
@@ -1844,7 +1844,7 @@
       F.sheet({ title: 'Pass to ' + PLAYER[s], stay: true, mid: true, cls: 'cr-pass', html: `<p class="cr-quote">${shapeSvg(SHAPES[s % 4], SIDE_COL[s % 4])} The others look away. Your flights stay hidden until everybody flies.</p>`, buttons: [{ label: 'I\u2019m ' + PLAYER[s], go: true, run: () => { hud(); draw(); } }] });
     }
 
-    F.peek = () => ({ G, lay, ready: !!(G && G.ai), film: !!(G && G.film), cell: i => { const r = C.el.getBoundingClientRect(); return [r.left + cx(i), r.top + cy(i)]; }, startCamp, settings, sittings, journal, freeSheet, hotSheet, ending });
+    F.peek = () => ({ G, lay, ready: !!(G && G.ai), film: !!(G && G.film), cell: i => { const r = C.el.getBoundingClientRect(); return [r.left + cx(i), r.top + cy(i)]; }, startCamp, settings, sittings, journal, freeSheet, hotSheet, ending, choose, finish });
 
     // ---- go on where it was left
     story().then(() => {

@@ -454,8 +454,14 @@
     const fleets = ['s3', 's2f1', 's3f1', 's2f1t1', 's3f1t1', 's2f2t1', 's3f1t1L1', 's2f2t1L1', 's4f1t1L1', 's3f2t1L1'];
     return { fleet: fleets[tier], mine: ['s3', 's3f1', 's3f1t1', 's3f1t1', 's4f1t1', 's3f2t1', 's4f1t1', 's4f2t1', 's4f2t1', 's4f2t1'][tier], gale: tier >= 2, fog: tier >= 4, n: tier >= 6, rates: tier >= 3 && n % 2 === 0, weeks: 5 };
   }
+  // One try at an exercise (try `again` of seed): the puzzle, or null. makePuzzle tries until one fits;
+  // the page does the same tries a few at a time, so the result is the same everywhere.
   function makePuzzle(seed, spec) {
-    for (let again = 0; again < 400; again++) {
+    for (let again = 0; again < 400; again++) { const p = tryPuzzle(seed, spec, again); if (p) return p; }
+    return null;
+  }
+  function tryPuzzle(seed, spec, again) {
+    {
       const r = K.rng(seed + ':' + again), lanes = PUZ_LANES.map(d => lane(Object.assign({}, d, { n: spec.n && r() < 0.5 ? 1 : 0 })));
       const rf = fleetOf(spec.fleet).map(t => ({ t, pos: t === 'line' ? r.int(3) : -1 })), mf = fleetOf(spec.mine).map(t => ({ t, pos: -1 }));
       const theirs = rf.map(s => { let c; do { c = s.t === 'line' ? s.pos * 3 + r.int(2) : r.int(9); } while (!can(s, c)); return c; });
@@ -470,17 +476,17 @@
       const line = (rf.find(s => s.t === 'line') || { pos: -1 }).pos, counts = countsOf(rf);
       const weeks = st.hist.map((h, w) => ({ me: h.P[0], gz: st.gaz[w].lanes, nx: st.gaz[w + 1] ? st.gaz[w + 1].lanes : null, wx: sc.wx[w] }));
       const all = reckon(lanes, weeks, { counts, line }, spec.rates, 2);
-      if (all.answers.length !== 1) continue;
+      if (all.answers.length !== 1) return null;
       // too easy if two papers tell it all
       const two = reckon(lanes, weeks.slice(0, 2), { counts, line }, spec.rates, 3).answers.length;
-      if (two < 3 && again < 300) continue;
+      if (two < 3 && again < 300) return null;
       const truth = st.hist[0].P[1].map(p => [p.E, p.R, p.C]);
       return { sc, st, mine, theirs, truth, answer: all.answers[0], line, counts, spread: two };
     }
-    return null;
   }
   const puzzle = n => Object.assign(makePuzzle('marque-puzzle:' + n, puzzleSpec(n)), { n });
-  const dailyPuzzle = day => Object.assign(makePuzzle('marque-day:' + day, puzzleSpec(15 + K.rng('marque-dsize:' + day).int(42))), { day });
+  const daySpec = day => puzzleSpec(15 + K.rng('marque-dsize:' + day).int(42));
+  const dailyPuzzle = day => Object.assign(makePuzzle('marque-day:' + day, daySpec(day)), { day });
   const PUZZLES = 72;
 
   // =========================================================================
@@ -518,7 +524,7 @@
     return o;
   }
 
-  const Game = { rivalNet, sidesOf, scenario, ghostOf, TRADE, TYPE, TYPES, ROLES, COST, GALE, FOG, OVERDUE, fleetOf, fleetCode, lane, can, power, sums, fight, setUp, blank, resolve, gazette, laneWays, agrees, reckon, reckonWeek, countsOf, fleetAt, lineWay, HABITS, habitOf, perceive, expect, worth, candidates, think, letterOf, spyOf, play, step, goalMet, goalText, puzzleSpec, makePuzzle, puzzle, dailyPuzzle, PUZZLES, clean, merge, topRaid };
+  const Game = { rivalNet, sidesOf, scenario, ghostOf, TRADE, TYPE, TYPES, ROLES, COST, GALE, FOG, OVERDUE, fleetOf, fleetCode, lane, can, power, sums, fight, setUp, blank, resolve, gazette, laneWays, agrees, reckon, reckonWeek, countsOf, fleetAt, lineWay, HABITS, habitOf, perceive, expect, worth, candidates, think, letterOf, spyOf, play, step, goalMet, goalText, puzzleSpec, daySpec, makePuzzle, tryPuzzle, puzzle, dailyPuzzle, PUZZLES, clean, merge, topRaid };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
   // =========================================================================
@@ -595,7 +601,7 @@
     function replay(meta, inputs) {
       const sc = build(meta); if (!sc) return null;
       let st = G.setUp(sc);
-      for (const inp of inputs) { if (st.w >= sc.weeks) break; st = G.step(sc, st, a => ({ orders: (inp.o[a] || []).slice(), extras: Object.assign(G.blank(), inp.x[a] || {}) })); }
+      for (const inp of inputs) { if (st.w >= sc.weeks) break; st = weekOf(sc, st, inp); }
       return { meta, sc, st, inputs: inputs.slice(0, st.w), reports: {}, notes: {}, letters: [], spy: {}, draft: null, plans: null, pend: {}, rk: {} };
     }
     function save() {
@@ -625,18 +631,37 @@
     function weekStart(keep) {
       const sc = M.sc, st = M.st;
       if (st.w >= sc.weeks) { draw(); hud(); return; }
-      M.plans = sc.adm.map((a, i) => (a.human ? null : G.think(sc, st, i)));
-      if (sc.f.letters) sc.adm.forEach((a, i) => {
-        if (a.human || M.letters.some(l => l.w === st.w && l.a === i)) return;
-        const r = K.rng(sc.seed + ':writes:' + i + ':' + st.w);
-        if (st.w === 0 || r() < 0.55) { const l = G.letterOf(sc, st, i, M.plans[i]); M.letters.push({ w: st.w, a: i, lane: l.lane, truth: l.truth, read: 0 }); }
-      });
+      // the robots think one at a time, a frame apart: none of it holds the page up
+      M.plans = sc.adm.map(() => null); M.planned = false;
+      const m = M, w = st.w, next = i => {
+        if (M !== m || m.st.w !== w) return;
+        while (i < sc.adm.length && sc.adm[i].human) i++;
+        if (i < sc.adm.length) { m.plans[i] = G.think(sc, st, i); F.later(() => next(i + 1), 0); return; }
+        m.planned = true; writeLetters(); hud();
+      };
+      F.later(() => next(0), 0);
       const hs = humans(), who = hs.find(h => !M.pend[h]);
       if (keep && keep.o && keep.a === who && Array.isArray(keep.o) && keep.o.length === st.fleets[who].length) M.draft = Object.assign({ x: G.blank(), vis: {} }, keep);
       else M.draft = freshDraft(who == null ? hs[0] : who);
       sel = null; cache = null;
       layout(); hud();
       if (M.meta.kind === 'camp' && !F.busy) coachFor();
+    }
+    function planAll() { if (M.planned) return; M.sc.adm.forEach((a, i) => { if (!a.human && !M.plans[i]) M.plans[i] = G.think(M.sc, M.st, i); }); M.planned = true; writeLetters(); }
+    function writeLetters() {
+      const sc = M.sc, st = M.st;
+      if (sc.f.letters) sc.adm.forEach((a, i) => {
+        if (a.human || M.letters.some(l => l.w === st.w && l.a === i)) return;
+        const r = K.rng(sc.seed + ':writes:' + i + ':' + st.w);
+        if (st.w === 0 || r() < 0.55) { const l = G.letterOf(sc, st, i, M.plans[i]); M.letters.push({ w: st.w, a: i, lane: l.lane, truth: l.truth, read: 0 }); }
+      });
+    }
+    // one week, from the orders of everybody (the robots' are kept too: opening again is quick)
+    function weekOf(sc, st, inp) {
+      const ord = [], ext = [];
+      sc.adm.forEach((a, i) => { let o = inp.o[i], x = inp.x[i]; if (!o) { const p = G.think(sc, st, i); o = p.orders; x = p.extras; } ord.push(o.slice()); ext.push(Object.assign(G.blank(), x || {})); });
+      const was = st.stats.map(q => q.lostBy.slice()), nx = G.resolve(sc, st, ord, ext); nx.was = was;
+      return nx;
     }
     function freshDraft(a) {
       const st = M.st, fl = st.fleets[a], last = M.inputs.length ? M.inputs[M.inputs.length - 1].o[a] : null;
@@ -664,8 +689,10 @@
     }
     function resolveWeek() {
       const sc = M.sc, st = M.st, inp = { o: {}, x: {} };
+      planAll();
       Object.keys(M.pend).forEach(a => { inp.o[a] = M.pend[a].o; inp.x[a] = M.pend[a].x; });
-      const nx = G.step(sc, st, a => ({ orders: inp.o[a].slice(), extras: Object.assign(G.blank(), inp.x[a]) }));
+      sc.adm.forEach((a, i) => { if (!a.human) { inp.o[i] = M.plans[i].orders; inp.x[i] = M.plans[i].extras; } });
+      const nx = weekOf(sc, st, inp);
       M.inputs.push(inp); M.pend = {}; M.st = nx; M.rk = {};
       M.draft = freshDraft(humans()[0]);
       save();
@@ -691,7 +718,7 @@
       C.size(w, h); geo = makeGeo(w, h); cache = null; draw();
     }
     function makeGeo(w, h) {
-      const n = myFleet().filter(s => !s.gone).length + extrasList().length, big = P.big ? 1.1 : 1, pad = 6, side = w > h * 1.45;
+      const ships = myFleet().filter(s => !s.gone).length, n = ships + extrasList().length, big = P.big ? 1.1 : 1, pad = 6, side = w > h * 1.45;
       for (let tok = Math.min(50, Math.max(w, h) / 11) * big; tok >= 24; tok -= 1) {
         const tw = Math.round(tok * 1.3), th = Math.round(tok * 0.9), head = Math.round(22 * big), lab = Math.round(15 * big);
         let dock, lanesArea;
@@ -707,6 +734,8 @@
         }
         const lh = (lanesArea.h - 8) / 3, bh = lh - head - 6, bw = (lanesArea.w - 16) / 3;
         if (bh < th + lab + 8 || bw < tw + 10) continue;
+        const per = Math.max(1, Math.floor((bw - 6) / (tw + 4))) * Math.max(1, Math.floor((bh - lab - 4) / (th + 4)));
+        if (per < Math.min(3, ships) && tok > 26) continue;
         const lanes = [0, 1, 2].map(L => {
           const y = lanesArea.y + 4 + L * lh;
           return { x: lanesArea.x, y, w: lanesArea.w, h: lh, head, box: [0, 1, 2].map(r => ({ x: lanesArea.x + 4 + r * (bw + 4), y: y + head, w: bw, h: bh })) };
@@ -750,7 +779,14 @@
       });
       return out;
     }
-    function hitToken(x, y) { const ts = tokens(); for (let k = ts.length - 1; k >= 0; k--) { const t = ts[k], w = t.small ? 22 : geo.tw, h = t.small ? 20 : geo.th; if (Math.abs(x - t.x) <= w / 2 + 3 && Math.abs(y - t.y) <= h / 2 + 3) return t; } return null; }
+    function hitToken(x, y) {
+      const ts = tokens();
+      for (let k = ts.length - 1; k >= 0; k--) { const t = ts[k], w = t.small ? 22 : geo.tw, h = t.small ? 20 : geo.th; if (Math.abs(x - t.x) <= w / 2 + 3 && Math.abs(y - t.y) <= h / 2 + 3) return t; }
+      // a finger is wider than a small token: the nearest one within reach
+      let best = null, bd = F.touch ? 24 : 0;
+      ts.forEach(t => { const d = Math.hypot(x - t.x, y - t.y) - Math.min(geo.tw, geo.th) / 2; if (d < bd) { bd = d; best = t; } });
+      return best;
+    }
     function hitPlace(x, y) {
       if (!geo) return null;
       const d = geo.dock; if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) return { dock: true };
@@ -868,7 +904,7 @@
       // the count in harbor
       const left = d ? d.o.filter((c, i) => c == null && !fl[i].gone).length : 0;
       g.fillStyle = W0.ink; g.font = '600 ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.textBaseline = 'middle'; g.textAlign = 'left';
-      g.fillText(left ? 'HARBOR · ' + left + ' to order' : 'HARBOR · all ordered', geo.dock.x + 9, geo.dock.y + 10);
+      g.fillText(geo.dock.w < 150 ? (left ? left + ' to order' : 'HARBOR') : left ? 'HARBOR · ' + left + ' to order' : 'HARBOR · all ordered', geo.dock.x + 9, geo.dock.y + 10);
       if (anim) anim.draw(g);
       F.q('canvas').setAttribute('aria-label', describe());
     }
@@ -888,10 +924,8 @@
       g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 8; g.shadowOffsetY = 2; g.fillStyle = W0.paper; K.rr(g, cx, cy, cw, ch, 6); g.fill(); g.restore();
       const grd = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.2, w / 2, h / 2, Math.max(w, h) * 0.75); grd.addColorStop(0, 'rgba(255,250,230,0)'); grd.addColorStop(1, 'rgba(120,85,40,.26)');
       g.fillStyle = grd; K.rr(g, cx, cy, cw, ch, 6); g.fill();
-      for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(90,60,20,' + (r() * 0.07) + ')'; g.fillRect(cx + r() * cw, cy + r() * ch, 1, 1); }
-      // sea lines, engraved
-      g.strokeStyle = 'rgba(60,70,80,.09)'; g.lineWidth = 0.8;
-      for (let y = cy + 8; y < cy + ch; y += 7) { g.beginPath(); for (let x = cx + 4; x < cx + cw - 4; x += 6) { const yy = y + Math.sin((x + y * 1.7) / 13) * 1.2; if (x === cx + 4) g.moveTo(x, yy); else g.lineTo(x, yy); } g.stroke(); }
+      // the grain of the paper and its engraved sea: one small tile, repeated
+      g.save(); K.rr(g, cx + 4, cy + 4, cw - 8, ch - 8, 4); g.clip(); g.fillStyle = g.createPattern(paperTile(), 'repeat'); g.fillRect(cx, cy, cw, ch); g.restore();
       g.strokeStyle = W0.faint; g.lineWidth = 1; K.rr(g, cx + 3, cy + 3, cw - 6, ch - 6, 4); g.stroke();
       g.lineWidth = 0.6; K.rr(g, cx + 5.5, cy + 5.5, cw - 11, ch - 11, 3); g.stroke();
       for (let x = cx + 12; x < cx + cw - 8; x += 12) { g.beginPath(); g.moveTo(x, cy + 3); g.lineTo(x, cy + (x % 60 < 12 ? 7 : 5)); g.moveTo(x, cy + ch - 3); g.lineTo(x, cy + ch - (x % 60 < 12 ? 7 : 5)); g.stroke(); }
@@ -936,6 +970,16 @@
       // a compass rose where the harbor has room
       if (!geo.side && d.w > 300) rose(g, d.x + d.w - 26, d.y + d.h / 2 + 4, Math.min(20, d.h / 2 - 4));
       return cv;
+    }
+    let tile = null;
+    function paperTile() {
+      if (tile) return tile;
+      tile = document.createElement('canvas'); tile.width = 164; tile.height = 140;
+      const g = tile.getContext('2d'), r = K.rng('paper');
+      for (let i = 0; i < 120; i++) { g.fillStyle = 'rgba(90,60,20,' + (r() * 0.08) + ')'; g.fillRect(r() * 164, r() * 140, 1, 1); }
+      g.strokeStyle = 'rgba(60,70,80,.09)'; g.lineWidth = 0.8;
+      for (let y = 3.5; y < 140; y += 7) { g.beginPath(); for (let x = 0; x <= 164; x += 4) { const yy = y + Math.sin((x / 164) * Math.PI * 4 + y * 0.13) * 1.2; if (!x) g.moveTo(x, yy); else g.lineTo(x, yy); } g.stroke(); }
+      return tile;
     }
     function laneNotes(g) {
       const st = M.st, sc = M.sc, last = st.gaz[st.w - 1], fs = Math.round(12 * geo.big);
@@ -1113,11 +1157,12 @@
       if (!M) return;
       const puz = M.meta.kind === 'puz' || M.meta.kind === 'day';
       if (puz) {
+        if (!M.pz) return;
         F.q('[data-k="what"]').textContent = M.meta.kind === 'day' ? 'Daily' : 'Exercise';
         F.q('[data-v="week"]').textContent = M.meta.kind === 'day' ? new Date(M.meta.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : M.meta.n + ' / ' + G.PUZZLES;
         F.q('[data-k="net"]').textContent = 'Hints'; F.q('[data-v="net"]').textContent = M.hints || 'none';
-        F.q('[data-k="goal"]').textContent = 'Rival';
-        F.q('[data-v="goal"]').textContent = fleetWords(M.pz.counts, M.pz.line >= 0);
+        F.q('[data-k="goal"]').textContent = 'Found';
+        F.q('[data-v="goal"]').textContent = M.done ? '★'.repeat(M.done) : 'not yet';
         return;
       }
       const st = M.st, sc = M.sc, a = me(), l = st.ledger[a];
@@ -1194,7 +1239,7 @@
     function netOfWeek(w) {
       const sc = M.sc; let st = G.setUp(sc), was = 0;
       // the change of the ledger in that week: replay up to it (cheap: a few weeks)
-      for (let k = 0; k <= w && k < M.inputs.length; k++) { was = st.ledger[me()].net; const inp = M.inputs[k]; st = G.step(sc, st, a => ({ orders: inp.o[a].slice(), extras: Object.assign(G.blank(), inp.x[a]) })); }
+      for (let k = 0; k <= w && k < M.inputs.length; k++) { was = st.ledger[me()].net; const inp = M.inputs[k]; st = weekOf(sc, st, inp); }
       return st.ledger[me()].net - was;
     }
     function dmgWords() { const fl = myFleet(), d = fl.map((s, i) => (s.dmg && !s.gone ? shipName(i) : '')).filter(Boolean), t = fl.map((s, i) => (s.gone ? shipName(i) : '')).filter(Boolean); return (d.length ? '<span>Damaged: ' + K.esc(d.join(', ')) + '</span>' : '') + (t.length ? '<span>Taken: ' + K.esc(t.join(', ')) + '</span>' : ''); }
@@ -1204,8 +1249,7 @@
       if (M.st.w >= M.sc.weeks) { finish(); return; }
       if (M.meta.kind === 'camp' && M.meta.key === 'e3' && M.st.w === 1) F.coach('The Sheet crosses out what the rival can’t have done', 'sheet');
       else if (M.st.w === 1) F.coach('Week 2: the paper is your only clue. Seal again', 'week2');
-      const un = M.letters.filter(x => !x.read && x.w === M.st.w);
-      if (un.length && P.letters !== 0) F.later(() => { if (!F.busy) letters(); }, 200);
+      F.later(() => { const un = M.letters.filter(x => !x.read && x.w === M.st.w); if (un.length && !F.busy) { F.flash(un.length > 1 ? un.length + ' letters on the desk' : 'A letter from ' + cap(M.sc.adm[un[0].a].name), 2000, 0.3); F.play('flip'); } }, 250);
     }
 
     // ---------------------------------------------------------------------
@@ -1262,7 +1306,7 @@
     let deduceAt = null;
     function deduce(wk, rv, lane) {
       if (!M) return;
-      if (M.meta.kind === 'puz' || M.meta.kind === 'day') { puzzleSheet(lane || 0); return; }
+      if (M.meta.kind === 'puz' || M.meta.kind === 'day') { if (M.pz) puzzleSheet(lane || 0); return; }
       const st = M.st, sc = M.sc;
       if (!st.hist.length) { F.flash('The sheet fills with the first paper'); return; }
       if (!sc.f.sheet && M.meta.kind === 'camp') { F.flash('The sheet comes with the third engagement'); return; }
@@ -1367,7 +1411,7 @@
       const rs = rivalsOf(me()), r = rs[0];
       F.confirm({ title: 'Fenn Dabney', text: 'A whisper about ' + M.sc.adm[r].name + '’s raiders this week, for ' + G.COST.spy + ' crowns?', ok: 'Pay' }).then(yes => {
         if (!yes) return;
-        const s = G.spyOf(M.sc, M.st, r, M.plans[r]); M.spy[w] = { a: r, lane: s.lane }; M.draft.x.spy = 1; save(); F.play('coin');
+        planAll(); const s = G.spyOf(M.sc, M.st, r, M.plans[r]); M.spy[w] = { a: r, lane: s.lane }; M.draft.x.spy = 1; save(); F.play('coin');
         F.sheet({ title: 'Fenn Dabney', html: `<div class="mq-letter">${faceHTML('dabney')}<div><p>${K.esc(spyText(M.spy[w]))}</p></div></div>`, buttons: [{ label: 'Thank you', go: true }] }); paintFaces();
       });
     }
@@ -1411,12 +1455,13 @@
     function goOn(i) {
       if (i >= S.eng.length) { campaign(); return; }
       const e = S.eng[i], war = S.wars.find(w => w.eng[0] === e.id);
-      start({ kind: 'camp', key: e.id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 });
+      telling = true; start({ kind: 'camp', key: e.id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 }); telling = false;
       const tell = () => story(e.id, () => coachFor());
       if (war) story(war.intro, tell); else tell();
     }
+    let telling = false;
     function coachFor() {
-      if (!M || M.meta.kind !== 'camp' || !M.draft || F.busy) return;
+      if (!M || M.meta.kind !== 'camp' || !M.draft || F.busy || telling) return;
       const k = M.meta.key, w = M.st.w;
       if (k === 'e1' && w === 0) { if (!M.draft.o.some(c => c != null)) F.coach(sel ? 'Now tap a box: escort, raid or salvage' : 'Drag a ship into a box, or tap it and then the box', 'place'); else if (placed()) F.coach('All ordered. Seal the orders', 'seal'); }
       if (k === 'e2' && w === 0) F.coach('The tender salvages: send it where hulls will sink', 'tender');
@@ -1536,7 +1581,7 @@
     function playAt(i) {
       const e = S.eng[i];
       if (M && M.meta.kind === 'camp' && M.meta.key === e.id && !M.over) return;
-      const go = () => { const war = S.wars.find(w => w.eng[0] === e.id), tell = () => story(e.id, () => coachFor()); start({ kind: 'camp', key: e.id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 }); if (war && !D.state.read[war.intro]) story(war.intro, tell); else tell(); };
+      const go = () => { const war = S.wars.find(w => w.eng[0] === e.id), tell = () => story(e.id, () => coachFor()); telling = true; start({ kind: 'camp', key: e.id, idx: i, tries: 0, extra: D.state.fleet.slice(), diff: P.diff - 1 }); telling = false; if (war && !D.state.read[war.intro]) story(war.intro, tell); else tell(); };
       if (M && M.inputs && M.inputs.length && !M.over && M.meta.kind !== 'puz') F.confirm({ title: 'Leave this engagement?', text: 'What was played here so far is lost.', ok: 'Leave' }).then(y => { if (y) go(); });
       else go();
     }
@@ -1668,19 +1713,31 @@
     // exercises: five papers, one fleet, one answer
     // ---------------------------------------------------------------------
     function startDay() { startPuzzle({ kind: 'day', day: K.dayKey() }); }
+    let building = 0;
     function startPuzzle(meta, kept) {
-      const pz = meta.kind === 'day' ? G.dailyPuzzle(meta.day) : G.puzzle(meta.n);
-      if (!pz) { F.flash('No exercise there'); return; }
+      const seed = meta.kind === 'day' ? 'marque-day:' + meta.day : 'marque-puzzle:' + meta.n, spec = meta.kind === 'day' ? G.daySpec(meta.day) : G.puzzleSpec(meta.n), mine = ++building;
       F.unsheet();
-      M = { meta, pz, ans: kept && kept.ans ? kept.ans : [0, 1, 2].map(() => ({ E: 0, R: 0, C: 0 })), notes: kept && kept.notes ? kept.notes : {}, hints: kept && kept.hints || 0, done: kept && kept.done || 0, sc: pz.sc, st: pz.st };
-      showBoard(); paintPuzzle(); save();
-      F.coach('Find how their fleet stood all five weeks, then answer', 'puz');
+      M = { meta, pz: null, ans: kept && Array.isArray(kept.ans) && kept.ans.length === 3 ? kept.ans : [0, 1, 2].map(() => ({ E: 0, R: 0, C: 0 })), notes: kept && kept.notes ? kept.notes : {}, hints: kept && kept.hints || 0, done: kept && kept.done || 0, sc: null, st: null };
+      C.el.hidden = true; puzEl.hidden = false; F.root.classList.add('mq-puzzling'); bar('puz');
+      puzEl.innerHTML = '<div class="mq-pz"><div class="mq-gz mq-gz-small"><div class="mq-gz-mast"><span></span><b>' + (meta.kind === 'day' ? 'The Daily Exercise' : 'Exercise ' + meta.n) + '</b><span></span></div><p class="mq-pz-q">Setting the type…</p></div></div>';
+      let again = 0;
+      const step = () => {
+        if (mine !== building || !M || M.meta !== meta) return;
+        const t0 = performance.now();
+        while (performance.now() - t0 < 8 && again < 400) {
+          const pz = G.tryPuzzle(seed, spec, again++);
+          if (pz) { M.pz = Object.assign(pz, meta.kind === 'day' ? { day: meta.day } : { n: meta.n }); M.sc = pz.sc; M.st = pz.st; showBoard(); paintPuzzle(); save(); F.coach('Find how their fleet stood all five weeks, then answer', 'puz'); return; }
+        }
+        if (again >= 400) { F.flash('No exercise there'); return; }
+        F.later(step, 0);
+      };
+      F.later(step, 0);
     }
     function paintPuzzle() {
       const pz = M.pz, sc = pz.sc, st = pz.st, ln = sc.lanes;
       const weeks = st.hist.map((h, w) => {
         const gz = st.gaz[w];
-        const cells = ln.map((l, L) => { const m = h.P[0][L], g = gz.lanes[L], wx = sc.wx[w][L]; return `<td><span class="mq-you">E${m.E} R${m.R} S${m.C}</span><b>${g.lost * l.t} t</b>${g.over ? `<i>${g.over} overdue</i>` : ''}${g.came >= 0 ? `<i>${g.came} came in</i>` : ''}<span>${g.brought ? g.brought * l.t / 2 + ' t in' : '—'}</span>${wx === G.GALE ? '<i>gale</i>' : wx === G.FOG ? '<i>fog</i>' : ''}${g.neutral ? `<i>${g.neutral} neutral</i>` : ''}${g.taken.map(t => `<i>${t.a ? 'their' : 'your'} ${G.TYPE[t.t].name.toLowerCase()} taken</i>`).join('')}${gz.rates ? `<i>rate ${g.rate}%</i>` : ''}</td>`; }).join('');
+        const cells = ln.map((l, L) => { const m = h.P[0][L], g = gz.lanes[L], wx = sc.wx[w][L]; return `<td><span class="mq-you">E${m.E} R${m.R} S${m.C}</span><b>${g.lost * l.t} t</b>${g.over ? `<i>${g.over} overdue</i>` : ''}${g.came >= 0 ? `<i>${g.came} came in</i>` : ''}${g.brought ? '<span>' + g.brought * l.t / 2 + ' t brought in</span>' : ''}${wx === G.GALE ? '<i>gale</i>' : wx === G.FOG ? '<i>fog</i>' : ''}${g.neutral ? `<i>${g.neutral} neutral</i>` : ''}${g.taken.map(t => `<i>${t.a ? 'their' : 'your'} ${G.TYPE[t.t].name.toLowerCase()} taken</i>`).join('')}${gz.rates ? `<i>rate ${g.rate}%</i>` : ''}</td>`; }).join('');
         return `<tr><th>${w + 1}</th>${cells}</tr>`;
       }).join('');
       const done = M.meta.kind === 'day' ? D.state.d[M.meta.day] : D.state.pz[M.meta.n];
@@ -1702,7 +1759,7 @@
       const stars = Math.max(1, 3 - M.hints - (M.wrong ? 1 : 0));
       if (M.meta.kind === 'day') { D.state.d[M.meta.day] = Math.max(D.state.d[M.meta.day] || 0, stars); K.daily(ID, '★'.repeat(stars), { day: M.meta.day }); }
       else D.state.pz[M.meta.n] = Math.max(D.state.pz[M.meta.n] || 0, stars);
-      D.save(); M.done = stars; save(); F.play('win');
+      D.save(); M.done = stars; save(); hud(); F.play('win');
       const next = M.meta.kind === 'day' ? null : M.meta.n + 1;
       F.result({ title: 'Found', stars, party: true, html: '<p class="ck-p">' + K.esc(M.pz.answer.split('|').map((x, L) => { const [e, r, c] = x.split(','); return M.sc.lanes[L].name + ': escort ' + e + ', raid ' + r + (c > 0 ? ', salvage ' + c : ''); }).join('. ')) + '.</p>',
         buttons: [{ label: 'Exercises', icon: 'grid', run: () => { exercises(); return true; } }].concat(next && next <= G.PUZZLES + 400 ? [{ label: 'Next', go: true, icon: 'next', run: () => { startPuzzle({ kind: 'puz', n: next }); } }] : [{ label: 'The table', go: true, run: () => { backToTable(); } }]) });
@@ -1746,7 +1803,7 @@
       lane: L => { const l = geo.lanes[L], r = C.el.getBoundingClientRect(); return [r.left + l.x + l.w / 2, r.top + l.y + l.head / 2]; },
       dock: () => { const d = geo.dock, r = C.el.getBoundingClientRect(); return [r.left + d.x + d.w - 40, r.top + d.y + d.h - 8]; },
       ships: () => myFleet().map((s, i) => ({ t: s.t, i, code: M.draft ? M.draft.o[i] : null, gone: s.gone, dmg: s.dmg, pos: s.pos })),
-      plan: () => M.plans,
+      plan: () => (planAll(), M.plans),
       journal: () => journal(), free: () => freeSetup(), yard: () => yard(), story: id => story(id),
       auto: n => { const t = G.think(M.sc, M.st, me()); t.orders.forEach((c, i) => { if (n == null || i < n) M.draft.o[i] = c; }); after(); }
     });

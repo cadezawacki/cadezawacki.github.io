@@ -686,7 +686,7 @@
     function camFor(tid, fresh) {
       const c = !fresh && P.cams && P.cams[tid];
       if (Array.isArray(c) && c.length === 3 && c.every(isFinite)) return { tid, x: c[0], y: c[1], z: K.clamp(c[2], ZMIN, ZMAX) };
-      return Object.assign({ tid }, smartView());
+      return Object.assign({ tid, auto: true }, smartView());    // until somebody moves it
     }
     function smartView() {
       const W = C.w || 360, H = C.h || 500, z = Math.min(1.1, (W - 16) / world.w, (H - 16) / world.h);
@@ -704,13 +704,17 @@
       use.forEach(v => { const b = pos.get(v); x0 = Math.min(x0, b.x - 16); y0 = Math.min(y0, b.y - 30); x1 = Math.max(x1, b.x + b.w + 8); y1 = Math.max(y1, b.y + b.h + 8); });
       const zz = K.clamp(Math.min((W - 24) / (x1 - x0), (H - 24) / (y1 - y0)), Math.max(z, 0.85), 0.95);
       // the next ones in sight, low on the screen when the goal is up: the way up shows above them
-      const cy = lay.lr ? (y0 + y1) / 2 : Math.min(y1 - 0.35 * H / zz, y0 + 0.45 * H / zz);
+      const cy = lay.lr ? (y0 + y1) / 2 : Math.min(y1 - Math.max(20, H / 2 - 110) / zz, y0 + 0.45 * H / zz);   // clear of the line of help at the bottom
       return clampCam({ x: (x0 + x1) / 2, y: cy, z: zz });
     }
     function clampCam(c) { c.x = K.clamp(c.x, 0, world.w); c.y = K.clamp(c.y, 0, world.h); c.z = K.clamp(c.z, ZMIN, ZMAX); return c; }
     let camT = 0;
-    function keepCam() { if (!tr || !cam) return; const c = Object.assign({}, P.cams); c[tr.id] = [Math.round(cam.x), Math.round(cam.y), +cam.z.toFixed(3)]; const k = Object.keys(c); if (k.length > 40) delete c[k[0]]; P.set('cams', c); P.set('sel', sel); }
-    const keepSoon = () => { F.stop(camT); camT = F.later(keepCam, 600); };
+    function keepCam() {
+      if (!tr || !cam) return;
+      if (!cam.auto) { const c = Object.assign({}, P.cams); c[tr.id] = [Math.round(cam.x), Math.round(cam.y), +cam.z.toFixed(3)]; const k = Object.keys(c); if (k.length > 40) delete c[k[0]]; P.set('cams', c); }
+      P.set('sel', sel);
+    }
+    const keepSoon = () => { if (cam) cam.auto = false; F.stop(camT); camT = F.later(keepCam, 600); };
     function glideTo(x, y, z) {
       if (!cam) return;
       const a = { x: cam.x, y: cam.y, z: cam.z }, b = clampCam({ x, y, z: z == null ? cam.z : z });
@@ -731,8 +735,13 @@
       const want = !tr ? 'start' : view;
       [stage, list, start].forEach(n => { const on = (n === stage && want === 'map') || (n === list && want === 'list') || (n === start && want === 'start'); if (on && !n.isConnected) F.root.insertBefore(n, bar); if (!on && n.isConnected) n.remove(); });
       top.hidden = !tr; nextEl.hidden = !tr || want === 'list'; bar.hidden = !tr;
-      if (want === 'map') { const r = stage.getBoundingClientRect(); if (r.width && r.height) C.size(r.width, r.height); }
+      if (want === 'map') sized();
       draw();
+    }
+    function sized() {                                         // the map as large as its place; a view nobody has moved is chosen again for it
+      const r = stage.getBoundingClientRect(), w = C.w, h = C.h; if (!r.width || !r.height) return;
+      C.size(r.width, r.height);
+      if (cam && cam.auto && (C.w !== w || C.h !== h)) Object.assign(cam, smartView());
     }
     function paint() {
       pal = pal || palette();
@@ -748,7 +757,7 @@
       const vb = F.q('[data-act="view"]'); vb.innerHTML = K.icon(view === 'map' ? 'list' : 'route') + '<span>' + (view === 'map' ? 'List' : 'Map') + '</span>';
       F.q('[data-act="undo"]').disabled = !past.length;
       const hb = stage.querySelector('.pq-hi'); hb.hidden = !hi; if (hi) hb.firstElementChild.textContent = hi.label;
-      if (view === 'list') listPage();
+      if (view === 'list') listPage(); else sized();
       draw();
       tips();
     }
@@ -982,7 +991,7 @@
       }
     }));
     const glideLoop = F.loop(dt => {
-      const gl = anims.glide; if (!gl) { glideLoop.stop(); keepSoon(); return; }
+      const gl = anims.glide; if (!gl || !cam) { anims.glide = null; glideLoop.stop(); keepSoon(); return; }
       cam.x += gl.vx * dt; cam.y += gl.vy * dt; clampCam(cam); const f = Math.exp(-dt * 4.5); gl.vx *= f; gl.vy *= f;
       if (Math.hypot(gl.vx, gl.vy) * cam.z < 25) anims.glide = null;
       draw();

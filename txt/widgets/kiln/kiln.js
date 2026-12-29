@@ -926,7 +926,7 @@
     const R = curve(t.r), maxR = Math.max.apply(null, t.r.concat(lid ? lid.r : [])), nic = o.need && o.need.niche;
     const Ht = t.h + (lid ? lid.h * 0.75 + 6 : 0), nh = nic ? o.nicheH : 0;
     const nLines = big ? Math.min(3, sketchNotes(o, fmt).length) : 0;
-    const padL = big ? 34 : 8, padR = big ? 64 : 10, padT = big ? 34 + nLines * 16 : 10, padB = big ? 58 : 10;
+    const padL = big ? 34 : 8, padR = big ? 64 : 10, padT = big ? 42 + nLines * 16 : 10, padB = big ? 58 : 10;
     const k = Math.min((w - padL - padR) / ((nic ? Math.max.apply(null, nic) + nh * 0.1 + 8 : maxR) * 2), (h - padT - padB) / Math.max(Ht, nh + 8));
     const cx = padL + (w - padL - padR) / 2, base = h - padB;
     const pen = (wd, a) => { g.strokeStyle = 'rgba(58,46,38,' + (a || 0.85) + ')'; g.lineWidth = wd; g.lineCap = 'round'; g.lineJoin = 'round'; };
@@ -1644,7 +1644,7 @@
       const buttons = j.ok
         ? [{ label: 'Gallery', icon: 'image', run: () => { after(o); F.later(gallery, 80); } }, { label: o.daily ? 'Back to the orders' : last ? 'The end' : 'Next order', go: true, icon: 'next', run: () => { after(o); } }]
         : [{ label: 'Notebook', icon: 'book', run: () => { again(o); F.later(notebook, 80); } }, { label: 'Try again', go: true, icon: 'restart', run: () => { again(o); } }];
-      const sh = F.result({ title: j.ok ? o.name : 'Not this time', stars: j.ok ? j.stars : null, rows: j.rows.slice(0, 4), html, party: j.ok && j.stars === 3, buttons, stay: true });
+      const sh = F.result({ title: j.ok ? o.name : 'Not this time', stars: j.ok ? j.stars : null, rows: j.rows.slice(0, 3), html, party: j.ok && j.stars === 3, buttons, stay: true });
       const cv = sh.q('.kiln-rface');
       if (cv && who) { const c = F.canvas(cv); c.size(72, 72); const g = c.clear(); g.fillStyle = '#e8dcc6'; g.beginPath(); g.arc(36, 36, 36, 0, 6.3); g.fill(); g.save(); g.beginPath(); g.arc(36, 36, 36, 0, 6.3); g.clip(); face(g, who.look, j.ok ? (j.stars >= 2 ? 1 : 0) : -1, 36, 30, 46); g.restore(); }
     }
@@ -1982,7 +1982,7 @@
       const name = K.el('input', { class: 'ck-in', type: 'text', maxlength: '40', value: q.name || '', 'aria-label': 'Name', placeholder: 'Name this pot' });
       box.append(cv, name, K.el('p', { class: 'ck-p' }, unit(m.h) + ' tall · Ø ' + unit(m.d) + ' · ' + CLAYS[q.c].name + ' · ' + GLAZES[q.gl].name));
       let ph = 0, spinL = null, c = null;
-      const paint = () => { const g = c.g; g.clearRect(0, 0, c.w, c.h); const gr = g.createLinearGradient(0, 0, 0, c.h); gr.addColorStop(0, '#e9dcc6'); gr.addColorStop(1, '#c9b494'); g.fillStyle = gr; g.fillRect(0, 0, c.w, c.h); g.fillStyle = '#8a6a4a'; g.fillRect(0, c.h - 24, c.w, 24); const k = Math.min((c.h - 50) / p.H, (c.w - 40) / (Math.max.apply(null, p.ro) * 2)); drawPot(g, p, { x: c.w / 2, y: c.h - 24, k, e: 0.2, ph, st: 'fired', look: lookOf(q), seed: q.t % 97 }); };
+      const paint = () => { const g = c.g; g.clearRect(0, 0, c.w, c.h); const gr = g.createLinearGradient(0, 0, 0, c.h); gr.addColorStop(0, '#e9dcc6'); gr.addColorStop(1, '#c9b494'); g.fillStyle = gr; g.fillRect(0, 0, c.w, c.h); g.fillStyle = '#8a6a4a'; g.fillRect(0, c.h - 24, c.w, 24); const k = 0.8 * Math.min((c.h - 50) / p.H, (c.w - 40) / (Math.max.apply(null, p.ro) * 2)); drawPot(g, p, { x: c.w / 2, y: c.h - 24, k, e: 0.2, ph, st: 'fired', look: lookOf(q), seed: q.t % 97 }); };
       F.later(() => { const w = Math.min(box.clientWidth || 300, 420), h = Math.round(w * 0.9); c = mkCanvas(cv, w, h); paint(); if (!K.still()) { spinL = F.loop(dt => { ph += dt * 0.6; paint(); }); } }, 0);
       const done = () => { if (spinL) spinL.stop(); const v = name.value.trim().slice(0, 40), cur = D.state.gal.find(x => x.id === q.id) || q; if (v !== cur.name) { cur.name = q.name = v; cur.u = Date.now(); D.save(); } };
       F.sheet({ title: q.name || 'A pot', node: box, live: true, closed: done, buttons: [{ label: 'Share a picture', icon: 'share', run: () => { done(); snap(q, p); return false; } }, { label: 'Done', go: true }] });

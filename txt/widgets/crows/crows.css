@@ -12,6 +12,7 @@
 .crows .cr-round small { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 .crows .cr-task { flex: none; font-size: 12.5px; color: var(--text-muted); margin-top: -2px; }
 @media (max-width: 360px) { .crows .cr-chip i { display: none; } }
+@media (max-width: 520px) { .crows .cr-chips.many .cr-chip i { display: none; } }
 .crows .cr-roll { display: none; }
 .crows.ck-wide .cr-roll { display: flex; flex-direction: column; gap: 9px; flex: 0 1 auto; min-height: 0; overflow: auto; padding-top: 4px; }
 .crows.ck-wide .cr-chips { display: none; }

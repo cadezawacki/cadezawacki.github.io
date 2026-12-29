@@ -1363,7 +1363,7 @@ void main(){
       glc.setAttribute('aria-label', 'Block of ' + j.cubes + ' cubes. ' + LAMPS.map((x, p) => x + ': ' + (j.per[p].extra || j.per[p].missing ? j.per[p].extra + ' too dark, ' + j.per[p].missing + ' cut too far' : 'matches')).join('. '));
       drawSoon();
     }
-    const whoShort = key => (DATA.people[key] || key || '').split(',')[0];
+    const whoShort = key => { const w = (DATA.people[key] || key || '').split(',')[0]; return w.charAt(0).toUpperCase() + w.slice(1); };
 
     // ---- moving things: chips, dust, a piece that falls
     function burst(take, gone, s) {

@@ -322,6 +322,7 @@ const strOf = (lv, S) => S.sides.map(sd => (sd.human ? 0 : Math.max(0, Math.min(
     if (lv.task.kind === 'set' && S.items.filter(it => it.kind === lv.task.of).length < 3) bad.push(lv.id + ': not three to collect');
     if (lv.task.kind === 'team' && !lv.sides.some((sd, i) => i && sd.team === lv.sides[0].team)) bad.push(lv.id + ': no partner');
     if (S.vents.length % 2) bad.push(lv.id + ': a vent without a twin');
+    if (!S.items.some(it => it.lost && it.kind === lv.lost.kind)) bad.push(lv.id + ': its lost thing is not on the field');
     if (lv.graves && S.candles.length !== lv.graves.length) bad.push(lv.id + ': graves and candles');
     if (S.birds.some(b => !(b.at >= 0) || '#SL~'.indexOf(S.t[b.at]) >= 0)) bad.push(lv.id + ': a bird starts in a wall');
     if (S.items.some(it => it.at >= 0 && '#SL~'.indexOf(S.t[it.at]) >= 0)) bad.push(lv.id + ': a thing out of reach');

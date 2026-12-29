@@ -292,8 +292,8 @@
     return out;
   }
   // Somewhere here a field will go, where the fix brings water and the plain rain does not
-  function fieldZone(G, x0, y0, x1, y1, o) { const z = []; each(G, x0, y0, x1, y1, (x, y, i) => z.push(i)); (G.zones.fields = G.zones.fields || []).push({ z, who: (o && o.who) || '', any: (o && o.any) || '', w: (o && o.fw) || 3, h: (o && o.fh) || 2 }); }
-  function zone(G, name, x0, y0, x1, y1) { const z = G.zones[name] = G.zones[name] || []; each(G, x0, y0, x1, y1, (x, y, i) => { if (!z.includes(i)) z.push(i); }); return z; }
+  function fieldZone(G, x0, y0, x1, y1, o) { const z = []; each(G, x0, y0, x1, y1, (x, y, i) => z.push(i)); (G.zones.fields = G.zones.fields || []).push({ z, who: (o && o.who) || '', any: (o && o.any) || '', alt: (o && o.alt) || 0, w: (o && o.fw) || 3, h: (o && o.fh) || 2 }); }
+  function zone(G, name, x0, y0, x1, y1) { const z = G.zones[name] = G.zones[name] || [], own = []; each(G, x0, y0, x1, y1, (x, y, i) => { own.push(i); if (!z.includes(i)) z.push(i); }); if (name === 'village') (G.zl = G.zl || []).push(own); return z; }
   function spot(G, x, y, why) { G.L.marks.push({ i: ix(cl(x), K.clamp(Math.round(y), 0, H - 1)), why: why || '' }); }
 
   // ---- motifs. PRE: before the floor is made (flatter, broader). CUT: carving, fields, the fix.
@@ -327,6 +327,14 @@
       if (o.rock === 'a') each(G, xa - 1, yr - 1, xa + 1, yr + 1, (x, y, i) => { G.L.mat[i] = ROCK; });
       spot(G, xa, yr, 'saddle'); spot(G, xb, yr, 'saddle');
       const pa = runoff(G, xa, yr, 12), pb = runoff(G, xb, yr, 12), at = (p, n) => p[Math.min(p.length - 1, n)] || [xa, yr + n];
+      if (o.fork) {
+        // a choice: the tarn can be sent down either side, to the people there, not to both
+        fieldZone(G, xb - 4, yr + 2, xb + 4, yr + 9, { who: 'a', any: 'ch' });
+        fieldZone(G, xa - 4, yr + 2, xa + 4, yr + 9, { who: 'b', any: 'ch', alt: 1 });
+        G.fix.dig.push([xb, yr]); G.fix.pile.push([xa, yr]);
+        G.alt = { dig: [[xa, yr]], pile: [[xb, yr]] };
+        return;
+      }
       const va = at(pa, o.vat || 5), vx = va[0], vy = Math.max(va[1], yr + 4);
       dip(G, vx, vy, o.vr || 3.2, o.vd || 3, o.notch == null ? 0.2 : o.notch);
       zone(G, 'village', vx - 3, vy - 3, vx + 3, vy + 3);
@@ -507,9 +515,12 @@
     const deep = R.deep || 1;
     if (deep > 1) {
       const put = (x, y, sg) => STAMP.forEach(([ox, oy, v]) => { if (inside(x + ox, y + oy)) G.hf[ix(x + ox, y + oy)] += sg * v * (deep - 1); });
-      G.fix.dig.forEach(([x, y]) => put(x, y, 1)); G.fix.pile.forEach(([x, y]) => put(x, y, -1));
+      const key = p => p[0] + ',' + p[1], up = new Map(), down = new Map(), sets = [G.fix].concat(G.alt ? [G.alt] : []);
+      sets.forEach(f => f.dig.forEach(p => up.set(key(p), p)));
+      sets.forEach(f => f.pile.forEach(p => { if (!up.has(key(p))) down.set(key(p), p); }));
+      up.forEach(([x, y]) => put(x, y, 1)); down.forEach(([x, y]) => put(x, y, -1));
       const rep = a => { const o = []; a.forEach(p => { for (let q = 0; q < deep; q++) o.push(p); }); return o; };
-      G.fix.dig = rep(G.fix.dig); G.fix.pile = rep(G.fix.pile);
+      sets.forEach(f => { f.dig = rep(f.dig); f.pile = rep(f.pile); });
     }
     for (let i = 0; i < N; i++) { L.h[i] = Math.round(G.hf[i]); if (!L.floor[i]) L.floor[i] = L.h[i] - 8; }
     L.st = R.st; L.name = R.name || ''; L.id = R.id || ''; L.k = k; L.R = R;
@@ -544,41 +555,93 @@
     const moves = pairUp(G.fix); if (!moves) return no(1);
     const alt = G.alt ? pairUp(G.alt) : null;
     if (moves.concat(alt || []).some(m => shovelNo(L, L.h, L.mat, m))) return no(3);
-    const times = G.fix.open ? (R.when != null ? [R.when] : [160, 90, 30]) : [null];
+    const times = G.fix.open ? (R.when != null ? [R.when] : [200, 150, 250]) : [null];
     const base = { objs: L.objs.length, lock: Uint8Array.from(L.lock), marks: L.marks.length };
     for (const when of times) {
       L.objs.length = base.objs; L.lock.set(base.lock); L.marks.length = base.marks; L.trees = [];
       const plan = { moves, open: when == null ? null : G.fix.open.map(() => when) };
       const X = yield* sim(L, plan), X2 = alt ? yield* sim(L, { moves: alt, open: plan.open }) : null;
-      last = { L, B, X, plan };
-      const ok = place(G, L, R, k, B, X, X2, plan, alt);
+      // a sluice: what never opening does, and what opening before the rain does
+      const Xn = when ? yield* sim(L, { moves, open: null }) : null, X0 = when ? yield* sim(L, { moves, open: plan.open.map(() => 0) }) : null;
+      last = { L, B, X, X2, Xn, X0, plan };
+      const ok = place(G, L, R, k, B, X, X2, plan, alt, Xn, X0);
       if (!ok) continue;
-      // proof: nothing done fails, the fix wins; with a sluice, opening it at once must not do
+      // proof: nothing done fails, the fix wins
       const jB = judge(L, B), jX = judge(L, X);
       if (jB.win || !jX.win) { why = 9; continue; }
-      if (X2 && !judge(L, X2).win) { why = 12; continue; }
       if (!L.objs.some(o => o.t === 'house' || o.t === 'field' || o.t === 'mill' || o.t === 'down')) { why = 10; continue; }
-      L.sol = plan; if (alt) L.alt = { moves: alt, open: plan.open };
-      // par: leave out what isn't needed
+      // a choice: each way wins, and each serves only its own side
+      if (alt) {
+        const jA = judge(L, X2);
+        if (!jA.win) { why = 12; continue; }
+        if (sideOf(L, jX) !== 'a' || sideOf(L, jA) !== 'b') { why = 14; continue; }
+      }
+      // a sluice: shut fails, opened before the rain fails, and there is a window
+      if (when) {
+        if (judge(L, Xn).win || judge(L, X0).win) { why = 13; continue; }
+        let lo = when, hi = when;
+        for (let t = when - 25; t > 0; t -= 25) { if (judge(L, yield* sim(L, { moves, open: plan.open.map(() => t) })).win) lo = t; else break; }
+        for (let t = when + 25; t < STEPS; t += 25) { if (judge(L, yield* sim(L, { moves, open: plan.open.map(() => t) })).win) hi = t; else break; }
+        if (hi - lo < 50) { why = 15; continue; }
+        L.window = [lo, hi];
+      }
+      // par: leave out what isn't needed, then look harder for a win with fewer
       let best = moves.slice();
-      for (let q = best.length - 1; q >= 0 && best.length > 1; q--) { const less = best.filter((m, j) => j !== q), S = yield* sim(L, { moves: less, open: plan.open }); if (judge(L, S).win) best = less; }
-      L.par = best.length; L.sol = { moves: best, open: plan.open };
-      L.shovels = R.shovels || K.clamp(L.par + (R.spare == null ? 1 : R.spare), 2, 8);
+      for (let q = best.length - 1; q >= 0 && best.length > 1; q--) { const less = best.filter((m, j) => j !== q), S = yield* sim(L, { moves: less, open: plan.open }); if (judge(L, S).win && (!alt || sideOf(L, judge(L, S)) === 'a')) best = less; }
+      if (R.lo && best.length < R.lo) { why = 16; continue; }
+      if (R.hi && best.length > R.hi) { why = 17; continue; }
+      best = yield* honest(L, best, plan.open, R.honest == null ? 0 : R.honest, 'fp-p:' + R.seed + ':' + k, alt ? 'a' : '');
+      if (R.lo && best.length < R.lo) { why = 16; continue; }
+      L.par = best.length; L.sol = { moves: best, open: plan.open }; if (alt) L.alt = { moves: alt, open: plan.open };
+      L.shovels = R.shovels || K.clamp(L.par + (R.spare == null ? 1 : R.spare), 1, 8);
       L.pack = pack(L, base.objs);
       return L;
     }
     return null;
   }
+  // which side of a choice got its water: 'a', 'b', or '' (neither or both)
+  function sideOf(L, j) {
+    const ok = { a: false, b: false };
+    j.items.forEach(r => { const o = L.objs[r.k]; if (o && o.any && (o.who === 'a' || o.who === 'b') && r.ok) ok[o.who] = true; });
+    return ok.a && !ok.b ? 'a' : ok.b && !ok.a ? 'b' : '';
+  }
+  // Is there a win with one shovelful less? Drops, two moves joined into one, ends moved by up to 3 cells. → the shortest found
+  function* honest(L, moves, open, budget, seed, want) {
+    if (!budget) return moves;
+    const r = rnd(seed); let best = moves.slice(), left = budget;
+    const valid = mv => { let g = ground(L, []); for (const m of mv) { if (shovelNo(L, g.g, g.mat, m)) return false; shovel(L, g.g, g.mat, g.soft, m); } return true; };
+    const wins = function* (mv) { left--; const S = yield* sim(L, { moves: mv, open }), j = judge(L, S); return j.win && (!want || sideOf(L, j) === want); };
+    let found = true;
+    while (found && best.length > 1 && left > 0) {
+      found = false;
+      const p = best.length, cand = [];
+      for (let i = 0; i < p; i++) cand.push(best.filter((m, q) => q !== i));
+      for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) if (i !== j) { const rest = best.filter((m, q) => q !== i && q !== j); cand.push(rest.concat([[best[i][0], best[i][1], best[j][2], best[j][3]]])); }
+      while (cand.length < 2 * p + p * (p - 1) + left) {
+        const drop = r.int(p), mv = best.filter((m, q) => q !== drop).map(m => m.slice());
+        mv.forEach(m => { if (r() < 0.6) { const e = r() < 0.5 ? 0 : 2; m[e] += r.int(7) - 3; m[e + 1] += r.int(7) - 3; } });
+        cand.push(mv);
+      }
+      for (const mv of cand) { if (left <= 0) break; if (!valid(mv)) continue; if (yield* wins(mv)) { best = mv; found = true; break; } }
+    }
+    return best;
+  }
   // Houses, fields, mill: placed by what the two rains did. → false if the valley doesn't make a puzzle
-  function place(G, L, R, k, B, X, X2, plan, alt) {
+  function place(G, L, R, k, B, X, X2, plan, alt, Xn, X0) {
     const touched = new Set(); plan.moves.concat(alt || []).forEach(m => STAMP.forEach(([ox, oy]) => { [[m[0], m[1]], [m[2], m[3]]].forEach(([a, b]) => { if (inside(a + ox, b + oy)) touched.add(ix(a + ox, b + oy)); }); }));
     const dryX = i => X.mx[i] <= 3 && (!X2 || X2.mx[i] <= 3);
     const free = i => !L.lock[i] && !touched.has(i) && L.mat[i] !== ROCK && L.gate[i] < 0;
-    const vz = (G.zones.village || []).concat(G.zones.hamlet || []).filter(i => free(i) && B.mx[i] >= 12 && dryX(i));
-    const houses = [], want = R.houses || 3;
+    const houses = [], want = Math.max(R.houses || 3, (G.zl || []).length + (Xn ? 2 : 0));
     const far = i => houses.every(j => Math.abs(i % W - j % W) + Math.abs(((i / W) | 0) - ((j / W) | 0)) >= 3);
+    const wetB = i => B.mx[i] >= 12 || (Xn && Xn.mx[i] >= 12);
+    // every motif's own village has a house its fix keeps dry
+    for (const z of (G.zl || [])) { const c = z.filter(i => free(i) && wetB(i) && dryX(i) && far(i)).sort((a, b) => B.mx[b] - B.mx[a] || a - b); if (c.length) houses.push(c[0]); }
+    if ((G.zl || []).length && !houses.length) return !!no(4);
+    // a sluice: a house that opening before the rain floods
+    if (X0) { const c = []; for (let i = 0; i < N; i++) if (free(i) && X0.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2) c.push(i); if (!c.length) return !!no(18); c.sort((a, b) => X0.mx[b] - X0.mx[a] || a - b); houses.push(c[0]); }
+    const vz = (G.zones.village || []).concat(G.zones.hamlet || []).filter(i => free(i) && wetB(i) && dryX(i));
     vz.sort((a, b) => B.mx[b] - B.mx[a] || a - b).forEach(i => { if (houses.length < want && far(i)) houses.push(i); });
-    if (G.zones.village && houses.length < Math.min(want, R.minHouses || 1)) return !!no(4);
+    if (G.zones.village && !houses.length) return !!no(4);
     // and a few that are dry either way, close to the water: careless digging floods them
     const dryNear = []; for (let i = 0; i < N; i++) { if (!free(i) || B.mx[i] > 2 || !dryX(i) || X.mx[i] > 1 || !far(i)) continue; const y = (i / W) | 0, x = i % W; let wetBy = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (inside(x + dx, y + dy) && X.mx[ix(x + dx, y + dy)] > 20) wetBy++; if (wetBy >= 3 && x > 1 && x < W - 2 && y > 1 && y < H - 2) dryNear.push(i); }
     const rr = rnd('fp-h:' + R.seed + ':' + k), extra = R.dryHouses == null ? 2 : R.dryHouses;
@@ -628,7 +691,7 @@
   // What the making found, small enough to keep in a file: the rest comes from the recipe again
   function pack(L, from) {
     return { k: L.k, o: L.objs.slice(from).map(o => [o.t, o.c, o.need || 0, o.drown || 0, o.salt || 0, o.who || '', o.any || '', o.alt || 0]),
-      n: L.objs.slice(0, from).map(o => o.need || 0), m: L.marks.slice(L.marks.length - 4).map(m => m.i), tr: L.trees, s: L.sol, a: L.alt || null, par: L.par, sh: L.shovels };
+      n: L.objs.slice(0, from).map(o => o.need || 0), m: L.marks.slice(L.marks.length - 4).map(m => m.i), tr: L.trees, s: L.sol, a: L.alt || null, par: L.par, sh: L.shovels, wn: L.window || null };
   }
   // A valley from its recipe and what its making found: no rain needed
   function unpack(R, P) {
@@ -636,7 +699,7 @@
     P.n.forEach((v, q) => { if (L.objs[q]) L.objs[q].need = v; });
     P.o.forEach(o => { const ob = { t: o[0], c: o[1], need: o[2], drown: o[3], salt: o[4], who: o[5], any: o[6], alt: o[7] }; L.objs.push(ob); if (o[0] !== 'down') ob.c.forEach(i => { L.lock[i] = 1; }); });
     P.m.forEach(i => L.marks.push({ i, why: '' }));
-    L.trees = P.tr.slice(); L.sol = P.s; L.alt = P.a; L.par = P.par; L.shovels = P.sh;
+    L.trees = P.tr.slice(); L.sol = P.s; L.alt = P.a; L.par = P.par; L.shovels = P.sh; L.window = P.wn || null;
     return L;
   }
   // without slices (node, tests, the builder)
@@ -694,7 +757,7 @@
     return out;
   }
 
-  const Game = { clean, merge, freeRecipe, told, ending, dropPath, prepare, place, pack, unpack, fillLakes, get why() { return why; }, get last() { return last; }, W, H, N, STEPS, WET, DAMP, LOAM, ROCK, SAND, CLAY, STAMP, ix, rnd, seedOf, shovel, shovelNo, ground, newSim, step, run, judge, medals, tide, making, make, land, STYLE };
+  const Game = { sideOf, honest, clean, merge, freeRecipe, told, ending, dropPath, prepare, place, pack, unpack, fillLakes, get why() { return why; }, get last() { return last; }, W, H, N, STEPS, WET, DAMP, LOAM, ROCK, SAND, CLAY, STAMP, ix, rnd, seedOf, shovel, shovelNo, ground, newSim, step, run, judge, medals, tide, making, make, land, STYLE };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
 
@@ -728,6 +791,7 @@
           <div class="fp-slip" hidden><p></p><button type="button" class="ck-x" aria-label="Close">${K.icon('x')}</button></div>
           <div class="fp-wait" hidden><span>Surveying…</span></div>
         </div>
+        <div class="fp-legend" aria-hidden="true"></div>
         <div class="ck-bar">
           <button class="ck-tool" data-act="dig" aria-pressed="true">${ICON.spade}<span>Shovel</span></button>
           <button class="ck-tool" data-act="cut" aria-pressed="false">${ICON.section}<span>Section</span></button>
@@ -776,7 +840,7 @@
       cur = Object.assign({ moves: [], drops: 0 }, o, { L });
       (Array.isArray(moves) ? moves : []).forEach(m => { if (Array.isArray(m) && m.length === 4 && m.every(v => Number.isInteger(v)) && cur.moves.length < L.shovels) { const g0 = ground(L, cur.moves); if (!shovelNo(L, g0.g, g0.mat, m)) cur.moves.push(m); } });
       S = null; phase = 'plan'; paused = false; cut = null; path = null; drag = null; marks = null; hint = -1; prev = null;
-      F.unsheet(); regrade(); hud(); tools(); save();
+      F.unsheet(); regrade(); hud(); tools(); save(); legend();
       C.el.setAttribute('aria-label', 'Contour map of ' + (o.name || 'the valley'));
     }
     function startValley(idx, moves) {
@@ -856,6 +920,30 @@
       if (line && (n === 0 || !D.state.v['v1-1'])) F.coach(line, n ? String(n) : '');
     }
 
+    // ---- the legend, on a wide panel: only what this sheet shows
+    const SIGN = {
+      contour: ['Contour, every ' + '…', '<path d="M2 15c4-6 8 2 12-4s6-2 8-3" stroke="#a4743f"/>'],
+      stream: ['Where water runs', '<path d="M3 5c5 3 2 8 8 9s7 5 10 6" stroke="#2a6cb4" stroke-width="2"/>'],
+      house: ['House: keep it dry', '<path d="M5 13l7-7 7 7h-2v6H7v-6z" fill="currentColor" stroke="none"/>'],
+      field: ['Rice field: wet, not drowned', '<rect x="3" y="6" width="18" height="12" stroke="#5f8a2a"/><path d="M6 14l1.5-3 1.5 3M11 14l1.5-3 1.5 3M16 14l1.5-3 1.5 3" stroke="#5f8a2a"/>'],
+      mill: ['Mill: needs water past it', '<circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14M7 7l10 10M17 7 7 17"/>'],
+      road: ['Road: keep it above water', '<path d="M2 9h20M2 15h20M6 9v-2M12 9v-2M18 9v-2"/>'],
+      culvert: ['Culvert under the road', '<path d="M5 16a7 7 0 0 1 14 0M3 16h18"/>'],
+      sluice: ['Sluice: tap while it rains', '<rect x="4" y="9" width="16" height="6" fill="currentColor" stroke="none"/>'],
+      barrow: ['Burial mound: no water, no spade', '<circle cx="12" cy="12" r="8"/><path d="M12 9v6M10 12h4"/>'],
+      pond: ['Frog pond: full at the end', '<ellipse cx="12" cy="12" rx="8" ry="5" stroke="#2a6cb4" stroke-dasharray="2 2"/>'],
+      spring: ['Spring', '<circle cx="10" cy="10" r="4" stroke="#2a6cb4"/><path d="M13 12c3 2 3 5 1 7" stroke="#2a6cb4"/>'],
+      crack: ['Crack in the dike', '<path d="M5 5l6 6-3 2 10 6"/>'],
+      down: ['Village downstream: send it water', '<path d="M12 4v14M7 13l5 5 5-5"/>']
+    };
+    function legend() {
+      const el = F.q('.fp-legend'), have = new Set(['contour', 'stream']); cur.L.objs.forEach(o => have.add(o.t));
+      if (cur.L.objs.some(o => o.t === 'spring' && o.salt)) have.add('salt');
+      SIGN.contour[0] = 'Contour every ' + [0.5, 1, 2][P.ci] + ' m';
+      el.innerHTML = Object.keys(SIGN).filter(k => have.has(k)).map(k => '<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' + SIGN[k][1] + '</svg><span>' + K.esc(SIGN[k][0]) + '</span></div>').join('');
+      placeLegend();
+    }
+
     // ---- what the bar shows
     function hud() {
       if (!cur) return;
@@ -902,6 +990,7 @@
     function stopRain() { phase = 'plan'; S = null; paused = false; LP.stop(); ambience(); tools(); draw(); }
     function tick(dt) {
       let busy = false;
+      if (drag && drag.dirty) { drag.dirty = false; regrade(drag.ok ? drag.m : null); hud(); }
       if (phase === 'run' && !paused && S) {
         const n = K.still() ? 6 : SPEEDS[P.speed];
         for (let q = 0; q < n && S.t < STEPS; q++) step(S);
@@ -980,7 +1069,15 @@
       const up = Math.min(w / W, h / H), side = Math.min(w / H, h / W), rot = side > up * 1.12;
       const cs = rot ? side : up;
       M = { cs, rot, x: Math.round((w - (rot ? H : W) * cs) / 2), y: Math.min(Math.round((h - (rot ? W : H) * cs) / 2), 2), w: (rot ? H : W) * cs, h: (rot ? W : H) * cs };
-      base = null; draw();
+      base = null; draw(); placeLegend();
+    }
+    // the legend goes beside the map on a wide panel, under it where a phone has room
+    function placeLegend() {
+      const el = F.q('.fp-legend'), wide = F.root.classList.contains('ck-wide');
+      if (wide) { if (el.parentNode !== F.root) F.root.insertBefore(el, F.q(':scope > .ck-bar')); el.classList.remove('fp-under'); el.hidden = false; return; }
+      if (el.parentNode !== stage) stage.append(el);
+      el.classList.add('fp-under'); el.hidden = false;
+      el.hidden = stage.clientHeight - (M.y + M.h) < el.offsetHeight + 6;
     }
     // cell space (x across, y down the river) ↔ the canvas
     const toS = (x, y) => (M.rot ? [M.x + y * M.cs, M.y + (W - x) * M.cs] : [M.x + x * M.cs, M.y + y * M.cs]);
@@ -1297,7 +1394,7 @@
           drag.b = i;
           const m = [drag.a % W, (drag.a / W) | 0, i % W, (i / W) | 0];
           const ok = !drag.no && !shovelNo(cur.L, gr.g, gr.mat, m);
-          if (ok !== drag.ok || ok) { drag.ok = ok; drag.m = m; regrade(ok ? m : null); hud(); }
+          if (ok !== drag.ok || ok) { drag.ok = ok; drag.m = m; drag.dirty = true; }
         }
         LP.start();
       },
@@ -1403,7 +1500,7 @@
       box.append(K.toggle({ label: 'Rain and river', value: !!P.amb, onChange: on => { P.set('amb', on ? 1 : 0); ambience(); } }));
       row('Difficulty', K.seg({ label: 'Difficulty', value: P.diff, options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], onChange: v => { P.set('diff', v); base = null; preview(); tools(); draw(); } }));
       row('Rain speed', K.seg({ label: 'Rain speed', value: P.speed, options: [[0, 'Slow'], [1, 'Normal'], [2, 'Fast']], onChange: v => P.set('speed', v) }));
-      row('Contour interval', K.seg({ label: 'Contour interval', value: P.ci, options: [[0, '0.5 m'], [1, '1 m'], [2, '2 m']], onChange: v => { P.set('ci', v); base = null; draw(); } }));
+      row('Contour interval', K.seg({ label: 'Contour interval', value: P.ci, options: [[0, '0.5 m'], [1, '1 m'], [2, '2 m']], onChange: v => { P.set('ci', v); base = null; draw(); legend(); } }));
       box.append(K.toggle({ label: 'Extra help after a failed rain', value: !!P.help, onChange: on => { P.set('help', on ? 1 : 0); if (!on) { hint = -1; draw(); } } }));
       const p = document.createElement('p'); p.className = 'fp-note'; p.textContent = 'Relaxed shows where water would stand and gives free drops. Hard hides the numbers and gives one drop.'; box.append(p);
       const over = document.createElement('button'); over.type = 'button'; over.className = 'ck-b no fp-over'; over.textContent = 'Start over'; box.append(over);
@@ -1434,7 +1531,7 @@
     }
     F.off(() => { if (sound) try { sound.src.stop(); sound.src.disconnect(); sound.out.disconnect(); } catch (e) {} sound = null; if (making2) making2.stop = true; if (prevJob) prevJob.stop = true; });
     layout();
-    F.peek = () => ({ cur, phase, S, tool, slip: !slip.hidden, making: !!making2, at: (x, y) => { const r = C.el.getBoundingClientRect(), p = toS(x + 0.5, y + 0.5); return [r.left + p[0], r.top + p[1]]; }, fast: () => { if (S) while (S.t < STEPS - 1) step(S); }, time: () => { const a = performance.now(); base = null; draw(); const b = performance.now(); draw(); const c = performance.now(); regrade(); const d = performance.now(); const it = making(VAL.list[40], 0); const e = performance.now(); it.next(); const f = performance.now(); let mx = 0; for (let q = 0; q < 40; q++) { const t = performance.now(); if (it.next().done) break; mx = Math.max(mx, performance.now() - t); } return { full: b - a, frame: c - b, regrade: d - c, first: f - e, slice: mx }; } });   // for tests
+    F.peek = () => ({ cur, phase, S, tool, slip: !slip.hidden, making: !!making2, at: (x, y) => { const r = C.el.getBoundingClientRect(), p = toS(x + 0.5, y + 0.5); return [r.left + p[0], r.top + p[1]]; }, fast: () => { if (S) while (S.t < STEPS - 1) step(S); }, put: mv => { cur.moves = mv.map(m => m.slice()); regrade(); hud(); tools(); save(); }, time: () => { const a = performance.now(); base = null; draw(); const b = performance.now(); draw(); const c = performance.now(); regrade(); const d = performance.now(); const it = making(VAL.list[40], 0); const e = performance.now(); it.next(); const f = performance.now(); let mx = 0; for (let q = 0; q < 40; q++) { const t = performance.now(); if (it.next().done) break; mx = Math.max(mx, performance.now() - t); } return { full: b - a, frame: c - b, regrade: d - c, first: f - e, slice: mx }; } });   // for tests
   }
 
   Cade.registerWidget({

@@ -726,7 +726,7 @@
       }
     });
     const won = goals.every(x => x.ok);
-    const cg = (lv.goals || []).find(x => x.t === 'crowd'), calmMax = (cg ? cg.max : 8) - 2 + D.crowd;
+    const cg = (lv.goals || []).find(x => x.t === 'crowd'), calmMax = (cg ? cg.max : 8) - 1 + D.crowd;
     const ch = changes(lv, arr), par = lv.par || 3;
     const medals = { calm: m.crowd <= calmMax, attn: m.look >= (lv.att || 20) * (diff === 'hard' ? 1.15 : diff === 'relaxed' ? 0.8 : 1), few: ch <= par };
     const values = { crowd: m.crowd, lost: m.lost, look: m.look, out: m.out, came: m.came, changes: ch, par, calmMax, att: lv.att || 20, visit: m.out ? m.visit / m.out : 0 };
@@ -1258,7 +1258,7 @@
         F.q('[data-k="c"]').textContent = 'Crowd'; c.textContent = S.m.crowd.toFixed(1);
       } else {
         F.q('[data-k="a"]').textContent = mode === 'daily' ? 'Daily' : mode === 'free' ? 'Free design' : 'Exhibition';
-        a.textContent = mode === 'level' ? (level.ch + '.' + level.no) : mode === 'daily' ? (D.state.daily[today] ? D.state.daily[today] + ' best' : 'today') : arr.length + ' pieces';
+        a.textContent = mode === 'level' ? (level.ch + '.' + level.no) : mode === 'daily' ? (D.state.daily[today] ? D.state.daily[today] + ' best' : 'today') : K.plural(arr.length, 'piece');
         F.q('[data-k="b"]').textContent = mode === 'level' ? 'Goals' : 'Last day';
         b.textContent = lastJ ? (mode === 'level' ? lastJ.goals.filter(x => x.ok).length + ' of ' + lastJ.goals.length : (lastJ.points != null ? lastJ.points + ' pts' : '—')) : (mode === 'level' ? String(level.goals.length) : '—');
         F.q('[data-k="c"]').textContent = 'Moved';
@@ -1280,7 +1280,7 @@
       if (mode !== 'level') { goalsEl.innerHTML = '<span class="mt-g">' + K.icon('star') + (phase === 'day' && S ? 'Points ' + Game.score(S) : lastJ && lastJ.points != null ? 'Last day ' + lastJ.points + ' points' : 'Open the doors and see') + '</span>'; return; }
       goalsEl.innerHTML = list.map(x => `<span class="mt-g${x.ok === true ? ' ok' : x.ok === false ? ' no' : ''}">${x.ok === true ? K.icon('check') : x.ok === false ? K.icon('x') : K.icon('target')}<span>${K.esc(short(x.label))}${x.value ? ' <b>' + K.esc(x.value) + '</b>' : ''}</span></span>`).join('');
     }
-    const short = t => t.replace(/ seen by \d+$/, ' seen').replace(/^Crowd at most (\S+)$/, 'Crowd ≤ $1').replace(/: walked around by \d+$/, ' walked around').replace(/ quiet: noise at most (\S+)$/, ' quiet ≤ $1').replace(/^No wheelchair turned back$/, 'Wheelchairs through');
+    const short = t => t.replace(/^Café visits \d+$/, 'Café visits').replace(/^Mrs. Szabo gets her quiet minute$/, 'Mrs. Szabo’s minute').replace(/ seen by \d+$/, ' seen').replace(/^Crowd at most (\S+)$/, 'Crowd ≤ $1').replace(/: walked around by \d+$/, ' walked around').replace(/ quiet: noise at most (\S+)$/, ' quiet ≤ $1').replace(/^No wheelchair turned back$/, 'Wheelchairs through');
     function goalLabel(gl) {
       const S0 = { level, Wd: Wd || Game.world(level, arr), m: { crowd: 0, lost: 0, turned: 0, stolen: 0, cafe: 0, tuesday: 0, look: 0 }, ag: [], noisePeak: new Float32Array(99) };
       const j = Game.judge(S0, arr, P.diff); const k = level.goals.indexOf(gl); return j.goals[k] ? j.goals[k].label : gl.t;
@@ -1345,6 +1345,10 @@
       let x0 = W, y0 = G0.H, x1 = 0, y1 = 0;
       for (let c2 = 0; c2 < G0.N; c2++) if (G0.t[c2]) { const x = c2 % W, y = (c2 / W) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       const bx = sx(x0) - s * 0.3, by = sy(y0) - s * HW - s * 0.25, bw = (x1 - x0 + 1) * s + s * 0.6, bh = sy(y1 + 1) - by + s * 0.3;
+      // the table under it, lit from above the model
+      const lg = g.createRadialGradient(bx + bw / 2, by + bh / 2, Math.min(bw, bh) * 0.3, bx + bw / 2, by + bh / 2, Math.max(C.w, C.h) * 0.75);
+      lg.addColorStop(0, col.dark ? '#3d3a35' : '#f0eadf'); lg.addColorStop(1, col.dark ? '#262420' : '#ddd3c0');
+      g.fillStyle = lg; rr(g, 0, 0, C.w, C.h, 10); g.fill();
       g.fillStyle = col.dark ? 'rgba(0,0,0,.35)' : 'rgba(60,50,40,.16)'; rr(g, bx + 3, by + 5, bw, bh, 6); g.fill();
       g.fillStyle = col.dark ? '#b3ab9b' : '#cbc3b3'; rr(g, bx, by, bw, bh, 6); g.fill();
       g.fillStyle = col.dark ? '#988f7e' : '#b2a995'; g.fillRect(bx + 4, by + bh - 4, bw - 8, 4);
@@ -1823,7 +1827,7 @@
     }
     const popc3 = m => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
     function medalRow(j) {
-      const v = j.values, row = [['calm', 'Calm', 'Crowd ' + v.crowd.toFixed(1) + ' (≤ ' + v.calmMax + ')'], ['attn', 'Attention', Math.round(v.look) + ' s of looking (' + Math.round(v.att * (P.diff === 'hard' ? 1.15 : P.diff === 'relaxed' ? 0.8 : 1)) + ')'], ['few', 'Few changes', v.changes + ' moved (par ' + v.par + ')']];
+      const v = j.values, row = [['calm', 'Calm', 'crowd ' + v.crowd.toFixed(1) + ' / ' + v.calmMax], ['attn', 'Attention', Math.round(v.look) + ' / ' + Math.round(v.att * (P.diff === 'hard' ? 1.15 : P.diff === 'relaxed' ? 0.8 : 1)) + ' s'], ['few', 'Few changes', v.changes + ' moved / ' + v.par]];
       return '<div class="mt-medals">' + row.map(r => `<div class="mt-medal${j.medals[r[0]] ? ' on' : ''}"><i>${K.icon(j.medals[r[0]] ? 'starred' : 'star')}</i><b>${r[1]}</b><span>${K.esc(r[2])}</span></div>`).join('') + '</div>';
     }
     function goalRows(j) { return '<ul class="mt-glist">' + j.goals.map(x => `<li class="${x.ok ? 'ok' : 'no'}">${K.icon(x.ok ? 'check' : 'x')}<span>${K.esc(x.label)}</span><b>${K.esc(x.value)}</b></li>`).join('') + '</ul>'; }
@@ -1898,7 +1902,7 @@
       const j = lastJ;
       const list = j ? j.goals : level.goals.map(gl => ({ label: goalLabel(gl), value: '', ok: null }));
       const html = `<p class="mt-lvname">${K.esc(level.name)}</p>` + (mode === 'level' ? '<ul class="mt-glist">' + list.map(x => `<li class="${x.ok === true ? 'ok' : x.ok === false ? 'no' : ''}">${K.icon(x.ok === true ? 'check' : x.ok === false ? 'x' : 'target')}<span>${K.esc(x.label)}</span><b>${K.esc(x.value || '')}</b></li>`).join('') + '</ul>' : '<p class="ck-p">Points for time spent looking (landmarks aside) and for every piece well seen; a crowd, the lost and the turned away cost.</p>') +
-        (mode === 'level' ? `<p class="mt-par">Medals: Calm (crowd ≤ ${(level.goals.find(x => x.t === 'crowd') || { max: 8 }).max - 2}), Attention (${level.att || 20} s of looking, landmarks aside), Few changes (par ${level.par || 3}).</p>` : '') +
+        (mode === 'level' ? `<p class="mt-par">Medals: Calm (crowd ≤ ${(level.goals.find(x => x.t === 'crowd') || { max: 8 }).max - 1}), Attention (${level.att || 20} s of looking, landmarks aside), Few changes (par ${level.par || 3}).</p>` : '') +
         (mode === 'level' && level.visitors ? '<p class="mt-par">Expected today: ' + K.esc(crowdWords(level.visitors)) + '.</p>' : '');
       F.sheet({ title: mode === 'level' ? 'Goals' : 'Today', html, buttons: [{ label: 'Open the doors', icon: 'play', go: true, run: () => { F.later(startDay, 0); return true; } }] });
     }

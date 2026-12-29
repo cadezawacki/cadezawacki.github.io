@@ -126,3 +126,8 @@
 .lg-wish.yes { color: #d9573f; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .lg-wish .ck-i { width: 16px; height: 16px; }
 .linguist.ck-wide:not(.lg-speaking) .lg-line { max-height: none; }
+/* sideways on a phone: everything beside the diorama must fit one short column */
+.linguist.ck-wide.ck-low .lg-ask { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; }
+.linguist.ck-wide.ck-low .lg-line, .linguist.ck-wide.ck-low:not(.lg-speaking) .lg-line { min-height: 52px; max-height: 108px; flex: 0 1 auto; }
+.linguist.ck-wide.ck-low .lg-tray { min-height: 52px; }
+.linguist.ck-wide.ck-low > .ck-bar > .ck-tool { flex-basis: 22%; min-width: 44px; font-size: 12px; }

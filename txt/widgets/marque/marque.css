@@ -29,7 +29,8 @@
 .marque .mq-gz .mq-cut { font-style: italic; text-align: center; opacity: .75; }
 .marque .mq-gz-notes { margin-top: 8px; columns: 2 220px; column-gap: 16px; column-rule: 1px solid rgba(44,32,22,.25); }
 .marque .mq-gz-notes p { margin: 0 0 6px; break-inside: avoid; text-indent: 1em; }
-.marque .mq-gz-notes p:first-child::first-letter { font-size: 1.9em; float: left; line-height: .9; margin: 2px 4px 0 -1em; font-weight: 700; }
+.marque .mq-gz-notes p:first-child { text-indent: 0; }
+.marque .mq-gz-notes p:first-child::first-letter { font-size: 2.1em; float: left; line-height: .85; margin: 3px 4px 0 0; font-weight: 700; }
 .marque .mq-rates { text-align: center; margin: 0; }
 .marque .mq-gz-news { margin: 10px 0 0; padding-top: 6px; border-top: 1px solid rgba(44,32,22,.4); font-style: italic; text-align: center; }
 .marque .mq-gz-slip { margin-top: 10px; padding: 8px 10px; border: 1px dashed rgba(44,32,22,.55); background: rgba(255,250,235,.5); display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
@@ -126,3 +127,5 @@
 .marque .ck-shade.mq-veil { background: #1c130b; }
 @media (prefers-reduced-motion: reduce) { .marque .mq-cell { transition: none; } }
 .marque:not(.ck-wide) > .ck-coach { top: 10px; bottom: auto; }
+.marque .mq-stats .ck-stat { min-width: 0; }
+.marque .mq-stats .ck-k { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

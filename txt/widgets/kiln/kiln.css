@@ -115,3 +115,6 @@
 .kiln.ck-wide.ck-low .kiln-stats .ck-v { font-size: 13px; }
 .kiln:not(.ck-wide) > .ck-coach { bottom: 140px; }
 .kiln.ck-wide > .ck-snack { bottom: 22px; left: 22px; right: calc(var(--ck-side) + 46px); }
+.kiln .ck-result .ck-stats { flex-wrap: wrap; gap: 10px 18px; }
+.kiln .ck-result .ck-stat { min-width: 0; text-align: center; }
+.kiln .ck-result .ck-stat .ck-v { font-size: 15px; white-space: nowrap; }

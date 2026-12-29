@@ -360,7 +360,7 @@
           [['arvid', 'That envelope is for a Dolan. Your aunt, or you. I wrote it in 1979 when she left. I didn’t have a stamp to Tucson.'], ['you', 'White things. The envelope.']],
           { title: '“For the Dolan girl”', text: '“Fran — you took our picture. You sold the tickets. You saw them on Thursdays and never told. I have the bob. Ray had the key. Lyle had the rest. If you ever get the pieces back together, come up the tower with me. —Arvid.” Inside, a small iron key: the clock room.', who: 'doc' },
           [['', 'The envelope goes to Lorraine, unopened. She’ll mail it to Tucson. Fran will get it after it can do any good.']]),
-        S('6-6', 'The Tower Things', 'The last sale. The pendulum bob, wrapped in a flannel shirt.', ['tamblyn', 'penny', 'kenji', 'gosk'], ['open', 'sealed', 'dutch', 'once', 'candle'], ['single', 'three', 'notebook', 'reserve'], 'round', 's6a', { own: 1, place: 1 }, 10,
+        S('6-6', 'The Tower Things', 'The last sale. The pendulum bob, wrapped in a flannel shirt.', ['tamblyn', 'penny', 'kenji', 'gosk'], ['open', 'sealed', 'dutch', 'once', 'candle'], ['single', 'three', 'notebook', 'reserve'], 'round', 's6a', { own: 1, place: 2 }, 10,
           [['arvid', 'The bob. Lyle gave it to me thirty years ago. I don’t know anymore who it belongs to.'], ['tamblyn', 'The last piece. A museum in Chicago has the rest of that movement’s brothers. I’d see it went somewhere it would be admired.'], ['you', 'Round things. Win the bob, and win the sale.']],
           { title: 'The pendulum bob', text: 'A brass disk the size of a dinner plate, heavy as a promise. Arvid takes your hand and closes it on the rod. “Now, then,” he says. “Now, then.”', who: 'doc' },
           [['arvid', 'Ja, well. It goes where it goes.']])

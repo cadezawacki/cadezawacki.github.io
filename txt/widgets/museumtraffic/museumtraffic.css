@@ -81,3 +81,5 @@
 .museumtraffic .mt-code { font: 15px/1.4 var(--font-mono, monospace); padding: 10px 12px; border-radius: 8px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .museumtraffic .mt-set { display: flex; flex-direction: column; gap: 10px; }
 .museumtraffic .mt-set .ck-field { display: flex; flex-direction: column; gap: 6px; }
+.museumtraffic.ck-wide .mt-goals { flex-wrap: wrap; overflow: visible; }
+@media (max-height: 500px) { .museumtraffic.ck-wide .mt-goals { flex-wrap: nowrap; overflow-x: auto; } }

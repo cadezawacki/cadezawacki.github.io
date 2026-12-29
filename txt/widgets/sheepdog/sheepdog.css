@@ -1,6 +1,7 @@
 /* Sheepdog: the frame is the kit's (txt/core/widget-kit.css); the field is painted on the canvas */
 .sheepdog .sd-stats { gap: 10px; }
 .sheepdog .sd-name { flex: 1 1 auto; min-width: 0; }
+.sheepdog .sd-name .ck-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheepdog .sd-stage { margin: 0 -10px; border-radius: 0; overflow: hidden; background: #6f8b4a; }
 .sheepdog .sd-stage > canvas { position: absolute; inset: 0; }
 .sheepdog.ck-wide .sd-stage { margin: 0; border-radius: 10px; }
@@ -37,3 +38,11 @@
 .sd-jh { margin: 10px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .sd-ends { display: flex; flex-wrap: wrap; gap: 6px; }
 .sd-set { display: flex; flex-direction: column; gap: 10px; }
+
+/* a phone on its side: the words matter more than the picture */
+@media (max-height: 520px) {
+  .sd-scene { gap: 6px; }
+  .sd-vig { height: 44px; }
+  .sd-beat { min-height: 0; font-size: 15px; line-height: 1.45; }
+  .sd-dots { display: none; }
+}

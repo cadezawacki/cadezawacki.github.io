@@ -33,7 +33,7 @@
 .signaldelay .sd-feed i { font-style: normal; color: #7d8578; }
 .signaldelay .sd-feed .sd-lost { color: #ee6a5b; }
 .signaldelay .sd-feed .sd-won { color: #8fd18a; }
-.signaldelay .sd-fh { font-weight: 700; letter-spacing: .08em; color: #7d8578; font-size: 11px; margin-bottom: 4px; }
+.signaldelay .sd-fh { font-weight: 700; letter-spacing: .08em; color: #7d8578; font-size: 12px; margin-bottom: 4px; }
 .signaldelay.sd-big .sd-feed { font-size: 14px; }
 .signaldelay.ck-wide .sd-q { grid-column: 2; grid-row: 4; }
 .signaldelay.ck-wide .sd-bar { grid-column: 2; grid-row: 5; }

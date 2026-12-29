@@ -1369,7 +1369,7 @@
     }
     function fly(i, from, side) {
       const to = campSpot(side, i);
-      const f = { i, from, to, t: 0, dur: K.still() ? 0 : 0.42, side };
+      const f = { i, from, to, t: 0, dur: K.still() ? 0 : 0.3, side };
       flights.push(f); L.start();
     }
     function reveal(item) {
@@ -1384,7 +1384,7 @@
     function next() {
       if (!G || G.phase !== 'draft') return;
       const w = whoNow();
-      if (!w) { G.phase = 'ready'; teach(); F.later(() => { flights = flights.concat(Game.free(G.draft).length && !G.cfg.rival ? Game.free(G.draft).map(i => ({ i, from: trayPos(i), to: campSpot(0, i), t: 0, dur: K.still() ? 0 : 0.5, side: 0 })) : []); L.start(); hud(); save(); F.play('go'); }, 380); hud(); return; }
+      if (!w) { G.phase = 'ready'; teach(); F.later(() => { flights = flights.concat(Game.free(G.draft).length && !G.cfg.rival ? Game.free(G.draft).map(i => ({ i, from: trayPos(i), to: campSpot(0, i), t: 0, dur: K.still() ? 0 : 0.3, side: 0 })) : []); L.start(); hud(); save(); F.play('go'); }, 380); hud(); return; }
       if (w === 'rival' && G.mode !== 'duel') think();
       teach();
     }
@@ -1456,6 +1456,7 @@
       if (kind !== 'what') { G.res = res; G.q = q; }
       G.phase = 'battle';
       B = { r: res, pt: 0, ev: 0, on: true, dead: {}, notes: [], over: false, kind, q };
+      layout();
       fx = []; flights = []; rising = {}; lastNote = ''; sel = -1;
       F.unsheet(); F.coach.done();
       F.play('go'); F.awake(true);
@@ -1497,7 +1498,7 @@
       } else if (G.mode === 'daily') {
         const sc = Game.dailyScore(r), best = D.state.daily[G.key];
         if (best == null || sc > best) { D.state.daily[G.key] = sc; D.save(); }
-        K.daily(ID, won ? r.left[0] + ' standing' : 'lost', { day: G.key, failed: !won });
+        if (G.key === K.dayKey()) K.daily(ID, won ? r.left[0] + ' standing' : 'lost', { failed: !won });
         stars = won ? Game.starsOf(r, G.q[0].length) : 0;
         buttons = [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Enemy Draft ' + G.key + ': ' + (won ? r.left[0] + ' of my figures standing ' + '★'.repeat(stars) : 'lost') }); return false; } }, { label: 'Again', icon: 'restart', run: () => { setUp('daily', g.key); return false; } }];
       } else if (G.mode === 'run') {
@@ -1848,7 +1849,9 @@
         const cols = n > 12 ? 7 : 6, rows = Math.ceil(n / cols), cw = (w - 8) / cols;
         let ch = K.clamp(cw * 1.2, 60, 96);
         if (rows * ch + 8 > h * 0.38) ch = Math.max(48, (h * 0.38 - 8) / rows);
-        const th = Math.round(rows * ch + 8), fh = h - th - 6;
+        let th = Math.round(rows * ch + 8);
+        if (G.phase === 'battle' || G.phase === 'done') th = Math.round(Math.min(th, Math.max(84, h * 0.22)));   // the ledger needs less than the pool
+        const fh = h - th - 6;
         V.fw = Math.min(w, fh * 1.05); V.fx = Math.round((w - V.fw) / 2); V.skyH = Math.round(fh * 0.09); V.fy = V.skyH; V.fh = fh - V.skyH;
         V.tx = 4; V.ty = fh + 6; V.tw = w - 8; V.th = th; V.cols = cols; V.rows = rows; V.cw = cw; V.ch = ch;
       }
@@ -1893,8 +1896,8 @@
       let busy = false;
       flights.forEach(f => { f.t += dt; if (f.t < f.dur) busy = true; });
       if (flights.length && flights.every(f => f.t >= f.dur)) flights = [];
-      Object.keys(rising).forEach(k => { const r = rising[k]; if (r.t < 1) { r.t = Math.min(1, r.t + dt / 0.5); busy = true; } });
-      if (thinking || (hintAt >= 0 && G && G.phase === 'draft')) busy = true;
+      Object.keys(rising).forEach(k => { const r = rising[k]; if (r.t < 1) { r.t = Math.min(1, r.t + dt / 0.3); busy = true; } });
+      if (thinking) busy = true;
       if (B && B.on) {
         const before = B.pt;
         B.pt += dt * (P.speed || 1);
@@ -1948,7 +1951,7 @@
       sky(g);
       for (let i = 0; i < 6; i++) strip(g, i);
       camps(g);
-      if (G.phase === 'battle' || G.phase === 'done') drawBattle(g, col); else drawDraft(g, col);
+      if (G.phase === 'battle' || G.phase === 'done') { if (B) drawBattle(g, col); } else drawDraft(g, col);
       fx.forEach(e => effect(g, e));
     }
     // the sand table: a wooden frame, sand in the camps
@@ -2098,6 +2101,7 @@
         art(g, d.pool[i], p[0], p[1], V.s, paintSide(side), { square: side === 1, face: side ? -1 : 1, pattern: P.safe });
         if (P.labels) label(g, Game.DEF[d.pool[i]].label, p[0], p[1] + 9);
       });
+      if (G.phase === 'ready' && !flights.length) { rosters(g, col); return; }
       // the tray
       g.save();
       g.fillStyle = col.dark ? '#3b2a1c' : '#7a5434'; K.rr(g, V.tx + 2, V.ty, V.tw - 4, V.th, 8); g.fill();
@@ -2110,7 +2114,7 @@
         const lifted = i === sel;
         if (lifted && drag) p = [drag.x, drag.y - V.ts * 0.9];
         if (lifted) { g.fillStyle = K.alpha(col.accent, 0.3); g.beginPath(); g.ellipse(trayPos(i)[0], trayPos(i)[1], V.cw * 0.42, V.ts * 0.2, 0, 0, 7); g.fill(); }
-        if (i === hintAt) { const beat = K.still() ? 1 : 0.6 + 0.4 * Math.sin(performance.now() / 180); g.strokeStyle = K.alpha(col.accent, beat); g.lineWidth = 3; g.beginPath(); g.ellipse(p[0], p[1] - V.ts * 0.4, V.cw * 0.46, V.ts * 0.62, 0, 0, 7); g.stroke(); }
+        if (i === hintAt) { const beat = 1; g.strokeStyle = K.alpha(col.accent, beat); g.lineWidth = 3; g.beginPath(); g.ellipse(p[0], p[1] - V.ts * 0.4, V.cw * 0.46, V.ts * 0.62, 0, 0, 7); g.stroke(); }
         if (i === cursor && !lifted) { g.strokeStyle = col.accent; g.lineWidth = 2; g.strokeRect(p[0] - V.cw / 2 + 3, p[1] - V.ch * 0.74, V.cw - 6, V.ch - 2); }
         art(g, u, p[0], p[1] - (lifted && !drag ? 8 : 0), V.ts, 'tin', { tilt: 0 });
         label(g, Game.DEF[u].label, trayPos(i)[0], trayPos(i)[1] + 11, lifted ? col.accent : null, V.cw - 4);
@@ -2121,6 +2125,24 @@
         art(g, d.pool[f.i], x, y, V.s + (V.ts - V.s) * (1 - e), k < 0.5 ? 'tin' : paintSide(f.side), { square: f.side === 1, face: f.side ? -1 : 1, pattern: P.safe });
       });
       if (thinking) { const p = [V.tx + V.tw / 2, V.ty + 14], t = performance.now() / 300; g.fillStyle = col.accent; for (let j = 0; j < 3; j++) { g.globalAlpha = 0.35 + 0.65 * ((Math.floor(t) + j) % 3 === 0 ? 1 : 0.2); g.beginPath(); g.arc(p[0] - 10 + j * 10, p[1], 3, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    }
+    // the draft is over: both squads, named, where the pool was
+    function rosters(g, col) {
+      g.save();
+      g.fillStyle = col.dark ? '#3b2a1c' : '#7a5434'; K.rr(g, V.tx + 2, V.ty, V.tw - 4, V.th, 8); g.fill();
+      const q = sides(), rowH = Math.min(V.th / 2, 120);
+      [1, 0].forEach((side, ri) => {
+        const list = q[side], n = list.length, perRow = Math.max(1, Math.min(n, Math.floor((V.tw - 12) / 46))), lines = Math.ceil(n / perRow);
+        const cw = (V.tw - 12) / perRow, lh = (rowH - 22) / lines, s = Math.max(16, Math.min(lh - 18, cw * 0.8, 56)), top = V.ty + ri * rowH;
+        g.font = '600 12px ' + col.font; g.fillStyle = '#f2e6cf'; g.textAlign = 'left'; g.textBaseline = 'top';
+        g.fillText(side ? 'Sent to ' + G.names[1].name : (G.names[0].name === 'you' ? 'Yours' : 'Kept for ' + G.names[0].name), V.tx + 10, top + 5);
+        list.forEach((u, j) => {
+          const x = V.tx + 6 + cw * (j % perRow + 0.5), y = top + 20 + lh * (Math.floor(j / perRow) + 1) - 16;
+          art(g, u, x, y, s, paintSide(side), { square: side === 1, face: 1, pattern: P.safe });
+          label(g, Game.DEF[u].label, x, y + 9, null, cw - 2);
+        });
+      });
+      g.restore();
     }
     function companyGhosts(g) {
       // the run's veterans, already standing in your camp, with their wounds

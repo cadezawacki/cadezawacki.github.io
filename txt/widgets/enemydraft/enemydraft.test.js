@@ -74,7 +74,7 @@ test('the campaign: 6 lands, 50+ battles, every one reachable and at least 8 to 
 
 test('every story reference exists', () => {
   const people = S.people, units = G.DEF;
-  Object.keys(S.letters).forEach(k => { const l = S.letters[k]; assert(people[l.from], k + ' from ' + l.from); assert(l.text.split(/\s+/).length <= 62, k + ' is long'); });
+  Object.keys(S.letters).forEach(k => { const l = S.letters[k]; assert(people[l.from], k + ' from ' + l.from); assert(l.text.split(/\s+/).length <= 60, k + ' is long'); });
   Object.keys(S.nodes).forEach(id => {
     const nd = S.nodes[id];
     nd.pre.concat(nd.post).forEach(x => assert(S.letters[x], id + ' letter ' + x));

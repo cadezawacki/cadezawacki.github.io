@@ -1279,7 +1279,7 @@
       const w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       C.size(w, h); view.w = w; view.h = h;
-      view.base = clamp(Math.min(w, h * 1.25) / 20, 15, 30);
+      view.base = clamp(Math.min(w, h * 1.25) / (w > 560 ? 30 : 20), 15, 30);   // a phone sees 20 m across, a wide panel about 30
       if (run) { moveCam(0, true); draw(performance.now()); }
     }
 
@@ -1784,9 +1784,9 @@
       const after = () => afterField(id, W);
       if (L.course) {
         const s = trialStars(pts), rival = L.course.rival, lead = pts > rival;
-        return F.result({ title: L.name, stars: s, html: `<p class="sd-res">${lead ? 'Ahead of Duchess' : 'Duchess leads'} · ${rival} points</p>`, rows: [['Points', String(pts), was && pts > was.p], ['Time', K.clock(W.t * 1000)], ['Gates', W.gates.filter(x => x === 1).length + '/' + L.course.gates.length]], party: lead, buttons: [{ label: 'Again', icon: 'restart', run: () => { begin(run.def, 'story'); return false; } }, { label: 'On', go: true, icon: 'next', run: () => { after(); return false; } }] });
+        return F.result({ title: L.name, stars: s, html: `<p class="sd-res">${lead ? 'Ahead of Duchess' : 'Duchess leads'} · ${rival} points</p>`, rows: [['Points', String(pts), was && pts > was.p], ['Time', K.clock(W.t * 1000)], ['Gates', W.gates.filter(x => x === 1).length + '/' + L.course.gates.length]], party: lead, buttons: [{ label: 'Again', icon: 'restart', run: () => { begin(run.def, 'story'); return false; } }, { label: 'On', go: true, icon: 'next', run: () => { F.later(after, 60); } }] });
       }
-      F.result({ title: L.name, stars: n, html: medalRow(m), rows: [['Time', K.clock(W.t * 1000), better && !!was], ['Par', K.clock(m.par * 1000)], ['Barks', String(W.barks)]], party: n === 3, buttons: [{ label: 'Again', icon: 'restart', run: () => { begin(run.def, 'story'); return false; } }, { label: 'On', go: true, icon: 'next', run: () => { after(); return false; } }] });
+      F.result({ title: L.name, stars: n, html: medalRow(m), rows: [['Time', K.clock(W.t * 1000), better && !!was], ['Par', K.clock(m.par * 1000)], ['Barks', String(W.barks)]], party: n === 3, buttons: [{ label: 'Again', icon: 'restart', run: () => { begin(run.def, 'story'); return false; } }, { label: 'On', go: true, icon: 'next', run: () => { F.later(after, 60); } }] });
     }
     function medalRow(m) {
       const one = (on, name, ic) => `<span class="sd-medal${on ? ' on' : ''}">${K.icon(on ? 'check' : 'x')}${name}</span>`;

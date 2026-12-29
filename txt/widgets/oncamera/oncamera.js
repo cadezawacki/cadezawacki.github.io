@@ -9,6 +9,7 @@
   'use strict';
   const NODE = typeof module === 'object' && !!module.exports;
   const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
+  let nr = null; const NR = () => (nr || (nr = K.rng('oncamera:noise')))();  // grain and crowd noise only
 
   // =========================================================================
   // The optics. Panorama units: U per meter at one meter; the frame at zoom 1 is FW × FH units.
@@ -369,10 +370,10 @@
     opt = opt || {};
     const want = opt.scoop ? S.scoop : opt.clue ? { m: S.clue.m, in: [S.clue.who] } : S.want, m = S.mo[want.m], lenses = S.lens.concat(S.gear.includes('long') ? ['long'] : []).concat(S.gear.includes('wide') ? ['wide'] : []).concat(S.gear.includes('fastlens') ? ['fast'] : []);
     let best = null;
-    const times = m ? [m.t, m.t - m.w * 0.2, m.t + m.w * 0.2, m.t - m.w * 0.4, m.t + m.w * 0.4] : [S.len / 2];
+    const times = m ? (opt.quick ? [m.t, m.t - m.w * 0.3] : [m.t, m.t - m.w * 0.2, m.t + m.w * 0.2, m.t - m.w * 0.4, m.t + m.w * 0.4]) : [S.len / 2];
     const isos = [S.iso].concat(S.gear.includes('fast') ? [4] : []);
     const ups = S.gear.includes('ladder') ? [0, 1] : [0];
-    for (const up of ups) for (const t of times) for (const L of lenses) for (const iso of isos) for (const fl of (S.gear.includes('flash') && !S.quiet ? [0, 1] : [0])) for (let s = 0; s < SPEEDS.length; s++) for (const pan of [1, 0]) for (const off of [0, 1, -1]) {
+    for (const up of ups) for (const t of times) for (const L of lenses) for (const iso of isos) for (const fl of (S.gear.includes('flash') && !S.quiet ? [0, 1] : [0])) for (let s = 0; s < SPEEDS.length; s++) for (const pan of [1, 0]) for (const off of (opt.quick ? [0] : [0, 1, -1])) {
       const sS = up ? lift(S) : S, a = aim(sS, want, t, L, off); if (!a) continue;
       const shot = { t, x: a.x, y: a.y, z: a.z, f: a.f, s, L, iso, fl, vx: pan ? a.vx : 0, vy: 0 };
       if (up) shot.hc = 1;
@@ -443,12 +444,13 @@
   function layer(n, w, h) { let c = layers[n]; if (!c) c = layers[n] = document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; }
   let noise = null;
   function grainPattern(g) {
-    if (!noise) { noise = document.createElement('canvas'); noise.width = noise.height = 96; const x = noise.getContext('2d'), d = x.createImageData(96, 96); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }
+    if (!noise) { noise = document.createElement('canvas'); noise.width = noise.height = 96; const x = noise.getContext('2d'), d = x.createImageData(96, 96); for (let i = 0; i < d.data.length; i += 4) { const v = NR() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }
     return g.createPattern(noise, 'repeat');
   }
   // V: { k: device pixels per unit, L, T (the top left, in units), w, h (device pixels) }; o: { dof: { f, tol }, photo: { tt, vx, vy, flash, ev, iso }, anim }
   function render(g, V, S, t, o) {
     const ART = LIB.ART, ta = o.anim == null ? t : o.anim, R = { L: V.L, T: V.T, R: V.L + V.w / V.k, B: V.T + V.h / V.k };
+    if (S.nightT) { const sg = seg(S.nightT, t); S.night = sg[0][1] + (sg[1][1] - sg[0][1]) * sg[2]; }   // the dark comes and goes (an eclipse)
     const list = [];
     S.set.forEach((e, i) => list.push({ d: e[1].d || 1e5, e, i }));
     S.cast.forEach(A => {
@@ -522,9 +524,9 @@
   function Sounds(F, P) {
     let amb = null, buf = null;
     const on = () => F.soundOn, ac = () => (on() ? K.audio() : null);
-    const noiseBuf = a => { if (!buf) { buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = buf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = b; } } return buf; };
+    const noiseBuf = a => { if (!buf) { buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate); const d = buf.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * 0.6 + (NR() * 2 - 1) * 0.4; d[i] = b; } } return buf; };
     const env = (a, g, t, att, len, peak) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + len); };
-    function nz(type, f0, f1, len, peak, q, after) { const a = ac(); if (!a) return; const t = a.currentTime + (after || 0), s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf(a); fl.type = type; fl.Q.value = q || 0.9; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + len); env(a, g, t, Math.min(0.02, len / 4), len, peak); s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(t, Math.random()); s.stop(t + len + 0.05); }
+    function nz(type, f0, f1, len, peak, q, after) { const a = ac(); if (!a) return; const t = a.currentTime + (after || 0), s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf(a); fl.type = type; fl.Q.value = q || 0.9; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + len); env(a, g, t, Math.min(0.02, len / 4), len, peak); s.connect(fl); fl.connect(g); g.connect(a.destination); s.start(t, NR()); s.stop(t + len + 0.05); }
     function tone(type, f0, f1, len, peak, after, vib) { const a = ac(); if (!a) return; const t = a.currentTime + (after || 0), o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + len); if (vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib; lg.gain.value = f0 * 0.04; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + len); } env(a, g, t, 0.01, len, peak); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + len + 0.05); }
     const fx = {
       shutter() { nz('highpass', 3000, 2400, 0.035, 0.22, 0.7); tone('square', 180, 90, 0.05, 0.06); nz('bandpass', 1800, 900, 0.05, 0.12, 2, 0.045); },
@@ -546,7 +548,7 @@
       pop() { nz('bandpass', 1200, 400, 0.4, 0.2, 0.7); for (let i = 0; i < 5; i++) nz('highpass', 5000, 4000, 0.03, 0.05, 0.7, 0.25 + i * 0.07); },
       crash() { nz('bandpass', 900, 300, 0.6, 0.2, 0.6); nz('highpass', 3000, 2000, 0.3, 0.08, 0.7, 0.05); },
       thud() { tone('sine', 120, 50, 0.3, 0.25); },
-      applause() { for (let i = 0; i < 18; i++) nz('bandpass', 1500 + Math.random() * 1500, 1200, 0.03, 0.04, 1.2, i * 0.07 + Math.random() * 0.05); }
+      applause() { for (let i = 0; i < 18; i++) nz('bandpass', 1500 + NR() * 1500, 1200, 0.03, 0.04, 1.2, i * 0.07 + NR() * 0.05); }
     };
     // the background: crowd, wind, rain or the sea, loud as the scene says
     const AMB = { crowd: ['bandpass', 650, 0.6], hall: ['bandpass', 420, 1.2], wind: ['lowpass', 420, 0.5], rain: ['highpass', 1900, 0.5], sea: ['lowpass', 320, 0.6], night: ['lowpass', 260, 0.8], street: ['bandpass', 380, 0.5] };
@@ -1132,7 +1134,7 @@
     }
     F.onTheme(() => draw());
 
-    F.peek = () => ({ G, lay, D: D.state, P, judge: sh => judge(G.S, sh), robot: md => robot(G.S, md === 'scoop' ? { scoop: true } : md === 'clue' ? { clue: true } : {}), go, shoot, finish, begin, lib: () => !!LIB,
+    F.peek = () => ({ G, lay, D: D.state, P, judge: sh => judge(G.S, sh), robot: md => robot(G.S, md === 'scoop' ? { scoop: true } : md === 'clue' ? { clue: true } : {}), go, shoot, finish, begin, letters, ending, settings, album, lib: () => !!LIB,
       at: (x, y) => { const r = C.el.getBoundingClientRect(); return [r.left + x, r.top + y]; } });
   }
 

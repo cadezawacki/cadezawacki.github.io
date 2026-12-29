@@ -818,7 +818,7 @@
   const MONTHS = ['March', 'April', 'May', 'June', 'July', 'August'];
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   // the day of a case in the three hundredth year of the bridge: ten cases a month, a few days apart
-  function dateOf(n) { const m = Math.floor((n - 1) / 10), d = 2 + ((n - 1) % 10) * 3; return DAYS[(n * 3 + m) % 7] + ', ' + d + ' ' + MONTHS[Math.min(5, m)]; }
+  function dateOf(n) { const m = Math.floor((n - 1) / 10), d = 2 + ((n - 1) % 10) * 3; return DAYS[(n * 3 + m) % 7] + ', ' + MONTHS[Math.min(5, m)] + ' ' + d; }
   const GOAL = { go: 'Must get across', no: 'Must be stopped', calm: 'Must not be bothered' };
   const GLYPH = { go: '→', no: '✕', calm: '◡' };
   const ORN = '<svg class="er-orn" viewBox="0 0 120 14" aria-hidden="true"><path d="M4 7h44M72 7h44" stroke="currentColor" stroke-width="1"/><path d="M60 2l5 5-5 5-5-5z" fill="currentColor"/><circle cx="50" cy="7" r="1.6" fill="currentColor"/><circle cx="70" cy="7" r="1.6" fill="currentColor"/></svg>';
