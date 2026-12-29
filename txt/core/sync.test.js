@@ -540,7 +540,8 @@ test('two windows that put their texts together at the same moment both know the
       await W.sleep(2000);
       A.cursor = 5;
       await Promise.all([types(' s'), W.sleep(30 + r() * 70).then(() => X.type(t => t + '\n- [link]'))]);      // about when the “s” is typed
-      await W.sleep(200 + r() * 150);
+      // (Every other time the next letter comes right when it was handed over.)
+      if (seed % 2) await W.sleep(200 + r() * 150); else while (!/ s/.test(A.kept['cade-room-cache:note'])) await W.sleep(0.5);
       await types('34x s35x s36x');
       await W.sleep(30000);
     })());

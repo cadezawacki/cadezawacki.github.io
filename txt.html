@@ -16672,7 +16672,7 @@ function _oursAdd(room, text, sent) {
   const e = Object.assign({ text }, sent);
   if (i >= 0) list.splice(i, 1);
   list.push(e);
-  while (list.length > (!tabSync.heard() ? 3 : text.length > 500000 ? 4 : 8)) list.shift();
+  while (list.length > (!tabSync.heard() ? 3 : text.length > 500000 ? 6 : 12)) list.shift();
   return e;
 }
 // The server has `text`: that one and those before it.
@@ -17963,14 +17963,19 @@ const tabSync = (() => {
     const cur = editor.state.doc.toString(), list = _ours.get(msg.room), keys = msg.keys || [];
     const here = _inHere.room === msg.room, c = msg.base;
     const base = c === undefined ? store.get('cade-room-synced:' + msg.room) : c && msg.text.slice(0, c[0]) + c[2] + msg.text.slice(c[1]);
+    let both = null;
     // Typing there is typing: until it's over the server's text isn't taken in here either.
     syncState.lastLocalEdit = Date.now();
     if (cur !== msg.text) {
       const known = list.slice().reverse().find(p => p.text != null && keys.includes(keyOf(p)));
       // (Both windows come to the same result, so the same one goes first: the one with
       // something of its own, as when that one sends it.)
-      const first = !(here && cur === _inHere.text) && TAB_ID < msg.tab;
-      const text = !known ? msg.text : first ? _merge3(known.text, cur, msg.text, _mergeClash) : _merge3(known.text, msg.text, cur, _mergeClash);
+      const first = !(here && cur === _inHere.text) && TAB_ID < msg.tab, told = list[list.length - 1];
+      const merge = (mine) => (first ? _merge3(known.text, mine, msg.text, _mergeClash) : _merge3(known.text, msg.text, mine, _mergeClash));
+      const text = known ? merge(cur) : msg.text;
+      // What the other window comes to, when the last text from here just crossed with this
+      // one: the same without what has been typed since.
+      if (known && told !== known && told.text != null && told.text !== cur) both = merge(told.text);
       if (!known) {
         // What is unsent here meets the other one on the server. (Without sync
         // the one typed last counts.)
@@ -17991,6 +17996,7 @@ const tabSync = (() => {
     const now = editor.state.doc.toString(), last = list[list.length - 1], stays = last && last.text === now && list.pop();
     if (base != null && !list.some(p => p.text === base)) _oursAdd(msg.room, base).apart = true;
     if (!stays || stays.text !== msg.text) _oursAdd(msg.room, msg.text);
+    if (both != null) _oursAdd(msg.room, both).made = true;
     if (stays) list.push(stays);
     else if (now !== msg.text) _oursAdd(msg.room, now).made = true;
     _theirs = msg.text;
