@@ -1,7 +1,7 @@
 {
  "sw": 338,
  "version": "2026.12.29-9",
- "widgetBytes": 77891836,
+ "widgetBytes": 77891850,
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
@@ -166,7 +166,7 @@
   "./txt/widgets/boldread/boldread.css": "85f47bf4d76e",
   "./txt/widgets/boldread/boldread.js": "2483cad9f7ab",
   "./txt/widgets/borrowedtime/borrowedtime.css": "17911344f9db",
-  "./txt/widgets/borrowedtime/borrowedtime.js": "f5c6b0a0f878",
+  "./txt/widgets/borrowedtime/borrowedtime.js": "a69ac8fe34a9",
   "./txt/widgets/bowling/bowling.css": "4173140bda37",
   "./txt/widgets/bowling/bowling.js": "b8a040d408b0",
   "./txt/widgets/brackets/brackets-engine.js": "8c1e1c829295",

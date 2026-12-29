@@ -639,7 +639,7 @@
       else { m.mode = 'two'; spec = freeSpec(m.seed, 1); seed = 'two:' + m.seed; o.two = 1; }
       m.lvl = o.lvl;
       S = log ? replay(spec, seed, o, log) : build(spec, seed, o);
-      M = m; Q = []; cur = null; fx = []; press = null; hover = -1; cursor = -1; streak = 0; endAt = 0;
+      M = m; Q = []; cur = null; fx = []; intents = []; press = null; hover = -1; cursor = -1; streak = 0; endAt = 0;
       V = { at: S.P.map(() => null), t: S.P.map(p => p.t), shown: S.dug.map(d => !!d), a: 0 };
       F.unsheet(); layout(); think2(); save(); coachNow(); draw();
     }
