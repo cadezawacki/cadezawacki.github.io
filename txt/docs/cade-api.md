@@ -199,6 +199,7 @@ Common usage:
 | `Cade.loadCSS(rel)` | inject `<link>` to `rel` resolved against the module folder. **Call at module-load time** (the folder context is only valid then). Deduped. A widget's first `open()` waits for the styles asked for by then (0.8 s at most), so it can measure itself right away. |
 | `Cade.baseURL()` | the current module's folder URL, e.g. `./txt/widgets/snake/` |
 | `Cade.asset(rel)` | `baseURL() + rel` — URL for an image/font/etc. in your folder |
+| `Cade.part(id, name)` | another module's shared code: loads module `id` if it isn't yet → Promise of `window[name]`, e.g. `Cade.part('kitchen-pack', '__cadeKitchen')` (recipes, amounts, aisles). List its file in your `precache`. |
 | `Cade.zipLib()` | Promise of JSZip, loaded when first asked for; `null` when it can't be had (offline and never used) |
 | `window.__fbReady(ms?)` | Promise: `true` once the sync library (`window.firebase`, with its database) can be used, `false` when it couldn't be loaded (or not within `ms`). It isn't there when the page starts: a module that opens a database of its own awaits this first. |
 
@@ -486,6 +487,7 @@ What comes with the frame is gone when the panel closes:
 - `K.colors()`: the theme's colors for a canvas (`dark, bg, surface, text, muted, border, accent, error, success, font, blue.bg …`);
   `K.hues`: twelve that can be told apart in both themes; `K.mix(a, b, t)`, `K.alpha(c, a)`, `K.rr(g, x, y, w, h, r)`.
 - `K.sound(name, { up, loud, after })`: `tap pick put move pop clear combo bad card flip slide pour roll thud hit tick tock coin star go ring goal win lose`.
+- `K.load(url)`: a script that is no module, once (`'./txt/widgets/qr/qr-core.js'`, a pinned CDN address) → Promise.
 - `K.toast(text, kind)`, `K.copy(text)`, `K.share({ title, text, url, files })`, `K.give(blob, name)` (a file for the
   user), `K.pick({ accept, camera, many })` → files; `K.motion()` (from a tap: iOS asks) → `'granted'`; `K.still()`
   (no motion wanted), `K.coarse()` (a finger).

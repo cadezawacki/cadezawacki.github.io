@@ -54,6 +54,7 @@
 .ck.ck-wide > .ck-stage { position: absolute; left: 10px; top: 10px; bottom: 10px; width: calc(100% - var(--ck-side) - 34px); margin: 0; }
 .ck.ck-wide:has(> .ck-stage) > :not(.ck-stage):not(.ck-shade):not(.ck-menu):not(.ck-flash):not(.ck-snack):not(.ck-coach):not(.ck-confetti):not(.ck-live) { width: var(--ck-side); align-self: flex-end; }
 .ck.ck-wide:has(> .ck-stage) > .ck-bar { flex-wrap: wrap; margin-top: auto; }
+.ck.ck-wide:has(> .ck-stage) > .ck-coach, .ck.ck-wide:has(> .ck-stage) > .ck-flash { left: calc((100% - var(--ck-side) - 14px) / 2); }
 .ck.ck-wide:has(> .ck-stage) > .ck-bar > .ck-tool { flex-basis: 40%; }
 
 /* ---- type ---- */

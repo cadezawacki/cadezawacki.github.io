@@ -334,6 +334,9 @@
     if (navigator.share && coarse() && (!o.files || (navigator.canShare && navigator.canShare({ files: o.files })))) return navigator.share(data).then(() => true, e => (e && e.name === 'AbortError' ? false : whole ? K.copy(whole) : false));
     return whole ? K.copy(whole) : Promise.resolve(false);
   };
+  // A script that is no module (an engine of another widget, a library), once.
+  const loads = {};
+  K.load = src => loads[src] || (loads[src] = new Promise((ok, no) => document.head.append(el('script', { src, onload: () => ok(), onerror() { delete loads[src]; this.remove(); no(new Error('Could not load ' + src)); } }))));
   // A file for the user: the share sheet on a phone (there it can be saved or sent), a download elsewhere.
   K.give = function (blob, name) {
     let f = null;

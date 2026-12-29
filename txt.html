@@ -4351,6 +4351,8 @@ window.Cade = (function () {
     get dialog() { return window.CadeDialog; },   // assets/cade-dialog.js — dialogs, combos, controls
     get keymap() { return window.CadeKeymap; },   // txt/core/keymap.js — hotkeys, steps, macros
     get kit() { return window.CadeKit; },         // txt/core/widget-kit.js — for widgets with "kit": true
+    // Another module's shared code: loads module `id` (once) → Promise of what it keeps on window[name].
+    part(id, name) { return window.__cadePart(id, name); },
     // Drag list rows between sections (mouse: press + move; touch: hold, then drag). See _rowDrag.
     rowDrag(opts) { return window.__cadeRowDrag ? window.__cadeRowDrag(opts) : null; },
     // ---- UI helpers ----
@@ -13051,6 +13053,7 @@ function _lazyPart(id, global) {
     })();
   });
 }
+window.__cadePart = _lazyPart;   // Cade.part
 window.sendLinkToDevice = function(req) {
   try { closeCtxMenu(); } catch {}
   _lazyPart('linksend', '__cadeLinkSend').then(M => M.openSender(req || {})).catch(() => showToast('Couldn’t load Send to device (offline?)', 'error', 3500));
