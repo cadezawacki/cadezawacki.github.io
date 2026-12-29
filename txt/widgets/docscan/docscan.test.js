@@ -58,11 +58,13 @@ const CASES = [];
       clutter: kind === 5 ? [[0, h - 60, w, h - 40, 30]] : null });
   }
 }
-test('24 photos in perspective, turned, shaded, on all sorts of tables: corners within 2 %', () => {
+// how far a point is outside the page (less than 0: inside)
+const outside = (q, c) => Math.max(...c.map((a, i) => { const b = c[(i + 1) % 4]; return ((b[1] - a[1]) * (q[0] - a[0]) - (b[0] - a[0]) * (q[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1]); }));
+test('24 photos in perspective, turned, shaded, on all sorts of tables: corners within half a percent, and nothing of the table comes along', () => {
   let bad = [], worst = 0;
-  for (const C of CASES) {
-    const p = photo(C), f = M.findPage(p.px, p.w, p.h), e = off(f.corners, C.corners, p.w, p.h); worst = Math.max(worst, f.found ? e : 0);
-    if (!f.found || e > 0.02) bad.push(C.seed + ':' + (f.found ? (e * 100).toFixed(1) + '%' : 'not found'));
+  for (const C of CASES.concat({ corners: CASES[1].corners, w: 1200, h: 900, seed: 7, paper: 60, ink: 190, bg: 200 })) {      // (the last one: a dark page on a light table)
+    const p = photo(C), f = M.findPage(p.px, p.w, p.h), e = off(f.corners, C.corners, p.w, p.h), o = Math.max(...f.corners.map(q => outside(q, C.corners))); worst = Math.max(worst, f.found ? e : 0);
+    if (!f.found || e > 0.005 || o > 0) bad.push(C.seed + ':' + (f.found ? (e * 100).toFixed(1) + '%, ' + o.toFixed(1) + ' px outside' : 'not found'));
   }
   console.log('     worst ' + (worst * 100).toFixed(2) + ' %');
   ok(bad.length === 0, bad.join(', '));

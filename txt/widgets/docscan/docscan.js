@@ -157,15 +157,42 @@
       if (low < 0.3) continue;
       const lift = ctr.outside == null ? 0.1 : Math.min(1, Math.abs(ctr.inside - ctr.outside) / 60);
       const score = sup * 0.6 + low * 0.25 + lift * 0.2 + Math.sqrt(A / whole) * 0.25;
-      if (!best || score > best.score) best = { q, score, sup, low };
+      if (!best || score > best.score) best = { q, score, sup, low, flip };
     }
     if (!best || best.score < 0.55) {
       const m = 0.03;
       return { corners: [[w * m, h * m], [w * (1 - m), h * m], [w * (1 - m), h * (1 - m)], [w * m, h * (1 - m)]], found: false, score: best ? best.score : 0 };
     }
-    // the corners from the small picture, made exact on the full one is not needed: at 360 px a pixel is 0.3 %
     const k = S.k, cl = (v, a) => Math.max(0, Math.min(a, v));
-    return { corners: best.q.map(p => [cl(p[0] * k, w), cl(p[1] * k, h)]), found: true, score: best.score };
+    return { corners: sharpen(rgba, w, h, best.q.map(p => [(p[0] + 0.5) * k, (p[1] + 0.5) * k]), k, best.flip).map(p => [cl(p[0], w), cl(p[1], h)]), found: true, score: best.score };
+  }
+  // In the small picture the corners are right to within two of its pixels, and so much of the table would
+  // show as a dark rim. Each side goes exactly onto the paper's edge in the full picture, a hair inside it.
+  const middle = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  function sharpen(rgba, w, h, q, k, flip) {
+    const cx = q.reduce((s, p) => s + p[0], 0) / 4, cy = q.reduce((s, p) => s + p[1], 0) / 4, R = Math.ceil(3.5 * k), W = Math.max(2, Math.round(k * 0.5)), N = 48;
+    const at = (x, y) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return NaN; const i = (y * w + x) * 4; return 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]; };
+    const sides = q.map((a, i) => {
+      const b = q[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L, f = (cx - a[0]) * -ty + (cy - a[1]) * tx < 0 ? -1 : 1, nx = -ty * f, ny = tx * f;   // n points inward
+      const hits = [];
+      for (let m = 0; m < N; m++) {
+        const s = L * (m + 0.5) / N, sum = [0];                               // the brightness across the edge, from outside to inside, summed up
+        for (let d = -R - W; d < R + W; d++) { let v = 0; for (let e = -2; e <= 2; e++) v += at(a[0] + tx * (s + e * k * 0.3) + nx * (d + 0.5), a[1] + ty * (s + e * k * 0.3) + ny * (d + 0.5)); sum.push(sum[sum.length - 1] + v / 5); }
+        let top = 10, d = null;
+        for (let j = W; j < sum.length - W; j++) { const step = (sum[j + W] - 2 * sum[j] + sum[j - W]) / W * (flip ? -1 : 1); if (step > top) { top = step; d = j - R - W; } }
+        if (d !== null) hits.push([s, d]);
+      }
+      // the straight line most of them lie on (the middle of all the slopes doesn't mind the few that are elsewhere)
+      const slopes = []; for (let x = 0; x < hits.length; x++) for (let y = x + 6; y < hits.length; y++) slopes.push((hits[y][1] - hits[x][1]) / (hits[y][0] - hits[x][0]));
+      let m = 0, c = 0;
+      if (slopes.length) { m = middle(slopes); c = middle(hits.map(p => p[1] - m * p[0])); }
+      const out = hits.map(p => p[1] - m * p[0] - c).filter(d => Math.abs(d) < k), good = out.length > N * 0.45;
+      if (!good) m = c = 0; else c += 1 + Math.max(0, out.sort((x, y) => x - y)[out.length * 0.9 | 0]);
+      const p0 = [a[0] + nx * c, a[1] + ny * c], p1 = [b[0] + nx * (c + m * L), b[1] + ny * (c + m * L)], t = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) + Math.PI / 2;
+      return line(t, p0[0] * Math.cos(t) + p0[1] * Math.sin(t));
+    });
+    const r = q.map((p, i) => cross(sides[(i + 3) % 4], sides[i]));
+    return r.every((p, i) => p && Math.hypot(p[0] - q[i][0], p[1] - q[i][1]) < 8 * k) ? r : q;
   }
 
   // =========================================================================
