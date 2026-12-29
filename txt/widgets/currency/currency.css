@@ -1,0 +1,117 @@
+/* Currency — the rows to read, the keypad under the thumb */
+.cx { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.cx-tabs { flex: none; }
+.cx-page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+
+/* ---- the rows */
+.cx-rows { display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; padding: 1px; }
+.cx-row { position: relative; display: flex; align-items: stretch; gap: 0; border: var(--ck-line); border-radius: 12px; background: var(--surface); transition: transform .2s var(--ck-ease), background-color .18s, border-color .18s, box-shadow .18s; flex: none; }
+.cx-row.on { border-color: var(--ck-soft-line); background: var(--ck-soft); }
+.cx-row.going { background: color-mix(in srgb, var(--danger, #d9534f) 14%, var(--surface)); border-color: var(--danger, #d9534f); }
+.cx-row.lift { z-index: 2; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); transition: none; }
+.cx-code { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; min-height: 56px; padding: 0 0 0 10px; border: 0; background: none; cursor: pointer; }
+.cx-flag {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 26px; border-radius: 6px; border: 1.5px solid var(--border-strong, var(--text-muted));
+  font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--text); background: var(--surface-2); font-variant-numeric: normal;
+}
+.cx-flag.sym { font-size: 15px; }
+.cx-row.on .cx-flag { border-color: var(--accent); color: var(--accent); }
+.cx-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 8px 14px 8px 10px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.cx-id { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; }
+.cx-id b { font-size: 15px; font-weight: 650; letter-spacing: .02em; }
+.cx-id small { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+.cx-val { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; flex: 1 1 auto; }
+.cx-num { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cx-row.on .cx-num { font-size: 30px; color: var(--accent); font-weight: 650; }
+.cx-ex { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cx-row.on .cx-main { min-height: 72px; }
+.cx-grip { flex: none; display: flex; align-items: center; padding: 0 0 0 10px; color: var(--text-muted); cursor: grab; touch-action: none; }
+.cx-rows.editing .cx-row { touch-action: none; }
+.cx-rm { align-self: center; margin-right: 6px; }
+.cx-foot { flex: none; display: flex; justify-content: center; }
+.cx-when { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 16px; background: none; color: var(--text-muted); font-size: 12px; cursor: pointer; }
+.cx-when .ck-i { width: 14px; height: 14px; }
+.cx-spin { width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: cx-spin .8s linear infinite; }
+@keyframes cx-spin { to { transform: rotate(360deg); } }
+.cx-done { flex: none; min-height: 48px; }
+
+/* ---- the keypad */
+.cx-pad { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 52px; gap: 6px; }
+.cx-k {
+  border: var(--ck-line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 22px; font-weight: 550; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background-color .12s, transform 70ms; -webkit-user-select: none; user-select: none; font-variant-numeric: tabular-nums;
+}
+.cx-k:active, .cx-k.hit { background: var(--ck-soft); transform: scale(.97); }
+.cx-k.op { color: var(--accent); font-size: 21px; background: var(--surface); }
+.cx-k[data-k="C"] { font-size: 16px; font-weight: 650; }
+.cx-k.eq { grid-row: span 2; background: var(--accent); border-color: var(--accent); color: #fff; font-size: 26px; }
+.cx-k.zero { grid-column: span 2; }
+.cx-k .ck-i { width: 22px; height: 22px; }
+
+/* ---- add */
+.cx-add .ck-in { font-size: 16px; width: 100%; min-height: 44px; flex: none; }
+.cx-list { display: flex; flex-direction: column; margin-top: 8px; min-height: 200px; }
+.cx-pick { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 4px; border: 0; border-bottom: var(--ck-line); background: none; color: var(--text); text-align: left; cursor: pointer; flex: none; }
+.cx-pick .cx-id small { max-width: none; }
+.cx-pick .cx-where { margin-left: auto; font-size: 12px; color: var(--text-muted); max-width: 40%; text-align: right; }
+.cx-pick[aria-pressed="true"] .cx-flag { border-color: var(--accent); color: var(--accent); }
+.cx-pick > .ck-i { color: var(--accent); width: 18px; height: 18px; flex: none; }
+.cx-none { color: var(--text-muted); text-align: center; padding: 20px 0; }
+
+/* ---- the pair (trip card, chart) */
+.cx-pair { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cx-side { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: var(--ck-line); border-radius: 22px; background: var(--surface-2); color: var(--text); font-size: 16px; cursor: pointer; }
+.cx-tripbox { display: flex; flex-direction: column; gap: 8px; }
+.cx-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cx-trip { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cx-trip th { font-size: 11px; letter-spacing: .06em; color: var(--text-muted); font-weight: 650; text-align: right; padding: 4px 6px; border-bottom: var(--ck-line); }
+.cx-trip td { font-size: 18px; text-align: right; padding: 7px 6px; border-bottom: var(--ck-line); white-space: nowrap; }
+.cx-trip td:first-child { color: var(--text-muted); font-size: 16px; }
+.cx-trip td:last-child { font-weight: 650; }
+.cx-trip tr:last-child td { border-bottom: 0; }
+.cx-rate { margin: 0; text-align: center; font-size: 12.5px; color: var(--text-muted); }
+
+/* ---- the chart */
+.cx-chead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cx-cnow { min-height: 40px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.cx-cnow b { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cx-cnow span { font-size: 12.5px; color: var(--text-muted); }
+.cx-cnow em { font-style: normal; font-size: 12.5px; font-weight: 650; color: var(--text-muted); }
+.cx-cbox { border: var(--ck-line); border-radius: 12px; overflow: hidden; cursor: crosshair; }
+.cx-cbox canvas { position: absolute; inset: 0; }
+.cx-cmsg { position: relative; margin: 0; padding: 0 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+.cx .ck-snack { bottom: 12px; }
+.cx .ck-coach { bottom: 290px; }
+
+/* ---- small phones and sideways */
+.cx.ck-low .cx-pad { grid-auto-rows: 42px; gap: 5px; }
+.cx.ck-low .cx-row .cx-main, .cx.ck-low .cx-code { min-height: 46px; }
+.cx.ck-low .cx-row.on .cx-main { min-height: 56px; }
+.cx.ck-low .cx-row.on .cx-num { font-size: 24px; }
+.cx.ck-low .ck-coach { bottom: 230px; }
+.cx.ck-wide .cx-p-rows { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 42%); grid-template-rows: minmax(0, 1fr) auto; gap: 8px 14px; }
+.cx.ck-wide .cx-p-rows > .cx-rows { grid-column: 1; grid-row: 1; }
+.cx.ck-wide .cx-p-rows > .cx-foot { grid-column: 1; grid-row: 2; }
+.cx.ck-wide .cx-p-rows > .cx-pad { grid-column: 2; grid-row: 1 / span 2; align-self: end; }
+.cx.ck-wide .cx-tables { grid-template-columns: 1fr 1fr; gap: 24px; }
+.cx.ck-wide .ck-coach { bottom: 12px; left: 30%; }
+.cx.ck-low .cx-id small { display: none; }
+.cx.ck-low .cx-rows { gap: 4px; }
+.cx.ck-low:not(.ck-wide) .cx-pad { grid-auto-rows: 40px; }
+.cx.ck-low .cx-foot .cx-when { min-height: 26px; }
+@media (max-height: 640px) {
+  .cx:not(.ck-wide) .cx-pad { grid-auto-rows: 40px; gap: 5px; }
+  .cx:not(.ck-wide) .cx-id small { display: none; }
+  .cx:not(.ck-wide) .cx-main, .cx:not(.ck-wide) .cx-code { min-height: 44px; }
+  .cx:not(.ck-wide) .cx-row.on .cx-main { min-height: 52px; }
+  .cx:not(.ck-wide) .cx-row.on .cx-num { font-size: 24px; }
+  .cx:not(.ck-wide) .cx-rows { gap: 4px; }
+}
+.cx-range button { flex: none; padding: 0 12px; }
+.ck-touch .cx-range button { min-height: 40px; }
+.cx-cnow { min-height: 44px; }
+.cx-edit { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-muted); }
+.cx-edit .cx-done { min-height: 40px; min-width: 88px; }
+.cx.ck-wide .cx-p-rows > .cx-edit { grid-column: 2; grid-row: 1; align-self: start; }
+.cx-page:not(.cx-p-rows) ~ .ck-coach { display: none; }             /* the keypad hint belongs to Convert */

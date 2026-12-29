@@ -5686,6 +5686,40 @@
       "entry": "widgets/tuner/tuner.js",
       "css": "widgets/tuner/tuner.css",
       "kit": true
+    },
+    {
+      "id": "cookmode",
+      "type": "widget",
+      "name": "Cook Mode",
+      "description": "A recipe in large type for the kitchen: ingredients that scale, one step at a time, timers from the text",
+      "icon": "🍳",
+      "tags": "recipe,cook,kitchen,timer,cooking,steps,ingredients,servings,scale,baking,meal,food",
+      "category": "home",
+      "since": "2026-12-29",
+      "entry": "widgets/cookmode/cookmode.js",
+      "css": "widgets/cookmode/cookmode.css",
+      "precache": [
+        "scripts/kitchen-pack/kitchen-pack.js",
+        "widgets/groceries/groceries.js",
+        "widgets/groceries/groceries.css"
+      ],
+      "needs": [
+        "scripts/kitchen-pack/kitchen-pack.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "currency",
+      "type": "widget",
+      "name": "Currency",
+      "description": "Type in any currency and see all the others, with a keypad that adds up, a trip card and a chart; works offline",
+      "icon": "💱",
+      "tags": "currency,exchange,money,convert,converter,rates,travel,trip,forex,euro,dollar,yen,pound,abroad",
+      "category": "money",
+      "since": "2026-12-29",
+      "entry": "widgets/currency/currency.js",
+      "css": "widgets/currency/currency.css",
+      "kit": true
     }
   ]
 }
