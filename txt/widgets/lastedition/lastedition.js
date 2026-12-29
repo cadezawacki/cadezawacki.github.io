@@ -34,7 +34,7 @@
   // =========================================================================
   // A story, made ready for a night: pieces, paragraphs, choices, rules
   // =========================================================================
-  // "{id|text {inner|more}}" → [string | { id, kids }]
+  // "{id|text {inner|more}}" → [string | { id, kids, alt }]; "{id|appeared to show~shows}": a cut leaves "shows"
   function parseText(src) {
     let i = 0;
     const list = inner => {
@@ -43,13 +43,14 @@
         const ch = src[i];
         if (ch === '{') {
           const m = /^\{([a-z][a-z0-9]*)\|/.exec(src.slice(i, i + 24));
-          if (m) { if (s) out.push(s); s = ''; i += m[0].length; out.push({ id: m[1], kids: list(true) }); continue; }
+          if (m) { if (s) out.push(s); s = ''; i += m[0].length; const kids = list(true); out.push({ id: m[1], kids: kids.list, alt: kids.alt }); continue; }
         }
-        if (ch === '}' && inner) { i++; if (s) out.push(s); return out; }
+        if (inner && ch === '~') { if (s) out.push(s); const e = src.indexOf('}', i); const alt = src.slice(i + 1, e); i = e + 1; return { list: out, alt }; }
+        if (ch === '}' && inner) { i++; if (s) out.push(s); return { list: out, alt: null }; }
         s += ch; i++;
       }
       if (s) out.push(s);
-      return out;
+      return inner ? { list: out, alt: null } : out;
     };
     return list(false);
   }
@@ -94,7 +95,8 @@
         pieces[n.id] = pc; order.push(n.id); ids.push(n.id);
         if (parent) pieces[parent].kids.push(n.id);
         walk(n.kids, path.concat(n.id), n.id);
-        pc.text = flat(n.kids);
+        if (n.alt != null) atoms.push({ t: n.alt, path, alt: n.id });
+        pc.text = flat(n.kids); pc.alt = n.alt;
       });
       walk(nodes, [], null);
       P.push({ nodes, atoms, ids, second: false, src });
@@ -121,7 +123,7 @@
     const out = []; let cur = null;
     const end = () => { if (cur && cur.w) { cur.width = wordWidth(cur.w); out.push(cur); } cur = null; };
     M.paras[pi].atoms.forEach(a => {
-      if (a.path.some(gone)) return;
+      if (a.path.some(gone) || (a.alt && !gone(a.alt))) return;
       for (let i = 0; i < a.t.length; i++) {
         const ch = a.t[i];
         if (ch === ' ') { end(); continue; }
@@ -236,7 +238,7 @@
     const keep = j && j.over > 0 ? cutAtRoom(M, state, j) : null;
     return seqOf(M, state.ch).map(pi => {
       if (keep) return { second: M.paras[pi].second, t: keep[pi] || '' };
-      return { second: M.paras[pi].second, t: M.paras[pi].atoms.filter(a => !a.path.some(gone)).map(a => a.t).join('').trim() };
+      return { second: M.paras[pi].second, t: M.paras[pi].atoms.filter(a => !a.path.some(gone) && (!a.alt || gone(a.alt))).map(a => a.t).join('').replace(/ {2,}/g, ' ').trim() };
     }).filter(p => p.t);
   }
   function cutAtRoom(M, state, j) {
@@ -675,7 +677,9 @@
           if (typeof x === 'string') { emit(x, !gAbove); return; }
           const pc = M.pieces[x.id], isCut = G.cut.has(x.id), g = gAbove || isCut;
           out += `<span class="le-p d${Math.min(pc.depth, 2)}${isCut ? ' cut' : ''}${isCut && fresh === x.id && !K.still() ? ' fresh' : ''}${warn.has(x.id) && isCut ? ' warn' : ''}${risk.has(x.id) && !g ? ' risk' : ''}${pc.added ? ' added' : ''}${vis[cursor] === x.id ? ' at' : ''}" data-p="${x.id}" role="button" tabindex="-1" aria-pressed="${isCut}">`;
-          walk(x.kids, g); out += '</span>';
+          walk(x.kids, g);
+          if (x.alt != null) { out += '<ins class="le-alt">'; emit(x.alt, isCut && !gAbove); out += '</ins>'; }
+          out += '</span>';
         });
         walk(p.nodes, false);
         html += `<p class="le-para${p.nodes.length === 1 && typeof p.nodes[0] === 'object' && G.cut.has(p.nodes[0].id) ? ' gone' : ''}">${out}</p>`;

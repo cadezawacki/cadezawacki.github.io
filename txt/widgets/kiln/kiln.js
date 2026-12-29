@@ -54,6 +54,7 @@
     lichen: { name: 'Lichen crawl', lo: 4.4, hi: 6.9, look: x => ({ col: '#ddd4b4', col2: '#c4ba92', gloss: 0.2, crawl: [0.25, 0.5, 0.82][x.th] }) },
     ferry: { name: 'Ferry Ash', lo: 5, hi: 8, look: x => { const c = x.mix || '#b07a4a'; return { col: mix(c, '#c8642c', 0.35), col2: mix(c, '#4a5a6a', 0.45), brk: mix(c, '#f0d0a0', 0.4), gloss: 0.75, run: x.th === 2 ? 3 : 0, tag: 'ferry' }; } }
   };
+  let KCREEP = 0.0009;
   const fired = x => (x.atm === 'ox' ? CLAYS[x.clay].ox : CLAYS[x.clay].re);
 
   // =========================================================================
@@ -224,7 +225,7 @@
   // the wall's thickness squared. Over the yield Y the wall above turns outward about the ring (inward
   // for a collar, which the hoop holds better); a straight wall squashes instead. Shared by wheel and kiln.
   // → the worst ratio of stress to yield
-  function sag(p, dt, Y, rate) {
+  function sag(p, dt, Y, rate, creep) {
     if (p.fall) return 0;
     const dh = p.H / N, c = [], t = [], m = [], wall = [];
     for (let i = 0; i < N; i++) {
@@ -238,9 +239,9 @@
       if (wall[i] && M > 0) {
         const up = (N - 1 - i) * dh, e0 = 1.6 + p.wob * 5 + 0.0006 * up * up / Math.max(1, t[i]);   // slender walls buckle
         const X = MX / M, d = X - c[i], i0 = wall[Math.max(0, i - 1)] ? Math.max(0, i - 1) : i, i1 = Math.min(N - 1, i + 1), lean = (c[i1] - c[i0]) / ((i1 - i0) * dh || 1), tt = t[i] / Math.sqrt(1 + lean * lean);
-        const S = M * (Math.abs(d) * (d < 0 ? 0.45 : 1) + e0) / (c[i] * tt * tt), r = S / Y;
+        const S = M * (Math.abs(d) * (d < 0 ? 0.25 : 1) + e0) / (c[i] * tt * tt * (1 + 0.5 * lean * lean)), r = S / Y;   // a leaning wall is held by its hoop
         if (r > worst) worst = r;
-        if (r > 1) { any = true; const ex = (r - 1) * rate * dt, wr = Math.abs(d) / (Math.abs(d) + e0 * 2); rot[i] = Math.min(0.2, ex * wr) * (d < 0 ? -0.5 : 1); sq[i] = Math.min(0.2, ex * (1 - wr) * 0.4); }
+        if (r > 1 || creep) { any = true; const ex = (creep ? r : r - 1) * rate * dt, wr = Math.abs(d) / (Math.abs(d) + e0 * 2); rot[i] = Math.min(0.2, ex * wr) * (d < 0 ? -0.5 : 1); sq[i] = Math.min(0.2, ex * (1 - wr) * (creep ? 0.12 : 0.4)); }
       }
       M += m[i]; MX += m[i] * c[i];
     }
@@ -285,7 +286,7 @@
     p.fall = 1; p.rim = 9;
   }
   // the wet yield: clay body, water, how tired it is, difficulty (0 relaxed, 1 normal, 2 hard)
-  const yieldWet = (p, diff) => 1050 * CLAYS[p.clay].k * (1.25 - 0.5 * p.w) * (1 - 0.5 * p.f) * [1.4, 1, 0.78][diff == null ? 1 : diff];
+  const yieldWet = (p, diff) => 1300 * CLAYS[p.clay].k * (1.25 - 0.5 * p.w) * (1 - 0.5 * p.f) * [1.4, 1, 0.78][diff == null ? 1 : diff];
   const wheelSag = (p, dt, diff) => sag(p, dt, yieldWet(p, diff), 0.3);
 
   // =========================================================================
@@ -382,11 +383,11 @@
     p.H *= k; p.fl *= k; for (let i = 0; i < N; i++) { p.ro[i] *= k; p.ri[i] *= k; }
     const Hs = p.H;
     // soft in the heat: the same sag, much stiffer, softer near and past maturity, with a soak, in a hot place
-    const over = eff - clay.mat, pyro = Math.exp(1.25 * over) * (1 + o.soak / 30 * 0.6) * [0.7, 1, 1.35][o.diff == null ? 1 : o.diff];
+    const over = eff - clay.mat, pyro = Math.exp(0.7 * over) * (1 + o.soak / 30 * 0.4) * [0.7, 1, 1.35][o.diff == null ? 1 : o.diff];
     const Yk = 2400 * clay.kf / pyro;
     p.w = 0; p.f = 0; p.wob = Math.min(p.wob, 0.5);
     for (let i = 0; i < N; i++) p.st[i] = 0;
-    for (let n = 0; n < 24 && !p.fall; n++) sag(p, 1, Yk, 0.012);
+    for (let n = 0; n < 24 && !p.fall; n++) sag(p, 1, Yk, KCREEP, true);
     if (eff > clay.hi) { ev.push(['bloat', r1(eff - clay.hi)]); bloat(p, eff - clay.hi); }
     if (p.fall) ev.push(['slump', 0]);
     const drop = Math.max(0, Hs - p.H);
@@ -575,15 +576,25 @@
   }
   function fmtMM(v, unit, dec) { return unit ? unit(v, dec) : (dec ? r1(v) : Math.round(v)) + ' mm'; }
   // the pieces an order is made of: [{ name, t, need }]
+  // a cap lid for a jar: thrown like a shallow bowl, turned over, its inside rim 2.5 mm wider than the jar's outside
+  function lidOf(o) {
+    const R = curve(o.t.r)(1), h = typeof o.lid === 'number' ? o.lid : 24, Rl = R + 1.25 + 4.6;
+    return { h, r: [Rl * 0.42, Rl * 0.8, Rl * 0.96, Rl], wall: [3.5, 6.5], floor: [4, 9] };
+  }
   function partsOf(o) {
+    if (o.join) return [{ name: 'Jar', t: o.t }];
     if (o.parts) return o.parts;
-    if (o.lid) return [{ name: 'Jar', t: o.t }, { name: 'Lid', t: o.lid, loose: 1.6 }];
+    if (o.lid) return [{ name: 'Jar', t: o.t }, { name: 'Lid', t: lidOf(o), loose: 1.6 }];
     return Array.from({ length: o.n || 1 }, (x, i) => ({ name: (o.n || 1) > 1 ? 'Piece ' + (i + 1) : 'Pot', t: o.t }));
   }
   // what is thrown for a part (a part of a jar in two: the outline between from and to)
-  function throwTarget(o, i) {
-    const part = partsOf(o)[i];
-    return part;
+  // what is thrown, one after the other: the parts, or the two halves of a jar thrown in two
+  function pieces(o) {
+    if (o.join) {
+      const j = o.join, R = curve(o.t.r), sub = (a, b) => ({ h: o.t.h * (b - a), r: Array.from({ length: 7 }, (x, i) => R(a + (b - a) * i / 6)), wall: o.t.wall, floor: a ? null : o.t.floor });
+      return [{ name: 'Lower part', t: sub(0, j) }, { name: 'Upper part', t: sub(j, 1), upper: true }];
+    }
+    return partsOf(o).map(p => ({ name: p.name === 'Pot' ? o.name : p.name, t: p.t, lid: p.name === 'Lid' }));
   }
 
   // =========================================================================
@@ -665,8 +676,8 @@
     return o;
   }
 
-  const Rules = { N, CLAYS, CONES, TEMPS, KILNS, GLAZES, THICK, WOODS, blank, lump, mass, grams, opened, shape, pull, open, rib, sponge, needle, sag, wheelSag, yieldWet, collapse,
-    measure, capacity, outerAt, innerAt, wallAt, curve, build, join, hours, maturity, firePot, compare, needs, judge, partsOf, throwTarget, tolOf, ideal, pack, unpack, clean, merge, fmtMM };
+  const Rules = { setCreep: v => { KCREEP = v; }, N, CLAYS, CONES, TEMPS, KILNS, GLAZES, THICK, WOODS, blank, lump, mass, grams, opened, shape, pull, open, rib, sponge, needle, sag, wheelSag, yieldWet, collapse,
+    measure, capacity, outerAt, innerAt, wallAt, curve, build, join, hours, maturity, firePot, compare, needs, judge, partsOf, pieces, lidOf, tolOf, ideal, pack, unpack, clean, merge, fmtMM };
   if (NODE) { module.exports = Rules; return; }
   if (typeof window.Cade === 'undefined') return;
   window.__kilnRules = Rules;

@@ -6,7 +6,16 @@
 (function () {
   'use strict';
   const NODE = typeof module === 'object' && !!module.exports;
-  const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
+  const K = NODE ? require('../../core/widget-kit.js') : typeof window !== 'undefined' ? window.CadeKit : null;
+  // the rules run in node, on the page and in a worker: their own chance and clamp
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  function rng(seed) {
+    let h = 2166136261 >>> 0; const t = String(seed);
+    for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    const r = () => { h = (h + 0x6D2B79F5) >>> 0; let z = h; z = Math.imul(z ^ (z >>> 15), z | 1); z ^= z + Math.imul(z ^ (z >>> 7), z | 61); return ((z ^ (z >>> 14)) >>> 0) / 4294967296; };
+    r.int = n => Math.floor(r() * n);
+    return r;
+  }
 
   // =========================================================================
   // The ground. A site is a grid of characters, one per cell:
@@ -72,12 +81,14 @@
     const nx = r.x + DX[dir], ny = r.y + DY[dir];
     if (!inside(s, nx, ny) || isSolid(tile(s, r, ny * s.w + nx)) || (r.sled >= 0 && ny * s.w + nx === r.sled)) { ev(r, { k: 'bump', x: nx, y: ny }); return false; }
     let mv = dir, guard = 0;
+    const been = [ny * s.w + nx];
     step1(s, r, nx, ny);
     while (!r.lost && guard++ < 60) {
       const c = tile(s, r, r.y * s.w + r.x);
-      if (c === '~') mv = mv; else if (SLOPE[c] != null) mv = SLOPE[c]; else break;
+      if (SLOPE[c] != null) mv = SLOPE[c]; else if (c !== '~') break;
       const ax = r.x + DX[mv], ay = r.y + DY[mv];
-      if (!inside(s, ax, ay) || isSolid(tile(s, r, ay * s.w + ax)) || (r.sled >= 0 && ay * s.w + ax === r.sled)) break;
+      if (!inside(s, ax, ay) || isSolid(tile(s, r, ay * s.w + ax)) || (r.sled >= 0 && ay * s.w + ax === r.sled) || been.indexOf(ay * s.w + ax) >= 0) break;   // two slopes facing each other: it rests between them
+      been.push(ay * s.w + ax);
       ev(r, { k: 'slide', d: mv });
       step1(s, r, ax, ay);
     }
@@ -187,23 +198,27 @@
     const r0 = rover(s); r0.t = 3 - D;
     return { s, D, c: 0, sent: [], hist: [r0], inbox: [], ibx: [[]] };
   }
-  // Send one order (the clock moves on by one; the world by one)
-  function send(run, o) {
-    const s = run.s, c = run.c;
-    run.sent.push(o || 'H');
-    run.c = c + 1;
-    const prev = run.hist[c], r = clone(prev); r.t = prev.t + 1; r.ev = [];
-    // what arrives now: the packet stamped c + 1 - D (if the storm left it)
-    const st = c + 1 - run.D;
-    if (st >= 0 && !(prev.lost || prev.won)) { const p = run.sent[st]; if (stormLost(s, st + 3)) r.ev.push({ k: 'lostup', o: p }); else if (p !== 'H') run.inbox.push(p); }
-    if (!(prev.lost || prev.won)) {
-      let o2 = null;
-      const ab = run.inbox.indexOf('X');
-      if (ab >= 0) { run.inbox.splice(0, ab + 1); if (r.prog) r.ev.push({ k: 'abort' }); r.prog = null; o2 = 'X'; }
-      if (!o2 && r.prog) { if (!progStops(s, r)) { r.used += 1; drive(s, r, r.d); if (r.prog && --r.prog[0] <= 0) r.prog = null; o2 = 'g'; } else { r.prog = null; r.ev.push({ k: 'halt' }); } }
-      if (!o2 && run.inbox.length) { o2 = run.inbox.shift(); r.ev.push({ k: 'do', o: o2 }); act(s, r, o2); }
-      if (!r.lost) world(s, r);
+  // One world step of the link: what arrived (p) joins the rover's inbox, then the rover acts. → the next rover (inbox changed in place)
+  function linkStep(s, prev, inbox, p, lostUp) {
+    const r = clone(prev); r.t = prev.t + 1; r.ev = [];
+    if (prev.lost || prev.won) return r;
+    if (lostUp) r.ev.push({ k: 'lostup', o: p }); else if (p && p !== 'H') inbox.push(p);
+    let o2 = null;
+    const ab = inbox.indexOf('X');
+    if (ab >= 0) { inbox.splice(0, ab + 1); if (r.prog) r.ev.push({ k: 'abort' }); r.prog = null; o2 = 'X'; }   // an abort jumps the queue and clears what came before it
+    if (!o2 && r.prog) {
+      if (!progStops(s, r)) { r.used += 1; drive(s, r, r.d); r.ev.push({ k: 'prog' }); if (r.prog && --r.prog[0] <= 0) r.prog = null; o2 = 'g'; }
+      else { r.prog = null; r.ev.push({ k: 'halt' }); }
     }
+    if (!o2 && inbox.length) { o2 = inbox.shift(); r.ev.push({ k: 'do', o: o2 }); act(s, r, o2); }
+    if (!r.lost) world(s, r);
+    return r;
+  }
+  // Send one order: the clock moves on by one, and the world with it
+  function send(run, o) {
+    const c = run.c, st = c + 1 - run.D;
+    run.sent.push(o || 'H'); run.c = c + 1;
+    const r = linkStep(run.s, run.hist[c], run.inbox, st >= 0 ? run.sent[st] : null, st >= 0 && stormLost(run.s, st + 3));
     run.hist.push(r); run.ibx.push(run.inbox.slice());
     return r;
   }
@@ -312,7 +327,7 @@
     cells.push(-1);
     return cells;
   }
-  const sevenAt = (s, t) => (s.seven ? s.seven[K.clamp(t + 3, 0, s.seven.length - 1)] : -1);
+  const sevenAt = (s, t) => (s.seven ? s.seven[clamp(t + 3, 0, s.seven.length - 1)] : -1);
 
   // =========================================================================
   // What the cameras see. → { cells: [i …] } from a rover pose
@@ -343,7 +358,7 @@
   // =========================================================================
   // recipe: { w, h, rock, dust, slopes, crev, ice, devils, vents, shade, samples, cores, repair, tow, track, night, storm, relay, D, min, max, need }
   function make(rc, seed) {
-    const R = K.rng(seed), w = rc.w, h = rc.h, g = new Array(w * h).fill(rc.base || '.');
+    const R = rng(seed), w = rc.w, h = rc.h, g = new Array(w * h).fill(rc.base || '.');
     const at = (x, y) => y * w + x, free = i => g[i] === '.' || g[i] === ',';
     const sx = 0 + R.int(2), sy = h - 1 - R.int(Math.max(1, h >> 1)), gx = w - 1 - R.int(2), gy = R.int(Math.max(1, h >> 1));
     const keep = new Set();
@@ -356,7 +371,7 @@
       const ng = 1 + R.int(2); for (let q = 0; q < ng; q++) gaps.add(R.int(len));
       let off = pos;
       for (let a = 0; a < len; a++) {
-        if (R() < 0.3) off = K.clamp(off + (R() < 0.5 ? -1 : 1), 1, (vert ? w : h) - 2);
+        if (R() < 0.3) off = clamp(off + (R() < 0.5 ? -1 : 1), 1, (vert ? w : h) - 2);
         const i = vert ? at(off, a) : at(a, off);
         if (gaps.has(a)) { if (rc.ice && R() < 0.75) put(i, 'i'); } else put(i, 'X');
       }
@@ -375,7 +390,7 @@
     const devils = [];
     for (let k = 0; k < (rc.devils || 0); k++) {
       const bw = 1 + R.int(4), bh = 1 + R.int(3), x0 = 1 + R.int(Math.max(1, w - bw - 2)), y0 = R.int(Math.max(1, h - bh - 1)), path = [];
-      if (R() < 0.35) { const vert = R() < 0.5, n = 3 + R.int(4); for (let a = 0; a < n; a++) path.push(vert ? [x0, K.clamp(y0 + a, 0, h - 1)] : [K.clamp(x0 + a, 0, w - 1), y0]); for (let a = n - 2; a > 0; a--) path.push(path[a]); }
+      if (R() < 0.35) { const vert = R() < 0.5, n = 3 + R.int(4); for (let a = 0; a < n; a++) path.push(vert ? [x0, clamp(y0 + a, 0, h - 1)] : [clamp(x0 + a, 0, w - 1), y0]); for (let a = n - 2; a > 0; a--) path.push(path[a]); }
       else { for (let x = x0; x < x0 + bw; x++) path.push([x, y0]); for (let y = y0; y < y0 + bh; y++) path.push([x0 + bw, y]); for (let x = x0 + bw; x > x0; x--) path.push([x, y0 + bh]); for (let y = y0 + bh; y > y0; y--) path.push([x0, y]); }
       const ok = path.filter(p => inside({ w, h }, p[0], p[1]));
       if (ok.length < 3) continue;
@@ -389,7 +404,7 @@
     place('*', rc.samples || 0); place('x', rc.cores || 0);
     if (rc.repair) { place('p', 1); const i = spot(); if (i >= 0) g[i] = 'P'; }
     if (rc.tow) { const i = spot(); if (i >= 0) g[i] = 'T'; }
-    if (rc.track) { let x = sx + 1, y = sy; for (let k = 0; k < rc.track; k++) { const d = R() < 0.5 ? 1 : (gy < y ? 0 : 2); x = K.clamp(x + DX[d] * (1 + R.int(2)), 0, w - 1); y = K.clamp(y + DY[d] * (1 + R.int(2)), 0, h - 1); const i = at(x, y); if (free(i) && !keep.has(i)) g[i] = ':'; } }
+    if (rc.track) { let x = sx + 1, y = sy; for (let k = 0; k < rc.track; k++) { const d = R() < 0.5 ? 1 : (gy < y ? 0 : 2); x = clamp(x + DX[d] * (1 + R.int(2)), 0, w - 1); y = clamp(y + DY[d] * (1 + R.int(2)), 0, h - 1); const i = at(x, y); if (free(i) && !keep.has(i)) g[i] = ':'; } }
     g[at(sx, sy)] = '@'; g[at(gx, gy)] = 'G';
     const rows = []; for (let y = 0; y < h; y++) rows.push(g.slice(y * w, y * w + w).join(''));
     const raw = { map: rows.join('|'), d: [0, 1][R.int(2)], D: rc.D || 3, night: 0, devils, vents, shade, storm: rc.storm || null, relay: rc.relay || [] };
@@ -410,6 +425,71 @@
       devils: (raw.devils || []).map(v => [v[0], v[1].split(' ').map(p => { const q = p.split(','), z = to(+q[0], +q[1]); return z[0] + ',' + z[1]; }).join(' ')]),
       vents: (raw.vents || []).map(v => { const z = to(v[0], v[1]); return [z[0], z[1], v[2], v[3]]; }) });
   }
+  // The recipes of the eight parts: part 1..8, i 0..7 (survey and daily use them too)
+  function recipe(n, i) {
+    const t = { target: 15 + 2 * n + 2 * i };
+    const R = {
+      1: () => Object.assign({ w: 9 + (i > 4), h: 10 + (i > 5), rock: 0.12 + i * 0.01, clusters: 1 + (i >> 1), samples: i === 3 || i === 6 ? 1 : i === 5 ? 2 : 0, min: 14 + i, max: 30 + i * 2, key: ['rock'] }, i === 7 ? { night: 6, shelter: 1 } : {}),
+      2: () => ({ w: 9 + (i >> 1), h: 9 + (i >> 1), rock: 0.08, clusters: 1, dust: i === 1 ? 0 : 2 + (i >> 2), dustSize: 7, slopes: i === 1 ? 3 : i > 3 ? 1 + (i & 1) : 0, cores: i === 4 || i >= 6 ? 1 + (i === 7) : 0, min: 15 + i, max: 34 + i * 2, key: i === 1 ? ['slope'] : ['dust', 'slope'] }),
+      3: () => ({ w: 9 + (i >> 1), h: 9 + (i >> 2), rock: 0.1, clusters: 1, devils: 1 + (i > 2) + (i > 5), dust: i > 3 ? 1 : 0, slopes: i > 4 ? 1 : 0, samples: i === 3 || i === 7 ? 1 : 0, min: 16 + i, max: 36 + i * 2, key: ['devils'] }),
+      4: () => ({ w: 9 + (i >> 1), h: 10 + (i >> 2), rock: 0.11, clusters: 2, shade: 2 + (i > 3), repair: i === 2 || i === 5 || i === 7, devils: i > 4 ? 1 : 0, dust: i > 3 ? 1 : 0, night: i === 1 || i === 4 || i === 7 ? 8 : 0, min: 16 + i, max: 38 + i * 2, key: ['shade'], need: i === 2 || i === 5 || i === 7 ? [] : ['shade'] }),
+      5: () => ({ w: 9 + (i >> 1), h: 10 + (i >> 2), rock: 0.12, clusters: 2, storm: [3 + (i & 1), 200, 3 + (i > 4), 1].concat(i > 5 ? [2] : []), D: i === 1 || i >= 4 ? 4 : 3, dust: i > 1 ? 1 : 0, slopes: i > 2 ? 1 : 0, devils: i > 5 ? 1 : 0, samples: i === 2 || i === 6 ? 1 : 0, min: 17 + i, max: 40 + i * 2, key: ['storm'] }),
+      6: () => ({ w: 9 + (i >> 1), h: 10 + (i >> 2), base: ',', rock: 0.09, clusters: 1, crev: 1 + (i > 3), ice: true, iceField: i === 1 || i > 4 ? 2 : 0, tow: i === 2 || i === 4 || i === 6, dust: i > 5 ? 1 : 0, min: 17 + i, max: 40 + i * 2, key: ['ice'], need: i === 2 || i === 4 || i === 6 ? [] : ['ice'] }),
+      7: () => ({ w: 10 + (i >> 1), h: 10 + (i >> 2), rock: 0.1, clusters: 2, track: i === 1 || i === 3 || i === 6 ? 6 : 0, vents: i === 2 || i === 4 || i === 7 ? 3 : i > 4 ? 1 : 0, relay: [[6, 12], [22, 30], [44, 54]], dust: i > 3 ? 1 : 0, slopes: 1, devils: i > 5 ? 1 : 0, min: 18 + i, max: 42 + i * 2, key: ['vents', 'rock'] }),
+      8: () => ({ w: 11 + (i >> 1), h: 12 + (i >> 2), base: i > 1 ? ',' : '.', rock: 0.1, clusters: 2, dust: 1 + (i & 1), slopes: 1, devils: 1 + (i > 4), vents: i > 2 ? 1 : 0, crev: i > 1 ? 1 : 0, ice: true, shade: i > 3 ? 2 : 0, storm: i === 5 ? [6, 200, 4, 2] : null, D: i === 5 ? 4 : 3, samples: i === 1 || i === 6 ? 1 : 0, cores: i === 4 ? 1 : 0, night: i === 7 ? 9 : 0, min: 22 + i, max: 50 + i * 2, key: ['devils', 'ice', 'dust'] })
+    };
+    return Object.assign(R[clamp(n, 1, 8)](), t);
+  }
+  function neutral(raw, what) {
+    const o = Object.assign({}, raw);
+    if (what === 'dust') o.map = raw.map.replace(/~/g, '.');
+    if (what === 'slope') o.map = raw.map.replace(/[\^><v]/g, '.');
+    if (what === 'rock') o.map = raw.map.replace(/#/g, '.');
+    if (what === 'ice') o.map = raw.map.replace(/i/g, 'X');
+    if (what === 'vents') o.vents = [];
+    if (what === 'devils') o.devils = [];
+    if (what === 'shade') o.shade = [];
+    if (what === 'storm') o.storm = null;
+    return o;
+  }
+  // How good a made site is: the shortest way must need what the part is about. → { sol, m, delta, score } | null
+  function judge(raw, rc) {
+    const s = parse(raw), sol = solve(s, { max: 90, cap: 250000 });
+    if (!sol || sol.t < rc.min || sol.t > rc.max) return null;
+    const m = measure(s, sol.sol), deltas = {};
+    let delta = 0;
+    for (const k of rc.key) { const v = solve(parse(neutral(raw, k)), { max: 90, cap: 250000 }), dd = v ? Math.abs(v.t - sol.t) : 8; deltas[k] = dd; delta += Math.min(dd, 8); }
+    const matters = k => deltas[k] || ((k === 'dust' || k === 'slope') && m.slides) || (k === 'devils' && (m.pushes || m.waits)) || (k === 'shade' && m.shade) || (k === 'ice' && m.cracks) || (k === 'storm' && m.waits);
+    const need = rc.need || rc.key;
+    if (need.length && !need.some(matters)) return null;
+    if (rc.night) raw.night = sol.t + rc.night;
+    const useful = m.slides + m.waits * 2 + m.pushes * 2 + m.cracks * 2;
+    const score = -Math.abs(sol.t - (rc.target || 24)) * 1.3 + sol.t * 0.15 + delta * 3 + Math.min(useful, 10) * 1.5 + m.turnsLR * 0.4 - m.bumps * 2;
+    return { sol, m, delta, score };
+  }
+  // Cells the orbiter could not make out: drifts, thin ice, some around them (and some anywhere from part 5 on)
+  function unknowns(raw, seed, part) {
+    const s = parse(raw), out = new Set(), R = rng(seed);
+    s.g.forEach((c, i) => {
+      if (c === '~' || c === 'i' || (part >= 5 && R() < 0.06 && c !== 'G')) {
+        out.add(i);
+        [-1, 1, -s.w, s.w].forEach(d => { const j = i + d; if (j >= 0 && j < s.g.length && R() < 0.45 && s.g[j] !== 'G' && Math.abs((j % s.w) - (i % s.w)) <= 1) out.add(j); });
+      }
+    });
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) out.delete(s.start + dx + dy * s.w);
+    return [...out].sort((a, b) => a - b);
+  }
+  // The best of a few made sites, finished: → raw site with par and sol
+  function pick(rc, seed, tries, part) {
+    let best = null;
+    for (let k = 0; k < tries; k++) { const r = make(rc, seed + ':' + k), j = judge(r, rc); if (j && (!best || j.score > best.score)) best = Object.assign({ raw: r }, j); }
+    if (!best) return null;
+    const raw = best.raw, s = parse(raw), pw = solvePower(s, { max: 120 });
+    raw.unk = unknowns(raw, 'unk:' + seed, part || 1);
+    if (rc.shelter) raw.shelter = 1;
+    return Object.assign(raw, { par: [best.sol.t, pw ? Math.min(pw.p, best.sol.p) : best.sol.p], sol: best.sol.sol, score: +best.score.toFixed(1) });
+  }
+
   // What the solution does: slides, waits, cracks, pushes … for the measure of a site
   function measure(s, sol) {
     let r = rover(s); r = stepWith(s, r, null); r = stepWith(s, r, null);
@@ -430,8 +510,8 @@
   // =========================================================================
   function clean(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
-    const o = { at: K.clamp(Math.floor(raw.at) || 1, 1, 999), st: {}, pf: {}, ch: {}, seen: {}, pics: [], end: {}, d: {}, sv: K.clamp(Math.floor(raw.sv) || 1, 1, 9999) };
-    Object.keys(raw.st || {}).forEach(k => { const v = raw.st[k]; if (/^[a-z0-9-]{1,24}$/.test(k) && Array.isArray(v) && v.length >= 3) o.st[k] = [Math.max(0, v[0] | 0), Math.max(0, v[1] | 0), K.clamp(v[2] | 0, 0, 3)]; });
+    const o = { at: clamp(Math.floor(raw.at) || 1, 1, 999), st: {}, pf: {}, ch: {}, seen: {}, pics: [], end: {}, d: {}, sv: clamp(Math.floor(raw.sv) || 1, 1, 9999) };
+    Object.keys(raw.st || {}).forEach(k => { const v = raw.st[k]; if (/^[a-z0-9-]{1,24}$/.test(k) && Array.isArray(v) && v.length >= 3) o.st[k] = [Math.max(0, v[0] | 0), Math.max(0, v[1] | 0), clamp(v[2] | 0, 0, 3)]; });
     ['pf', 'seen', 'end'].forEach(f => Object.keys(raw[f] || {}).forEach(k => { if (/^[a-z0-9-]{1,32}$/.test(k) && raw[f][k]) o[f][k] = 1; }));
     Object.keys(raw.ch || {}).forEach(k => { const v = raw.ch[k]; if (/^[a-z0-9-]{1,24}$/.test(k) && typeof v === 'string' && v.length < 24) o.ch[k] = v; });
     (Array.isArray(raw.pics) ? raw.pics : []).forEach(p => { if (Array.isArray(p) && p.length === 7 && typeof p[0] === 'string' && p.slice(1).every(n => typeof n === 'number' && isFinite(n)) && o.pics.length < 120) o.pics.push(p.slice()); });
@@ -451,7 +531,7 @@
     return o;
   }
 
-  const Rules = { DX, DY, DIRS, SLOPE, NAMES, COST, isSolid, isFlat, parse, rover, clone, tile, act, world, stepWith, done, link, send, newest, arrives, frameLost, tauOf,
-    solve, solvePower, sendsOf, play, sevenPath, sevenAt, sight, make, orient, measure, devilAt, ventOn, stormLost, relayOn, clean, merge, progStops, inside };
+  const Rules = { linkStep, DX, DY, DIRS, SLOPE, NAMES, COST, isSolid, isFlat, parse, rover, clone, tile, act, world, stepWith, done, link, send, newest, arrives, frameLost, tauOf,
+    solve, solvePower, sendsOf, play, sevenPath, sevenAt, sight, make, orient, measure, recipe, neutral, judge, unknowns, pick, rng, clamp, devilAt, ventOn, stormLost, relayOn, clean, merge, progStops, inside };
   if (NODE) { module.exports = Rules; return; }
 })();

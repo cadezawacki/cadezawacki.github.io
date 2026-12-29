@@ -441,33 +441,40 @@
   const meters = ft => { const v = ft * 0.3; return (Math.round(v * 10) / 10).toString(); };
   function units(s, metric) {
     if (!metric) return s;
-    return s.replace(/(\d[\d,]*)(-| )(foot|feet|ft\.)/g, (m, n, sep, u) => meters(+n.replace(/,/g, '')) + (sep === '-' ? '-meter' : ' m'));
+    return s.replace(/(\d[\d,]*)(-| )(foot|feet|ft\.)( [A-Z]|$)?/g, (m, n, sep, u, next) => meters(+n.replace(/,/g, '')) + (sep === '-' ? '-meter' : ' m') + (next != null && u === 'ft.' ? '.' + next : next || '')).replace(/(\d[\d,]*)(-| )(miles?|mile)\b/g, (m, n, sep) => (Math.round(+n.replace(/,/g, '') * 16) / 10) + (sep === '-' ? '-kilometer' : ' km'));
   }
-  // what in a text rolls: an attack bonus, a damage formula, a DC, dice
-  function rollable(h, ctx) {
-    // h is escaped HTML text without tags inside the parts we touch
-    const tag = (f, label, kind, extra) => '<button type="button" class="dn-r ' + kind + '" data-roll="' + esc(f) + '"' + (extra || '') + '>' + label + '</button>';
-    h = h.replace(/(Melee or Ranged|Melee|Ranged)( Weapon| Spell)? Attack(?: Roll)?:(<\/[bi]>)? ([+−-]\d+)( to hit)?/g, (m, a, b, c, n, t) => (a + (b || '') + ' Attack' + (/Roll/.test(m) ? ' Roll' : '') + ':' + (c || '') + ' ') + tag('1d20' + n.replace('−', '-'), n.replace('-', '−') + (t || ''), 'hit', ' data-what="' + esc((ctx && ctx.what) || 'Attack') + '"'));
-    h = h.replace(/([+−-]\d+) to hit/g, (m, n) => tag('1d20' + n.replace('−', '-'), n.replace('-', '−') + ' to hit', 'hit'));
-    h = h.replace(/(\d+) \((\d+d\d+(?: ?[+−-] ?\d+)?)\)/g, (m, avg, f) => tag(f.replace(/ /g, '').replace('−', '-'), avg + ' (' + f + ')', 'dmg'));
-    h = h.replace(/(^|[^\w>"=-])(\d*d(?:4|6|8|10|12|20|100)(?: ?[+−] ?\d+)?)(?![\w<])/g, (m, pre, f) => pre + tag(f.replace(/ /g, '').replace('−', '-'), f, 'dice'));
-    h = h.replace(/\bDC (\d+)/g, (m, n) => '<button type="button" class="dn-r dc" data-dc="' + n + '">DC ' + n + '</button>');
-    return h;
+  // what in a text rolls: an attack bonus, a damage formula, a DC, dice (in the text between tags, never inside a button)
+  const RR = /([+−-]\d+) to hit|(Attack Roll|Attack): ([+−-]\d+)|(\d+) \((\d+d\d+(?: ?[+−-] ?\d+)?)\)|\bDC (\d+)|(^|[^\w])(\d*d(?:100|20|12|10|8|6|4)(?: ?[+−] ?\d+)?)(?!\w)/g;
+  const fx = s => s.replace(/ /g, '').replace(/−/g, '-');
+  const rbtn = (f, label, kind) => '<button type="button" class="dn-r ' + kind + '" data-roll="' + esc(f) + '">' + label + '</button>';
+  function rollable(h) {
+    let inBtn = 0;
+    return h.split(/(<[^>]+>)/).map(part => {
+      if (part[0] === '<') { if (/^<button\b/.test(part)) inBtn++; else if (/^<\/button>/.test(part)) inBtn = Math.max(0, inBtn - 1); return part; }
+      if (inBtn) return part;
+      return part.replace(RR, (m, h1, a, h2, avg, f, dc, pre, d) => {
+        if (h1) return rbtn('1d20' + fx(h1), h1.replace('-', '−') + ' to hit', 'hit');
+        if (a) return a + ': ' + rbtn('1d20' + fx(h2), h2.replace('-', '−'), 'hit');
+        if (avg) return rbtn(fx(f), avg + ' (' + f + ')', 'dmg');
+        if (dc) return '<button type="button" class="dn-r dc" data-dc="' + dc + '">DC ' + dc + '</button>';
+        return pre + rbtn(fx(d), d, 'dice');
+      });
+    }).join('');
   }
   // the inline parts of one line of text
-  function inline(s, ctx) {
+  function inline(s, ctx, asList) {
     let h = esc(s);
     h = h.replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(“"])_(\S.*?)_(?=$|[\s).,;:!?”"])/g, '$1<i>$2</i>').replace(/(^|[^\w*])\*(\S[^*]*?)\*(?!\w)/g, '$1<i>$2</i>');
     if (ctx && ctx.metric) h = units(h, true);
-    if (!ctx || ctx.rolls !== false) h = rollable(h, ctx);
-    if (ctx && ctx.link) h = ctx.link(h);
+    if (ctx && ctx.link) h = (asList && ctx.linkList ? ctx.linkList : ctx.link)(h);
+    if (!ctx || ctx.rolls !== false) h = rollable(h);
     return h;
   }
   function md(text, ctx) {
     const lines = String(text || '').replace(/\r/g, '').split('\n'), out = [];
     let list = null, table = null;
     const flush = () => {
-      if (list) { out.push('<ul>' + list.map(x => '<li>' + inline(x, ctx) + '</li>').join('') + '</ul>'); list = null; }
+      if (list) { out.push('<ul>' + list.map(x => '<li>' + inline(x, ctx, /^(\*\*)?(At Will|Cantrips|\d+\/Day|\d+(st|nd|rd|th) level)/i.test(x)) + '</li>').join('') + '</ul>'); list = null; }
       if (table) {
         const rows = table.filter(r => !/^\|?\s*:?-{2,}/.test(r.replace(/\s/g, '') ? r.trim() : r)).map(r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
         const head = rows.length > 1 && /^\|?[\s|:-]+\|?$/.test((table[1] || '').trim()) ? rows.shift() : null;
@@ -580,7 +587,12 @@
     return { round: K.clamp(f.round | 0 || 1, 1, 9999), turn: K.clamp(f.turn | 0, 0, Math.max(0, list.length - 1)), list, on: f.on ? 1 : 0 };
   }
 
-  const Model = { AB, ABN, mod, sg, pbOf, pbCR, crText, XP_CR, ORD, parseDice, roll, critOf, avgOf, diceText, STD, BUY, BUDGET, buyCost, rollScores, CL, MC, canMulti, classOf, subsOf, subLevel, asiLevels, coreOf, cell, cellN,
+  const LICENSE = [
+    'This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+    'This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.'
+  ];
+
+  const Model = { LICENSE, AB, ABN, mod, sg, pbOf, pbCR, crText, XP_CR, ORD, parseDice, roll, critOf, avgOf, diceText, STD, BUY, BUDGET, buyCost, rollScores, CL, MC, canMulti, classOf, subsOf, subLevel, asiLevels, coreOf, cell, cellN,
     newChar, levelOf, speciesBonus, speciesSkills, backgroundSkills, backgroundAbilities, backgroundFeat, scoresOf, slotsOf, resourcesOf, compute, maxSpellLevel, spellList, rest, spendHitDie, hurt, heal,
     encounter, RATING, norm, lev, makeIndex, search, esc, md, inline, units, rollable, sortFight, nextTurn, prevTurn, hpOf, damage, cleanChar, cleanOwn, cleanNote, cleanFight, STORES };
   if (NODE) { module.exports = Model; return; }

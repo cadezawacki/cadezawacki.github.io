@@ -1,0 +1,88 @@
+/* On Camera: the frame is the kit's; the camera body (stage, shutter) stays dark in both themes */
+.oncamera { gap: 6px; }
+.oncamera .oc-top { display: flex; align-items: flex-start; gap: 10px; flex: none; min-height: 38px; }
+.oncamera .oc-desk { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; line-height: 1.3; color: var(--text-muted); }
+.oncamera .oc-desk b { color: var(--text); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oncamera .oc-desk span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; transition: color .2s; }
+.oncamera .oc-desk span.tip { color: var(--accent); font-weight: 700; }
+.oncamera .oc-cnt { flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 34px; }
+.oncamera .oc-cnt b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--text); }
+.oncamera.oc-bigtext .oc-desk { font-size: 14.5px; } .oncamera.oc-bigtext .oc-desk b { font-size: 15px; }
+.oncamera .ck-stage { background: #101113; border-radius: 10px; overflow: hidden; }
+.oncamera .ck-stage > canvas { position: absolute; left: 0; top: 0; }
+.oncamera.oc-load .ck-stage::after { content: ''; position: absolute; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #555; border-top-color: #ddd; animation: oc-spin .8s linear infinite; }
+@keyframes oc-spin { to { transform: rotate(360deg); } }
+/* before the start: the card over the lower part of the scene */
+.oncamera { position: relative; }
+.oncamera .oc-card { position: absolute; z-index: 5; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(92%, 460px); padding: 12px 14px; border-radius: 12px; background: rgba(16, 17, 20, .9); color: #ece7dc; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); display: flex; flex-direction: column; gap: 7px; animation: ck-fade .3s; }
+.oncamera .oc-card[hidden] { display: none; }
+.oncamera .oc-card-t { font-size: 12px; color: #b9b3a6; } .oncamera .oc-card-t b { color: #fff; font-size: 15px; display: block; margin-top: 1px; }
+.oncamera .oc-card-d { font-size: 13.5px; line-height: 1.38; }
+.oncamera .oc-card-g { display: flex; flex-wrap: wrap; gap: 5px; }
+.oncamera .oc-card-g .ck-chip { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .14); color: #d8d2c4; cursor: default; }
+.oncamera .oc-card-r { display: flex; align-items: flex-end; gap: 8px; }
+.oncamera .oc-card-r .oc-card-g { flex: 1 1 0; }
+.oncamera .oc-card .ck-b { flex: none; min-width: 110px; }
+.oncamera .oc-card-h { font-size: 12px; color: #e8b04a; font-weight: 700; }
+.oncamera.ck-wide .oc-card { position: static; transform: none; width: var(--ck-side); left: auto; bottom: auto; }
+.ck-touch .oncamera .oc-card { bottom: 92px; }
+/* the deck: speed, zoom, the bag, the big round shutter */
+.oncamera .oc-deck { align-items: stretch; }
+.oncamera .oc-deck .ck-tool { flex: 1 1 0; min-width: 0; }
+.oncamera .oc-deck .ck-tool span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.oncamera .oc-shutter { flex: none; width: 64px; height: 64px; align-self: center; border-radius: 50%; border: 3px solid #2a2c30; background: #d9d4c8; display: grid; place-items: center; cursor: pointer; padding: 0; box-shadow: 0 2px 0 #1a1b1e, inset 0 -3px 0 rgba(0, 0, 0, .15); transition: transform 70ms, background .15s; -webkit-tap-highlight-color: transparent; }
+.oncamera .oc-shutter i { width: 38px; height: 38px; border-radius: 50%; background: #c4352a; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); }
+.oncamera .oc-shutter:active { transform: translateY(2px) scale(.97); }
+.oncamera .oc-shutter.wait i { background: #7a4a44; }
+.oncamera .oc-shutter:disabled { opacity: .45; }
+.oncamera.oc-left .oc-deck { flex-direction: row-reverse; }
+.oncamera.ck-wide .oc-deck { flex-direction: row; }
+.oncamera.ck-wide .oc-deck .oc-shutter { order: -1; flex: 0 0 72px; width: 72px; height: 72px; margin: 0 calc(50% - 36px) 4px; }
+.oncamera.ck-wide.oc-left .oc-deck .oc-shutter { order: 9; margin: 4px calc(50% - 36px) 0; }
+.oncamera.ck-wide .oc-top { flex-wrap: wrap; }
+.oncamera.ck-wide .oc-desk { flex-basis: 100%; }
+/* the contact sheet */
+.oc-contact { display: flex; flex-direction: column; gap: 8px; }
+.oc-big { display: block; align-self: center; border-radius: 3px; background: #111; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.oc-strip { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 8px; background: #17181b; }
+.oc-frame { position: relative; padding: 3px 3px 15px; border: 0; border-radius: 3px; background: #27292d; cursor: pointer; line-height: 0; }
+.oc-frame canvas { display: block; background: #000; }
+.oc-frame span { position: absolute; left: 6px; bottom: 1px; font: 700 12px/14px ui-monospace, Menlo, monospace; color: #e8a33a; }
+.oc-frame.best::after { content: '★'; position: absolute; right: 5px; bottom: 0; font: 12px/15px sans-serif; color: #e8c04a; }
+.oc-frame[aria-pressed="true"] { outline: 3px solid #d33a2c; outline-offset: 1px; border-radius: 50% / 40%; }
+.oc-marks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 12.5px; }
+.oc-verdict { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.oc-verdict b.v-front { color: var(--success, #3f8f5a); } .oc-verdict b.v-inside { color: var(--text); } .oc-verdict b.v-spike { color: var(--error, #c4352a); }
+.oc-verdict span { font-variant-numeric: tabular-nums; color: var(--text-muted); font-weight: 700; }
+.oc-verdict em { font-style: normal; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 9px; background: var(--ck-soft); color: var(--accent); }
+.oc-row { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.oc-row span { width: 84px; flex: none; }
+.oc-m { flex: 1 1 0; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; display: block; }
+.oc-m i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.oc-set { grid-column: 1 / -1; font: 600 12px/1.4 ui-monospace, Menlo, monospace; color: var(--text-muted); }
+/* the desk and the page */
+.oc-desk-res { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 8px; }
+.oc-page { display: block; box-shadow: 0 2px 10px rgba(0, 0, 0, .28); border-radius: 2px; }
+.oc-say { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text); max-width: 520px; }
+.oc-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.oc-alb { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border: var(--ck-line); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 12px; cursor: pointer; }
+.oc-alb canvas { width: 150px; height: 177px; background: #eee6d3; }
+.oc-alb span { text-align: center; }
+.oc-pv { display: flex; justify-content: center; }
+.oc-roll { display: flex; flex-direction: column; gap: 12px; }
+.oc-roll figure { margin: 0; } .oc-roll figure canvas { display: block; border-radius: 2px; background: #000; }
+.oc-roll figcaption { font: 600 12px/1.6 ui-monospace, Menlo, monospace; color: var(--text-muted); }
+.oc-roll figure.on figcaption { color: var(--accent); }
+.oc-career .oc-part { margin: 14px 4px 2px; font-size: 14px; display: flex; flex-direction: column; } .oc-career .oc-part:first-child { margin-top: 0; }
+.oc-career .oc-part small { font-weight: 500; font-size: 12px; color: var(--text-muted); }
+.oc-career .oc-no { width: 24px; flex: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: 12.5px; }
+.oc-career .ck-row[aria-current] { background: var(--ck-soft); }
+.oc-career .ck-row .ck-i { width: 14px; height: 14px; vertical-align: -2px; }
+.oc-letters { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
+.oc-letter { padding: 12px 14px; border-radius: 6px; background: color-mix(in srgb, #f3ead6 82%, var(--surface)); color: #2a2622; font: 14px/1.5 Georgia, 'Times New Roman', serif; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.oc-letter h4 { margin: 0 0 6px; font: 700 12.5px/1.3 -apple-system, system-ui, sans-serif; color: #6a5a44; letter-spacing: .02em; }
+.oc-letter p { margin: 0 0 6px; } .oc-letter p:last-child { margin: 0; }
+.oc-letter.new { outline: 2px solid var(--accent); }
+.oc-letters > p { margin: 0; font-size: 15px; line-height: 1.55; }
+.oc-settings { display: flex; flex-direction: column; gap: 12px; }
+.oc-hint { margin: -6px 0 0; font-size: 12px; color: var(--text-muted); }

@@ -135,7 +135,7 @@
     { id: 'remains', code: 'T-00', name: 'Human remains', cls: 'A', per: 412, price: 0, from: ['be', 'od'], pk: 'coffin', story: true },
     { id: 'bells', code: 'T-95', name: 'Church fittings', alias: ['Organ parts'], cls: 'A', per: 90, price: 40, from: ['be', 'od'], pk: 'crates' },
     { id: 'saltpeter', code: 'T-X1', name: 'Saltpeter', alias: ['Blue salt', 'Garden salt'], cls: 'X', per: 50, price: 20, banned: true, from: ['qu', 'ca'], pk: 'sacks' },
-    { id: 'rifles', code: 'T-X2', name: 'Firearms', alias: ['Sporting goods', 'Hardware, long'], cls: 'X', per: 40, price: 90, banned: true, from: ['qu', 'tu'], pk: 'cases' },
+    { id: 'rifles', code: 'T-X2', name: 'Firearms', alias: ['Sporting goods', 'Long hardware'], cls: 'X', per: 40, price: 90, banned: true, from: ['qu', 'tu'], pk: 'cases' },
     { id: 'poppy', code: 'T-X3', name: 'Poppy gum', alias: ['Black resin', 'Lamp gum'], cls: 'X', per: 10, price: 200, banned: true, from: ['as', 'qu'], pk: 'tins' }
   ];
 

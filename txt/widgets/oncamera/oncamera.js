@@ -563,8 +563,8 @@
       html: `
         <div class="oc-top"><div class="oc-desk"><b data-v="title"></b><span data-v="desk"></span></div>
           <div class="oc-cnt"><span class="ck-k">Time</span><b data-v="clock">0:00</b></div><div class="oc-cnt"><span class="ck-k">Film</span><b data-v="left">0</b></div></div>
-        <div class="ck-stage"><canvas class="ck-hold" role="img" aria-label="Viewfinder"></canvas>
-          <div class="oc-card" hidden><div class="oc-card-t"></div><div class="oc-card-d"></div><div class="oc-card-g"></div><button class="ck-b go" data-act="go">${K.icon('play')}<span>Start</span></button></div></div>
+        <div class="ck-stage"><canvas class="ck-hold" role="img" aria-label="Viewfinder"></canvas></div>
+        <div class="oc-card" hidden><div class="oc-card-t"></div><div class="oc-card-d"></div><div class="oc-card-h" hidden></div><div class="oc-card-r"><div class="oc-card-g"></div><button class="ck-b go" data-act="go">${K.icon('play')}<span>Start</span></button></div></div>
         <div class="ck-bar oc-deck">
           <button class="ck-tool" data-act="speed" aria-label="Shutter speed">${K.icon('timer')}<span data-v="speed">1/250</span></button>
           <button class="ck-tool" data-zoom="-1" aria-label="Zoom out">${K.icon('zoomout')}<span>Wide</span></button>
@@ -608,7 +608,6 @@
       G.S.fl = G.S.allFl = (o.resume && o.resume.fl) || [];
       F.unsheet(); card(); hud(); layout(); snd.stopAmb();
       if (G.phase === 'live') snd.ambient(S.amb);
-      if (i === 0 && !o.daily) F.coach('Drag to look around. Press Start when you are ready', 'aim');
       L.start(); idle = 0;
     }
     function resumeOrBegin() {
@@ -630,8 +629,9 @@
       if (c.hidden) return;
       c.querySelector('.oc-card-t').innerHTML = (G.daily ? 'Today · ' : part.paper + ' · ') + '<b>' + K.esc(E.title) + '</b>';
       c.querySelector('.oc-card-d').textContent = E.brief;
+      const hint = c.querySelector('.oc-card-h'); hint.hidden = G.i !== 0 || !!G.daily || !!D.state.done[E.id]; hint.textContent = LIB.ST.firstHint || '';
       const gear = gearList();
-      c.querySelector('.oc-card-g').innerHTML = gear.map(x => '<span class="ck-chip">' + K.esc(x) + '</span>').join('') + '<span class="ck-chip">' + K.plural(G.S.frames, 'frame') + '</span>' + (G.S.iso ? '<span class="ck-chip">ISO ' + [100, 200, 400, 800, 1600, 3200][G.S.iso >> 1 << 0 && G.S.iso / 1 | 0] + '</span>' : '');
+      c.querySelector('.oc-card-g').innerHTML = gear.map(x => '<span class="ck-chip">' + K.esc(x) + '</span>').join('') + '<span class="ck-chip">' + K.plural(G.S.frames, 'frame') + '</span>' + (G.S.iso ? '<span class="ck-chip">ISO ' + ISO(G.S.iso) + '</span>' : '');
     }
     const ISO = s => Math.round(100 * Math.pow(2, s));
     function gearList() { const S = G.S; return [LENS[S.lens[0]].name].concat(S.lens.slice(1).map(l => LENS[l].name)).concat(S.gear.map(g => GEAR[g].name)); }
@@ -1023,7 +1023,7 @@
       const rh = Math.max(44, Math.min(60, h * 0.1)), info = 22, pad = 8;
       let vw = Math.min(w - pad * 2, (h - rh - info - pad * 3) * 1.5);
       vw = Math.max(160, Math.min(vw, 900)); const vh = vw / 1.5;
-      const vx = (w - vw) / 2, total = vh + info + pad + rh, vy = Math.max(pad, (h - total) / 2);
+      const vx = (w - vw) / 2, total = vh + info + pad + rh, vy = Math.max(pad, (h - total) * (F.root.classList.contains('ck-wide') ? 0.5 : 0.22));
       lay = { w, h, vx, vy, vw, vh, iy: vy + vh, ih: info, ry: vy + vh + info + pad, rh };
       const dpr = C.k;
       vfc.width = Math.round(vw * dpr); vfc.height = Math.round(vh * dpr);

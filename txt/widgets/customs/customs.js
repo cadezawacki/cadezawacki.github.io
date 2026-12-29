@@ -38,6 +38,7 @@
   const weekday = n => WEEK[(((n + 4) % 7) + 7) % 7];
   const FIRST = dn(1931, 10, 15);                     // the first shift; there is no work on Sundays
   function storyDate(day) { let n = FIRST, k = 1; while (k < day) { n++; if (weekday(n) !== 'Sunday') k++; } return n; }
+  const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const kg = n => num(n) + ' kg';
 
@@ -242,11 +243,13 @@
       want.push(r.pick(ctx.kinds));
       if (r() < (ctx.double || 0)) want.push(r.pick(ctx.kinds));
     }
+    want.sort((a, b) => (FIRSTK.includes(b) ? 1 : 0) - (FIRSTK.includes(a) ? 1 : 0));
     want.forEach(k => { const M = MUT[k]; if (M && !c.kinds.includes(k) && M.can(c, R, ctx) && !clash(c, k)) { M.go(c, r, ctx.diff == null ? 1 : ctx.diff, R); c.kinds.push(k); } });
     return c;
   }
   // two faults that would hide or make each other: not on one ship
   const GROUPS = [['wsum', 'draft', 'holdextra', 'overload'], ['nsum'], ['shipname'], ['permexp', 'permlate', 'officeclosed', 'officeforeign', 'signature', 'signleft', 'ink', 'voyage'], ['noharbor', 'sanport', 'sealport', 'origincert', 'quarantine', 'voyage'], ['master', 'crewshort', 'crewextra', 'crewdup', 'souls'], ['sanmissing', 'sanexp', 'sanport'], ['invmath', 'invsum', 'invqty', 'invweight', 'tariff', 'tariffban', 'landed'], ['regflag', 'built', 'yard', 'overload'], ['sealnum', 'sealport'], ['embargo', 'transit', 'needdoc', 'tariff', 'tariffban'], ['visa', 'souls']];
+  const FIRSTK = ['embargo', 'transit', 'needdoc', 'quarantine'];
   const clash = (c, k) => c.kinds.some(x => GROUPS.some(g => g.includes(x) && g.includes(k)));
   function signerAt(r, office, at) {
     const ok = W.officials.filter(o => o.office === office && dA(o.from) <= at && (!o.until || at <= dA(o.until)));
@@ -263,11 +266,16 @@
 
   // How each fault is put into a consistent ship. can: it fits this ship and the rules of the hour.
   const MUT = {
-    wsum: { can: c => true, go(c, r, d) { const m = c.man, s = m.tw, k = sz(d, 0.18 + r() * 0.15, 0.05 + r() * 0.06, 0); let x = k ? rnd5(s * k) : (10 + r.int(8) * 10); m.tw = s + (r() < 0.5 && s - x > 0 ? -x : x); if (m.tw === s) m.tw += 10; } },
+    wsum: { can: c => true, go(c, r, d) {
+      const m = c.man, s = m.tw, k = sz(d, c.pil ? 0.05 + r() * 0.01 : 0.18 + r() * 0.15, c.pil ? 0.03 + r() * 0.03 : 0.05 + r() * 0.06, 0);
+      const x = Math.max(10, k ? rnd5(s * k) : (10 + r.int(c.pil ? 3 : 8) * 10)), down = r() < 0.5 || (c.reg && s + x > c.reg.tons * 1000);
+      m.tw = down && s - x > 0 ? s - x : s + x;
+      if (c.pil) c.pil.load = Math.round(s / 100) / 10; } },
     nsum: { can: c => true, go(c, r, d) { const m = c.man, x = sz(d, 6 + r.int(8), 2 + r.int(3), 1); m.tn = m.tn + (r() < 0.5 && m.tn - x > 0 ? -x : x); } },
     shipname: { can: (c, R) => R.laws.name && (c.per || c.reg), go(c, r, d) { let n = d === 2 ? near(c.ship, r) : shipName(r, c.flag); if (n === c.ship || (c.reg && n === c.reg.former)) n = c.ship + ' II'; if (c.per && (!c.reg || r() < 0.6)) c.per.ship = n; else c.reg.ship = n; } },
-    permexp: { can: c => !!c.per, go(c, r, d) { c.per.until = c.man.arr - sz(d, 20 + r.int(30), 3 + r.int(12), 1 + r.int(2)); if (c.per.until <= c.per.issued) c.per.issued = c.per.until - 30; c.per.fresh = false; } },
-    permlate: { can: c => !!c.per && c.man.arr - c.man.dep >= 2, go(c, r) { c.per.issued = c.man.dep + 1 + r.int(Math.max(1, c.man.arr - c.man.dep - 1)); if (c.per.issued >= c.man.arr) c.per.issued = c.man.arr - 1; c.per.signer = signerAt(r, c.per.office, c.per.issued); c.per.fresh = false; } },
+    permexp: { can: c => !!c.per, go(c, r, d) { c.per.until = c.man.arr - sz(d, 20 + r.int(30), 3 + r.int(12), 1 + r.int(2)); if (c.per.until <= c.per.issued) { c.per.issued = c.per.until - 30; c.per.signer = signerAt(r, c.per.office, c.per.issued); } c.per.fresh = false; } },
+    permlate: { can: c => !!c.per && c.man.arr - c.man.dep >= 2, go(c, r, d, R) { c.per.issued = c.man.dep + 1 + r.int(Math.max(1, c.man.arr - c.man.dep - 1)); if (c.per.issued >= c.man.arr) c.per.issued = c.man.arr - 1;
+      if (isClosed(R, c.per.office, c.per.issued)) c.per.office = W.offices.find(o => o.c === OFFICE[c.per.office].c && o.kinds.includes('export') && !isClosed(R, o.id, c.per.issued)).id; c.per.signer = signerAt(r, c.per.office, c.per.issued); c.per.fresh = false; } },
     officeclosed: { can: (c, R) => R.laws.stamp && !!c.per && W.offices.some(o => o.c === PORT[c.man.origin].c && o.kinds.includes('export') && R.closed[o.id] != null && R.closed[o.id] < c.per.issued), go(c, r, d, R) { const o = r.pick(W.offices.filter(x => x.c === PORT[c.man.origin].c && x.kinds.includes('export') && R.closed[x.id] != null && R.closed[x.id] < c.per.issued)); c.per.office = o.id; c.per.signer = (W.officials.find(x => x.office === o.id) || {}).name || c.per.signer; } },
     officeforeign: { can: (c, R) => R.laws.stamp && !!c.per, go(c, r, d, R) { const oc = PORT[c.man.origin].c, o = r.pick(W.offices.filter(x => x.c !== oc && x.kinds.includes('export') && !isClosed(R, x.id, c.per.issued))); c.per.office = o.id; c.per.signer = signerAt(r, o.id, c.per.issued); } },
     noharbor: { can: (c, R) => R.laws.port && W.ports.some(p => !p.harbor && p.c === PORT[c.man.origin].c), go(c, r) { const p = r.pick(W.ports.filter(x => !x.harbor && x.c === PORT[c.man.origin].c)); const was = c.man.origin; c.man.origin = p.id; if (c.san && c.san.port === was) c.san.port = p.id; if (c.sea && c.sea.port === was) c.sea.port = p.id; } },
@@ -282,12 +290,10 @@
     sanport: { can: c => !!c.san, go(c, r) { c.san.port = r.pick(harborPorts().filter(p => p.id !== c.man.origin && p.id !== c.man.via)).id; } },
     invmath: { can: c => !!c.inv, go(c, r, d) { const l = r.pick(c.inv.lines), x = sz(d, Math.max(20, Math.round(l.t * 0.3)), Math.max(5, Math.round(l.t * 0.08)), 1 + r.int(9)); l.t += r() < 0.5 && l.t > x ? -x : x; c.inv.tot = c.inv.lines.reduce((s, y) => s + y.t, 0); } },
     invsum: { can: c => !!c.inv, go(c, r, d) { const x = sz(d, Math.max(30, Math.round(c.inv.tot * 0.25)), Math.max(10, Math.round(c.inv.tot * 0.06)), 10 * (1 + r.int(9))); c.inv.tot += r() < 0.5 && c.inv.tot > x ? -x : x; } },
-    invqty: { can: c => !!c.inv, go(c, r, d) { const i = r.int(c.inv.lines.length), l = c.inv.lines[i], x = sz(d, 5 + r.int(10), 1 + r.int(4), 1); l.q = l.q + (l.q > x && r() < 0.5 ? -x : x); l.t = l.q * l.u; c.inv.tot = c.inv.lines.reduce((s, y) => s + y.t, 0); } },
+    invqty: { can: c => !!c.inv && c.man.lines.some(l => l.n > 2), go(c, r, d) { const ok = c.inv.lines.map((y, j) => j).filter(j => c.man.lines[j].n > 2), i = r.pick(ok), l = c.inv.lines[i], x = Math.min(l.q - 1, sz(d, 5 + r.int(10), 1 + r.int(4), 1)); l.q = Math.max(1, l.q - x); if (l.q === c.man.lines[i].n) l.q = l.q > 1 ? l.q - 1 : l.q; l.t = l.q * l.u; c.inv.tot = c.inv.lines.reduce((s, y) => s + y.t, 0); } },
     invweight: { can: c => !!c.inv, go(c, r, d) { const l = r.pick(c.inv.lines), x = sz(d, Math.max(50, rnd5(l.net * 0.2)), Math.max(15, rnd5(l.net * 0.05)), 5 * (1 + r.int(3))); l.net = l.net > x + 5 && r() < 0.5 ? l.net - x : l.net + x; } },
     landed: { can: c => !!c.inv && !!c.man.via, go(c, r) { const i = r.int(c.inv.lines.length), l = c.inv.lines[i], x = Math.max(1, Math.round(l.q * (0.1 + r() * 0.2))); l.q += x; l.t = l.q * l.u; c.inv.tot = c.inv.lines.reduce((s, y) => s + y.t, 0); if (r() < 0.55) c.lnd = { port: c.man.via, line: i, n: x, date: c.man.dep + 1 }; c.soft = 'landed'; } },
-    tariff: { can: c => !!c.inv && c.man.lines.some(l => GOOD[l.g].cls !== 'A'), go(c, r) {
-      const i = c.man.lines.findIndex(l => GOOD[l.g].cls !== 'A'), t = GOOD[c.man.lines[i].g], low = W.goods.filter(g => !g.banned && !g.story && g.cls < t.cls && g.id !== t.id && !c.man.lines.some(l => l.g === g.id));
-      c.man.lines[i].g = r.pick(low).id; } },
+    tariff: { can: (c, R) => !!c.inv && tariffLow(c, R).length > 0, go(c, r, d, R) { const [i, low] = tariffLow(c, R)[0]; c.man.lines[i].g = r.pick(low).id; } },
     tariffban: { can: c => !!c.inv, go(c, r) {
       const b = r.pick(W.goods.filter(g => g.banned)), i = r.int(c.man.lines.length), l = c.man.lines[i], il = c.inv.lines[i];
       il.d = r.pick(b.alias) + ', ' + b.pk; il.g = b.id; c.hold.lines[i].g = b.id; } },
@@ -304,25 +310,31 @@
     holdextra: { can: c => !!c.pil, go(c, r) { const b = r.pick(W.goods.filter(g => g.banned || g.id === 'tobacco' || g.id === 'rum')), n = Math.max(2, Math.round(c.man.tw * (0.2 + r() * 0.25) / b.per)); c.hold.extra.push({ g: b.id, n }); c.pil.load = Math.round((c.man.tw + n * b.per) / 1000 * (0.99 + r() * 0.04) * 10) / 10; if (Math.abs(c.pil.load * 1000 - c.man.tw) <= c.man.tw * 0.1) c.pil.load = Math.round(c.man.tw * 1.2 / 100) / 10; } },
     embargo: { can: (c, R) => R.ban.length > 0, go(c, r, d, R) { banInto(c, r, R, 'kessick'); } },
     transit: { can: (c, R) => R.ban.length > 0 && R.laws.transit, go(c, r, d, R) { banInto(c, r, R, r.pick(['quell', 'cassary', 'skarre', 'hammervold'])); } },
-    quarantine: { can: (c, R) => R.quar.length > 0, go(c, r, d, R) { const q = r.pick(R.quar); if (c.man.origin !== q.port) { c.man.via = q.port; if (c.man.arr - c.man.dep < 2) c.man.dep = c.man.arr - 2; } } },
-    needdoc: { can: (c, R) => R.need.some(n => !n.goods || c.man.lines.some(l => GOOD[l.g].perish)), go(c, r, d, R) { const n = r.pick(R.need.filter(x => !x.goods || c.man.lines.some(l => GOOD[l.g].perish))); if (n.flag) { c.flag = c.man.flag = n.flag; if (c.reg) c.reg.flag = n.flag; } if (n.origin && PORT[c.man.origin].c !== n.origin) moveOrigin(c, r, n.origin); c[n.doc] = null; c.needGone = n.doc; } },
+    quarantine: { can: (c, R) => R.quar.length > 0, go(c, r, d, R) { const q = r.pick(R.quar); if (c.man.origin !== q.port) { if (c.sea && c.sea.port === c.man.via) c.sea.port = c.man.origin; c.man.via = q.port; if (c.man.arr - c.man.dep < 2) c.man.dep = c.man.arr - 2; } } },
+    needdoc: { can: (c, R) => R.need.some(n => (!n.goods || c.man.lines.some(l => GOOD[l.g].perish)) && !(n.doc === 'ori' && c.man.lines.some(l => GOOD[l.g].cls === 'C')) && !(n.doc === 'san' && c.man.lines.some(l => GOOD[l.g].perish))), go(c, r, d, R) { const n = r.pick(R.need.filter(x => (!x.goods || c.man.lines.some(l => GOOD[l.g].perish)) && !(x.doc === 'ori' && c.man.lines.some(l => GOOD[l.g].cls === 'C')) && !(x.doc === 'san' && c.man.lines.some(l => GOOD[l.g].perish)))); if (n.flag) { c.flag = c.man.flag = n.flag; if (c.reg) c.reg.flag = n.flag; } if (n.origin && PORT[c.man.origin].c !== n.origin) moveOrigin(c, r, n.origin, R); c[n.doc] = null; c.needGone = n.doc; } },
     visa: { can: c => !!c.pas, go(c, r, d, R) { const p = r.pick(c.pas.list); if (r() < 0.5) p.visa = null; else p.visa = { office: r.pick(W.offices.filter(o => !R.visaOff[o.id])).id, no: 'V' + (1000 + r.int(8999)) }; } },
     souls: { can: (c, R) => R.laws.souls && !!c.pil, go(c, r, d) { c.pil.souls += sz(d, 8 + r.int(14), 3 + r.int(6), 1 + r.int(2)); } }
   };
+  // the cheaper codes a line of dearer goods could hide under: [[line, goods] …]
+  function tariffLow(c, R) {
+    const out = [];
+    c.man.lines.forEach((l, i) => { const t = GOOD[l.g]; if (t.cls === 'A' || t.story) return; const low = W.goods.filter(g => !g.banned && !g.story && !g.perish && g.cls < t.cls && !c.man.lines.some(x => x.g === g.id) && !R.ban.some(b => (!b.origin || b.origin === PORT[c.man.origin].c) && banHits(b, g.id))); if (low.length) out.push([i, low]); });
+    return out;
+  }
   function near(name, r) { const s = name.split(''), i = 1 + r.int(Math.max(1, s.length - 2)); if (/[a-z]/.test(s[i])) s.splice(i, 0, s[i]); else s.push('e'); return s.join(''); }
-  function moveOrigin(c, r, country) {
-    const p = r.pick(harborPorts(country)), was = c.man.origin;
+  function moveOrigin(c, r, country, R) {
+    const calm = harborPorts(country).filter(p => !R.quar.some(q => q.port === p.id)), p = r.pick(calm.length ? calm : harborPorts(country)), was = c.man.origin;
     c.man.origin = p.id; c.man.dep = Math.min(c.man.dep, c.man.arr - p.days - (c.man.via ? 1 : 0));
     if (c.san && c.san.port === was) c.san.port = p.id; if (c.sea && c.sea.port === was) c.sea.port = p.id; if (c.ori) c.ori.country = country;
-    if (c.per) { const o = W.offices.filter(x => x.c === country && x.kinds.includes('export') && !OFFICE[x.id].closed); c.per.office = r.pick(o).id; c.per.issued = Math.min(c.per.issued, c.man.dep - 1); c.per.signer = signerAt(r, c.per.office, c.per.issued); }
-    if (c.ori) { c.ori.office = c.per ? c.per.office : c.ori.office; c.ori.date = Math.min(c.ori.date, c.man.dep - 1); c.ori.signer = signerAt(r, c.ori.office, c.ori.date); }
+    if (c.per) { const o = W.offices.filter(x => x.c === country && x.kinds.includes('export') && !isClosed(R, x.id, c.man.arr)); c.per.office = r.pick(o).id; c.per.issued = Math.min(c.per.issued, c.man.dep - 1); c.per.signer = signerAt(r, c.per.office, c.per.issued); }
+    if (c.ori) { const oo = W.offices.filter(x => x.c === country && x.kinds.includes('origin') && !isClosed(R, x.id, c.man.arr)); c.ori.office = oo.length ? r.pick(oo).id : c.ori.office; c.ori.date = Math.min(c.ori.date, c.man.dep - 1); c.ori.signer = signerAt(r, c.ori.office, c.ori.date); }
     if (c.inv) { c.inv.fc = country; c.inv.cur = country; c.inv.firm = r.pick(W.firms[country]); }
     if (c.san) c.san.date = Math.max(c.san.date, c.man.arr - 9);
   }
   // put a banned good of a bulletin on board, from the banned country, for Kessick or in transit
   function banInto(c, r, R, dest) {
     const b = r.pick(R.ban), g = b.good === '*' ? r.pick(W.goods.filter(x => !x.banned && !x.story && !(b.except || []).includes(x.id) && x.from.includes(b.origin || 'be'))) : GOOD[b.good];
-    if (b.origin && PORT[c.man.origin].c !== b.origin) moveOrigin(c, r, b.origin);
+    if (b.origin && PORT[c.man.origin].c !== b.origin) moveOrigin(c, r, b.origin, R);
     const l = c.man.lines[0], was = l.g;
     l.g = g.id; c.hold.lines[0].g = g.id;
     const n = Math.max(2, Math.round(l.w / g.per)); l.n = n; c.hold.lines[0].n = n;
@@ -347,7 +359,7 @@
     view = view || {};
     const out = [], L = R.laws, m = c.man, add = (kind, rem, pairs, say, soft) => out.push({ kind, rem, pairs, say, soft: !!soft });
     const lineF = (pre, n) => Array.from({ length: n }, (x, i) => pre + i);
-    const nm = '<i>' + K.esc(m.ship) + '</i>';
+    const nm = '<i>' + esc(m.ship) + '</i>';
     if (L.tot) {
       const sw = m.lines.reduce((s, l) => s + l.w, 0), sn = m.lines.reduce((s, l) => s + l.n, 0);
       if (sw !== m.tw) add('wsum', 'fine', lineF('man:w', m.lines.length).map(x => ['man:tw', x]), 'The manifest of ' + nm + ' gave ' + kg(m.tw) + ' in all; its lines add up to ' + kg(sw) + '.');
@@ -355,8 +367,8 @@
     }
     if (L.name) {
       const ok = s => s === m.ship || (c.reg && c.reg.former && s === c.reg.former);
-      if (c.per && !ok(c.per.ship)) add('shipname', 'turn', [['per:ship', 'man:ship']].concat(c.reg ? [['per:ship', 'reg:ship'], ['per:ship', 'reg:former']] : []), 'The export permit was written for the <i>' + K.esc(c.per.ship) + '</i>, not for ' + nm + '.');
-      if (c.reg && c.reg.ship !== m.ship && c.reg.former !== m.ship) add('shipname', 'turn', [['reg:ship', 'man:ship']], 'The registry belongs to the <i>' + K.esc(c.reg.ship) + '</i>, not to ' + nm + '.');
+      if (c.per && !ok(c.per.ship)) add('shipname', 'turn', [['per:ship', 'man:ship']].concat(c.reg ? [['per:ship', 'reg:ship'], ['per:ship', 'reg:former']] : []), 'The export permit was written for the <i>' + esc(c.per.ship) + '</i>, not for ' + nm + '.');
+      if (c.reg && c.reg.ship !== m.ship && c.reg.former !== m.ship) add('shipname', 'turn', [['reg:ship', 'man:ship']], 'The registry belongs to the <i>' + esc(c.reg.ship) + '</i>, not to ' + nm + '.');
     }
     if (c.per && L.permit) {
       const until = c.per.ext || c.per.until;
@@ -378,10 +390,10 @@
     }
     if (c.crw && L.crew) {
       const cw = c.crw, list = cw.names.length + 1;
-      if (cw.master !== m.master) add('master', 'turn', [['crw:master', 'man:master']], 'The crew list of ' + nm + ' names ' + K.esc(cw.master) + ' as master; the manifest names ' + K.esc(m.master) + '.');
+      if (cw.master !== m.master) add('master', 'turn', [['crw:master', 'man:master']], 'The crew list of ' + nm + ' names ' + esc(cw.master) + ' as master; the manifest names ' + esc(m.master) + '.');
       const seen = {}; let dup = -1;
       cw.names.forEach((x, i) => { if (seen[x] != null && dup < 0) dup = i; else if (seen[x] == null) seen[x] = i; });
-      if (dup >= 0) add('crewdup', 'fine', [['crw:m' + dup, 'crw:m' + seen[cw.names[dup]]]], 'The crew list of ' + nm + ' names ' + K.esc(cw.names[dup]) + ' twice.');
+      if (dup >= 0) add('crewdup', 'fine', [['crw:m' + dup, 'crw:m' + seen[cw.names[dup]]]], 'The crew list of ' + nm + ' names ' + esc(cw.names[dup]) + ' twice.');
       if (list > m.crew) add('crewextra', 'fine', [['crw:count', 'man:crew']], 'The crew list of ' + nm + ' has ' + list + ' souls; the manifest counts ' + m.crew + '.');
       if (list < m.crew && !(view.dis && c.dis && list + 1 === m.crew)) add('crewshort', 'fine', [['crw:count', 'man:crew']], 'The crew list of ' + nm + ' has ' + list + ' souls; the manifest counts ' + m.crew + '.' + (c.dis ? ' The master had a discharge paper for the missing hand; asking would have shown it.' : ''), true);
     }
@@ -414,7 +426,7 @@
     if (c.inv && L.tariff) {
       c.inv.lines.forEach((l, i) => {
         const g = goodOf(l.d), ml = m.lines[i]; if (!g || !ml) return;
-        if (g.banned) add('tariffban', 'seize', [['inv:d' + i, 'tar:' + g.id], ['inv:d' + i, 'man:g' + i]], 'The invoice of ' + nm + ' says “' + K.esc(l.d.split(',')[0]) + '”: that is ' + g.name.toLowerCase() + ', which may not land under any name.');
+        if (g.banned) add('tariffban', 'seize', [['inv:d' + i, 'tar:' + g.id], ['inv:d' + i, 'man:g' + i]], 'The invoice of ' + nm + ' says “' + esc(l.d.split(',')[0]) + '”: that is ' + g.name.toLowerCase() + ', which may not land under any name.');
         else if (g.id !== ml.g && GOOD[ml.g].cls < g.cls) add('tariff', 'fine', [['inv:d' + i, 'man:g' + i], ['inv:d' + i, 'tar:' + g.id]], nm + ' declared ' + GOOD[ml.g].name.toLowerCase() + ' (' + GOOD[ml.g].code + ', class ' + GOOD[ml.g].cls + '); the invoice sells ' + g.name.toLowerCase() + ' (' + g.code + ', class ' + g.cls + ').');
       });
     }
@@ -430,7 +442,7 @@
         const p = c[d]; if (!p || !offOpen(d, p.office, p[df])) return;
         if (!signerOk(p.signer, p.office, p[df])) {
           const o = W.officials.find(x => x.name === p.signer && x.office === p.office);
-          add(o ? 'signleft' : 'signature', 'seize', [[d + ':sig', 'hoff:' + p.office]].concat(o ? [[d + ':sig', 'hand:' + o.id]] : []), o ? K.esc(p.signer) + ' signed the ' + (d === 'per' ? 'export permit' : 'certificate') + ' of ' + nm + ' on ' + fmtDate(p[df]) + ', after leaving the ' + OFFICE[p.office].name + '.' : 'The ' + (d === 'per' ? 'export permit' : 'certificate') + ' of ' + nm + ' is signed “' + K.esc(p.signer) + '”: no such hand signs for the ' + OFFICE[p.office].name + '.');
+          add(o ? 'signleft' : 'signature', 'seize', [[d + ':sig', 'hoff:' + p.office]].concat(o ? [[d + ':sig', 'hand:' + o.id]] : []), o ? esc(p.signer) + ' signed the ' + (d === 'per' ? 'export permit' : 'certificate') + ' of ' + nm + ' on ' + fmtDate(p[df]) + ', after leaving the ' + OFFICE[p.office].name + '.' : 'The ' + (d === 'per' ? 'export permit' : 'certificate') + ' of ' + nm + ' is signed “' + esc(p.signer) + '”: no such hand signs for the ' + OFFICE[p.office].name + '.');
         }
       });
     }
@@ -454,7 +466,7 @@
     });
     R.quar.forEach(q => { if (m.origin === q.port || m.via === q.port) add('quarantine', 'seal', [[m.origin === q.port ? 'man:origin' : 'man:via', 'rule:' + q.id]], nm + ' called at ' + PORT[q.port].name + ', under quarantine by bulletin: seal the hold.'); });
     R.need.forEach(n => { if (needApplies(n, c) && !c[n.doc]) add('needdoc', 'turn', [[n.flag ? 'man:flag' : 'man:origin', 'rule:' + n.id]].concat(n.goods ? m.lines.map((l, i) => ['man:g' + i, 'rule:' + n.id]) : []), nm + ' had no ' + (n.doc === 'san' ? 'sanitary certificate' : 'certificate of origin') + ', which the bulletin requires.'); });
-    if (c.pas && L.pax) c.pas.list.forEach((p, i) => { if (!p.visa || !R.visaOff[p.visa.office]) add('visa', 'turn', [['pas:v' + i, 'rule:pax']].concat(p.visa ? [['pas:v' + i, 'off:' + p.visa.office]] : [['pas:p' + i, 'rule:pax']]), K.esc(p.name) + ', a passenger on ' + nm + ', had ' + (p.visa ? 'a visa of the ' + OFFICE[p.visa.office].name + ', which issues none' : 'no entry visa') + '.'); });
+    if (c.pas && L.pax) c.pas.list.forEach((p, i) => { if (!p.visa || !R.visaOff[p.visa.office]) add('visa', 'turn', [['pas:v' + i, 'rule:pax']].concat(p.visa ? [['pas:v' + i, 'off:' + p.visa.office]] : [['pas:p' + i, 'rule:pax']]), esc(p.name) + ', a passenger on ' + nm + ', had ' + (p.visa ? 'a visa of the ' + OFFICE[p.visa.office].name + ', which issues none' : 'no entry visa') + '.'); });
     if (c.pil && L.souls) { const n = m.crew + (c.pas ? c.pas.list.length : 0); if (c.pil.souls > n) add('souls', 'seize', [['pil:souls', 'man:crew']].concat(c.pas ? [['pil:souls', 'pas:count']] : []), 'The pilot counted ' + c.pil.souls + ' persons aboard ' + nm + '; its papers list ' + n + '.'); }
     // bulletins may make a remedy harder for one flag
     out.forEach(x => R.remedy.forEach(b => { if ((!b.flag || b.flag === m.flag) && (x.rem === b.from || (b.from === '*' && x.rem !== 'clear')) && REM.indexOf(b.to) > REM.indexOf(x.rem)) { x.rem = b.to; x.by = b.id; } }));
@@ -586,7 +598,7 @@
     o.owed = K.clamp(Math.floor(raw.owed) || 0, 0, 9);
     if (raw.flags && typeof raw.flags === 'object') Object.keys(raw.flags).forEach(k => { if (/^[a-z0-9_-]{1,24}$/i.test(k) && Number.isFinite(raw.flags[k])) o.flags[k] = raw.flags[k]; });
     if (raw.done && typeof raw.done === 'object') Object.keys(raw.done).forEach(k => { const v = raw.done[k]; if (/^\d+$/.test(k) && v && typeof v === 'object') o.done[k] = { ok: v.ok | 0, n: v.n | 0, held: v.held | 0, st: K.clamp(v.st | 0, 0, 3) }; });
-    if (Array.isArray(raw.log)) o.log = raw.log.filter(x => x && typeof x === 'object' && typeof x.s === 'string').slice(-500).map(x => ({ d: x.d | 0, s: String(x.s).slice(0, 40), r: REM.includes(x.r) ? x.r : 'clear', t: REM.includes(x.t) ? x.t : 'clear', k: Array.isArray(x.k) ? x.k.filter(k => KIND_DAY[k]).slice(0, 4) : [], x: x.x ? String(x.x).slice(0, 24) : undefined }));
+    if (Array.isArray(raw.log)) o.log = raw.log.filter(x => x && typeof x === 'object' && typeof x.s === 'string').slice(-500).map(x => ({ d: x.d | 0, s: String(x.s).slice(0, 40), r: REM.includes(x.r) ? x.r : 'clear', t: REM.includes(x.t) ? x.t : 'clear', k: Array.isArray(x.k) ? x.k.filter(k => KIND_DAY[k]).slice(0, 4) : [], x: x.x ? String(x.x).slice(0, 260) : undefined }));
     if (raw.end && typeof raw.end === 'string' && S && S.endings[raw.end]) o.end = raw.end;
     if (raw.endings && typeof raw.endings === 'object') Object.keys(raw.endings).forEach(k => { if (S && S.endings[k]) o.endings[k] = 1; });
     if (raw.read && typeof raw.read === 'object') Object.keys(raw.read).forEach(k => { if (/^[a-z0-9:_-]{1,30}$/i.test(k)) o.read[k] = 1; });

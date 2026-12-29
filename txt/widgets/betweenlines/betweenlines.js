@@ -21,7 +21,7 @@
   const TRACKS = [0, 45, 90];                         // letter spacing, em/1000
   const MARGINS = [0, 16, 32];                        // the text block shrinks by this on each side
   const PAGE = { w: 324, h: 520 };
-  const WD = { ' ': 250, '.': 250, ',': 250, ';': 278, ':': 278, '!': 333, '?': 444, "'": 333, '’': 333, '‘': 333, '"': 408, '“': 444, '”': 444,
+  const WD = { ' ': 250, '\u00a0': 250, '.': 250, ',': 250, ';': 278, ':': 278, '!': 333, '?': 444, "'": 333, '’': 333, '‘': 333, '"': 408, '“': 444, '”': 444,
     '(': 333, ')': 333, '-': 333, '–': 500, '—': 1000, '*': 500, '†': 500, '‡': 500, '&': 778, '/': 278, '¶': 540, '§': 500, '#': 500, '…': 1000, '¹': 300, '²': 300, '³': 300 };
   'a444b500c444d500e444f333g500h500i278j278k500l278m778n500o500p500q500r333s389t278u500v500w722x500y500z444A722B667C667D722E611F556G722H722I333J389K722L611M889N722O722P556Q722R667S556T611U722V722W944X722Y722Z611'
     .replace(/([A-Za-z])(\d+)/g, (m, c, n) => { WD[c] = +n; });
@@ -41,7 +41,7 @@
   function parse(src) {
     const words = [];
     let it = false, bf = false, para = true, nl = false, right = false;
-    String(src).replace(/\r/g, '').split(/(\n\s*\n|\s+)/).forEach(tok => {
+    String(src).replace(/\r/g, '').replace(/\{[^}]*\}/g, m => m.replace(/ /g, '\u00a0')).split(/(\n\s*\n|\s+)/).forEach(tok => {
       if (!tok) return;
       if (/^\n\s*\n$/.test(tok)) { para = true; right = false; return; }
       if (/^\s+$/.test(tok)) return;
@@ -315,7 +315,10 @@
     if (spec.facing) {                                                   // the facing page, with its own creature
       flows.push({ fi: flows.length, cid: 'f', words: parse(spec.facing), pitch: PITCH, just: true, hyph: !!o.hyph, frames: [{ x: PAGE.w + PG.x, y: top, w: PG.w, rows: R }], excl: [] });
     }
-    return { id: spec.id, flows, obst: o.blots || [], spec, spread: !!spec.facing };
+    const off = {};
+    if ((spec.ch | 0) < 3) off[4] = 1;                                     // quotation doors from chapter 4 on
+    if ((spec.ch | 0) < 4) off[1] = 1;                                     // semicolon gates from chapter 5 on
+    return { id: spec.id, flows, obst: o.blots || [], spec, spread: !!spec.facing, off };
   }
 
   // the levers as one key; a variant (what was changed on the page) as one key
@@ -366,8 +369,8 @@
   function solve(lv, lev, o) {
     o = o || {};
     const G = Game(lv, lev), goals = lev.goal, n = lev.start.length, cap = o.cap || 120000;
-    const start = { L: Object.assign({}, o.L || lev.L), V: copyV(o.V || {}), at: (o.at || lev.start).slice(), home: (o.home || lev.start.map(() => false)).slice() };
-    const keyOf = s => { const Wd = G.W(s.L, s.V); return Lk(s.L) + '|' + Vk(s.V) + '|' + s.at.map((k, c) => (s.home[c] ? 'H' : (Wd.spots.get(k) || { seg: 'x' }).seg)).join(','); };
+    const start = { L: Object.assign({}, o.L || lev.L), V: copyV(o.V || {}), at: (o.at || lev.start).slice(), home: (o.home || lev.start.map(() => false)).slice(), er: o.er || lev.er || null };
+    const keyOf = s => { const Wd = G.W(s.L, s.V); return Lk(s.L) + '|' + Vk(s.V) + '|' + s.at.map((k, c) => (s.home[c] ? 'H' : (Wd.spots.get(k) || { seg: 'x' }).seg)).join(',') + (s.er ? '|' + s.er.join(',') : ''); };
     const seen = new Map(), dq = [{ s: start, cost: 0, up: null, act: null }];
     seen.set(keyOf(start), 0);
     let count = 0;
@@ -378,12 +381,12 @@
       if (++count > cap) return { cost: -1, acts: null, states: count, capped: true };
       const Wd = G.W(s.L, s.V);
       // where each creature can walk, and whether that is home
-      const near = s.at.map((k, c) => { if (s.home[c]) return []; const sp = Wd.spots.get(k); if (!sp) return []; const R = reach(Wd, sp.seg); return [...Wd.spots.entries()].filter(([kk, x]) => R.has(x.seg)); });
+      const near = s.at.map((k, c) => { if (s.home[c]) return []; const sp = Wd.spots.get(k); if (!sp) return []; const R = reach(Wd, sp.seg); return [...Wd.spots.entries()].filter(([kk, x]) => R.has(x.seg) && !(s.er && caught(s.er, Wd, kk))); });
       const add = (ns, cost, act) => { const k = keyOf(ns); if (seen.has(k) && seen.get(k) <= cost) return; seen.set(k, cost); const nd = { s: ns, cost, up: node, act }; if (cost === node.cost) dq.unshift(nd); else dq.push(nd); };
       let home = false;
       near.forEach((list, c) => {
         const g = list.find(([k]) => atGoal(Wd, k, goals[c]));
-        if (g) { const ns = { L: s.L, V: s.V, at: s.at.slice(), home: s.home.slice() }; ns.at[c] = g[0]; ns.home[c] = true; if (ns.home.every(Boolean)) { home = { s: ns, cost: node.cost, up: node, act: [['go', c, g[0]]] }; } else add(ns, node.cost, [['go', c, g[0]]]); }
+        if (g) { const ns = { L: s.L, V: s.V, at: s.at.slice(), home: s.home.slice(), er: s.er }; ns.at[c] = g[0]; ns.home[c] = true; if (ns.home.every(Boolean)) { home = { s: ns, cost: node.cost, up: node, act: [['go', c, g[0]]] }; } else add(ns, node.cost, [['go', c, g[0]]]); }
       });
       if (home) return finish(home);
       near.forEach((list, c) => {
@@ -392,7 +395,7 @@
           // a word that changes when stood on
           if (w.alt != null && !(s.V.ch && s.V.ch[cid])) {
             const V = copyV(s.V); V.ch[cid] = 1; const W2 = G.W(s.L, V), sp2 = W2.spots.get(k);
-            if (sp2) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home }; ns.at[c] = k; add(ns, node.cost, [['go', c, k]]); }
+            if (sp2) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home, er: s.er }; ns.at[c] = k; add(ns, node.cost, [['go', c, k]]); }
             return;
           }
           // pushing a loose word
@@ -400,7 +403,8 @@
             const id = lv.flows[p.fl].cid + p.w, V = copyV(s.V), now = V.lo[id] | 0;
             if (Math.abs(now + p.d) > 4) return;
             V.lo[id] = now + p.d; const W2 = G.W(s.L, V);
-            if (!W2.flows[p.fl].over && W2.spots.get(k)) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home }; ns.at[c] = k; add(ns, node.cost + 1, [['go', c, k], ['push', c, p.fl, p.w, p.d]]); }
+            const er = s.er ? chase(s.er, W2, k) : null;
+            if (!W2.flows[p.fl].over && W2.spots.get(k) && (!s.er || er)) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home, er }; ns.at[c] = k; add(ns, node.cost + 1, [['go', c, k], ['push', c, p.fl, p.w, p.d]]); }
           });
         });
         // once-only doors at the edge of where it can walk
@@ -411,7 +415,7 @@
           if (from < 0) return;
           const to = from === d.a ? d.b : d.a, V = copyV(s.V); V.semi[d.id] = 1;
           const W2 = G.W(s.L, V), R2 = reach(W2, to), land = [...W2.spots.entries()].find(([kk, x]) => R2.has(x.seg) && standable(lv, V, x));
-          if (land) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home }; ns.at[c] = land[0]; add(ns, node.cost, [['door', c, d.id, land[0]]]); }
+          if (land) { const ns = { L: s.L, V, at: s.at.slice(), home: s.home, er: s.er }; ns.at[c] = land[0]; add(ns, node.cost, [['door', c, d.id, land[0]]]); }
         });
       });
       // the levers: every creature rides with its word; whoever would be crushed stops it
@@ -427,7 +431,9 @@
         if (opts.some(x => !x.length)) return;
         const combos = opts.reduce((acc, list) => acc.flatMap(a => list.map(b => a.concat([b]))), [[]]);
         combos.forEach(cb => {
-          const ns = { L, V: s.V, at: cb.map(x => x[0]), home: s.home };
+          const er = s.er ? chase(s.er, W2, cb[0][0]) : null;
+          if (s.er && !er) return;
+          const ns = { L, V: s.V, at: cb.map(x => x[0]), home: s.home, er };
           const act = cb.map((x, c) => (s.home[c] ? null : ['go', c, x[0]])).filter(Boolean).concat([['L', st[0], st[1]]]);
           add(ns, node.cost + 1, act);
         });
@@ -439,7 +445,7 @@
   // Playing the actions through the rules, as the widget does → the state after, or an error
   function play(lv, lev, acts, from) {
     const G = Game(lv, lev);
-    const s = from ? { L: Object.assign({}, from.L), V: copyV(from.V), at: from.at.slice(), home: from.home.slice(), moves: from.moves | 0 } : { L: Object.assign({}, lev.L), V: {}, at: lev.start.slice(), home: lev.start.map(() => false), moves: 0 };
+    const s = from ? { L: Object.assign({}, from.L), V: copyV(from.V), at: from.at.slice(), home: from.home.slice(), moves: from.moves | 0, er: from.er || null, got: from.got | 0 } : { L: Object.assign({}, lev.L), V: {}, at: lev.start.slice(), home: lev.start.map(() => false), moves: 0, er: lev.er || null, got: 0 };
     s.V = copyV(s.V);
     for (const a of acts) {
       const r = act(G, s, a);
@@ -455,6 +461,7 @@
       if (s.home[c]) return 'home already';
       if (!here || !there) return 'no such place';
       if (!reach(Wd, here.seg).has(there.seg)) return 'no way there';
+      if (s.er && caught(s.er, Wd, a[2])) return 'the eraser is there';
       s.at[c] = a[2];
       arrive(G, s, c);
       return true;
@@ -486,7 +493,9 @@
       V.lo[id] = now + p.d;
       const W2 = G.W(s.L, V);
       if (W2.flows[p.fl].over || !W2.spots.get(s.at[c])) return 'too tight';
-      s.V = V; s.moves++;
+      const er = s.er ? chase(s.er, W2, s.at[c]) : null;
+      if (s.er && !er) return 'eraser';
+      s.V = V; s.moves++; if (er) s.er = er;
       return true;
     }
     return 'unknown';
@@ -503,9 +512,23 @@
     const W2 = G.W(L, s.V);
     if (W2.flows.some(F => F.over)) return 'overset';
     for (let c = 0; c < s.at.length; c++) if (!s.home[c] && !W2.spots.get(s.at[c])) return 'crushed';
-    s.L = L;
+    const er = s.er ? chase(s.er, W2, s.at[0]) : null;
+    if (s.er && !er) return 'eraser';
+    s.L = L; if (er) s.er = er;
     return true;
   }
+  // The eraser lies on the paper, not in the text: after every reflow it rubs its way a stride
+  // toward the creature. → where it stops, or null if it would reach it
+  const STRIDE = 46 * M, CATCH = 16 * M;
+  const posOf = (W, key) => { const sp = W.spots.get(key); return sp ? [sp.x, W.segs[sp.seg].y] : null; };
+  function chase(er, W, key) {
+    const p = posOf(W, key);
+    if (!p) return null;
+    const dx = p[0] - er[0], dy = p[1] - er[1], d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= STRIDE + CATCH) return null;
+    return [er[0] + Math.round(dx * STRIDE / d), er[1] + Math.round(dy * STRIDE / d)];
+  }
+  function caught(er, W, key) { const p = posOf(W, key); if (!p) return false; const dx = p[0] - er[0], dy = p[1] - er[1]; return dx * dx + dy * dy < CATCH * CATCH; }
 
   // =========================================================================
   // What is kept: pages reached, stars and fewest reflows, letters found, the ending(s) seen
@@ -531,8 +554,982 @@
   // stars for few reflows: the shortest way, a little more, any
   const stars = (moves, par, hard) => (moves <= par ? 3 : moves <= par + (hard ? 1 : Math.max(2, Math.ceil(par / 2))) ? 2 : 1);
 
-  const Rules = { M, PITCH, CW, CH, SIZES, TRACKS, MARGINS, PAGE, PG, wd, top, bot, parse, hyphens, run, setFlow, world, reach, path, page, Game, solve, play, act, reflow, arrive, atGoal, leverSteps, stepL, pushes, standable, orderOf, Lk, Vk, copyV, clean, merge, stars, goalsOf };
+  // the book as one list of pages: { ch, first, …the page }
+  function flatPages(book) { return book.chapters.flatMap((ch, ci) => ch.pages.map((p, pi) => Object.assign({ ch: ci, first: pi === 0 }, p))); }
+  // the goal of each creature: the full stop at the end (the last word) or the page number
+  function goalOf(lv, spec) {
+    const last = fi => lv.flows[fi].words.length - 1, g = [[0, spec.goal === 'foot' ? 'foot' : last(0)]];
+    if (spec.facing) { const fi = lv.flows.length - 1; g.push([fi, spec.goal2 === 'foot' ? 'foot' : last(fi)]); }
+    return g;
+  }
+
+  const Rules = { M, PITCH, CW, CH, SIZES, TRACKS, MARGINS, PAGE, PG, wd, top, bot, parse, hyphens, run, setFlow, world, reach, path, page, Game, solve, play, act, reflow, arrive, atGoal, leverSteps, stepL, pushes, standable, orderOf, Lk, Vk, copyV, clean, merge, stars, goalsOf, flatPages, goalOf, chase, caught, STRIDE, CATCH };
   if (NODE) { module.exports = Rules; return; }
   if (typeof window.Cade === 'undefined') return;
-  window.__betweenlinesRules = Rules;
+  // =========================================================================
+  // The widget
+  // =========================================================================
+  Cade.loadCSS('betweenlines.css');
+  const ID = 'betweenlines', DIR = './txt/widgets/betweenlines/';
+  const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Liberation Serif', 'Times New Roman', serif";
+  const PW = PAGE.w, PH = PAGE.h, u = v => v / M;                  // thousandths → page units
+  let BOOK = null, LEVELS = null, PAGES = null;
+  const loadAll = () => (BOOK ? Promise.resolve() : Promise.all([K.load(DIR + 'betweenlines-book.js'), K.load(DIR + 'betweenlines-levels.js')]).then(() => {
+    BOOK = window.__betweenlinesBook; LEVELS = window.__betweenlinesLevels;
+    PAGES = flatPages(BOOK);
+  }));
+  const lvCache = new Map();
+  const lvOf = i => { let x = lvCache.get(i); if (!x) { x = page(PAGES[i]); lvCache.set(i, x); } return x; };
+
+  // ---- sounds made here: paper, nib, tiny steps
+  function noiseBuf(a) { if (!noiseBuf.b || noiseBuf.b.sampleRate !== a.sampleRate) { const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = last * 0.6 + w * 0.4; d[i] = last * 1.6; } noiseBuf.b = b; } return noiseBuf.b; }
+  function hiss(a, { at = 0, dur = 0.2, f = 1500, q = 0.8, loud = 0.05, type = 'bandpass', bumps = 1, f2 }) {
+    try {
+      const t = a.currentTime + 0.005 + at, src = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = noiseBuf(a); fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      for (let i = 0; i < bumps; i++) { const tt = t + (dur * i) / bumps, l = loud * (0.55 + Math.random() * 0.45); g.gain.exponentialRampToValueAtTime(l, tt + Math.min(0.012, dur / bumps / 3)); g.gain.exponentialRampToValueAtTime(0.0002, tt + dur / bumps); }
+      src.connect(fl); fl.connect(g); g.connect(a.destination); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  function tone(a, { at = 0, dur = 0.1, f = 800, f2, loud = 0.04, type = 'sine' }) {
+    try {
+      const t = a.currentTime + 0.005 + at, o = a.createOscillator(), g = a.createGain();
+      o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) {}
+  }
+  const SFX = {
+    step: a => hiss(a, { dur: 0.018, f: 5200 + Math.random() * 1600, q: 2.5, loud: 0.022 }),
+    nib: a => hiss(a, { dur: 0.16, f: 2600, f2: 3400, q: 3, loud: 0.03, bumps: 3 }),
+    paper: a => { hiss(a, { dur: 0.26, f: 1300, f2: 2400, q: 0.7, loud: 0.05, bumps: 4 }); hiss(a, { at: 0.04, dur: 0.18, f: 600, q: 0.6, loud: 0.03, type: 'lowpass' }); },
+    turn: a => { hiss(a, { dur: 0.5, f: 900, f2: 3000, q: 0.6, loud: 0.06, bumps: 6 }); hiss(a, { at: 0.35, dur: 0.2, f: 400, q: 0.5, loud: 0.05, type: 'lowpass' }); },
+    squeeze: a => tone(a, { dur: 0.09, f: 900, f2: 1500, loud: 0.025 }),
+    crush: a => { tone(a, { dur: 0.16, f: 520, f2: 180, loud: 0.05, type: 'triangle' }); hiss(a, { dur: 0.12, f: 800, q: 0.7, loud: 0.04 }); },
+    door: a => { tone(a, { dur: 0.12, f: 330, f2: 440, loud: 0.04, type: 'triangle' }); tone(a, { at: 0.08, dur: 0.16, f: 660, loud: 0.03 }); },
+    portal: a => { tone(a, { dur: 0.22, f: 500, f2: 1300, loud: 0.035 }); hiss(a, { dur: 0.2, f: 3000, q: 2, loud: 0.02 }); },
+    slide: a => hiss(a, { dur: 0.2, f: 1800, f2: 700, q: 1.2, loud: 0.035 }),
+    change: a => { hiss(a, { dur: 0.3, f: 2400, f2: 3200, q: 3, loud: 0.03, bumps: 5 }); tone(a, { at: 0.12, dur: 0.25, f: 740, loud: 0.025 }); },
+    letter: a => { tone(a, { dur: 0.12, f: 880, loud: 0.04, type: 'triangle' }); tone(a, { at: 0.1, dur: 0.24, f: 1320, loud: 0.04, type: 'triangle' }); },
+    no: a => tone(a, { dur: 0.1, f: 260, f2: 200, loud: 0.04, type: 'triangle' })
+  };
+
+  function open(startAt) {
+    const F = K.panel({
+      id: ID, title: '🐜 Between the Lines', game: true, sound: true, size: [980, 740],
+      html: `
+        <div class="ck-stats bl-stats">
+          <div class="ck-stat"><span class="ck-k" data-v="chap">Chapter</span><b class="ck-v" data-v="page">—</b></div>
+          <div class="ck-stat"><span class="ck-k">Reflows</span><b class="ck-v" data-v="moves">0</b></div>
+          <div class="ck-stat"><span class="ck-k">Shortest</span><b class="ck-v" data-v="par">—</b></div>
+        </div>
+        <div class="ck-stage bl-stage"><canvas class="ck-hold" role="img" aria-label="A page of the book"></canvas></div>
+        <div class="ck-bar bl-bar">
+          <button class="ck-tool" data-act="undo" title="Undo (U)">${K.icon('undo')}Undo</button>
+          <button class="ck-tool bl-lv" data-act="minus" title="Smaller (−)"><span class="bl-glyph" data-v="minusg">A<i>−</i></span><span data-v="minus">Smaller</span></button>
+          <button class="ck-tool bl-mid" data-act="lever" title="Change lever (L)"><b class="bl-val" data-v="val">17</b><span data-v="lever">Size</span></button>
+          <button class="ck-tool bl-lv" data-act="plus" title="Larger (+)"><span class="bl-glyph big" data-v="plusg">A<i>+</i></span><span data-v="plus">Larger</span></button>
+          <button class="ck-tool" data-act="swap" title="The other one (S)" hidden>${K.icon('swap')}Other</button>
+          <button class="ck-tool" data-act="again" title="Start the page again (R)">${K.icon('restart')}Restart</button>
+        </div>`,
+      head: [{ id: 'contents', icon: 'list', title: 'Contents', run: () => contents() }, { id: 'settings', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      more: () => [
+        { label: 'Contents', icon: 'list', run: () => contents() },
+        { label: 'Read the book so far', icon: 'file', run: () => readBook() },
+        { label: 'Journal', icon: 'edit', run: () => journal() },
+        { label: 'A hint', icon: 'hint', off: !S || won, run: () => hint() },
+        '-',
+        { label: 'Settings', icon: 'sliders', run: () => settings() }],
+      help: `<p>Tap a word to walk onto it. The ink creature walks in the white <b>between the lines</b> and climbs through <b>gaps between words</b> that are wide enough.</p>
+        <p><b>A− A+</b> set the type smaller or larger. The paragraph flows anew and the creature rides along on <b>the word under its feet</b> (or the word above it, if it hangs below one).</p>
+        <p>Tall letters below and low letters above can <b>pinch a lane shut</b>. A reflow that would squeeze the creature is refused.</p>
+        <p>Reach the goal: the <b>full stop</b> at the end, or the <b>page number</b>. Fewer reflows, more stars.</p>
+        <p>Later: hyphens are doors, <b>bold</b> is a wall, <i>italics</i> slide one way, quotation marks lead to each other, parentheses close you in, a semicolon lets you through once.</p>
+        <p>Keys: arrows walk, <b>−</b> and <b>+</b> resize, <b>L</b> picks the lever, <b>U</b> undo, <b>R</b> restart.</p>`,
+      layout: () => layout(), save: () => saveGame(), pause: () => amb(false), resume: () => amb(true), close: () => amb(false, true),
+      back: () => false,
+      keys(k) {
+        if (!S) return false;
+        if (won) { if (k === 'Enter' || k === ' ') { nextPage(); return true; } return false; }
+        const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+        if (go) { nudge(go[0], go[1]); return true; }
+        if (k === '-' || k === '_') { lever(-1, 's'); return true; }
+        if (k === '+' || k === '=') { lever(1, 's'); return true; }
+        if (k === '[') { lever(-1, 't'); return true; }
+        if (k === ']') { lever(1, 't'); return true; }
+        if (k === ',') { lever(-1, 'm'); return true; }
+        if (k === '.') { lever(1, 'm'); return true; }
+        const act = { u: 'undo', undo: 'undo', r: 'again', l: 'lever', s: 'swap', h: 'hint' }[k];
+        if (act === 'hint') { hint(); return true; }
+        if (act && acts[act]) { acts[act](); return true; }
+        return false;
+      }
+    });
+    if (!F) return;
+
+    const D = F.follow(K.data(ID, { clean, merge }), () => hud());
+    const P = K.prefs(ID, { game: null, diff: 1, pass: 0, paper: 0, left: 0, motion: 1, amb: 1, lever: 's' });
+    const C = F.canvas(F.q('canvas')), LOOP = F.loop(frame, false);
+    let cur = -1, lv = null, lev = null, G = null, S = null, hist = [], sel = 0, won = false;
+    let Wd = null, tw = null, walker = null, turn = null, crush = null, flashReach = 0, hintAct = null;
+    const pose = [], trail = [], sparks = [];
+    let view = { sc: 1, ox: 0, oy: 0, x0: 0, x1: PW, want: null }, bgCache = null, textCache = null, dirty = true;
+
+    // ---------------- a page
+    function levOf(i) {
+      const p = PAGES[i], d = LEVELS[p.id], lvv = lvOf(i);
+      return { L: { s: d.L[0], t: d.L[1], m: d.L[2] }, range: d.R, start: d.st, goal: goalOf(lvv, p), par: d.par, sol: d.sol, letter: d.lt };
+    }
+    function setUp(i, was) {
+      cur = K.clamp(i, 0, PAGES.length - 1); lv = lvOf(cur); lev = levOf(cur); G = Game(lv, lev);
+      S = { L: Object.assign({}, lev.L), V: { ch: {}, lo: {}, semi: {} }, at: lev.start.slice(), home: lev.start.map(() => false), moves: 0, got: 0 };
+      hist = []; sel = 0; won = false; walker = null; tw = null; crush = null; hintAct = null; trail.length = 0; sparks.length = 0;
+      if (was && was.S) try {
+        const x = was.S, T = { L: { s: x.L.s | 0, t: x.L.t | 0, m: x.L.m | 0 }, V: copyV(x.V || {}), at: x.at.slice(0, S.at.length).map(String), home: S.home.map((h, c) => !!(x.home && x.home[c])), moves: x.moves | 0, got: x.got ? 1 : 0 };
+        const W2 = G.W(T.L, T.V);
+        if (T.at.length === S.at.length && T.at.every(k => W2.spots.get(k)) && !W2.flows.some(f => f.over)) { S = T; hist = (was.hist || []).slice(-40); }
+      } catch (e) { /* a page from an older book: start it fresh */ }
+      if (!PAGES[cur].ord) PAGES[cur].ord = cur + 1;
+      Wd = G.W(S.L, S.V);
+      S.at.forEach((k, c) => { pose[c] = { x: 0, y: 0, dir: 1, ph: 0, sq: 1, look: 0, mood: 'idle', t: 0 }; place(c); });
+      const levs = levers();
+      if (!levs.includes(P.lever)) P.set('lever', levs[0] || 's');
+      F.unsheet(); dirty = true; layout(); hud(); coachFor();
+      LOOP.start();
+    }
+    const flagsOf = () => { const o = PAGES[cur].o || {}; return o; };
+    function coachFor() {
+      const p = PAGES[cur], o = p.o || {}, n = cur;
+      if (n === 0) { F.coach(S.moves || hist.length ? 'A+ sets the type larger. The words carry you along' : 'Tap a word: the creature walks onto it', S.moves || hist.length ? 'size' : 'walk'); return; }
+      const say = [[o.hyph, 'A hyphen at the end of a line is a door', 'hy'], [p.text.includes('**'), 'Bold words are walls', 'bold'], [/(^|\s)\*[^*]/.test(p.text), 'Italics slope: you slide down them, left to right', 'it'],
+        [/“/.test(p.text), 'Quotation marks are doors to each other', 'q'], [/\(/.test(p.text), 'Parentheses close you in', 'par'], [!!p.note, 'The mark leads to its footnote and back', 'fn'],
+        [levers().includes('t'), 'Tap the middle button to change the letter spacing', 'tr'], [levers().includes('m'), 'Margins can move too', 'mg'], [(o.blots || []).length, 'Blots stay where they fell', 'blot'],
+        [/;/.test(p.text), 'A semicolon lets you through once', 'semi'], [/\{/.test(p.text), 'Some words change when you stand on them', 'alt'], [/\[/.test(p.text), 'Stand beside a loose word and tap it to push it', 'push'],
+        [!!p.facing, 'Two of you now. Tap Other to switch', 'two'], [!!o.flip, 'The page is upside down. So is everything on it', 'flip']];
+      const x = say.find(q => q[0]);
+      if (x) F.coach(x[1], x[2]); else F.coach.done();
+    }
+    function levers() { const R = lev ? lev.range : []; return ['s', 't', 'm'].filter((k, j) => R[j] && R[j][0] !== R[j][1]); }
+
+    // where a creature is drawn: its spot in the world now
+    function spotPos(W, key) {
+      const sp = W.spots.get(key);
+      if (!sp) return null;
+      const g = W.segs[sp.seg];
+      return { x: u(sp.x), y: feet(W, g, sp.x), seg: sp.seg };
+    }
+    // the feet: on the tops of the letters below, at least at x-height, or on the floor of the lane
+    function feet(W, g, x) {
+      const F2 = W.flows[g.fl], rows = F2.rows.filter(r => r.fr === g.fr), below = rows[g.lane];
+      if (!below) return u(g.yB) - 1.5;
+      let t = 460 * F2.s;
+      below.items.forEach(it => { if (it.x1 < x - CW / 2 || it.x0 > x + CW / 2) return; it.g.forEach(q => { if (q[1] > x - CW / 2 && q[0] < x + CW / 2) t = Math.max(t, q[2]); }); });
+      return u(below.y - t) - 0.6;
+    }
+    function place(c) { const p = spotPos(Wd, S.at[c]); if (p) Object.assign(pose[c], { x: p.x, y: p.y }); }
+
+    // ---------------- the view: one page, or two side by side when there is room
+    function layout() {
+      if (!S) return;
+      const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
+      if (!w || !h) return;
+      C.size(w, h);
+      const wide = w >= 640 && w / h > 1.02, spread = lv.spread;
+      let x0, x1;
+      if (spread) { if (wide) { x0 = 0; x1 = 2 * PW; } else { x0 = sel ? PW : 0; x1 = x0 + PW; } } else if (wide) { x0 = -PW; x1 = PW; } else { x0 = 0; x1 = PW; }
+      const fit = Math.min((w - 12) / (x1 - x0), (h - 10) / PH), sc = Math.max(fit, F.touch ? 0.94 : 0.7);
+      view = { sc, x0, x1, w, h, wide, pan: sc > fit + 0.001 };
+      aim(true);
+      bgCache = null; dirty = true; draw();
+    }
+    // keep the creature in sight when the page is larger than the stage
+    function aim(now) {
+      const vw = view.w / view.sc, vh = view.h / view.sc, p = pose[sel] || { x: PW / 2, y: PH / 2 };
+      let cx = (view.x0 + view.x1) / 2, cy = PH / 2;
+      if (vw < view.x1 - view.x0) cx = K.clamp(p.x, view.x0 + vw / 2 - 4, view.x1 - vw / 2 + 4);
+      if (vh < PH) cy = K.clamp(p.y, vh / 2 - 4, PH - vh / 2 + 4);
+      const ox = view.w / 2 - cx * view.sc, oy = view.h / 2 - cy * view.sc;
+      if (now || view.ox == null || K.still()) { view.ox = ox; view.oy = oy; return false; }
+      const dx = ox - view.ox, dy = oy - view.oy;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { view.ox = ox; view.oy = oy; return false; }
+      view.ox += dx * 0.12; view.oy += dy * 0.12; bgCache = null;
+      return true;
+    }
+    const flipX = () => !!flagsOf().flip;
+    // a point on the screen → on the page (an upside-down page turns it back)
+    function toPage(sx, sy) {
+      let x = (sx - view.ox) / view.sc, y = (sy - view.oy) / view.sc;
+      if (flipX() && x >= 0 && x <= PW) { x = PW - x; y = PH - y; }
+      return { x, y };
+    }
+
+    // ---------------- what the player does
+    function snap() { return { L: Object.assign({}, S.L), V: copyV(S.V), at: S.at.slice(), home: S.home.slice(), moves: S.moves, got: S.got }; }
+    function tapAt(sx, sy) {
+      if (!S || won) return;
+      settle();
+      const p = toPage(sx, sy);
+      // tapping the other creature picks it
+      if (S.at.length > 1) { const o = 1 - sel; if (!S.home[o] && Math.hypot(pose[o].x - p.x, pose[o].y - 5 - p.y) < 14) { pick(o); return; } }
+      const key = nearest(p.x, p.y);
+      if (!key) return;
+      const sp = Wd.spots.get(key);
+      // a loose word next to where it stands: push it
+      const lw = looseAt(p.x, p.y);
+      if (lw) { const pu = pushes(lv, Wd, S.at[sel]).find(q => q.w === lw.w && q.fl === lw.fl); if (pu) { push(pu); return; } }
+      walkTo(key, sp);
+    }
+    function looseAt(x, y) {
+      for (const it of Wd.flows.flatMap(f => f.items)) { const fl = lv.flows[it.fl]; if (fl.words[it.w].loose && x >= u(it.x0) - 2 && x <= u(it.x1) + 2 && y <= u(it.y) + 4 && y >= u(it.y) - it.s * 0.8) return it; }
+      return null;
+    }
+    // the spot nearest to a point on the page; on a word means on top of it
+    function nearest(x, y) {
+      let best = null, d = 1e9;
+      Wd.spots.forEach((sp, k) => {
+        if (S.at.length > 1 && sp.fl !== (lv.spread ? lvFlowOf(sel) : sp.fl)) return;
+        const g = Wd.segs[sp.seg], fy = feet(Wd, g, sp.x), on = sp.side === 0 ? u(sp.it.y) - sp.it.s * 0.35 : fy - 4;
+        const e = Math.hypot(u(sp.x) - x, Math.min(Math.abs(fy - 4 - y), Math.abs(on - y)) * 1.6);
+        if (e < d) { d = e; best = k; }
+      });
+      return d < 40 ? best : null;
+    }
+    const lvFlowOf = c => (lv.spread ? (c ? lv.flows.length - 1 : 0) : 0);
+    function walkTo(key, sp) {
+      const c = sel, here = Wd.spots.get(S.at[c]);
+      if (key === S.at[c]) { hop(c); return; }
+      if (!here) return;
+      const way = path(Wd, here.seg, sp.seg);
+      if (!way) { refuse(c); return; }
+      hist.push(snap());
+      const doors = way.filter(e => e[1] === 1).map(e => e[2]);
+      walker = { c, pts: route(here, way, sp), i: 0, t: 0, key, doors, done: () => arrived(c, key, doors) };
+      hintAct = null;
+      F.coach.done();
+      if (cur === 0) F.later(() => { if (cur === 0 && !won) F.coach('A+ sets the type larger. The words carry you along', 'size'); }, 900);
+      LOOP.start();
+    }
+    // the way as points: walk along a lane, climb through a gap, slide, step through a door
+    function route(here, way, sp) {
+      const pts = [], W = Wd;
+      let seg = here.seg, x = here.x;
+      pts.push({ seg, x: u(x), m: 'walk' });
+      way.forEach(([to, kind, id], j) => {
+        const e = W.adj[seg].find(q => q[0] === to && q[1] === kind && q[2] === id) || W.adj[seg].find(q => q[0] === to);
+        if (kind === 0 || kind === 1) { pts.push({ seg, x: u(e[3]), m: 'walk' }); pts.push({ seg: to, x: u(e[3]), m: 'climb', door: kind === 1 ? id : null }); x = e[3]; }
+        else if (kind === 2) { pts.push({ seg, x: u(e[3]), m: 'walk' }); pts.push({ seg: to, x: u(e[4]), m: 'slide' }); x = e[4]; }
+        else if (kind === 3) { pts.push({ seg, x: u(e[3]), m: 'walk' }); pts.push({ seg: to, x: u(e[4]), m: 'walk' }); x = e[4]; }
+        else { pts.push({ seg, x: u(e[3]), m: 'walk' }); pts.push({ seg: to, x: u(e[4]), m: 'jump' }); x = e[4]; }
+        seg = to;
+      });
+      pts.push({ seg, x: u(sp.x), m: 'walk' });
+      return pts.filter((p, i) => !i || p.m !== 'walk' || Math.abs(p.x - pts[i - 1].x) > 0.05 || p.seg !== pts[i - 1].seg);
+    }
+    function arrived(c, key, doors) {
+      walker = null;
+      const before = Wd;
+      doors.forEach(id => { S.V.semi[id] = 1; });
+      if (doors.length) play('door');
+      S.at[c] = key;
+      const had = S.got, was = Vk(S.V);
+      S.changed = null;
+      arrive(G, S, c);
+      const W2 = G.W(S.L, S.V);
+      if (Vk(S.V) !== was) { glide(before, W2, 'change'); play('change'); F.buzz(8); }
+      else { Wd = W2; dirty = true; }
+      if (S.got && !had) { play('letter'); F.flash('A letter: ' + letterOf().toUpperCase(), 1400, 0.2); sparkle(c, 16); }
+      if (S.home[c]) { pose[c].mood = 'home'; sparkle(c, 10); }
+      saveGame(); hud();
+      if (S.home.every(Boolean)) win();
+      else if (S.home[c] && S.at.length > 1) { pick(1 - c); }
+    }
+    const letterOf = () => { const lw = lv.flows[0].words.find(w => w.miss != null); return lw ? lw.letter : ''; };
+    function push(pu) {
+      const id = lv.flows[pu.fl].cid + pu.w, V = copyV(S.V), now = V.lo[id] | 0;
+      if (Math.abs(now + pu.d) > 4) { refuse(sel); return; }
+      V.lo[id] = now + pu.d;
+      const W2 = G.W(S.L, V);
+      if (W2.flows[pu.fl].over || !W2.spots.get(S.at[sel])) { squish(W2); return; }
+      hist.push(snap()); S.V = V; S.moves++;
+      glide(Wd, W2, 'push'); play('slide'); hud(); saveGame(); budget();
+    }
+    function lever(d, k) {
+      if (!S || won) return;
+      settle();
+      k = k || P.lever;
+      const st = leverSteps(lev, S.L).find(q => q[0] === k && q[1] === d);
+      if (!st) { if (levers().includes(k)) play('no'); return; }
+      const L2 = stepL(S.L, st), W2 = G.W(L2, S.V);
+      if (W2.flows.some(f => f.over)) { F.flash('The words would fall off the page', 1300, 0.12); play('no'); return; }
+      const bad = S.at.findIndex((key, c) => !S.home[c] && !W2.spots.get(key));
+      if (bad >= 0) { squish(W2, bad); return; }
+      hist.push(snap()); S.L = L2; S.moves++; hintAct = null;
+      if (cur === 0) F.coach.done();
+      glide(Wd, W2, 'reflow'); play('paper'); hud(); saveGame(); budget();
+    }
+    // hard: the ink runs dry a little after the shortest way
+    function budget() {
+      if (P.diff !== 2 || S.moves <= lev.par + 2) return;
+      F.later(() => { if (won || S.moves <= lev.par + 2) return; F.sheet({ mid: true, title: 'The ink runs dry', html: '<p class="ck-p">Hard pages allow two reflows more than the shortest way.</p>', stay: true, buttons: [{ label: 'Undo', icon: 'undo', run: () => { acts.undo(); } }, { label: 'Start the page again', go: true, run: () => restart() }] }); }, 420);
+    }
+    function squish(W2, c) {
+      c = c == null ? sel : c;
+      crush = { t: 0, W2, c };
+      play('crush'); F.buzz(20);
+      F.flash('Too tight: it would be squeezed', 1300, 0.12);
+      LOOP.start();
+    }
+    function refuse(c) { pose[c].mood = 'no'; pose[c].t = 0; flashReach = 1.4; play('no'); LOOP.start(); }
+    function hop(c) { pose[c].mood = 'hop'; pose[c].t = 0; LOOP.start(); }
+    function pick(c) {
+      if (S.at.length < 2 || S.home[c]) return;
+      sel = c; hintAct = null; play('pick');
+      if (lv.spread && !view.wide) layout(); else { dirty = true; LOOP.start(); }
+      hud();
+    }
+    const acts = {
+      undo() {
+        if (!hist.length || won) return;
+        settle(); const was = Wd, h = hist.pop();
+        S = Object.assign(S, { L: h.L, V: h.V, at: h.at, home: h.home, moves: h.moves, got: h.got });
+        const W2 = G.W(S.L, S.V);
+        S.at.forEach((k, c) => { if (!S.home[c]) pose[c].mood = 'idle'; });
+        glide(was, W2, 'undo'); play('slide'); hud(); saveGame();
+      },
+      again() { if (!hist.length) return; const keep = { S: snap(), hist: hist.slice() }; restart(); F.snack('Started the page again', 'Undo', () => { setUp(cur, keep); saveGame(); }); },
+      minus: () => lever(-1), plus: () => lever(1),
+      lever() { const l = levers(); if (l.length < 2) return; P.set('lever', l[(l.indexOf(P.lever) + 1) % l.length]); play('tap'); hud(); },
+      swap() { if (S.at.length > 1) { const o = 1 - sel; if (!S.home[o]) pick(o); } }
+    };
+    F.acts(acts);
+    function restart() { setUp(cur); saveGame(); }
+    function play(name) { if (!F.soundOn) return; const a = K.audio(); if (!a) return; if (SFX[name]) SFX[name](a); else K.sound(name); }
+
+    // keyboard: to the next place left or right in the lane, or through the nearest gap up or down
+    function nudge(dx, dy) {
+      if (won) return;
+      settle();
+      const here = Wd.spots.get(S.at[sel]);
+      if (!here) return;
+      const R = reach(Wd, here.seg), g0 = Wd.segs[here.seg];
+      let best = null, d = 1e9;
+      Wd.spots.forEach((sp, k) => {
+        if (!R.has(sp.seg) || k === S.at[sel] || !standable(lv, S.V, sp) && !sp) return;
+        const g = Wd.segs[sp.seg];
+        if (g.fl !== g0.fl && !lv.spread) return;
+        const dl = g.lane - g0.lane + (g.fr - g0.fr) * 100;
+        if (dy === 0 && (dl !== 0 || g.fr !== g0.fr || Math.sign(sp.x - here.x) !== dx)) return;
+        if (dy !== 0 && Math.sign(dl) !== dy) return;
+        const e = dy === 0 ? Math.abs(sp.x - here.x) + (sp.side === here.side ? 0 : 1) : Math.abs(dl) * 1e6 + Math.abs(sp.x - here.x);
+        if (e < d) { d = e; best = k; }
+      });
+      if (best) walkTo(best, Wd.spots.get(best)); else refuse(sel);
+    }
+
+    // a hint: the next step of the shortest way from here (searched in a moment, not at once)
+    function hint() {
+      if (won || !S) return;
+      settle();
+      const r = solve(lv, lev, { L: S.L, V: S.V, at: S.at, home: S.home, cap: 60000 });
+      if (!r.acts || !r.acts.length) { F.snack('No way on from here', 'Undo', acts.undo); return; }
+      const a = r.acts.find(x => !(x[0] === 'go' && x[2] === S.at[x[1]])) || r.acts[0];
+      hintAct = a;
+      if (a[0] === 'L') F.flash(({ s: a[2] > 0 ? 'Larger type' : 'Smaller type', t: a[2] > 0 ? 'Looser spacing' : 'Tighter spacing', m: a[2] > 0 ? 'Wider margins' : 'Narrower margins' })[a[1]], 1600, 0.12);
+      else if (a[0] === 'push') F.flash('Push the loose word', 1500, 0.12);
+      else F.flash(r.cost ? 'Walk to the glowing word first' : 'There is a way from here', 1500, 0.12);
+      play('tap'); LOOP.start();
+    }
+
+    // ---------------- winning, pages, chapters
+    function win() {
+      won = true; settle();
+      const p = PAGES[cur], id = p.id, s = stars(S.moves, lev.par, P.diff === 2), best = D.state.mv[id], better = best == null || S.moves < best;
+      if (better) D.state.mv[id] = S.moves;
+      D.state.st[id] = Math.max(D.state.st[id] || 0, s);
+      if (S.got) D.state.lt[id] = 1;
+      if (cur + 1 > D.state.at) D.state.at = Math.min(PAGES.length - 1, cur + 1);
+      if (p.margin) D.state.notes[id] = 1;
+      D.save(); P.set('game', null);
+      S.at.forEach((k, c) => { pose[c].mood = 'cheer'; pose[c].t = 0; });
+      play('nib'); F.later(() => play('star'), 260);
+      sparkle(0, 24);
+      const last = cur === PAGES.length - 1, chEnd = last || PAGES[cur + 1].ch !== p.ch;
+      F.later(() => {
+        if (!won) return;
+        if (last) { ending(); return; }
+        const note = p.margin ? `<p class="bl-margin">${K.esc(p.margin)}</p>` : '';
+        F.result({ title: 'Page ' + (cur + 1), stars: s, html: note, rows: [['Reflows', S.moves, better && best != null], ['Shortest', lev.par]].concat(lev.letter ? [['Letter', S.got || D.state.lt[id] ? letterOf().toUpperCase() : '—']] : []),
+          party: chEnd || s === 3, buttons: [{ label: 'Again', icon: 'restart', run: () => { setUp(cur); return false; } }, { label: chEnd ? 'Next chapter' : 'Turn the page', icon: 'next', go: true, run: () => { nextPage(); return false; } }] });
+      }, K.still() ? 200 : 900);
+    }
+    function nextPage() {
+      if (cur >= PAGES.length - 1) return;
+      F.unsheet();
+      const p = PAGES[cur], chEnd = PAGES[cur + 1].ch !== p.ch, from = cur;
+      const go = () => turnTo(from + 1);
+      if (chEnd && BOOK.chapters[p.ch].close) story(BOOK.chapters[p.ch].close, 'From the creature’s notebook', go); else go();
+    }
+    function turnTo(i, back) {
+      const old = snapshotPage();
+      setUp(i); saveGame();
+      if (!K.still() && old) { turn = { t: 0, img: old, back: !!back }; play('turn'); LOOP.start(); }
+      const ch = BOOK.chapters[PAGES[i].ch];
+      if (PAGES[i].first && ch.open && !D.state.notes['j' + PAGES[i].ch]) F.later(() => { D.state.notes['j' + PAGES[i].ch] = 1; D.save(); story(ch.open, 'Chapter ' + (PAGES[i].ch + 1) + ' · ' + ch.title); }, K.still() ? 50 : 560);
+    }
+    // a few lines of story, read and gone; all of them stay in the journal
+    function story(lines, title, then) {
+      const list = Array.isArray(lines) ? lines : [lines];
+      let i = 0;
+      const s = F.sheet({ mid: true, title, cls: 'bl-story', html: `<div class="bl-note"></div>`, stay: true, buttons: [{ label: 'Skip', run: () => { if (then) then(); } }, { label: 'On', go: true, run: () => { i++; if (i >= list.length) { if (then) then(); return true; } fill(); return false; } }] });
+      const fill = () => { s.q('.bl-note').innerHTML = '<p>' + K.esc(list[i]).replace(/\n/g, '</p><p>') + '</p>'; const b = s.qa('.ck-sheet-foot .ck-b'); if (b[1]) b[1].querySelector('span').textContent = i < list.length - 1 ? 'On' : 'Close'; if (b[0]) b[0].hidden = i >= list.length - 1; };
+      fill();
+    }
+    function ending() {
+      const all = PAGES.filter(p => LEVELS[p.id].lt).every(p => D.state.lt[p.id]);
+      const which = all ? 'home' : 'stop';
+      D.state.end[which] = 1; D.save();
+      const e = BOOK.endings[which];
+      story(e.lines, e.title, () => {
+        F.result({ title: 'The End', stars: null, html: `<p class="bl-margin">${K.esc(e.after)}</p>`, rows: [['Pages', PAGES.length], ['Stars', PAGES.reduce((a, p) => a + (D.state.st[p.id] || 0), 0) + ' of ' + PAGES.length * 3], ['Letters', PAGES.filter(p => D.state.lt[p.id]).length + ' of ' + PAGES.filter(p => LEVELS[p.id].lt).length]],
+          party: true, buttons: [{ label: 'Contents', icon: 'list', go: true, run: () => { contents(); return false; } }] });
+      });
+    }
+
+    // ---------------- sheets: contents, the book so far, the journal, settings
+    function contents() {
+      const at = D.state.at;
+      const html = BOOK.chapters.map((ch, ci) => {
+        const pages = PAGES.map((p, i) => [p, i]).filter(x => x[0].ch === ci);
+        if (pages[0][1] > at) return `<div class="bl-ch locked"><b>${ci + 1}. ${K.esc(ch.title)}</b><span>${K.icon('lock')}</span></div>`;
+        const lt = pages.filter(x => LEVELS[x[0].id].lt).map(x => (D.state.lt[x[0].id] ? K.esc(LEVELS[x[0].id].ltc || '') : '·')).join('');
+        return `<div class="bl-ch"><b>${ci + 1}. ${K.esc(ch.title)}</b>${lt ? `<span class="bl-lt" title="Letters found">${lt.toUpperCase()}</span>` : ''}</div><div class="ck-cells bl-cells">` + pages.map(([p, i]) => {
+          const st = D.state.st[p.id], locked = i > at;
+          return `<button class="ck-cell${st ? ' done' : ''}" data-n="${i}"${i === cur ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Page ${i + 1}">${i + 1}${st ? K.stars(st) : locked ? K.icon('lock') : ''}</button>`;
+        }).join('') + '</div>';
+      }).join('');
+      const s = F.sheet({ title: 'Contents', html: `<div class="bl-contents">${html}</div>`, full: true });
+      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && !b.disabled) { const i = +b.dataset.n; s.close(); if (i !== cur) turnTo(i, i < cur); } });
+      const here = s.q('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' });
+    }
+    function plain(p) {
+      const words = parse(p.text), fin = !!D.state.st[p.id];
+      return words.map(w => (w.nl && !w.para ? '<br>' : '') + K.esc(fin && w.alt != null ? w.alt : w.t)).join(' ').replace(/\s<br>\s/g, '<br>');
+    }
+    function readBook() {
+      const at = D.state.at;
+      let html = `<div class="bl-read"><h2>${K.esc(BOOK.title)}</h2><p class="bl-by">${K.esc(BOOK.author)}</p>`;
+      BOOK.chapters.forEach((ch, ci) => {
+        const pages = PAGES.map((p, i) => [p, i]).filter(x => x[0].ch === ci && (D.state.st[x[0].id] || x[1] < at || x[1] === cur));
+        if (!pages.length) return;
+        html += `<h3>${ci + 1}. ${K.esc(ch.title)}</h3>`;
+        pages.forEach(([p]) => {
+          html += plain(p).split(/\n\s*\n/).map(t => `<p>${t}</p>`).join('');
+          if (p.note) html += `<p class="bl-fn">¹ ${K.esc(p.note)}</p>`;
+          if (p.facing) html += `<p>${K.esc(parse(p.facing).map(w => w.t).join(' '))}</p>`;
+          if (p.margin && D.state.notes[p.id]) html += `<p class="bl-margin">${K.esc(p.margin)}</p>`;
+        });
+      });
+      F.sheet({ title: 'The book so far', html: html + '</div>', full: true });
+    }
+    function journal() {
+      const at = D.state.at;
+      let html = '<div class="bl-journal">';
+      const word = BOOK.word || '', found = PAGES.filter(p => LEVELS[p.id].lt);
+      html += `<div class="bl-letters" aria-label="Letters found">${found.map(p => `<span class="${D.state.lt[p.id] ? 'on' : ''}">${D.state.lt[p.id] ? K.esc((LEVELS[p.id].ltc || '').toUpperCase()) : ''}</span>`).join('')}</div>`;
+      BOOK.chapters.forEach((ch, ci) => {
+        const first = PAGES.findIndex(p => p.ch === ci);
+        if (first > at && first !== cur) return;
+        const items = [];
+        if (ch.open) items.push(['note', [].concat(ch.open).join('\n')]);
+        PAGES.forEach(p => { if (p.ch === ci && p.margin && D.state.notes[p.id]) items.push(['margin', p.margin]); });
+        const lastP = PAGES.filter(p => p.ch === ci).pop();
+        if (ch.close && D.state.st[lastP.id]) items.push(['note', [].concat(ch.close).join('\n')]);
+        if (!items.length) return;
+        html += `<h3>${ci + 1}. ${K.esc(ch.title)}</h3>` + items.map(x => `<p class="${x[0] === 'margin' ? 'bl-margin' : 'bl-ant'}">${K.esc(x[1]).replace(/\n/g, '<br>')}</p>`).join('');
+      });
+      Object.keys(D.state.end).forEach(k => { const e = BOOK.endings[k]; if (e) html += `<h3>${K.esc(e.title)}</h3>` + e.lines.map(t => `<p class="bl-ant">${K.esc(t)}</p>`).join(''); });
+      F.sheet({ title: 'Journal', html: html + '</div>', full: true });
+      void word;
+    }
+    function settings() {
+      const box = K.el('div', { class: 'ck-fields bl-set' });
+      const row = (label, node) => { const f = K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), node]); box.append(f); };
+      row('Help', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', +v); if (+v === 0 && !P.pass) { P.set('pass', 1); pass.set(true); } dirty = true; draw(); } }));
+      const pass = K.toggle({ label: 'Show the passages', value: !!P.pass, onChange: v => { P.set('pass', v ? 1 : 0); dirty = true; draw(); } });
+      box.append(pass);
+      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); amb(true); } }));
+      box.append(K.toggle({ label: 'A quiet room (with sound)', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); amb(true); } }));
+      box.append(K.toggle({ label: 'White paper, black ink', value: !!P.paper, onChange: v => { P.set('paper', v ? 1 : 0); bgCache = null; dirty = true; draw(); } }));
+      box.append(K.toggle({ label: 'Buttons for the left hand', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); hud(); } }));
+      row('Movement', K.seg({ options: [[0, 'Calm'], [1, 'Normal'], [2, 'Brisk']], value: P.motion, onChange: v => P.set('motion', +v) }));
+      const s = F.sheet({ title: 'Settings', node: box, buttons: [{ label: 'Start over', icon: 'trash', no: true, run: () => { F.confirm({ title: 'Start the book over?', text: 'Pages, stars and letters found will be gone on all your devices.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = clean({}); D.save(); P.set('game', null); setUp(0); }); } }, { label: 'Done', go: true }] });
+      void s;
+    }
+
+    // ---------------- what is shown around the page
+    function hud() {
+      if (!S) return;
+      const p = PAGES[cur], ch = BOOK.chapters[p.ch];
+      F.q('[data-v="chap"]').textContent = 'Chapter ' + (p.ch + 1);
+      F.q('[data-v="page"]').textContent = 'Page ' + (cur + 1);
+      F.q('[data-v="moves"]').textContent = S.moves;
+      F.q('[data-v="par"]').textContent = lev.par;
+      const l = levers(), k = l.includes(P.lever) ? P.lever : l[0] || 's', j = 'stm'.indexOf(k), R = lev.range[j] || [0, 0];
+      const names = { s: ['Size', 'Smaller', 'Larger', 'A', 'A'], t: ['Spacing', 'Tighter', 'Looser', '⟩⟨', '⟨⟩'], m: ['Margins', 'Narrower', 'Wider', '⇥⇤', '⇤⇥'] }[k];
+      F.q('[data-v="lever"]').textContent = l.length > 1 ? names[0] + ' ' + (l.indexOf(k) + 1) + '/' + l.length : names[0];
+      F.q('[data-v="val"]').textContent = k === 's' ? SIZES[S.L.s] : k === 't' ? (S.L.t ? '+' + TRACKS[S.L.t] : '0') : ['Wide', 'Mid', 'Deep'][S.L.m];
+      F.q('[data-v="minus"]').textContent = names[1]; F.q('[data-v="plus"]').textContent = names[2];
+      F.q('[data-v="minusg"]').innerHTML = k === 's' ? 'A<i>−</i>' : K.esc(names[3]); F.q('[data-v="plusg"]').innerHTML = k === 's' ? 'A<i>+</i>' : K.esc(names[4]);
+      F.q('[data-act="minus"]').disabled = won || S.L[k] <= R[0];
+      F.q('[data-act="plus"]').disabled = won || S.L[k] >= R[1];
+      F.q('[data-act="lever"]').disabled = l.length < 2;
+      F.q('[data-act="undo"]').disabled = !hist.length || won;
+      F.q('[data-act="again"]').disabled = !hist.length;
+      F.q('[data-act="swap"]').hidden = S.at.length < 2;
+      F.root.classList.toggle('bl-left', !!P.left);
+      F.head.contents.setAttribute('aria-label', 'Contents');
+      C.el.setAttribute('aria-label', 'Page ' + (cur + 1) + ' of ' + PAGES.length + ', ' + ch.title + '. Type size ' + SIZES[S.L.s] + '. ' + K.plural(S.moves, 'reflow') + '.');
+    }
+    function saveGame() { if (S && !won && cur >= 0) P.set('game', { id: PAGES[cur].id, S: snap(), hist: hist.slice(-30) }); }
+
+    // ---------------- ambience: a quiet room, now and then the author's pen
+    let room = null;
+    function amb(on, gone) {
+      const want = on && !gone && F.soundOn && P.amb && !F.min;
+      if (!want) { if (room) { try { room.g.gain.setTargetAtTime(0.0001, room.a.currentTime, 0.2); const r = room; setTimeout(() => { try { r.src.stop(); } catch (e) {} }, 800); } catch (e) {} room = null; } return; }
+      if (room) return;
+      const a = K.audio(); if (!a) return;
+      try {
+        const src = a.createBufferSource(), lp = a.createBiquadFilter(), g = a.createGain();
+        src.buffer = noiseBuf(a); src.loop = true; lp.type = 'lowpass'; lp.frequency.value = 320; g.gain.value = 0.0001;
+        src.connect(lp); lp.connect(g); g.connect(a.destination); src.start();
+        g.gain.setTargetAtTime(0.018, a.currentTime, 1.2);
+        room = { a, src, g };
+      } catch (e) { room = null; }
+    }
+    F.every(() => { if (room && F.soundOn && !F.busy && Math.random() < 0.18 + (S ? PAGES[cur].ch * 0.04 : 0)) { const a = K.audio(); if (a) hiss(a, { dur: 0.5 + Math.random() * 0.6, f: 2800, f2: 3600, q: 4, loud: 0.006 + Math.random() * 0.006, bumps: 5 + (Math.random() * 6 | 0) }); } }, 2600);
+    // the creature looks around now and then
+    F.every(() => { if (!S || walker || tw || F.busy) return; const c = Math.random() < 0.5 || S.at.length < 2 ? 0 : 1; if (pose[c] && pose[c].mood === 'idle') { pose[c].mood = Math.random() < 0.5 ? 'look' : 'blink'; pose[c].t = 0; LOOP.start(); } }, 2900);
+
+    // ---------------- moving pictures
+    const speed = () => [0.65, 1, 1.5][P.motion] || 1;
+    // the type flows anew: every word glides from where it was to where it goes
+    function glide(W1, W2, why) {
+      if (tw) tw.k = 1, finishGlide();
+      Wd = W2; dirty = true;
+      if (K.still()) { S.at.forEach((k, c) => place(c)); draw(); return; }
+      tw = { W1, W2, k: 0, ms: 380 / speed(), why };
+      LOOP.start();
+    }
+    function finishGlide() { tw = null; S.at.forEach((k, c) => place(c)); dirty = true; }
+    function settle() {
+      if (walker) { const w = walker; w.i = w.pts.length; walker = null; S.at.forEach((k, c) => place(c)); w.done(); }
+      if (tw) finishGlide();
+      if (crush) crush = null;
+    }
+    function sparkle(c, n) {
+      if (K.still()) return;
+      const p = pose[c] || pose[0];
+      for (let i = 0; i < n; i++) sparks.push({ x: p.x, y: p.y - 5, vx: (Math.random() - 0.5) * 60, vy: -20 - Math.random() * 50, t: 0.7 + Math.random() * 0.4, r: 0.6 + Math.random() * 1.1 });
+      LOOP.start();
+    }
+    const ease = k => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+    function frame(dt) {
+      let busy = false;
+      if (tw) { tw.k += dt * 1000 / tw.ms; if (tw.k >= 1) finishGlide(); else { busy = true; S.at.forEach((k, c) => { const a = spotPos(tw.W1, k), b = spotPos(tw.W2, k); if (a && b) { const e = ease(tw.k); pose[c].x = a.x + (b.x - a.x) * e; pose[c].y = a.y + (b.y - a.y) * e - Math.sin(Math.PI * e) * 4; pose[c].mood = 'ride'; } }); } }
+      if (!tw) S.at.forEach((k, c) => { if (pose[c].mood === 'ride') pose[c].mood = S.home[c] ? 'home' : 'idle'; });
+      if (crush) { crush.t += dt; if (crush.t > 0.5) { crush = null; } else busy = true; }
+      if (walker) { busy = true; stepWalk(dt); }
+      if (turn) { turn.t += dt * speed() / 0.55; if (turn.t >= 1) turn = null; else busy = true; }
+      S.at.forEach((k, c) => { const p = pose[c]; p.t += dt; if (p.mood === 'look' || p.mood === 'blink' || p.mood === 'no' || p.mood === 'hop') { if (p.t > (p.mood === 'look' ? 1.6 : p.mood === 'no' ? 0.6 : 0.35)) p.mood = 'idle'; else busy = true; } if (p.mood === 'cheer' && p.t < 1.4) busy = true; });
+      if (flashReach > 0) { flashReach -= dt; busy = true; }
+      for (let i = trail.length - 1; i >= 0; i--) { trail[i].t -= dt * 0.25; if (trail[i].t <= 0) trail.splice(i, 1); }
+      if (trail.length) busy = true;
+      for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 90 * dt; if (s.t <= 0) sparks.splice(i, 1); }
+      if (sparks.length) busy = true;
+      if (hintAct) busy = true;
+      if (view.pan && aim(false)) busy = true;
+      draw();
+      if (!busy) LOOP.stop();
+    }
+    function stepWalk(dt) {
+      const w = walker, p = pose[w.c], v = 95 * speed();
+      let left = dt;
+      while (left > 0 && w.i < w.pts.length) {
+        const q = w.pts[w.i], g = Wd.segs[q.seg], ty = feet(Wd, g, q.x * M);
+        if (q.m === 'climb' || q.m === 'jump' || q.m === 'slide') {
+          w.t += left / (q.m === 'climb' ? 0.32 : q.m === 'jump' ? 0.42 : 0.3) * speed(); left = 0;
+          if (!w.from) { w.from = { x: p.x, y: p.y }; play(q.m === 'climb' ? 'squeeze' : q.m === 'jump' ? 'portal' : 'slide'); }
+          const k = Math.min(1, w.t), e = ease(k);
+          p.x = w.from.x + (q.x - w.from.x) * e; p.y = w.from.y + (ty - w.from.y) * e;
+          p.mood = q.m; p.sq = q.m === 'climb' ? 1 - Math.sin(Math.PI * k) * 0.45 : 1; p.fade = q.m === 'jump' ? Math.abs(Math.cos(Math.PI * k)) : 1;
+          if (k >= 1) { w.i++; w.t = 0; w.from = null; p.sq = 1; p.fade = 1; }
+        } else {
+          const dx = q.x - p.x, d = Math.abs(dx), stepd = v * left;
+          p.mood = 'walk'; if (d > 0.01) p.dir = Math.sign(dx);
+          if (d <= stepd) { p.x = q.x; left -= d / v; w.i++; } else { p.x += Math.sign(dx) * stepd; left = 0; }
+          const was = p.ph; p.ph += Math.min(d, stepd) * 0.55;
+          if (Math.floor(was / Math.PI) !== Math.floor(p.ph / Math.PI)) { play('step'); if (!K.still()) trail.push({ x: p.x - p.dir * 1.5, y: p.y + 0.3, t: 1, r: 0.5 + Math.random() * 0.5 }); }
+          p.y += (ty - p.y) * Math.min(1, dt * 18);
+        }
+      }
+      if (w.i >= w.pts.length) { p.mood = 'idle'; w.done(); }
+    }
+    function snapshotPage() {
+      if (!C.w) return null;
+      try { const c = document.createElement('canvas'); c.width = C.el.width; c.height = C.el.height; c.getContext('2d').drawImage(C.el, 0, 0); return c; } catch (e) { return null; }
+    }
+
+    // ---------------- drawing
+    F.onTheme(() => { bgCache = null; dirty = true; draw(); });
+    const ink = () => (P.paper ? '#15110c' : '#2b2017');
+    const fonts = new Map();
+    function natural(g, font, t) { const k = font + '|' + t; let v = fonts.get(k); if (v == null) { g.font = font; v = g.measureText(t).width; fonts.set(k, v); if (fonts.size > 6000) fonts.clear(); } return v; }
+    const fontOf = (st, s) => (st === 1 ? 'italic ' : '') + (st === 2 ? '700 ' : '') + s + 'px ' + SERIF;
+    function draw() {
+      if (!S || !C.w) return;
+      const g = C.clear(), dpr = C.k || 1;
+      if (!bgCache || bgCache.w !== C.el.width || bgCache.h !== C.el.height || bgCache.ox !== view.ox || bgCache.oy !== view.oy) bgCache = paintBg();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgCache.c, 0, 0); g.restore();
+      g.save(); g.translate(view.ox, view.oy); g.scale(view.sc, view.sc);
+      const flip = flipX();
+      if (flip) { g.translate(PW, PH); g.rotate(Math.PI); }
+      // the page as it flows
+      if (tw) drawText(g, tw.W1, tw.W2, ease(tw.k), false);
+      else if (crush) drawText(g, Wd, crush.W2, Math.sin(Math.min(1, crush.t / 0.5) * Math.PI) * 0.3, false);
+      else {
+        if (dirty || !textCache || textCache.w !== C.el.width || textCache.ox !== view.ox || textCache.oy !== view.oy) { textCache = paintText(); dirty = false; }
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(textCache.c, 0, 0); g.restore();
+      }
+      overlays(g);
+      trail.forEach(t => { g.fillStyle = K.alpha(ink(), 0.28 * t.t); g.beginPath(); g.arc(t.x, t.y, t.r, 0, 7); g.fill(); });
+      S.at.forEach((k, c) => creature(g, c));
+      sparks.forEach(s => { g.fillStyle = K.alpha(ink(), Math.min(1, s.t * 1.6) * 0.8); g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); });
+      g.restore();
+      if (turn && turn.img) pageTurn(g, turn);
+      void dpr;
+    }
+    // the page turning over: the old one folds away toward the spine
+    function pageTurn(g, T) {
+      const k = ease(T.t), x0 = view.ox + Math.max(view.x0, 0) * view.sc, x1 = view.ox + (lv.spread && view.wide ? 2 * PW : PW) * view.sc, w = x1 - x0, dpr = C.k || 1;
+      const edge = T.back ? x0 + w * k : x1 - w * k;
+      g.save();
+      g.beginPath(); if (T.back) g.rect(edge, 0, x1 - edge, C.h); else g.rect(x0, 0, edge - x0, C.h); g.clip();
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(T.img, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.restore();
+      const sh = g.createLinearGradient(edge - 26, 0, edge + 26, 0);
+      sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(0.5, 'rgba(40,25,10,' + (0.28 * (1 - k)) + ')'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.fillRect(edge - 26, view.oy, 52, PH * view.sc);
+      // the back of the turning leaf
+      const bw = Math.sin(Math.PI * k) * w * 0.18;
+      if (bw > 1) { const bx = T.back ? edge - bw : edge; const lg = g.createLinearGradient(bx, 0, bx + bw, 0); lg.addColorStop(T.back ? 1 : 0, '#e9dcbf'); lg.addColorStop(T.back ? 0 : 1, '#cbb991'); g.fillStyle = lg; g.fillRect(bx, view.oy, bw, PH * view.sc); }
+    }
+    function offscreen() { const c = document.createElement('canvas'); c.width = C.el.width; c.height = C.el.height; const g = c.getContext('2d'); const k = C.k || 1; g.setTransform(k, 0, 0, k, 0, 0); return { c, g, w: c.width, h: c.height, ox: view.ox, oy: view.oy }; }
+    let grain = null;
+    function grainOf() {
+      if (grain) return grain;
+      const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'), d = g.createImageData(160, 160);
+      for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i] = 90; d.data[i + 1] = 60; d.data[i + 2] = 30; d.data[i + 3] = v < 0.5 ? v * 14 : v < 0.985 ? 0 : 40; }
+      g.putImageData(d, 0, 0);
+      g.strokeStyle = 'rgba(120,85,40,.05)'; g.lineWidth = 0.6;
+      for (let i = 0; i < 26; i++) { const x = Math.random() * 160, y = Math.random() * 160, a = Math.random() * 3; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 9, y + Math.sin(a) * 9, x + Math.cos(a + 0.4) * 16, y + Math.sin(a + 0.4) * 16); g.stroke(); }
+      return (grain = c);
+    }
+    function paper(g, x, side) {
+      const col = P.paper ? ['#fbf9f3', '#f3efe4'] : ['#f6edd7', '#eadcbb'];
+      g.save();
+      g.shadowColor = 'rgba(30,20,10,.28)'; g.shadowBlur = 14; g.shadowOffsetY = 3;
+      g.fillStyle = col[0]; g.fillRect(x, 0, PW, PH);
+      g.restore();
+      const rg = g.createRadialGradient(x + PW / 2, PH * 0.45, PW * 0.2, x + PW / 2, PH / 2, PH * 0.75);
+      rg.addColorStop(0, K.alpha(col[0], 0)); rg.addColorStop(1, K.alpha(col[1], 0.95));
+      g.fillStyle = rg; g.fillRect(x, 0, PW, PH);
+      g.save(); g.beginPath(); g.rect(x, 0, PW, PH); g.clip(); g.globalAlpha = P.paper ? 0.4 : 1; g.fillStyle = g.createPattern(grainOf(), 'repeat'); g.fillRect(x, 0, PW, PH); g.restore();
+      // the gutter: a little shade where the pages meet the spine
+      const gx = side < 0 ? x + PW : x, sh = g.createLinearGradient(gx, 0, gx + (side < 0 ? -22 : 22), 0);
+      sh.addColorStop(0, 'rgba(70,45,20,.22)'); sh.addColorStop(1, 'rgba(70,45,20,0)');
+      g.fillStyle = sh; g.fillRect(side < 0 ? gx - 22 : gx, 0, 22, PH);
+    }
+    function smallCaps(g, text, x, y, size, color, align) {
+      g.fillStyle = color; g.font = size + 'px ' + SERIF; g.textAlign = align || 'center'; g.textBaseline = 'alphabetic';
+      if ('letterSpacing' in g) { g.letterSpacing = (size * 0.18).toFixed(1) + 'px'; g.fillText(text.toUpperCase(), x, y); g.letterSpacing = '0px'; }
+      else g.fillText(text.toUpperCase().split('').join('\u200a'), x, y);
+      g.textAlign = 'left';
+    }
+    function paintBg() {
+      const O = offscreen(), g = O.g, col = K.colors();
+      g.fillStyle = col.dark ? '#1d1a17' : '#d9d2c5'; g.fillRect(0, 0, C.w, C.h);
+      const vg = g.createRadialGradient(C.w / 2, C.h / 2, 10, C.w / 2, C.h / 2, Math.max(C.w, C.h) * 0.7);
+      vg.addColorStop(0, col.dark ? 'rgba(60,50,40,.5)' : 'rgba(255,255,255,.35)'); vg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = vg; g.fillRect(0, 0, C.w, C.h);
+      g.save(); g.translate(view.ox, view.oy); g.scale(view.sc, view.sc);
+      const p = PAGES[cur], ch = BOOK.chapters[p.ch], flip = flipX();
+      const pages = lv.spread ? [[0, -1], [PW, 1]] : view.wide ? [[-PW, -1], [0, 1]] : [[0, 1]];
+      pages.forEach(([x, side]) => {
+        g.save();
+        if (flip && x === 0) { g.translate(PW, PH); g.rotate(Math.PI); }
+        paper(g, x, side);
+        const folio = side < 0 && !lv.spread ? cur : cur + 1 + (lv.spread && x > 0 ? 0 : 0);
+        smallCaps(g, side < 0 ? BOOK.title : ch.title, x + PW / 2, 42, 9.5, K.alpha(ink(), 0.62));
+        if (!(side < 0 && !lv.spread && cur === 0)) { g.fillStyle = K.alpha(ink(), 0.7); g.font = '11px ' + SERIF; g.textAlign = 'center'; g.fillText(lv.spread ? String(2 * cur + (x > 0 ? 2 : 1)) : String(side < 0 ? 2 * cur : 2 * cur + 1), x + PW / 2, PH - 20); g.textAlign = 'left'; }
+        g.restore();
+        void folio;
+      });
+      // the page before, as it was left (or the title page)
+      if (!lv.spread && view.wide) { if (cur === 0) titlePage(g); else versoPage(g); }
+      g.restore();
+      return O;
+    }
+    function titlePage(g) {
+      const x = -PW / 2;
+      g.fillStyle = ink(); g.textAlign = 'center';
+      g.font = 'italic 13px ' + SERIF; g.fillText('a novel', x, 210);
+      g.font = '26px ' + SERIF; g.fillText('The Ferry Keeper’s', x, 160); g.fillText('Year', x, 192);
+      smallCaps(g, BOOK.author, x, 250, 10, K.alpha(ink(), 0.75));
+      ferry(g, x - 70, 290, 140, 70, 0.8);
+      smallCaps(g, 'Gorse & Lamb · Lusk', x, PH - 52, 8, K.alpha(ink(), 0.5));
+      g.textAlign = 'left';
+    }
+    function versoPage(g) {
+      const i = cur - 1, lvp = lvOf(i), d = LEVELS[PAGES[i].id], L = { s: d.L[0], t: d.L[1], m: d.L[2] };
+      let W;
+      try { W = world(lvp, L, { ch: {}, lo: {}, semi: {} }); } catch (e) { return; }
+      g.save(); g.translate(-PW, 0); g.globalAlpha = 0.82;
+      if (!lvp.spread) words(g, W, null, 0, lvp, PAGES[i]);
+      if (PAGES[i].margin && D.state.notes[PAGES[i].id]) margin(g, PAGES[i].margin);
+      g.restore();
+    }
+    function paintText() {
+      const O = offscreen(), g = O.g;
+      g.save(); g.translate(view.ox, view.oy); g.scale(view.sc, view.sc);
+      if (flipX()) { g.translate(PW, PH); g.rotate(Math.PI); }
+      decor(g, lv, PAGES[cur]);
+      words(g, Wd, null, 0, lv, PAGES[cur], true);
+      if (won && PAGES[cur].margin) margin(g, PAGES[cur].margin);
+      g.restore();
+      return O;
+    }
+    function drawText(g, W1, W2, k, bleed) { decor(g, lv, PAGES[cur]); words(g, W1, W2, k, lv, PAGES[cur], bleed); }
+    // the words, one by one; between two worlds each glides from where it was to where it goes
+    function words(g, W1, W2, k, L0, spec, bleed) {
+      const col = ink(), keyOf = it => it.fl + ':' + it.w + ':' + (it.f >= 2 ? 'b' : 'a'), to = new Map();
+      if (W2) W2.flows.forEach(F2 => F2.items.forEach(it => to.set(keyOf(it), it)));
+      const seen = new Set();
+      if (bleed) { g.shadowColor = P.paper ? 'rgba(0,0,0,.25)' : 'rgba(70,40,15,.42)'; g.shadowBlur = Math.max(0.6, view.sc * (C.k || 1) * 0.9); }
+      const one = (it, b, alpha) => {
+        const fl = L0.flows[it.fl], w = fl.words[it.w];
+        let x = u(it.x0), y = u(it.y), s = it.s, wdt = u(it.x1 - it.x0), t = it.t;
+        if (b) { const e = k; x += (u(b.x0) - x) * e; y += (u(b.y) - y) * e; s += (b.s - s) * e; wdt += (u(b.x1 - b.x0) - wdt) * e; if (e > 0.5) t = b.t; }
+        const font = fontOf(it.st, Math.round(s * 10) / 10), nat = natural(g, font, t) || 1;
+        g.font = font; g.globalAlpha = alpha;
+        g.fillStyle = w.miss != null && !(S && S.got && L0 === lv) ? col : col;
+        const changed = w.alt != null && S && S.V.ch && S.V.ch[fl.cid + it.w] && L0 === lv;
+        if (w.alt != null && L0 === lv && !changed) g.fillStyle = P.paper ? '#3c3a6e' : '#3b3561';
+        if (w.loose && L0 === lv) { g.save(); g.translate(x + wdt / 2, y - s * 0.3); g.rotate(((it.w * 37) % 7 - 3) * 0.012); g.translate(-(x + wdt / 2), -(y - s * 0.3)); }
+        g.save(); g.translate(x, y); g.scale(wdt / nat, 1);
+        if (w.miss != null && L0 === lv && !(S && S.got)) {
+          const pre = t.slice(0, w.miss), post = t.slice(w.miss + 1), pw = natural(g, font, pre), lw = natural(g, font, w.letter);
+          g.fillText(pre, 0, 0); g.fillText(post, pw + lw, 0);
+          g.save(); g.shadowBlur = 0; g.setLineDash([1.2, 1.4]); g.strokeStyle = K.alpha(col, 0.55); g.lineWidth = 0.6; g.strokeRect(pw + 0.6, -s * 0.66, lw - 1.2, s * 0.66); g.restore();
+        } else g.fillText(t, 0, 0);
+        g.restore();
+        if (w.fn && L0 === lv) { g.font = (s * 0.55) + 'px ' + SERIF; g.fillText('1', x + wdt + 0.4, y - s * 0.42); }
+        if (w.loose && L0 === lv) { g.restore(); g.save(); g.shadowBlur = 0; g.strokeStyle = K.alpha(col, 0.35); g.lineWidth = 0.5; g.setLineDash([1, 1.2]); g.strokeRect(x - 1.5, y - s * 0.78, wdt + 3, s * 0.98); g.restore(); }
+      };
+      W1.flows.forEach(F1 => F1.items.forEach(it => { const kk = keyOf(it), b = to.get(kk); seen.add(kk); one(it, b, b || !W2 ? 1 : 1 - k); }));
+      if (W2) W2.flows.forEach(F2 => F2.items.forEach(it => { if (!seen.has(keyOf(it))) one(it, null, k); }));
+      g.globalAlpha = 1; g.shadowBlur = 0; g.shadowColor = 'transparent';
+      // the drop capital
+      const f0 = L0.flows[0];
+      if (f0.drop && f0.dropChar) {
+        const fr = f0.frames[0];
+        g.fillStyle = P.paper ? '#8c1d12' : '#962b1c'; g.font = '58px ' + SERIF;
+        if (bleed) { g.shadowColor = 'rgba(120,30,10,.35)'; g.shadowBlur = view.sc * (C.k || 1); }
+        g.fillText(f0.dropChar, fr.x - 1, fr.y + 24 - 0.5);
+        g.shadowBlur = 0;
+      }
+      void spec;
+    }
+    // what lies on the page: blots, pictures, the rule above a footnote
+    function decor(g, L0, spec) {
+      const o = spec.o || {}, col = ink();
+      (o.blots || []).forEach((b, i) => blot(g, b[0], b[1], b[2], spec.id + i));
+      if (o.fig) { const e = L0.flows[0].excl[L0.flows[0].excl.length - 1]; figure(g, o.fig[4] || 'ferry', e[0] + 3, e[1] + 3, e[2] - e[0] - 6, e[3] - e[1] - 6); }
+      if (spec.note) { const fr = L0.flows[1].frames[0]; g.strokeStyle = K.alpha(col, 0.7); g.lineWidth = 0.6; g.beginPath(); g.moveTo(fr.x, fr.y - 17); g.lineTo(fr.x + 70, fr.y - 17); g.stroke(); }
+    }
+    function blot(g, x, y, r, seed) {
+      const R = K.rng('blot:' + seed), n = 14, pts = [];
+      for (let i = 0; i < n; i++) pts.push(r * (0.78 + R() * 0.38));
+      g.fillStyle = P.paper ? '#0e0b08' : '#1b130c';
+      g.beginPath();
+      for (let i = 0; i <= n; i++) { const a = (i % n) / n * Math.PI * 2, q = pts[i % n], b = ((i + 0.5) % n) / n * Math.PI * 2, q2 = (q + pts[(i + 1) % n]) / 2 * 1.04; if (!i) g.moveTo(x + Math.cos(a) * q, y + Math.sin(a) * q); else g.quadraticCurveTo(x + Math.cos(b - Math.PI / n) * q2 * 1.06, y + Math.sin(b - Math.PI / n) * q2 * 1.06, x + Math.cos(a) * q, y + Math.sin(a) * q); }
+      g.fill();
+      for (let i = 0; i < 6; i++) { const a = R() * 7, d = r * (1.15 + R() * 0.6); g.beginPath(); g.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.06 + R() * 0.12), 0, 7); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(x - r * 0.3, y - r * 0.35, r * 0.28, r * 0.14, -0.6, 0, 7); g.fill();
+    }
+    // engravings, drawn with lines: the ferry, the bridge, a heron, a lamp
+    function figure(g, kind, x, y, w, h) {
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.strokeStyle = K.alpha(ink(), 0.85); g.lineWidth = 0.55; g.lineCap = 'round';
+      g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      if (kind === 'ferry') ferry(g, x, y + h * 0.15, w, h * 0.8, 1);
+      else if (kind === 'bridge') bridge(g, x, y, w, h);
+      else if (kind === 'heron') heron(g, x, y, w, h);
+      else lamp(g, x, y, w, h);
+      g.restore();
+    }
+    function water(g, x, y, w, h, n) { for (let i = 0; i < n; i++) { const yy = y + (i + 0.5) * h / n; g.beginPath(); for (let xx = x + 2; xx < x + w - 2; xx += 3) { const j = (Math.sin(xx * 0.31 + i * 1.7) + Math.sin(xx * 0.13 + i)) * 0.6; if (xx === x + 2) g.moveTo(xx, yy + j); else g.lineTo(xx, yy + j); } g.globalAlpha = 0.35 + 0.5 * (i / n); g.stroke(); } g.globalAlpha = 1; }
+    function ferry(g, x, y, w, h, k) {
+      const c = K.alpha(ink(), 0.85); g.strokeStyle = c; g.lineWidth = 0.55 * k;
+      g.beginPath(); g.moveTo(x, y + h * 0.12); g.lineTo(x + w, y + h * 0.08); g.stroke();         // the cable
+      const bx = x + w * 0.25, by = y + h * 0.55, bw = w * 0.5;
+      g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + bw, by); g.lineTo(bx + bw - 5, by + h * 0.12); g.lineTo(bx + 5, by + h * 0.12); g.closePath(); g.stroke();
+      for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(bx + 6 + i * (bw - 12) / 8, by + 1); g.lineTo(bx + 4 + i * (bw - 12) / 8, by + h * 0.11); g.stroke(); }
+      g.strokeRect(bx + bw * 0.62, by - h * 0.2, bw * 0.22, h * 0.2);                                // the wheelhouse
+      g.beginPath(); g.moveTo(bx + bw * 0.73, by - h * 0.2); g.lineTo(bx + bw * 0.73, y + h * 0.105); g.moveTo(bx + bw * 0.2, by); g.lineTo(bx + bw * 0.2, y + h * 0.115); g.stroke();
+      g.beginPath(); g.arc(bx + bw * 0.3, by - h * 0.06, h * 0.06, 0, 7); g.stroke();                 // a passenger
+      water(g, x, by + h * 0.13, w, h * 0.3, 5);
+      g.beginPath(); g.moveTo(x + w * 0.04, y + h * 0.4); g.lineTo(x + w * 0.04, y + h * 0.75); g.moveTo(x + w * 0.96, y + h * 0.36); g.lineTo(x + w * 0.96, y + h * 0.75); g.stroke();
+    }
+    function bridge(g, x, y, w, h) {
+      const base = y + h * 0.62;
+      g.beginPath(); g.moveTo(x, base); g.lineTo(x + w, base); g.stroke();
+      for (let i = 0; i < 3; i++) { const cx = x + w * (0.2 + i * 0.3); g.beginPath(); g.moveTo(cx - w * 0.13, base); g.quadraticCurveTo(cx, base - h * 0.42, cx + w * 0.13, base); g.stroke(); g.beginPath(); g.moveTo(cx - 2, base); g.lineTo(cx - 2, y + h * 0.95); g.moveTo(cx + 2, base); g.lineTo(cx + 2, y + h * 0.95); g.stroke(); }
+      for (let i = 0; i < 24; i++) { const xx = x + 4 + i * (w - 8) / 23; g.beginPath(); g.moveTo(xx, base); g.lineTo(xx, base - h * 0.08); g.stroke(); }
+      water(g, x, base + 6, w, h * 0.3, 5);
+    }
+    function heron(g, x, y, w, h) {
+      const cx = x + w * 0.5, by = y + h * 0.5;
+      g.beginPath(); g.ellipse(cx, by, w * 0.16, h * 0.1, -0.3, 0, 7); g.stroke();
+      g.beginPath(); g.moveTo(cx + w * 0.12, by - h * 0.05); g.quadraticCurveTo(cx + w * 0.22, by - h * 0.3, cx + w * 0.12, by - h * 0.36); g.lineTo(cx + w * 0.3, by - h * 0.34); g.stroke();
+      g.beginPath(); g.moveTo(cx, by + h * 0.09); g.lineTo(cx - 2, by + h * 0.38); g.moveTo(cx + 4, by + h * 0.08); g.lineTo(cx + 6, by + h * 0.38); g.stroke();
+      for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(x + w * (0.05 + i * 0.03), y + h * 0.98); g.quadraticCurveTo(x + w * (0.08 + i * 0.03), y + h * (0.6 - i * 0.03), x + w * (0.1 + i * 0.035), y + h * (0.45 - i * 0.02)); g.stroke(); }
+      water(g, x, y + h * 0.82, w, h * 0.16, 3);
+    }
+    function lamp(g, x, y, w, h) {
+      const cx = x + w / 2;
+      g.beginPath(); g.moveTo(cx, y + 4); g.lineTo(cx, y + h * 0.2); g.stroke();
+      g.beginPath(); g.moveTo(cx - w * 0.16, y + h * 0.3); g.lineTo(cx + w * 0.16, y + h * 0.3); g.lineTo(cx + w * 0.12, y + h * 0.75); g.lineTo(cx - w * 0.12, y + h * 0.75); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(cx - w * 0.2, y + h * 0.3); g.lineTo(cx, y + h * 0.18); g.lineTo(cx + w * 0.2, y + h * 0.3); g.stroke();
+      g.beginPath(); g.ellipse(cx, y + h * 0.55, w * 0.03, h * 0.1, 0, 0, 7); g.stroke();
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * w * 0.25, y + h * 0.52 + Math.sin(a) * h * 0.25); g.lineTo(cx + Math.cos(a) * w * 0.36, y + h * 0.52 + Math.sin(a) * h * 0.33); g.stroke(); }
+    }
+    function margin(g, text) {
+      g.save(); g.fillStyle = P.paper ? '#1f3a8a' : '#2c3f7a'; g.font = 'italic 11.5px ' + SERIF;
+      g.translate(PG.x + 4, PH - 46); g.rotate(-0.018);
+      const out = [], words2 = text.split(' ');
+      let line = '';
+      words2.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > PG.w - 20) { out.push(line); line = w; } else line = t; });
+      out.push(line);
+      out.slice(-3).forEach((l, i, a) => g.fillText(l, 0, (i - a.length + 1) * 13));
+      g.restore();
+    }
+    // the passages, the goal, the hint
+    function overlays(g) {
+      const here = Wd.spots.get(S.at[sel]), show = P.pass || flashReach > 0;
+      if (here && show && !tw && !walker) {
+        const R = reach(Wd, here.seg), a = P.pass ? 1 : Math.min(1, flashReach);
+        g.fillStyle = 'rgba(46,120,140,' + (0.1 * a) + ')';
+        R.forEach(id => { const s = Wd.segs[id]; K.rr(g, u(s.x0) - 2.5, u(s.yT) + 1.2, u(s.x1 - s.x0) + 5, u(s.yB - s.yT) - 2.4, 3); g.fill(); });
+        g.strokeStyle = 'rgba(30,100,120,' + (0.6 * a) + ')'; g.lineWidth = 0.7;
+        R.forEach(id => Wd.adj[id].forEach(e => {
+          if (e[1] > 1) return;
+          const A = Wd.segs[id], B = Wd.segs[e[0]];
+          if (B.lane !== A.lane + 1 || B.fr !== A.fr) return;
+          const x = u(e[3]), y = u(e[4]);
+          g.beginPath(); g.moveTo(x - 1.2, y - 7); g.lineTo(x, y - 5); g.lineTo(x + 1.2, y - 7); g.moveTo(x - 1.2, y + 1); g.lineTo(x, y + 3); g.lineTo(x + 1.2, y + 1); g.stroke();
+          if (e[1] === 1) { g.beginPath(); g.arc(x, y - 2, 2.2, 0, 7); g.stroke(); }
+        }));
+      }
+      // the goal: the full stop, or the page number
+      const pulse = K.still() ? 0.6 : 0.55 + 0.25 * Math.sin(performance.now() / 380);
+      lev.goal.forEach((gl, c) => {
+        if (S.home[c]) return;
+        let x, y;
+        if (gl[1] === 'foot') { x = lv.spread && gl[0] ? PW + PW / 2 : PW / 2; y = PH - 24; }
+        else { const it = Wd.flows[gl[0]].items.filter(q => q.w === gl[1]).pop(); if (!it) return; const last = it.g[it.g.length - 1]; x = u((last[0] + last[1]) / 2); y = u(it.y) - 1.5; }
+        g.strokeStyle = 'rgba(150,43,28,' + pulse + ')'; g.lineWidth = 0.8;
+        g.beginPath(); g.arc(x, y, gl[1] === 'foot' ? 9 : 4.2, 0, 7); g.stroke();
+        if (S.at.length > 1) { g.fillStyle = 'rgba(150,43,28,.8)'; g.font = '7px ' + SERIF; g.fillText(c ? '2' : '1', x + 5, y - 4); }
+      });
+      if (hintAct && hintAct[0] === 'go') { const p = spotPos(Wd, hintAct[2]); if (p) { g.strokeStyle = 'rgba(46,120,140,' + (0.5 + 0.3 * Math.sin(performance.now() / 200)) + ')'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(p.x, p.y - 4, 7, 6, 0, 0, 7); g.stroke(); } }
+    }
+    // the creature: a drop of ink with a nib-flick on top, two eyes and quick little legs
+    function creature(g, c) {
+      const p = pose[c];
+      if (!p) return;
+      const two = S.at.length > 1, mine = c === sel, t = performance.now() / 1000, walk = p.mood === 'walk', H = 9.5, Wb = 7.4;
+      let sq = p.sq || 1, lift = 0, tilt = 0;
+      if (walk) { lift = Math.abs(Math.sin(p.ph)) * 0.9; tilt = Math.sin(p.ph) * 0.06; }
+      if (p.mood === 'hop') lift = Math.sin(Math.min(1, p.t / 0.35) * Math.PI) * 5;
+      if (p.mood === 'cheer') lift = Math.abs(Math.sin(p.t * 9)) * 4 * Math.max(0, 1 - p.t / 1.4);
+      if (p.mood === 'ride') tilt = 0.15 * p.dir;
+      if (p.mood === 'no') tilt = Math.sin(p.t * 30) * 0.18 * (1 - p.t / 0.6);
+      if (crush && crush.c === c) sq = 1 + Math.sin(Math.min(1, crush.t / 0.5) * Math.PI) * 0.7;
+      const sx = sq, sy = 1 / Math.sqrt(sq) * (crush && crush.c === c ? 1 / sq : 1);
+      g.save(); g.translate(p.x, p.y - lift); g.globalAlpha = p.fade == null ? 1 : p.fade;
+      if (two && !mine) g.globalAlpha *= 0.85;
+      // the legs
+      g.strokeStyle = ink(); g.lineWidth = 0.75; g.lineCap = 'round';
+      const lp = walk ? Math.sin(p.ph) * 1.8 : 0;
+      g.beginPath(); g.moveTo(-1.4, -1.6); g.lineTo(-1.6 + lp, 0); g.moveTo(1.4, -1.6); g.lineTo(1.6 - lp, 0); g.stroke();
+      g.scale(sx, sy); g.rotate(tilt);
+      // the body
+      g.fillStyle = ink();
+      g.beginPath();
+      if (two && c === 1) { g.ellipse(0, -H * 0.42, Wb * 0.5, H * 0.38, 0, 0, 7); }
+      else { g.moveTo(0, -H - 0.4); g.bezierCurveTo(Wb * 0.18, -H * 0.82, Wb * 0.56, -H * 0.55, Wb * 0.52, -H * 0.3); g.bezierCurveTo(Wb * 0.48, -H * 0.04, Wb * 0.2, -H * 0.02 + 0.2, 0, -1.2); g.bezierCurveTo(-Wb * 0.2, -H * 0.02 + 0.2, -Wb * 0.48, -H * 0.04, -Wb * 0.52, -H * 0.3); g.bezierCurveTo(-Wb * 0.56, -H * 0.55, -Wb * 0.18, -H * 0.82, 0, -H - 0.4); }
+      g.fill();
+      if (!(two && c === 1)) { g.strokeStyle = ink(); g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, -H - 0.2); g.quadraticCurveTo(1.6 * p.dir, -H - 2.2, 2.6 * p.dir, -H - 1.6 + Math.sin(t * 3 + c) * 0.3); g.stroke(); }
+      else { g.strokeStyle = ink(); g.lineWidth = 0.6; g.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2.4; g.lineTo(Math.cos(a) * (2 + i * 0.12) + 1.5, -H * 0.86 - Math.sin(a) * 1.4 - i * 0.12); } g.stroke(); }
+      // a shine
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(-Wb * 0.2, -H * 0.52, 0.8, 1.5, 0.3, 0, 7); g.fill();
+      // eyes: they look where it goes, look around, blink
+      let look = p.mood === 'walk' || p.mood === 'climb' ? p.dir * 0.6 : p.mood === 'look' ? Math.sin(p.t * 4) * 0.8 : p.mood === 'ride' ? p.dir * 0.3 : 0;
+      const blink = p.mood === 'blink' || (p.mood === 'idle' && (t + c) % 4.3 < 0.12), up = p.mood === 'cheer' || p.mood === 'home' ? -0.5 : 0;
+      [-1, 1].forEach(e => {
+        const ex = e * 1.5 + look * 0.5, ey = -H * 0.44 + up;
+        g.fillStyle = '#fbf4e3';
+        if (blink || p.mood === 'climb' && sq < 0.7) { g.fillRect(ex - 1, ey, 2, 0.4); return; }
+        g.beginPath(); g.ellipse(ex, ey, 1.15, 1.35, 0, 0, 7); g.fill();
+        g.fillStyle = ink(); g.beginPath(); g.arc(ex + look * 0.45, ey + 0.15 + up * 0.4, 0.6, 0, 7); g.fill();
+      });
+      if (p.mood === 'cheer' || p.mood === 'home') { g.strokeStyle = '#fbf4e3'; g.lineWidth = 0.4; g.beginPath(); g.arc(0, -H * 0.27, 1, 0.2, Math.PI - 0.2); g.stroke(); }
+      g.restore();
+      if (two && mine && !S.home[c]) { g.fillStyle = 'rgba(150,43,28,.75)'; g.beginPath(); g.moveTo(p.x - 1.6, p.y - H - 5); g.lineTo(p.x + 1.6, p.y - H - 5); g.lineTo(p.x, p.y - H - 3); g.closePath(); g.fill(); }
+    }
+
+    // ---------------- the finger
+    F.off(K.drag(C.el, {
+      down(p) { return true; },
+      up(p) { if (!p.moved || Math.hypot(p.dx, p.dy) < 10) tapAt(p.x, p.y); }
+    }));
+
+    F.peek = () => ({ cur, id: PAGES && cur >= 0 ? PAGES[cur].id : null, S, won, sel, lev, busy: !!(walker || tw || crush || turn),
+      spot: k => { const p = spotPos(Wd, k); if (!p) return null; const r = C.el.getBoundingClientRect(); let x = p.x, y = p.y - 4; if (flipX()) { x = PW - x; y = PH - y; } return [r.left + view.ox + x * view.sc, r.top + view.oy + y * view.sc]; },
+      sol: () => solve(lv, lev, { L: S.L, V: S.V, at: S.at, home: S.home }).acts, D: D.state });
+
+    // ---------------- the book, then the page where it was left
+    const st = F.q('.ck-stage');
+    st.insertAdjacentHTML('beforeend', '<div class="bl-wait">…</div>');
+    loadAll().then(() => {
+      if (!F.open) return;
+      const w = F.q('.bl-wait'); if (w) w.remove();
+      const was = P.game, i = was ? PAGES.findIndex(p => p.id === was.id) : -1;
+      if (startAt != null) setUp(startAt);
+      else if (i >= 0 && i <= D.state.at) setUp(i, was);
+      else setUp(Math.min(D.state.at, PAGES.length - 1));
+      const ch = BOOK.chapters[PAGES[cur].ch];
+      if (PAGES[cur].first && ch.open && !D.state.notes['j' + PAGES[cur].ch]) { D.state.notes['j' + PAGES[cur].ch] = 1; D.save(); story(ch.open, 'Chapter ' + (PAGES[cur].ch + 1) + ' · ' + ch.title); }
+      amb(true);
+    }, () => { const w = F.q('.bl-wait'); if (w) w.textContent = 'The book could not be opened.'; });
+  }
+
+  Cade.registerWidget({
+    name: 'Between the Lines',
+    description: 'Walk a little ink creature through the gaps of a paragraph; resize the type to reflow the words and open the way — 84 pages, a whole novel',
+    icon: '🐜',
+    tags: 'game,puzzle,words,typography,book,story,reflow,font size,ink,levels,novel,relax',
+    open
+  });
 })();
