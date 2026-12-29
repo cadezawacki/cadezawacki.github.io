@@ -798,8 +798,13 @@ What keeps every line:
   text under the old number. The number counts where there's no base, and when the
   server's is lower than the one stored here (read before the server is asked).
 - **Both changed something**: the merge keeps both. While typing, that goes for the same
-  line too (`_mergeClash`: both changes go into the line, with whole words, or the line is
-  there twice).
+  line too (`_mergeClash`): it is merged word by word (`_mergeWords`), with what each of the
+  two put in, and once each. A line that Enter cut in two, or that became one with the next,
+  is still that line (`_mergeSameLines`). Two new lines at the same place are two entries and
+  both stay, also when one looks like a part of the other.
+- **Merged again, nothing changes**: `_mergeHas` sees by that whether the server's text has
+  what was typed here. If it doesn't see it, the base stays older than it could be, and the
+  same words count as typed twice.
   When a room is compared after being offline and the same line was changed two ways, the
   merge screen asks (about a room that isn't open: when it is opened); until then the
   server keeps its text and this device its own. Closed without an answer, the other
@@ -820,8 +825,9 @@ at the same moment.
 
 `txt/core/sync.test.js` plays these with two devices with one or two windows each, a
 stand-in for the database, delays in every order and connections that go at any moment;
-`people()` types words meanwhile, whole ones or letter by letter, and looks for each of
-them at the end. With two windows
-on one device and connections that keep dropping while both devices type, a word can still
-be there twice, or a copy of the room be made that wasn't needed (about 6 of 1,000 rounds
-over 25,600; no word was lost).
+`people()` types words meanwhile, whole ones or letter by letter, into lines of their own or
+all into the same one, and looks for each of them at the end. With one window on each device
+none was there twice. With two windows on one of them, a new line that is typed on in one of
+the two can be (1 to 2 of 100 rounds in which everybody types into the same line at the same
+time; before `_mergeWords`: more than 60). With connections that keep dropping, a copy of the
+room can be made that wasn't needed. No word was lost.

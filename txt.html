@@ -17315,7 +17315,7 @@ function _remoteChanges(cur, newText) {
     }
   };
   const start = c.from && cur.lastIndexOf('\n', c.from - 1) + 1, next = cur.indexOf('\n', c.to), end = next < 0 ? cur.length : next;
-  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\s+|\S+/g]);
+  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\s*\S+|\s+/g]);
   return out.length > 200 ? c : out;      // (another text altogether)
 }
 
@@ -17886,8 +17886,10 @@ const tabSync = (() => {
     syncState.lastLocalEdit = Date.now();
     if (cur !== msg.text) {
       const known = list.slice().reverse().find(p => p.text != null && keys.includes(keyOf(p)));
-      // (Both windows come to the same result, so the same one goes first.)
-      const text = !known ? msg.text : TAB_ID < msg.tab ? _merge3(known.text, cur, msg.text, _mergeClash) : _merge3(known.text, msg.text, cur, _mergeClash);
+      // (Both windows come to the same result, so the same one goes first: the one with
+      // something of its own, as when that one sends it.)
+      const first = !(here && cur === _inHere.text) && TAB_ID < msg.tab;
+      const text = !known ? msg.text : first ? _merge3(known.text, cur, msg.text, _mergeClash) : _merge3(known.text, msg.text, cur, _mergeClash);
       if (!known) {
         // What is unsent here meets the other one on the server. (Without sync
         // the one typed last counts.)
@@ -18368,7 +18370,7 @@ async function applyResolvedMerge(roomName, merged, seen, from) {
 // point. An identical collision is taken once; two different insertions at one
 // point keep both, server's first, since neither removes anything. Any other
 // collision returns null and the caller asks, or `clash` settles it (_mergeClash,
-// for what is sent while somebody types here).
+// for what is sent while somebody types here; it gets hunks that only touch as well).
 function _merge3(base, local, server, clash) {
   if (local === server) return local;
   if (base === local) return server;
@@ -18394,7 +18396,7 @@ function _merge3(base, local, server, clash) {
     let g0 = all[k].b0, g1 = all[k].b1;
     for (k++; k < all.length; k++) {
       const h = all[k];
-      const overlaps = (h.b0 < g1 && g0 < h.b1) || (h.b0 === h.b1 && g0 === g1 && h.b0 === g0);
+      const overlaps = (h.b0 < g1 && g0 < h.b1) || (h.b0 === h.b1 && g0 === g1 && h.b0 === g0) || (clash && h.b0 === g1);
       if (!overlaps) break;
       group.push(h);
       if (h.b1 > g1) g1 = h.b1;
@@ -18441,94 +18443,193 @@ function _mergeUnionLines(first, second) {
   return out;
 }
 
-// Lines both sides changed, merged without asking and without losing anything:
-// line by line, and within a line where that works. A line one side took out and
-// the other changed stays. This device's comes first where both put something in
-// at the same place, so that what is typed on there stays in one piece.
+// Lines both sides changed, merged without asking and without losing anything: line
+// by line, and within a line word by word. A line one side took out and the other
+// changed stays. This device's comes first where both put something in at the same
+// place, so that what is typed on there stays in one piece.
 function _mergeClash(base, mine, theirs) {
   const m = _mergeSameLines(base, mine), t = _mergeSameLines(base, theirs), out = [];
   let i = 0, j = 0;
   const upTo = (a, b) => {                              // the lines put in before these two
     _mergeUnionLines(mine.slice(i, Math.max(i, a)), theirs.slice(j, Math.max(j, b))).forEach(l => out.push(l));
-    i = Math.max(i, a + 1); j = Math.max(j, b + 1);
+    i = Math.max(i, a); j = Math.max(j, b);
   };
-  base.forEach((line, k) => {
-    const a = m[k], b = t[k], l = mine[a], s = theirs[b];
-    upTo(a, b);
-    if (a < 0 || b < 0) { const v = a < 0 ? s : l; if (v !== undefined && v !== line) out.push(v); }
-    else if (l === line || l === s) out.push(s);
-    else if (s === line) out.push(l);
-    else _mergeLine(line, l, s).forEach(x => out.push(x));
-  });
+  for (let k = 0, to; k < base.length; k = to) {
+    // Lines that one side has made one of go together.
+    const joined = (r) => r[to] && r[to - 1] && r[to][0] === r[to - 1][0];
+    for (to = k + 1; to < base.length && (joined(m) || joined(t));) to++;
+    const part = (r) => { const p = r.slice(k, to).filter(Boolean); return p.length ? [p[0][0], p[p.length - 1][1]] : null; };
+    const a = part(m), b = part(t), was = base.slice(k, to).join('\n');
+    const l = a && mine.slice(a[0], a[1]).join('\n'), s = b && theirs.slice(b[0], b[1]).join('\n');
+    upTo(a ? a[0] : -1, b ? b[0] : -1);
+    if (a && b) out.push(_mergeWords(was, l, s));
+    else if ((a || b) && (a ? l : s) !== was) out.push(a ? l : s);
+    if (a) i = a[1];
+    if (b) j = b[1];
+  }
   upTo(mine.length, theirs.length);
   return out;
 }
-// Which line of `x` each line of `base` has become (-1: none). A line is still the
-// same one when at least half of it is left; one without a letter (a blank one, an
-// empty bullet) isn't once something was typed there: on both sides that's two.
+// Which lines of `x` each line of `base` has become, as [from, to] (null: none). A
+// line is still the same one when at least half of its words are left (or of its
+// letters, from both ends); one without a letter (a blank one, an empty bullet)
+// isn't once something was typed there: on both sides that's two. With Enter in the
+// middle one becomes two; two that were joined have the same one.
 function _mergeSameLines(base, x) {
-  const n = base.length, w = x.length + 1, best = new Float64Array((n + 1) * w), at = new Array(n).fill(-1);
-  if (n * w > 40000) return at;
-  const like = (a, b) => {
+  const n = base.length, w = x.length + 1, at = new Array(n).fill(null);
+  if (n * w > 40000) {                                  // (a lot of them: only the ones that are the same)
+    const ops = [];
+    _patience(base, x, 0, n, 0, x.length, ops, 0);
+    for (const o of ops) if (o.t === '=') for (let k = 0; k < o.a1 - o.a0; k++) at[o.a0 + k] = [o.b0 + k, o.b0 + k + 1];
+    return at;
+  }
+  const best = new Float64Array((n + 1) * w), size = (l) => l.reduce((s, y) => s + y.length, 0);
+  const words = (l) => l.match(/[\p{L}\p{N}]+/gu) || [], A = base.map(words), X = x.map(words);
+  const few = A.reduce((s, l) => s + l.length, 0) * X.reduce((s, l) => s + l.length, 0) < 1e7;
+  // Those of `a` that are in `b` as well (each counts once), and the rest.
+  const common = (a, b) => { const left = b.slice(), rest = [], both = a.filter((y) => { const i = left.indexOf(y); if (i < 0) rest.push(y); else left.splice(i, 1); return i >= 0; }); return { both: size(both), rest, left }; };
+  const like = (i, j) => {
+    const a = base[i], b = x[j];
     if (a === b) return 2;
-    if (!/\p{L}/u.test(a) || !/\p{L}/u.test(b)) return 0;
-    const c = _minimalRemoteChange(a, b), same = (c.from + a.length - c.to) / Math.min(a.length, b.length);
-    return same < 0.5 ? 0 : same;
+    if (!/[\p{L}\p{N}]/u.test(a) || !/[\p{L}\p{N}]/u.test(b)) return 0;
+    const c = _minimalRemoteChange(a, b), ends = (c.from + a.length - c.to) / Math.min(a.length, b.length);
+    const same = few ? Math.max(ends, common(A[i], X[j]).both / Math.min(size(A[i]), size(X[j]))) : ends;
+    return same < 0.5 ? 0 : Math.min(1, same);
   };
-  const pair = (i, j) => { const s = like(base[i], x[j]); return s && s + best[(i + 1) * w + j + 1]; };
+  const known = new Map(), sim = (i, j) => { const k = i * w + j; if (!known.has(k)) known.set(k, like(i, j)); return known.get(k); };
+  const pair = (i, j) => { const s = sim(i, j); return s && s + best[(i + 1) * w + j + 1]; };
   for (let i = n - 1; i >= 0; i--) for (let j = w - 2; j >= 0; j--) best[i * w + j] = Math.max(pair(i, j), best[(i + 1) * w + j], best[i * w + j + 1]);
+  const has = new Array(x.length).fill(false);
   for (let i = 0, j = 0; i < n && j < w - 1;) {
     const b = best[i * w + j];
-    if (b && b === pair(i, j)) at[i++] = j++;
+    if (b && b === pair(i, j)) { at[i++] = [j, j + 1]; has[j++] = true; }
     else if (b === best[(i + 1) * w + j]) i++;
     else j++;
   }
+  if (!few) return at;
+  for (let i = 0; i < n; i++) {
+    if (!at[i] || (i && at[i - 1] && at[i - 1][0] === at[i][0])) continue;
+    const a = A[i], b = X[at[i][0]], kept = [];
+    _patience(a, b, 0, a.length, 0, b.length, kept, 0);
+    const same = kept.filter(o => o.t === '='), first = same.length ? same[0].a0 : a.length, last = same.length ? same[same.length - 1].a1 : 0;
+    // The end of it (or its beginning) is in a line further down (up) now, and what is in between was put in.
+    const part = (l, j) => { const c = common(l, X[j]).both; return c && c * 2 >= Math.min(size(l), size(X[j])); };
+    for (let j = at[i][1]; j < x.length && !has[j]; j++) if (part(a.slice(last), j)) at[i][1] = j + 1;
+    for (let j = at[i][0] - 1; j >= 0 && !has[j]; j--) if (part(a.slice(0, first), j)) at[i][0] = j;
+    has.fill(true, ...at[i]);
+    // The next (or the last) lines of `base` went into it.
+    let { left } = common(a, b);
+    const joined = (k) => { if (k < 0 || k >= n || at[k] || !A[k].length) return false; const c = common(A[k], left); if (c.both * 2 < size(A[k])) return false; left = c.left; at[k] = at[i]; return true; };
+    for (let k = i + 1; joined(k); k++);
+    for (let k = i - 1; joined(k); k--);
+  }
   return at;
 }
-// One line, changed on both sides: with both changes, or both lines when they
-// overlap. Words stay whole: a change within one reaches from its start to its end.
-function _mergeLine(line, mine, theirs) {
-  const m = _minimalRemoteChange(line, mine), t = _minimalRemoteChange(line, theirs);
-  const word = (x, i) => /[\p{L}\p{N}]/u.test(x[i] || '');
-  const goesOn = (c) => word(line, c.from - 1) && word(c.insert, 0);                   // with the word before it
-  const leadsOn = (c) => word(line, c.to) && word(c.insert, c.insert.length - 1);      // to the word behind it
-  if (m.from === m.to && t.from === t.to && m.from === t.from) {   // both put something in at the same place
-    const a = m.insert, b = t.insert, at = m.from;
-    let same = _minimalRemoteChange(a, b).from;
-    if (same === b.length) return [mine];
-    if (same === a.length) return [theirs];
-    while (same && word(a, same - 1) && (word(a, same) || word(b, same))) same--;
-    const first = goesOn(m) || leadsOn(t), then = goesOn(t) || leadsOn(m);
-    if (then && (first || same)) return [mine, theirs];
-    const [x, y] = then ? [b, a] : [a, b.slice(same)];
-    return [line.slice(0, at) + x + (/\s$/.test(x) || /^\s/.test(y) ? '' : ' ') + y + line.slice(at)];
-  }
-  const reach = (c) => {
-    let { from, to } = c;
-    if (goesOn(c) || (to > from && word(line, from))) while (word(line, from - 1)) from--;
-    if (leadsOn(c) || (to > c.from && word(line, to - 1))) while (word(line, to)) to++;
-    return [from, to];
+// A line both sides changed, word by word (`fine`: a word, by what it is made of;
+// null when both changed the same part of it). What one side took out is out, what
+// was put in is in, once each.
+function _mergeWords(base, mine, theirs, fine) {
+  if (mine === theirs || mine === base) return theirs;
+  if (theirs === base) return mine;
+  const parts = fine ? /\p{N}+(?:[.,:\/-]\p{N}+)+|[\p{L}\p{M}\p{N}_'’]+|[^]/gu
+    : /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]|[^\s\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]+/gu;
+  // w: the words, s: the space before each of them (and behind the last)
+  const cut = (x) => { const w = [], s = []; let at = 0; for (const m of x.matchAll(parts)) { s.push(x.slice(at, m.index)); w.push(m[0]); at = m.index + m[0].length; } s.push(x.slice(at)); return { w, s }; };
+  const B = cut(base), n = B.w.length, equal = (a, b) => { const ops = []; _patience(a, b, 0, a.length, 0, b.length, ops, 0); return ops; };
+  // at: where each word of `base` is in it now (-1: gone). new: the others, and which
+  // word of `base` they stand before (or instead of: and a half)
+  const side = (x) => {
+    const X = cut(x);
+    X.at = new Array(n).fill(-1); X.new = new Map();
+    for (const o of equal(B.w, X.w)) for (let k = 0; k < (o.t === '=' ? o.a1 - o.a0 : o.b1 - o.b0); k++) if (o.t === '=') X.at[o.a0 + k] = o.b0 + k; else X.new.set(o.b0 + k, o.a0 + (o.a1 > o.a0 ? 0.5 : 0));
+    return X;
   };
-  const [p, q] = m.from < t.from || (m.from === t.from && m.from === m.to) ? [m, t] : [t, m], [pf, pt] = reach(p), [qf, qt] = reach(q);
-  if (p.to > q.from || (pf < qt && qf < pt)) return [mine, theirs];
-  return [line.slice(0, p.from) + p.insert + line.slice(p.to, q.from) + q.insert + line.slice(q.to)];
+  const M = side(mine), T = side(theirs), out = [], size = (l) => l.reduce((s, y) => s + y.length, 0);
+  // "t": one side has written on ("the"), the other is at the next word already ("the
+  // t"). That one is new.
+  const next = (X, Y) => {
+    const grown = (v, i) => v !== B.w[i] && v.startsWith(B.w[i]);
+    for (let i = 0; i < n; i++) {
+      const k = X.at[i], v = X.w[k - 1];
+      if (k < 1 || Y.at[i] >= 0 || !X.new.has(k - 1) || !grown(v, i)) continue;
+      if ([...Y.new].some(([q, p]) => p === i + 0.5 && grown(Y.w[q], i) && (v.startsWith(Y.w[q]) || Y.w[q].startsWith(v)))) { X.at[i] = -1; X.new.set(k - 1, i + 0.5); X.new.set(k, i + 0.5); }
+    }
+  };
+  if (!fine) { next(M, T); next(T, M); }
+  const three = (b, m, t) => (m === b || m === t ? t : t === b ? m : /\n/.test(t) && !/\n/.test(m) ? t : m);
+  const wordy = (x, i) => /[\p{L}\p{N}]/u.test(x[i] || '');
+  let a = 0, b = 0, since = 0, ok = true;
+  // The next word: number `i` in base, `p` in mine, `q` in theirs (-1: not in there).
+  const put = (w, i, p, q) => {
+    const last = out[out.length - 1], near = (k, was) => k > 0 && was === k - 1;
+    let s = !last ? three(B.s[0], M.s[0], T.s[0]) : i >= 0 ? three(B.s[i], M.s[p], T.s[q])
+      : p < 0 || (q >= 0 && !near(p, last.p)) ? T.s[q] : M.s[p];
+    if (last && !s && !(near(p, last.p) && !M.s[p]) && !(near(q, last.q) && !T.s[q])) {
+      if (!fine) s = ' '; else if (wordy(last.w, last.w.length - 1) && wordy(w, 0)) ok = false;
+    }
+    out.push({ w, s, i, p, q });
+  };
+  for (let i = 0; i <= n; i++) {                       // from one word that both kept to the next
+    if (i < n && (M.at[i] < 0 || T.at[i] < 0)) continue;
+    const a1 = i < n ? M.at[i] : M.w.length, b1 = i < n ? T.at[i] : T.w.length, P = [], Q = [];
+    for (let k = a; k < a1; k++) if (M.new.has(k)) P.push(k);
+    for (let k = b; k < b1; k++) if (T.new.has(k)) Q.push(k);
+    if (P.length && Q.length) {
+      const keyP = P.map(k => 'm' + k), keyQ = Q.map(k => 't' + k), both = new Map();
+      // Words that both changed: with both changes, when these are in different parts of it.
+      for (let k = since, p0 = 0, q0 = 0; k < i && !fine; k++) {
+        if (M.at[k] >= 0 || T.at[k] >= 0) continue;
+        const was = B.w[k], find = (X, l, from) => l.findIndex((y, z) => { if (z < from) return false; const c = _minimalRemoteChange(was, X.w[y]); return (c.from + was.length - c.to) * 2 >= Math.min(was.length, X.w[y].length); });
+        const x = find(M, P, p0), y = find(T, Q, q0), r = x < 0 || y < 0 ? null : _mergeWords(was, M.w[P[x]], T.w[Q[y]], true);
+        if (r == null) continue;
+        keyP[x] = keyQ[y] = 'w' + k; both.set(P[x], r); p0 = x + 1; q0 = y + 1;
+      }
+      // The same words on both sides are from one of them when they are the better part of what's new there.
+      const wp = P.map(k => M.w[k]), wq = Q.map(k => T.w[k]), same = equal(wp, wq).filter(o => o.t === '=');
+      if (same.reduce((s, o) => s + size(wp.slice(o.a0, o.a1)), 0) * 2 >= Math.min(size(wp), size(wq))) {
+        for (const o of same) for (let x = o.a0, y = o.b0; x < o.a1; x++, y++) if (keyP[x][0] === 'm' && keyQ[y][0] === 't') keyP[x] = keyQ[y] = '=' + wp[x];
+      }
+      for (const o of equal(keyP, keyQ)) {
+        let x = o.a0, y = o.b0;
+        if (o.t === '=') { for (; x < o.a1; x++, y++) put(both.has(P[x]) ? both.get(P[x]) : M.w[P[x]], -1, P[x], Q[y]); continue; }
+        if (fine && x < o.a1 && y < o.b1 && M.new.get(P[x]) % 1 && T.new.get(Q[y]) % 1) return null;
+        while (x < o.a1 || y < o.b1) {
+          if (y >= o.b1 || (x < o.a1 && M.new.get(P[x]) <= T.new.get(Q[y]))) { put(M.w[P[x]], -1, P[x], -1); x++; }
+          else { put(T.w[Q[y]], -1, -1, Q[y]); y++; }
+        }
+      }
+    } else {
+      P.forEach(k => put(M.w[k], -1, k, -1));
+      Q.forEach(k => put(T.w[k], -1, -1, k));
+    }
+    if (i < n) put(B.w[i], i, a1, b1);
+    a = a1 + 1; b = b1 + 1; since = i + 1;
+  }
+  if (!ok) return null;
+  // The space at the end is from the one that wrote the last word.
+  const last = out[out.length - 1] || {}, end = [B.s[n], M.s[M.w.length], T.s[T.w.length]];
+  return out.map(x => x.s + x.w).join('') + (last.i < 0 && last.q < 0 && last.p === M.w.length - 1 ? end[1] : last.i < 0 && last.p < 0 && last.q === T.w.length - 1 ? end[2] : three(...end));
 }
-
 // Is everything that `text` changed about `base` in `server` as well? Then a merge
 // changes nothing about it. But where the line next to such a change is another
 // one over there, a merge keeps both, so the changes are looked for one by one.
 function _mergeHas(base, text, server) {
-  if (_merge3(base, text, server) === server) return true;
+  if (_merge3(base, text, server, _mergeClash) === server) return true;
   const B = base.split('\n'), T = text.split('\n'), S = server.split('\n'), mine = [], theirs = [];
   _patience(B, T, 0, B.length, 0, T.length, mine, 0);
   _patience(B, S, 0, B.length, 0, S.length, theirs, 0);
   let next = 0;                                     // a line over there counts once
   return mine.every((m) => {
     if (m.t === '=') return true;
-    const near = theirs.filter(h => h.t !== '=' && h.a0 <= m.a1 && h.a1 >= m.a0);
+    const near = theirs.filter(h => h.t !== '=' && h.a0 <= m.a1 && h.a1 >= m.a0), n = near.length;
+    if (n && m.b1 - m.b0 === m.a1 - m.a0) {         // typed into lines that were there: the words count, with Enter in between or not
+      const a0 = Math.min(m.a0, near[0].a0), a1 = Math.max(m.a1, near[n - 1].a1), text = (...l) => l.flat().join('\n');
+      const there = text(S.slice(near[0].b0 - near[0].a0 + a0, near[n - 1].b1 + a1 - near[n - 1].a1));
+      if (_mergeWords(text(B.slice(a0, a1)), text(B.slice(a0, m.a0), T.slice(m.b0, m.b1), B.slice(m.a1, a1)), there) === there) return true;
+    }
     let gone = m.a0;                                // the lines taken out here are out over there
     for (const h of near) if (h.a0 <= gone && h.a1 > gone) gone = h.a1;
-    if (!near.length || gone < m.a1) return false;
+    if (!n || gone < m.a1) return false;
     const lines = near.flatMap(h => S.slice(h.b0, h.b1).map((l, i) => [l, h.b0 + i]));
     return T.slice(m.b0, m.b1).every((l) => {       // the ones put in are there, in the same order
       const at = lines.find(x => x[1] >= next && x[0] === l);

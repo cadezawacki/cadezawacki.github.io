@@ -1,6 +1,6 @@
 {
- "sw": 331,
- "version": "2026.12.29-2",
+ "sw": 332,
+ "version": "2026.12.29-3",
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
@@ -23,7 +23,7 @@
   "./photo.html": "7c8e1f892dc2",
   "./ppc.html": "750c35ecb6f7",
   "./ppc.webmanifest": "1c66f8d214e3",
-  "./txt.html": "35a3ad12f5a2",
+  "./txt.html": "151c18cdb1e6",
   "./txt/core/keymap.js": "28b196039258",
   "./txt/core/settings-ui.js": "da0dd7be3c6d",
   "./txt/core/spell.js": "8ee14f601beb",
