@@ -1,9 +1,7 @@
-/* Pocket Linguist — small paper folk do exactly what a sentence says. Watch them act out sentences in six
- * invented languages, write your guesses beside the words, then speak: tiles of known words put in order.
- * One parser for all six grammars (word order, cases, agreement, number, negation, politeness, tense order,
- * until, if, base six …): sentence → clauses → a literal simulation → steps to animate and a goal to check.
- * Story, languages and scenes: linguist-story.js. Rules and solver need no page:
- *   node txt/widgets/linguist/linguist.test.js
+/* Pocket Linguist — little paper folk do exactly what you say in their language. Tap word tiles: a noun makes that
+ * thing wiggle, the last word (a verb) makes the folk do the whole sentence at once. Wrong sentences are acted out
+ * just as faithfully: the hut gets carried to the pear. Ghosts show where things must end up.
+ * Rules, scenes and solver need no page:  node txt/widgets/linguist/linguist.test.js
  */
 (function () {
   'use strict';
@@ -11,770 +9,468 @@
   const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
 
   // =========================================================================
-  // Kinds of things in the world
+  // What there is. w: strength needed to lift (0: can't be lifted); long / step: makes a crossing in water
   // =========================================================================
-  const THINGS = { stone: 'heavy', bell: 'big', log: 'big', lamp: 'light', lamb: 'light', basket: 'light', jar: 'light', key: 'light', pear: 'light' };
-  const PLACES = ['well', 'hut', 'tree', 'pen', 'gate', 'river', 'ford', 'bridge', 'mill', 'kiln', 'stall', 'tower', 'cave', 'ledge', 'dock', 'field', 'shed', 'ridge', 'reeds', 'shrine', 'arch', 'cart', 'shaft', 'pool'];
-  const MODS = { big: 'size', small: 'size', red: 'color', blue: 'color', yellow: 'color', green: 'color', hat: 'hat' };
-  const clsOf = m => (m === 'folk' ? 'folk' : THINGS[m] ? 'thing' : PLACES.indexOf(m) >= 0 ? 'place' : m === 'night' || m === 'day' ? 'time' : 'name');
+  const KIND = {
+    hut: { c: 'place', w: 1 }, well: { c: 'place', w: 2 }, tree: { c: 'place', w: 2, long: 1 }, pen: { c: 'place', w: 1 },
+    river: { c: 'place', w: 0, wet: 1 }, dock: { c: 'place', w: 0 }, tower: { c: 'place', w: 0 }, cave: { c: 'place', w: 0 },
+    kiln: { c: 'place', w: 3 }, shrine: { c: 'place', w: 0 }, cart: { c: 'place', w: 1 },
+    pear: { c: 'thing', w: 1 }, stone: { c: 'thing', w: 2, step: 1 }, log: { c: 'thing', w: 1, long: 1 }, lamb: { c: 'thing', w: 1 },
+    fish: { c: 'thing', w: 1 }, basket: { c: 'thing', w: 1 }, lamp: { c: 'thing', w: 1, light: 1 }, bell: { c: 'thing', w: 3 },
+    jar: { c: 'thing', w: 1 }, key: { c: 'thing', w: 1 }
+  };
+  // The folk: one look each (shape and color both tell them apart). strong: how much they lift; proud: only works when asked politely
+  const FOLK = {
+    nib: { col: 'red', shape: 'round' }, pim: { col: 'blue', shape: 'tall' },
+    elo: { col: 'yellow', shape: 'round' }, mina: { col: 'green', shape: 'tall' }, oni: { col: 'red', shape: 'small' },
+    tash: { col: 'red', shape: 'tall' }, rek: { col: 'blue', shape: 'round' }, ki: { col: 'yellow', shape: 'small' },
+    gorm: { col: 'purple', shape: 'big', strong: 2, proud: 1 }, oli: { col: 'green', shape: 'round' }, umi: { col: 'yellow', shape: 'small' },
+    sif: { col: 'blue', shape: 'round' }, hu: { col: 'green', shape: 'tall' }, fen: { col: 'red', shape: 'small' }
+  };
+  const VERB = { go: ['where'], carry: ['what', 'where'], swap: ['a', 'b'], wake: ['who'] };
+  const isFolk = m => !!FOLK[m];
 
-  // A language: { g: grammar, w: { token: 'C:meaning' } }. C: N noun, A modifier, V verb, D direction, U number (U:base
-  // for the base word), P particle (to and not pl if until rel hi lo ctx), S suffix (agent obj dest dual af at before), X name.
-  function lexOf(L) {
+  // =========================================================================
+  // The peoples: their words, the order of what and where, the endings they use, their sound
+  // =========================================================================
+  const LANG = {
+    tup: { name: 'Meadow', order: ['what', 'where'], voice: { pitch: 215, size: 1 },
+      w: { hob: 'hut', wum: 'well', ti: 'tree', pir: 'pear', gub: 'stone', tok: 'log', lu: 'river', mee: 'lamb', kra: 'pen', nib: 'nib', pim: 'pim', pa: 'go', bo: 'carry' } },
+    wen: { name: 'Shore', order: ['where', 'what'], voice: { pitch: 260, size: 1.08 },
+      w: { lene: 'hut', wel: 'dock', ile: 'fish', nawo: 'basket', olo: 'log', nume: 'river', dela: 'stone', elo: 'elo', mina: 'mina', oni: 'oni', nei: 'go', wano: 'carry', '-si': 'not' } },
+    ash: { name: 'Kilns', order: ['what', 'where'], mark: 1, voice: { pitch: 175, size: 0.92 },
+      w: { rakh: 'kiln', kash: 'hut', kru: 'jar', shir: 'shrine', trok: 'stone', karo: 'cart', ruk: 'river', khel: 'log', tash: 'tash', rek: 'rek', ki: 'ki', ar: 'go', kosh: 'carry', shek: 'swap', '-ri': 'to', '-ka': 'not' } },
+    hol: { name: 'Tower', order: ['what', 'where'], voice: { pitch: 150, size: 0.88 },
+      w: { homo: 'tower', dong: 'bell', hum: 'hut', olu: 'pear', moro: 'stone', hula: 'well', nomo: 'river', gorm: 'gorm', oli: 'oli', umi: 'umi', ho: 'go', mobo: 'carry', huum: 'wake', mo: 'please', '-um': 'not' } },
+    hush: { name: 'Quarry', order: ['where', 'what'], dark: 1, voice: { pitch: 240, size: 1.15, hush: 1 },
+      w: { fes: 'lamp', sho: 'cave', hasi: 'basket', sefu: 'key', fu: 'stone', sih: 'river', hif: 'log', sif: 'sif', hu: 'hu', fen: 'fen', is: 'go', shif: 'carry', fasa: 'swap', '-sh': 'not' } }
+  };
+  const PART = { not: 1, to: 1, please: 1 };
+  function lex(L) {                                              // token → { c: N|V|S|P, m }
     if (L._lx) return L._lx;
     const o = {}, rev = {};
     Object.keys(L.w).forEach(t => {
-      const s = L.w[t], c = s[0], m = s.slice(2), e = { c, m: c === 'U' && m !== 'base' ? +m : m, cls: c === 'N' ? clsOf(m) : null };
-      o[t] = e; if (!rev[c + ':' + m]) rev[c + ':' + m] = t;
+      const m = L.w[t], c = VERB[m] ? 'V' : m === 'please' ? 'P' : PART[m] ? 'S' : 'N';
+      o[t] = { c, m }; rev[m] = t;
     });
     Object.defineProperty(L, '_lx', { value: o }); Object.defineProperty(L, '_rev', { value: rev });
     return o;
   }
-  const revOf = L => (lexOf(L), L._rev);
+  const wordFor = (L, m) => (lex(L), L._rev[m]);
 
   // =========================================================================
-  // Parsing: tokens → clauses. Never fails: what it can't place goes to err / stray, and the folk act that out.
+  // Parsing: tokens → { verb, subj, slots: { what, where, … }, please, used: [i], stray: [i] }. Never fails.
+  // A noun said twice in a row means all of them; an ending (-si, -ka …) sticks to the noun before it.
   // =========================================================================
-  function parse(L, toks, G) {
-    G = G || L.g;
-    const lx = lexOf(L), ws = toks.map((t, i) => Object.assign({ t, i }, lx[t] || { c: '?', m: t }));
-    const segs = [[]];
-    ws.forEach(w => { if (w.c === 'P' && w.m === 'and') segs.push([]); else segs[segs.length - 1].push(w); });
-    const out = []; let cond = null;
-    segs.forEach(seg => {
-      if (!seg.length) return;
-      if (seg.some(w => w.c === 'P' && w.m === 'if')) {
-        const c = group(G, seg.filter(w => !(w.c === 'P' && w.m === 'if')));
-        cond = { np: c.agent || c.obj, place: c.dest || (c.agent && c.obj) || null, toks: seg.map(w => w.i) };
-        return;
-      }
-      const c = group(G, seg);
-      if (cond) { c.cond = cond; c.toks = cond.toks.concat(c.toks); cond = null; }
-      out.push(c);
-    });
-    if (cond) out.push({ verb: null, nps: [], err: ['cond'], stray: [], toks: cond.toks, cond, again: 1, count: 0 });
-    return out;
-  }
-  function numVal(G, run) {
-    let before = 0, after = 0, seen = false;
-    run.forEach(w => { if (w.m === 'base') seen = true; else if (seen) after += w.m; else before += w.m; });
-    return seen ? (before || 1) * (G.base || 6) + after : before;
-  }
-  function group(G, ws) {
-    const C = { verb: null, nps: [], dir: null, count: 0, again: 1, neg: false, pol: null, before: false, until: null, err: [], stray: [], toks: ws.map(w => w.i), vAt: -1 };
-    const u = ws.findIndex(w => w.c === 'P' && w.m === 'until');
-    let body = ws, tail = null;
-    if (u >= 0) { body = ws.slice(0, u); tail = ws.slice(u + 1); }
-    // reduplication: a noun twice is many, a verb twice is "again"
-    const items = [];
-    body.forEach(w => {
-      const l = items[items.length - 1];
-      if (l && l.t === w.t && !l.dup && ((w.c === 'N' && G.pl === 'redup') || (w.c === 'V' && G.again === 'redup'))) { l.dup = true; l.ii.push(w.i); }
-      else items.push(Object.assign({}, w, { ii: [w.i] }));
-    });
-    let open = null, pend = [], pendTo = false, relFor = null, run = [], runNp = null;
-    const agree = [];
-    const flushNum = () => { if (!run.length) return; const v = numVal(G, run); if (runNp) { runNp.cnt = v; runNp.toks.push(...run.map(w => w.i)); } else C.count = v; run = []; runNp = null; };
-    items.forEach((w, k) => {
-      const prev = items[k - 1];
-      if (w.c !== 'U') flushNum();
-      if (w.c === 'N') {
-        if (relFor && w.cls === 'place') { relFor.rel = w.m; relFor.toks.push(...w.ii); open = relFor; relFor = null; return; }
-        relFor = null;
-        const np = { n: w.m, cls: w.cls, mods: G.adj === 'before' ? pend.map(p => p.m) : [], pl: !!w.dup, dual: false, cnt: 0, rel: null, role: null, toks: w.ii.slice(), at: k };
-        if (G.adj === 'before') { pend.forEach(p => np.toks.push(p.i)); pend = []; }
-        if (pendTo) { np.role = 'dest'; pendTo = false; }
-        C.nps.push(np); open = np; return;
-      }
-      if (w.c === 'A') {
-        if (G.adj === 'after') { if (open) { open.mods.push(w.m); open.toks.push(w.i); } else C.stray.push(w.i); }
-        else if (G.adj === 'before') pend.push({ m: w.m, i: w.i });
-        else agree.push({ m: w.m, i: w.i, k, cls: null });
-        return;
-      }
-      if (w.c === 'U') { if (!run.length) runNp = open && prev && prev.c !== 'V' ? open : null; run.push(w); return; }
-      if (w.c === 'S') {
-        if (w.m === 'af' || w.m === 'at') { const a = agree[agree.length - 1]; if (a && a.k === k - 1) { a.cls = w.m === 'af' ? 'folk' : 'thing'; a.j = w.i; } else C.stray.push(w.i); return; }
-        if (w.m === 'before') { if (prev && prev.c === 'V') C.before = true; else C.stray.push(w.i); return; }
-        if (!open) { C.stray.push(w.i); return; }
-        if (w.m === 'dual') open.dual = true; else open.role = w.m;
-        open.toks.push(w.i); return;
-      }
-      if (w.c === 'P') {
-        const m = w.m;
-        if (m === 'to') { if (G.dest === 'post') { if (open) { open.role = 'dest'; open.toks.push(w.i); } else C.stray.push(w.i); } else pendTo = true; open = null; return; }
-        if (m === 'pl') { if (open) { open.pl = true; open.toks.push(w.i); } else C.stray.push(w.i); return; }
-        if (m === 'not') { C.neg = true; open = null; return; }
-        if (m === 'hi' || m === 'lo') { C.pol = m; open = null; return; }
-        if (m === 'rel') { if (open) { relFor = open; open.toks.push(w.i); } else C.stray.push(w.i); return; }
-        if (m === 'ctx') {                                  // after a verb: again; after a noun: small
-          if (prev && prev.c === 'V') C.again *= 2;
-          else if (open) { open.mods.push('small'); open.toks.push(w.i); } else C.stray.push(w.i);
-          return;
-        }
-        C.stray.push(w.i); open = null; return;
-      }
-      if (w.c === 'V') {
-        if (C.verb && C.verb !== w.m) C.err.push('verbs');
-        else { C.verb = w.m; C.vAt = k; C.vTok = w.ii.slice(); }
-        if (w.dup) C.again *= 2;
-        open = null; return;
-      }
-      if (w.c === 'D') { C.dir = w.m; open = null; return; }
-      if (w.c === 'X') { C.nps.push({ n: 'name', cls: 'name', mods: [], pl: false, dual: false, cnt: 0, rel: null, role: null, toks: w.ii.slice(), at: k, name: w.m }); open = null; return; }
-      C.stray.push(w.i); open = null;
-    });
-    flushNum();
-    if (pend.length) pend.forEach(p => C.stray.push(p.i));
-    if (pendTo) C.err.push('to');
-    // agreement: the modifier belongs to the nearest noun of its class, wherever it stands
-    agree.forEach(a => {
-      if (!a.cls) { C.stray.push(a.i); return; }
-      let best = null;
-      C.nps.forEach(np => { if (np.cls === a.cls && (!best || Math.abs(np.at - a.k) < Math.abs(best.at - a.k))) best = np; });
-      if (best) { best.mods.push(a.m); best.toks.push(a.i, a.j); } else C.stray.push(a.i, a.j);
-    });
-    roles(G, C);
-    if (tail) {
-      const t = group(G, tail);
-      C.until = t.agent || t.obj || t.dest || t.nps[0] || null;
-      if (t.neg) C.neg = true; if (t.pol) C.pol = t.pol; if (t.dir && !C.dir) C.dir = t.dir;
-      if (!C.until) C.err.push('until');
+  function parse(L, toks) {
+    const lx = lex(L), last = toks.length - 1;
+    const verb = last >= 0 && lx[toks[last]] && lx[toks[last]].c === 'V' ? lx[toks[last]].m : null;
+    const nps = [], out = { verb, subj: null, slots: {}, please: false, used: [], stray: [], nps };
+    const body = verb ? last : toks.length;
+    for (let i = 0; i < body; i++) {
+      const e = lx[toks[i]], np = nps[nps.length - 1], next = np && np.end === i - 1;
+      if (!e) { out.stray.push(i); continue; }
+      if (e.c === 'N') {
+        if (next && np.t === toks[i] && !np.many && !np.neg && !np.dest) { np.many = true; np.toks.push(i); np.end = i; }
+        else nps.push({ t: toks[i], m: e.m, many: false, neg: false, dest: false, toks: [i], end: i });
+      } else if (e.c === 'S') {
+        if (!next) { out.stray.push(i); continue; }
+        if (e.m === 'not' && !np.neg) np.neg = true; else if (e.m === 'to' && !np.dest) np.dest = true; else { out.stray.push(i); continue; }
+        np.toks.push(i); np.end = i;
+      } else if (e.c === 'P') { out.please = true; out.used.push(i); }
+      else out.stray.push(i);                                   // a verb in the middle: nobody knows what to do with it
     }
-    return C;
-  }
-  // Who does it to what: by case endings, else by the order of the grammar.
-  function roles(G, C) {
-    C.agent = C.obj = C.dest = null;
-    const core = [];
-    C.nps.forEach(np => {
-      if (np.role === 'dest') { if (!C.dest) C.dest = np; else C.err.push('dest'); }
-      else if (np.role === 'agent') { if (!C.agent) C.agent = np; else C.err.push('agent'); }
-      else if (np.role === 'obj') { if (!C.obj) C.obj = np; else C.err.push('obj'); }
-      else core.push(np);
-    });
-    const o = G.order === 'free' ? G.fallback || 'SOV' : G.order, v = o.indexOf('V'), sa = o.indexOf('S'), oa = o.indexOf('O');
-    const take = (np, r) => { if (r === 'S') { if (!C.agent) C.agent = np; else extra(np); } else if (!C.obj) C.obj = np; else extra(np); };
-    const extra = np => { if (np.cls === 'place' && !C.dest) C.dest = np; else C.err.push('extra'); };
-    if (v === 1 && C.vAt >= 0) {                          // the verb in the middle: its side tells
-      const left = o[0], right = o[2];
-      core.forEach(np => take(np, np.at < C.vAt ? left : right));
+    if (!verb) return out;
+    const want = VERB[verb].slice();
+    let free = nps;
+    if (L.mark) {                                                // the ending says where; the order says nothing
+      const marked = nps.filter(n => n.dest);
+      free = nps.filter(n => !n.dest);
+      if (want.indexOf('where') >= 0) { want.splice(want.indexOf('where'), 1); if (marked.length) { out.slots.where = marked[0]; marked.slice(1).forEach(n => out.stray.push(...n.toks)); } }
+      else marked.forEach(n => out.stray.push(...n.toks));
     } else {
-      const seq = sa < oa ? ['S', 'O'] : ['O', 'S'];
-      if (core.length === 1) take(core[0], 'S');
-      else core.forEach((np, k) => (k < 2 ? take(np, seq[k]) : extra(np)));
+      nps.forEach(n => { if (n.dest) out.stray.push(n.toks.pop()); });
+      if (verb === 'carry') { want.length = 0; want.push(...L.order); }
     }
-    // "go" has no object: a place or someone there is where to go
-    if (C.verb === 'go' && C.obj && !C.dest) { C.dest = C.obj; C.obj = null; }
-    if (C.verb === 'wait' && C.obj && C.obj.cls === 'time' && !C.until) { C.until = C.obj; C.obj = null; }
-  }
-
-  // =========================================================================
-  // Generating: meaning → tokens (for the solver and the hints)
-  // A clause meaning: { verb, agent, obj, dest, dir, count, again, neg, pol, before, until, cond }, an NP: { n, mods, pl, dual, cnt, rel }
-  // =========================================================================
-  function say(L, ms) {
-    const g = L.g, rev = revOf(L), out = [];
-    const tok = (c, m) => rev[c + ':' + m];
-    const need = (c, m) => { const t = tok(c, m); if (t == null) throw new Error('no word for ' + c + ':' + m); return t; };
-    const num = v => {
-      const B = g.base || 6; if (v < B) return [need('U', v)];
-      const a = Math.floor(v / B), b = v % B, o = [];
-      if (a > 1) o.push(need('U', a)); o.push(need('U', 'base')); if (b) o.push(need('U', b)); return o;
-    };
-    function np(x, role) {
-      const n = need('N', x.n), o = [];
-      const mod = m => { if (m === 'small' && !tok('A', 'small') && tok('P', 'ctx')) return [tok('P', 'ctx')]; return [need('A', m)]; };
-      const mods = [];
-      (x.mods || []).forEach(m => { if (g.adj === 'agree') mods.push(...mod(m), need('S', clsOf(x.n) === 'folk' ? 'af' : 'at')); else mods.push(...mod(m)); });
-      if (g.adj === 'before') o.push(...mods, n); else o.push(n, ...mods);
-      if (x.pl) { if (g.pl === 'redup') o.splice(o.indexOf(n) + 1, 0, n); else o.push(need('P', 'pl')); }
-      if (x.dual) o.push(need('S', 'dual'));
-      if (x.cnt) o.push(...num(x.cnt));
-      if (x.rel) o.push(need('P', 'rel'), need('N', x.rel));
-      if (role && g.order === 'free') o.push(need('S', role));
-      return o;
-    }
-    const dest = x => (g.dest === 'case' ? np(x, 'dest').concat(g.order === 'free' ? [] : [need('S', 'dest')]) : g.dest === 'post' ? np(x).concat(need('P', 'to')) : [need('P', 'to')].concat(np(x)));
-    ms.forEach((m, k) => {
-      if (k) out.push(need('P', 'and'));
-      if (m.cond) { out.push(need('P', 'if'), ...np(m.cond.np, 'agent'), ...dest(m.cond.place)); out.push(need('P', 'and')); }
-      const part = { S: m.agent ? np(m.agent, 'agent') : [], O: m.obj ? np(m.obj, 'obj') : [], D: m.dest ? dest(m.dest) : [], V: [] };
-      if (m.verb) {
-        part.V.push(need('V', m.verb));
-        if (m.again > 1) { if (g.again === 'redup') part.V.push(need('V', m.verb)); else part.V.push(need('P', 'ctx')); }
-        if (m.before) part.V.push(need('S', 'before'));
-        if (m.count) part.V.push(...num(m.count));
-      }
-      if (m.neg && g.neg === 'pre') part.V.unshift(need('P', 'not'));
-      const c = [];
-      if (m.pol) c.push(need('P', m.pol));
-      (g.say || 'SVOD').split('').forEach(r => c.push(...part[r]));
-      if (m.dir) c.push(need('D', m.dir));
-      if (m.until) c.push(need('P', 'until'), ...(m.until.cls === 'time' ? [need('N', m.until.n)] : np(m.until)));
-      if (m.neg && g.neg !== 'pre') c.push(need('P', 'not'));
-      out.push(...c);
-    });
+    free = free.slice();
+    if (free.length > want.length && isFolk(free[0].m)) out.subj = free.shift();
+    if (verb === 'carry' && free.length === 1 && !out.slots.what) want.splice(0, want.length, 'what');   // one noun: that is what they pick up
+    want.forEach(s => { if (free.length) out.slots[s] = free.shift(); });
+    free.forEach(n => out.stray.push(...n.toks));
+    [out.subj].concat(Object.keys(out.slots).map(k => out.slots[k])).forEach(n => { if (n) out.used.push(...n.toks); });
+    out.used.push(last);
     return out;
   }
 
   // =========================================================================
-  // The world. A track of spots, landmarks on some; folk and things on spots.
-  // set: 'pen . well gate hut+dark' · ents: 'a folk big red hat @0; b folk small z @4; s stone @2; p lamb @3|5'
+  // A world: spots in a row; folk, things and places stand on spots. Scenes write it as 'hut@1 nib@3 stone@5 …'
+  // (a z after the spot: asleep). Dark spots: '4-6'.
   // =========================================================================
-  function world(sc, variant) {
-    const spots = sc.set.trim().split(/\s+/), W = { n: spots.length, land: [], dark: [], loose: [], open: [], bridge: [], fall: [], time: sc.time || 'day', hush: !!sc.hush, ents: {}, order: [], follow: {} };
-    spots.forEach((s, i) => {
-      const parts = s.split('+');
-      W.land[i] = parts[0] === '.' ? null : parts[0];
-      W.dark[i] = parts.indexOf('dark') >= 0; W.loose[i] = parts.indexOf('loose') >= 0; W.open[i] = parts.indexOf('open') >= 0;
-      W.fall[i] = parts.indexOf('fallen') >= 0; W.bridge[i] = null;
+  function world(sc) {
+    const W = { n: sc.n || 7, ents: [], dark: [] };
+    sc.set.trim().split(/\s+/).forEach((s, i) => {
+      const m = s.match(/^([a-z]+)@(\d+)(z?)$/); if (!m) throw new Error('bad entity ' + s);
+      const k = m[1], f = FOLK[k], kd = KIND[k];
+      if (!f && !kd) throw new Error('unknown ' + k);
+      W.ents.push({ id: k + i, k, cls: f ? 'folk' : kd.c, pos: +m[2], by: null, z: !!m[3], gone: false, br: false });
     });
-    (sc.ents || '').split(';').map(x => x.trim()).filter(Boolean).forEach(d => {
-      const w = d.split(/\s+/), id = w[0], kind = w[1], e = { id, kind, cls: kind === 'folk' ? 'folk' : 'thing', size: null, color: null, hat: false, z: false, noct: false, pos: 0, by: null, held: [], sunk: false, hid: false, look: 0 };
-      w.slice(2).forEach(f => {
-        if (f[0] === '@') { const ps = f.slice(1).split('|'); e.pos = +ps[Math.min(variant || 0, ps.length - 1)]; if (ps.length > 1) { e.hid = true; e.vars = ps.length; } }
-        else if (f === 'big' || f === 'small') e.size = f;
-        else if (MODS[f] === 'color') e.color = f;
-        else if (f === 'hat') e.hat = true;
-        else if (f === 'z') e.z = true;
-        else if (f === 'n') e.noct = true;
-        else if (f[0] === '"') e.name = f.slice(1);
-        else if (/^m\d$/.test(f)) e.look = +f[1];
-      });
-      if (e.cls === 'folk' && !e.size) e.size = 'big';
-      W.ents[id] = e; W.order.push(id);
-    });
-    W.order.forEach(id => { const e = W.ents[id]; if (e.land) return; });
+    for (let p = 0; p < W.n; p++) W.dark.push(false);
+    if (sc.dark) sc.dark.split(',').forEach(r => { const q = r.split('-').map(Number); for (let p = q[0]; p <= (q[1] == null ? q[0] : q[1]); p++) W.dark[p] = true; });
     return W;
   }
-  const variants = sc => { let n = 1; (sc.ents || '').replace(/@([\d|]+)/g, (a, b) => { n = Math.max(n, b.split('|').length); }); return n; };
-  function clone(W) {
-    const o = Object.assign({}, W, { land: W.land, dark: W.dark, loose: W.loose, open: W.open.slice(), bridge: W.bridge.slice(), fall: W.fall.slice(), ents: {}, follow: Object.assign({}, W.follow) });
-    W.order.forEach(id => { const e = W.ents[id]; o.ents[id] = Object.assign({}, e, { held: e.held.slice() }); });
-    return o;
+  const clone = W => ({ n: W.n, dark: W.dark, ents: W.ents.map(e => Object.assign({}, e, { by: e.by && e.by.slice() })) });
+  const byId = (W, id) => W.ents.find(e => e.id === id);
+  const where = (W, e) => (e.by ? byId(W, e.by[0]).pos : e.pos);            // a carried thing is where its carrier is
+  const weight = e => (e.cls === 'folk' ? (FOLK[e.k].shape === 'big' ? 2 : 1) : KIND[e.k].w);
+  const liftable = e => e.cls === 'folk' || KIND[e.k].w > 0;
+  const strength = e => FOLK[e.k].strong || 1;
+  const live = W => W.ents.filter(e => !e.gone);
+  function lit(W, p) {
+    if (!W.dark[p]) return true;
+    return live(W).some(e => e.k === 'lamp' && !e.br && Math.abs(where(W, e) - p) <= 1);
   }
-  const ents = W => W.order.map(id => W.ents[id]);
-  const lightAt = (W, p) => ents(W).some(e => e.kind === 'lamp' && !e.sunk && Math.abs(e.pos - p) <= 1);
-  function passable(W, p, who) {
-    if (p < 0 || p >= W.n || W.fall[p]) return false;
-    const l = W.land[p];
-    if (l === 'gate' && !W.open[p]) return false;
-    if ((l === 'river' || l === 'shaft' || l === 'pool' || (l === 'ford' && W.time !== 'night')) && !W.bridge[p]) return false;
-    if (ents(W).some(e => e.kind === 'stone' && !e.sunk && !e.by && e.pos === p)) return false;
-    if (W.dark[p] && !lightAt(W, p) && !(who && who.held.some(h => W.ents[h].kind === 'lamp'))) return false;
+  function wet(W, p) {                                          // water nobody has made a crossing in
+    return live(W).some(e => e.k === 'river' && e.pos === p) && !live(W).some(e => e.br && e.pos === p);
+  }
+  const passable = (W, p) => p >= 0 && p < W.n && !wet(W, p) && lit(W, p);
+  // A key for the solver: where everything is
+  const key = W => W.ents.map(e => (e.gone ? 'x' : e.pos + (e.by ? '^' + e.by.join('+') : '') + (e.z ? 'z' : '') + (e.br ? 'b' : ''))).join(',');
+
+  // What a word points at: the nearest one; twice: all of them, nearest first; with "not": all of its sort but those
+  function refs(W, np, near) {
+    if (!np) return [];
+    const L = live(W);
+    let list;
+    if (np.neg) {
+      const f = isFolk(np.m), kd = KIND[np.m];
+      list = L.filter(e => e.k !== np.m && (f ? e.cls === 'folk' : kd ? e.cls === kd.c && (e.cls !== 'place' || KIND[e.k].w > 0) : false));
+      return list.sort((a, b) => Math.abs(where(W, a) - near) - Math.abs(where(W, b) - near) || where(W, a) - where(W, b));
+    }
+    list = L.filter(e => e.k === np.m).sort((a, b) => Math.abs(where(W, a) - near) - Math.abs(where(W, b) - near) || where(W, a) - where(W, b));
+    return np.many ? list : list.slice(0, 1);
+  }
+
+  // =========================================================================
+  // Acting it out: the sentence changes the world, and leaves beats for the page to animate:
+  //   { d: seconds, s: snapshot, fx: [{ k, ids, p }] }  (k: look walk pick put strain splash bridge bump shrug huff zzz wake cheer)
+  // =========================================================================
+  const snapOf = W => W.ents.map(e => [e.pos, e.by ? e.by[0] : null, e.z ? 1 : 0, e.gone ? 1 : 0, e.br ? 1 : 0, e.by ? e.by.length : 0, e.by ? e.by.slice() : null]);
+  function act(W0, L, toks) {
+    const W = clone(W0), pr = parse(L, toks), beats = [];
+    const beat = (d, fx) => beats.push({ d, s: snapOf(W), fx: fx || [] });
+    const res = { W, beats, pr, ok: false, did: false };
+    if (!pr.verb) return res;
+    const folk = live(W).filter(e => e.cls === 'folk');
+    let actors = pr.subj ? refs(W, pr.subj, avg(W, folk)).filter(e => e.cls === 'folk') : folk;
+    const fx0 = [];
+    const sleepers = actors.filter(e => e.z); if (sleepers.length) fx0.push({ k: 'zzz', ids: sleepers.map(e => e.id) });
+    actors = actors.filter(e => !e.z);
+    const huffy = actors.filter(e => FOLK[e.k].proud && !pr.please); if (huffy.length) fx0.push({ k: 'huff', ids: huffy.map(e => e.id) });
+    actors = actors.filter(e => !(FOLK[e.k].proud && !pr.please));
+    if (pr.please && actors.length) fx0.push({ k: 'nod', ids: actors.map(e => e.id) });
+    beat(0.12, fx0);
+    if (!actors.length) { beat(0.3, []); return fin(res, W0); }
+    const near = avg(W, actors), S = pr.slots;
+    if (pr.verb === 'go') {
+      const t = refs(W, S.where, near)[0];
+      if (!t) { beat(0.35, [{ k: 'shrug', ids: ids(actors) }]); return fin(res, W0); }
+      walk(W, actors, where(W, t), beat);
+    } else if (pr.verb === 'carry') {
+      const whats = refs(W, S.what, near), wheres = refs(W, S.where, near);
+      if (!whats.length) { beat(0.35, [{ k: 'shrug', ids: ids(actors) }]); return fin(res, W0); }
+      for (let i = 0; i < whats.length; i++) {
+        const dest = wheres.length ? wheres[Math.min(i, wheres.length - 1)] : null;
+        if (!carry(W, actors, whats[i], dest ? () => where(W, dest) : null, beat, dest)) break;
+      }
+    } else if (pr.verb === 'swap') {
+      const a = refs(W, S.a, near)[0], b = refs(W, S.b, near)[0];
+      if (!a || !b || a === b) { beat(0.35, [{ k: 'shrug', ids: ids(actors) }]); return fin(res, W0); }
+      if (!liftable(a) || !liftable(b)) { walk(W, actors, where(W, liftable(a) ? b : a), beat, true); beat(0.4, [{ k: 'shrug', ids: ids(actors) }]); return fin(res, W0); }
+      const pa = where(W, a), pb = where(W, b);
+      if (a.cls === 'folk' && b.cls === 'folk') walkEach(W, [[a, pb], [b, pa]], beat);
+      else if (carry(W, actors, a, () => pb, beat, null)) carry(W, actors, b, () => pa, beat, null);
+    } else if (pr.verb === 'wake') {
+      const t = refs(W, S.who, near);
+      if (!t.length) { beat(0.35, [{ k: 'shrug', ids: ids(actors) }]); return fin(res, W0); }
+      t.forEach(x => {
+        walk(W, actors.filter(a => a !== x), where(W, x), beat, true);
+        if (x.cls === 'folk' && x.z && actors.some(a => Math.abs(a.pos - where(W, x)) <= 1)) { x.z = false; beat(0.3, [{ k: 'wake', ids: [x.id] }]); }
+        else beat(0.3, [{ k: 'shrug', ids: ids(actors) }]);
+      });
+    }
+    return fin(res, W0);
+  }
+  function fin(res, W0) { res.did = key(res.W) !== key(W0); return res; }
+  const ids = l => l.map(e => e.id);
+  const avg = (W, l) => (l.length ? l.reduce((a, e) => a + where(W, e), 0) / l.length : 0);
+  // everyone walks toward p, a spot a tick; water and darkness stop them. near: stopping beside p will do
+  function walk(W, who, p, beat, near) {
+    walkEach(W, who.map(e => [e, p]), beat, near);
+  }
+  function walkEach(W, list, beat, near) {
+    list = list.filter(x => x[0]);
+    // what a walker carries with others it lets go of, unless all of them walk the same way
+    list.forEach(x => W.ents.forEach(t => { if (t.by && t.by.indexOf(x[0].id) >= 0 && t.by.some(id => !list.some(y => y[0].id === id && y[1] === x[1]))) { t.pos = x[0].pos; t.by = null; } }));
+    let moving = true, ticks = 0, bumped = [];
+    while (moving && ticks++ < 40) {
+      moving = false;
+      const step = list.map(x => {
+        const e = x[0], goal = x[1], d = Math.sign(goal - e.pos);
+        if (!d || (near && Math.abs(goal - e.pos) <= 1)) return 0;
+        if (!passable(W, e.pos + d)) { if (bumped.indexOf(e) < 0) bumped.push(e); return 0; }
+        return d;
+      });
+      step.forEach((d, i) => { if (d) { list[i][0].pos += d; moving = true; } });
+      if (moving) beat(0.17, [{ k: 'walk', ids: list.filter((x, i) => step[i]).map(x => x[0].id) }]);
+    }
+    if (bumped.length) beat(0.32, [{ k: 'bump', ids: ids(bumped) }]);
+  }
+  // carry one thing (to a spot, or just pick it up); false: it could not be done, the rest of the sentence stops
+  function carry(W, actors, what, to, beat, dest) {
+    if (dest === what) return true;                          // "all but the fish to the basket": the basket stays
+    const lifters = actors.filter(a => a !== what);
+    if (!lifters.length) { beat(0.35, [{ k: 'shrug', ids: ids(actors) }]); return false; }
+    if (what.cls !== 'folk' && !KIND[what.k].w) { walk(W, lifters, where(W, what), beat, true); beat(0.4, [{ k: 'shrug', ids: ids(lifters) }]); return false; }
+    // let go of anything else they hold (a lamp they keep: it hangs from them)
+    W.ents.forEach(t => { if (t !== what && t.k !== 'lamp' && t.by && t.by.some(id => lifters.some(a => a.id === id))) { t.pos = where(W, t); t.by = null; } });
+    if (what.by && !what.by.every(id => lifters.some(a => a.id === id))) { what.pos = where(W, what); what.by = null; }
+    const at = where(W, what);
+    walk(W, lifters, at, beat, what.k === 'river' || wet(W, at));
+    const there = lifters.filter(a => a.pos === at || (wet(W, at) && Math.abs(a.pos - at) <= 1));
+    if (!there.length) return false;
+    if (what.br) { beat(0.4, [{ k: 'shrug', ids: ids(there) }]); return false; }
+    if (there.reduce((s, a) => s + strength(a), 0) < weight(what)) { beat(0.75, [{ k: 'strain', ids: ids(there).concat(what.id) }]); return false; }
+    what.by = ids(there); if (what.cls === 'folk') what.z = false;
+    beat(0.16, [{ k: 'pick', ids: [what.id] }]);
+    if (!to) return true;
+    const p = to();
+    if (p === where(W, what)) { what.pos = p; what.by = null; beat(0.16, [{ k: 'put', ids: [what.id] }]); return true; }
+    const hold = there.slice(), d = Math.sign(p - hold[0].pos);
+    let ticks = 0;
+    while (hold[0].pos !== p && ticks++ < 40) {
+      const nx = hold[0].pos + d;
+      if (nx === p && wet(W, p)) break;                       // into the water: thrown from the bank
+      if (!passable(W, nx)) { beat(0.32, [{ k: 'bump', ids: ids(hold) }]); return false; }
+      hold.forEach(a => { a.pos = nx; });
+      beat(0.19, [{ k: 'walk', ids: ids(hold) }]);
+    }
+    what.by = null;
+    if (wet(W, p)) {
+      what.pos = p;
+      if (KIND[what.k] && (KIND[what.k].long || KIND[what.k].step)) { what.br = true; beat(0.45, [{ k: 'bridge', ids: [what.id], p }]); }
+      else if (what.cls === 'folk') { what.pos = hold[0].pos; beat(0.5, [{ k: 'splash', ids: [what.id], p }]); }
+      else { what.gone = true; beat(0.45, [{ k: 'splash', ids: [what.id], p }]); }
+      return true;
+    }
+    what.pos = p;
+    beat(0.16, [{ k: 'put', ids: [what.id] }]);
     return true;
   }
-  const placeAt = (W, kind) => { const o = []; W.land.forEach((l, i) => { if (l === kind) o.push(i); }); return o; };
-
-  // which entities (or spots) a noun phrase means → { ids | spots, err }
-  function matches(W, np) {
-    if (!np) return [];
-    if (np.cls === 'place') return placeAt(W, np.n).map(p => ({ spot: p }));
-    if (np.cls === 'name' || np.cls === 'time') return [];
-    return ents(W).filter(e => {
-      if (np.cls === 'folk' ? e.cls !== 'folk' : e.kind !== np.n) return false;
-      for (const m of np.mods) { const k = MODS[m]; if (k === 'size' ? e.size !== m : k === 'color' ? e.color !== m : k === 'hat' ? !e.hat : false) return false; }
-      if (np.rel) { const ps = placeAt(W, np.rel); if (!ps.some(p => Math.abs(p - e.pos) <= (passable(W, p) ? 0 : 1))) return false; }
-      return !e.sunk;
-    });
-  }
-  function resolve(W, np, near) {
-    const all = matches(W, np);
-    if (!np) return { list: [], err: 'none' };
-    if (np.cls === 'place') {
-      if (!all.length) return { list: [], err: 'none' };
-      const s = all.slice().sort((a, b) => Math.abs(a.spot - near) - Math.abs(b.spot - near));
-      return { list: [s[0]], err: null };
-    }
-    if (!all.length) return { list: [], err: 'none' };
-    if (np.dual) return all.length === 2 ? { list: all, err: null } : { list: all, err: 'two' };
-    if (np.cnt) { if (all.length < np.cnt) return { list: all, err: 'count' }; return { list: all.slice().sort((a, b) => Math.abs(a.pos - near) - Math.abs(b.pos - near)).slice(0, np.cnt), err: null }; }
-    if (np.pl) return { list: all, err: null };
-    return all.length === 1 ? { list: all, err: null } : { list: all, err: 'many' };
-  }
-  const spotOf = (W, x) => (x.spot != null ? x.spot : x.pos);
 
   // =========================================================================
-  // Acting it out: → { W, steps: [{ k, who: [ids], c: clause, snap }] }
+  // Goals: 'pear@1 nib@4 fish*3@5' — so many of that kind, standing (not held) on that spot
   // =========================================================================
-  function act(W0, cs, L) {
-    const W = clone(W0), steps = [], G = (L && L.g) || {};
-    const snap = () => ({ e: W.order.map(id => { const e = W.ents[id]; return [e.pos, e.by, e.z ? 1 : 0, e.sunk ? 1 : 0, e.hid ? 1 : 0]; }), open: W.open.slice(), bridge: W.bridge.slice(), fall: W.fall.slice(), time: W.time });
-    let ci = -1;
-    const step = (k, who, o) => { steps.push(Object.assign({ k, who: who || [], c: ci, snap: snap() }, o || {})); };
-    const move = (e, p) => { e.pos = p; e.held.forEach(h => { W.ents[h].pos = p; }); };
-    const reveal = () => { ents(W).forEach(e => { if (e.hid && (e.by || ents(W).some(f => f.cls === 'folk' && f.pos === e.pos))) { e.hid = false; step('reveal', [e.id]); } }); };
-    // one walk, spot by spot; stops before what it can't enter. → 'ok' | 'there' (stands by it) | 'blocked'
-    function walk(e, t, many) {
-      const d = Math.sign(t - e.pos); let r = 'ok';
-      while (e.pos !== t) { const nx = e.pos + d; if (!passable(W, nx, e)) { r = nx === t ? 'there' : 'blocked'; break; } const was = e.pos; move(e, nx); if (!many) trail(e, was, 0); }
-      if (!many) after([e.id]);
-      return r;
-    }
-    // a follower keeps one step behind its leader, spot by spot (so a lamp ahead still lights its way)
-    function trail(l, p, n) {
-      if (n > 6) return;
-      Object.keys(W.follow).forEach(f => { const e = W.ents[f]; if (!e || W.follow[f] !== l.id || e.pos === p || e.z) return; const d = Math.sign(p - e.pos), nx = e.pos + d; if (Math.abs(p - e.pos) > 0 && passable(W, nx, e)) { const was = e.pos; move(e, nx); trail(e, was, n + 1); } });
-    }
-    // followers go where their leader went
-    function after(moved) {
-      let again = true, n = 0;
-      while (again && n++ < 6) {
-        again = false;
-        Object.keys(W.follow).forEach(f => { const e = W.ents[f], l = W.ents[W.follow[f]]; if (e && l && e.pos !== l.pos && moved.indexOf(l.id) >= 0) { const was = e.pos; walk(e, l.pos, true); if (e.pos !== was) { moved.push(e.id); again = true; } } });
-      }
-    }
-    const walkTo = (e, t) => { const was = e.pos, r = walk(e, t); step(r === 'blocked' ? 'bump' : 'walk', [e.id], { from: was }); reveal(); return r; };
-    const drop = e => { if (!e.held.length) return; const h = e.held.slice(); e.held.forEach(x => { W.ents[x].by = null; }); e.held = []; step('drop', [e.id], { what: h }); };
+  function goals(sc) {
+    return (sc.goal || '').trim().split(/\s+/).filter(Boolean).map(s => { const m = s.match(/^([a-z]+)(?:\*(\d+))?@(\d+)$/); return { k: m[1], n: +(m[2] || 1), p: +m[3] }; });
+  }
+  function met(W, g) { return live(W).filter(e => e.k === g.k && !e.by && e.pos === g.p).length >= g.n; }
+  const won = (W, gs) => gs.length > 0 && gs.every(g => met(W, g));
 
-    // negations first: those folk won't do that, the whole sentence long
-    const no = [];
-    const order = G.before ? cs.filter(c => c.before).concat(cs.filter(c => !c.before)) : cs;
-    order.forEach(c => { if (c.neg && !c.err.length) { const r = resolve(W, c.agent, 0); no.push({ ids: r.list.map(e => e.id), verb: c.verb }); } });
-
-    order.forEach(c => {
-      ci = cs.indexOf(c);
-      if (c.neg) { const r = c.agent ? resolve(W, c.agent, 0).list.filter(e => e.cls === 'folk') : []; step('nod', r.map(e => e.id)); return; }
-      if (c.cond) {
-        const r = resolve(W, c.cond.np, 0), pl = c.cond.place ? resolve(W, c.cond.place, 0) : null;
-        const yes = !r.err && pl && !pl.err && r.list.length && r.list.every(e => Math.abs(e.pos - spotOf(W, pl.list[0])) <= (pl.list[0].spot != null && !passable(W, pl.list[0].spot) ? 1 : 0));
-        step(yes ? 'yes' : 'skip', ents(W).filter(e => e.cls === 'folk' && !e.z).map(e => e.id));
-        if (!yes) return;
-      }
-      const awake = ents(W).filter(e => e.cls === 'folk' && !e.z).map(e => e.id);
-      if (c.err.indexOf('verbs') >= 0) { step('muddle', awake); return; }
-      if (c.verb === 'wait' && c.until && c.until.cls === 'time') {
-        const t = c.until.n;
-        if (W.time !== t) { W.time = t; ents(W).forEach(e => { if (e.noct) e.z = t !== 'night'; }); step('time', [], { to: t }); } else step('sit', awake);
-        return;
-      }
-      if (!c.verb) { step('puzzle', c.agent ? resolve(W, c.agent, 0).list.map(e => e.id) : awake); return; }
-      if (!c.agent) { step('who', awake); return; }
-      const ra = resolve(W, c.agent, 0);
-      if (ra.err) { step(ra.err === 'none' ? 'none' : ra.err, ra.list.filter(e => e.cls === 'folk').map(e => e.id).concat(ra.list.length ? [] : awake), { why: ra.err }); return; }
-      if (ra.list.some(e => e.spot != null || e.cls !== 'folk')) { step('wobble', ra.list.filter(e => e.id).map(e => e.id)); return; }
-      const doers = [];
-      ra.list.forEach(e => {
-        if (e.z) { step('snore', [e.id]); return; }
-        if (G.pol) {
-          const want = e.hat ? 'hi' : 'lo';
-          if (!c.pol) { step('ignore', [e.id]); return; }
-          if (c.pol !== want) { step(e.hat ? 'huff' : 'giggle', [e.id]); return; }
-        }
-        if (no.some(x => x.ids.indexOf(e.id) >= 0 && (!x.verb || x.verb === c.verb))) { step('refuse', [e.id]); return; }
-        doers.push(e);
+  // =========================================================================
+  // Sentences that can be made of some tiles (for the solver, the daily and the tests)
+  // =========================================================================
+  function sentences(L, tiles, max) {
+    const lx = lex(L), N = tiles.filter(t => lx[t] && lx[t].c === 'N'), V = tiles.filter(t => lx[t] && lx[t].c === 'V');
+    const neg = tiles.find(t => lx[t] && lx[t].m === 'not'), to = tiles.find(t => lx[t] && lx[t].m === 'to'), pl = tiles.find(t => lx[t] && lx[t].c === 'P');
+    const np = [];
+    N.forEach(t => { np.push([t]); np.push([t, t]); if (neg) np.push([t, neg]); });
+    const marked = to ? np.map(x => x.concat(to)) : [];
+    const subj = [[]].concat(np.filter(x => isFolk(lx[x[0]].m)));
+    const out = [];
+    const add = s => { if (s.length <= (max || 7)) out.push(s); if (pl && s.length < (max || 7)) out.push([pl].concat(s)); };
+    V.forEach(v => {
+      const m = lx[v].m, need = VERB[m].length;
+      subj.forEach(sj => {
+        if (L.mark && m === 'go') marked.forEach(w => add(sj.concat(w, v)));
+        else if (L.mark && m === 'carry') np.forEach(a => { add(sj.concat(a, v)); marked.forEach(w => add(sj.concat(a, w, v))); });
+        else if (need === 1) np.forEach(a => add(sj.concat(a, v)));
+        else np.forEach(a => { add(sj.concat(a, v)); np.forEach(b => add(sj.concat(a, b, v))); });
       });
-      if (!doers.length) return;
-      const times = Math.max(1, c.again);
-      for (let t = 0; t < times; t++) verb(c, doers, t);
     });
-    reveal();
-    return { W, steps };
-
-    function target(c, e) {                                  // where a clause sends e: a spot, or null
-      if (!c.dest) return null;
-      const r = resolve(W, c.dest, e.pos);
-      if (r.err === 'many' && r.list.length) return null;
-      return r.list.length ? spotOf(W, r.list[0]) : null;
-    }
-    function verb(c, doers, t) {
-      const v = c.verb;
-      if (v === 'push') return push(c, doers);
-      if (v === 'go' && doers.length > 1 && !c.until) {            // they walk together
-        const was = doers.map(e => e.pos), rs = [];
-        doers.forEach(e => { const p = goal(c, e); if (p != null) { const d = Math.sign(p - e.pos); let r = 'ok'; while (e.pos !== p) { const nx = e.pos + d; if (!passable(W, nx, e)) { r = nx === p ? 'there' : 'blocked'; break; } move(e, nx); } rs.push(r); } });
-        after(doers.map(e => e.id));
-        if (doers.every((e, i) => e.pos === was[i])) step(rs.some(r => r === 'blocked') ? 'bump' : 'shrug', doers.map(e => e.id)); else step(rs.some(r => r === 'blocked') ? 'bump' : 'walk', doers.map(e => e.id));
-        reveal(); return;
-      }
-      doers.forEach(e => one(c, e, t));
-    }
-    function goal(c, e) {
-      const p = target(c, e);
-      if (p != null) return p;
-      if (c.dir) return K.clamp(e.pos + (c.dir === 'left' ? -1 : 1) * Math.max(1, c.count || 1), 0, W.n - 1);
-      return null;
-    }
-    function one(c, e, t) {
-      const v = c.verb;
-      if (e.z) { step('snore', [e.id]); return; }
-      if (v === 'go') {
-        if (c.until) {
-          const d = c.dir === 'left' ? -1 : c.dir === 'right' ? 1 : 0;
-          let n = 0;
-          const hit = () => { const r = resolve(W, c.until, e.pos); return r.list.some(x => Math.abs(spotOf(W, x) - e.pos) <= (x.spot != null && !passable(W, x.spot) || (x.kind === 'stone') ? 1 : 0)); };
-          const dd = d || (() => { const r = resolve(W, c.until, e.pos); return r.list.length ? Math.sign(spotOf(W, r.list[0]) - e.pos) || 1 : 1; })();
-          const was = e.pos;
-          while (!hit() && n++ < 20) { const nx = e.pos + dd; if (!passable(W, nx, e)) break; move(e, nx); after([e.id]); reveal(); }
-          step(hit() ? 'walk' : 'bump', [e.id], { from: was }); reveal();
-          return;
-        }
-        const p = goal(c, e);
-        if (p == null) { step('shrug', [e.id], { why: c.dest ? 'where' : 'go' }); return; }
-        if (p === e.pos) { step('shrug', [e.id], { why: 'here' }); return; }
-        walkTo(e, p); return;
-      }
-      if (v === 'carry') {
-        if (!c.obj) { step('shrug', [e.id], { why: 'what' }); return; }
-        const r = resolve(W, c.obj, e.pos);
-        if (r.err && r.err !== 'count') { step(r.err, [e.id].concat(r.list.filter(x => x.cls === 'folk').map(x => x.id)), { why: r.err }); return; }
-        if (r.err) { step('count', [e.id]); return; }
-        const xs = r.list.filter(x => x.id !== e.id);
-        if (!xs.length || xs.some(x => x.spot != null)) { step('shrug', [e.id], { why: 'what' }); return; }
-        for (const x of xs) {
-          const w = x.cls === 'folk' ? (x.size === 'small' ? 'big' : 'heavy') : THINGS[x.kind];
-          if (w === 'heavy' || (w === 'big' && e.size !== 'big')) { walkTo(e, x.pos); step('strain', [e.id], { what: [x.id] }); return; }
-        }
-        if (e.held.length && !xs.every(x => e.held.indexOf(x.id) >= 0)) drop(e);
-        for (const x of xs) {
-          if (e.held.indexOf(x.id) >= 0) continue;
-          if (x.pos !== e.pos && walkTo(e, x.pos) !== 'ok') return;
-          if (x.by) { const h = W.ents[x.by]; h.held = h.held.filter(q => q !== x.id); }
-          if (x.held.length) drop(x);
-          x.by = e.id; e.held.push(x.id); x.pos = e.pos; if (x.cls === 'folk') delete W.follow[x.id];
-          step('pick', [e.id], { what: [x.id] }); reveal();
-        }
-        const p = goal(c, e);
-        if (p != null) { if (p !== e.pos) walkTo(e, p); drop(e); }
-        return;
-      }
-      if (v === 'wake' || v === 'open' || v === 'ring' || v === 'swap' || v === 'follow') {
-        if (!c.obj && v !== 'ring') { step('shrug', [e.id], { why: 'what' }); return; }
-        const r = c.obj ? resolve(W, c.obj, e.pos) : null;
-        if (r && r.err) { step(r.err, [e.id].concat(r.list.filter(x => x.cls === 'folk').map(x => x.id)), { why: r.err }); return; }
-        const x = r && r.list[0];
-        if (v === 'open') {
-          if (!x || x.spot == null || W.land[x.spot] !== 'gate') { if (x) walkTo(e, spotOf(W, x)); step('puzzle', [e.id]); return; }
-          const g = x.spot;
-          if (e.pos !== g && Math.abs(e.pos - g) > 1) { const side = e.pos < g ? g - 1 : g + 1; if (walkTo(e, side) === 'blocked' && Math.abs(e.pos - g) > 1) return; }
-          W.open[g] = !W.open[g]; step(W.open[g] ? 'open' : 'shut', [e.id], { at: g }); return;
-        }
-        if (v === 'ring') {
-          let p = null;
-          if (x) p = spotOf(W, x); else { const b = ents(W).find(q => q.kind === 'bell'); const tw = placeAt(W, 'tower')[0]; p = b ? b.pos : tw != null ? tw : null; }
-          if (p == null || (x && x.kind !== 'bell' && !(x.spot != null && W.land[x.spot] === 'tower'))) { if (p != null) walkTo(e, p); step('puzzle', [e.id]); return; }
-          if (p !== e.pos && walkTo(e, p) === 'blocked') return;
-          ents(W).forEach(q => { if (q.cls === 'folk' && q.z && !q.noct) q.z = false; });
-          step('ring', [e.id]); noise(); return;
-        }
-        if (v === 'wake') {
-          for (const y of r.list) {
-            if (y.spot != null) continue;
-            if (y.id === e.id) { step('shrug', [e.id], { why: 'self' }); continue; }
-            if (y.cls !== 'folk') { walkTo(e, y.pos); step('poke', [e.id], { what: [y.id] }); continue; }
-            if (Math.abs(y.pos - e.pos) > 0 && walkTo(e, y.pos) === 'blocked') return;
-            if (y.z) { y.z = false; step('wake', [e.id, y.id]); } else step('startle', [e.id, y.id]);
-          }
-          return;
-        }
-        if (x.spot != null) { walkTo(e, x.spot); step('puzzle', [e.id]); return; }
-        if (x.id === e.id) { step('shrug', [e.id], { why: 'self' }); return; }
-
-        if (v === 'follow') {
-          if (x.by === e.id) { step('shrug', [e.id], { why: 'self' }); return; }
-          if (x.pos !== e.pos && walkTo(e, x.pos) === 'blocked') return;
-          W.follow[e.id] = x.id; step('follow', [e.id, x.id]); return;
-        }
-        if (v === 'swap') {
-          if (x.by) { step('shrug', [e.id], { why: 'what' }); return; }
-          const a = e.pos, b = x.pos, d = Math.sign(b - a);
-          for (let p = a + d; p !== b; p += d) if (!passable(W, p, e)) { step('bump', [e.id]); return; }
-          if (x.cls === 'thing' && THINGS[x.kind] === 'heavy') { step('strain', [e.id], { what: [x.id] }); return; }
-          move(e, b); move(x, a); step('swap', [e.id, x.id]); after([e.id, x.id]); return;
-        }
-      }
-      if (v === 'sing') { ents(W).forEach(q => { if (q.cls === 'folk' && q.z && Math.abs(q.pos - e.pos) <= 1) q.z = false; }); step('sing', [e.id]); noise(); return; }
-      if (v === 'wait') { step('sit', [e.id]); return; }
-      step('puzzle', [e.id]);
-    }
-    function noise() {
-      if (!W.hush) return;
-      let any = false;
-      W.loose.forEach((l, p) => { if (l && !W.fall[p]) { W.fall[p] = true; any = true; } });
-      if (any) step('fall', []);
-    }
-    function push(c, doers) {
-      if (!c.obj) { step('shrug', doers.map(e => e.id), { why: 'what' }); return; }
-      const r = resolve(W, c.obj, doers[0].pos);
-      if (r.err) { step(r.err, doers.map(e => e.id), { why: r.err }); return; }
-      const x = r.list[0];
-      if (x.spot != null || x.by || x.sunk || doers.some(e => e.id === x.id)) { step('puzzle', doers.map(e => e.id)); return; }
-      const want = x.cls === 'folk' ? 1 : THINGS[x.kind] === 'heavy' ? 2 : 1;
-      let d = c.dir === 'left' ? -1 : c.dir === 'right' ? 1 : 0;
-      const dp = target(c, doers[0]);
-      if (!d && dp != null) d = Math.sign(dp - x.pos);
-      if (!d) d = Math.sign(x.pos - doers[0].pos) || 1;
-      const side = x.pos - d;
-      if (side < 0 || side >= W.n) { step('bump', doers.map(e => e.id)); return; }
-      const ids = doers.map(e => e.id), was = doers.map(e => e.pos);
-      doers.forEach(e => { if (e.pos !== side) { let r2 = 'ok'; const dd = Math.sign(side - e.pos); while (e.pos !== side) { const nx = e.pos + dd; if (nx === x.pos || !passable(W, nx, e)) { r2 = 'blocked'; break; } move(e, nx); } e.blk = r2 === 'blocked' && e.pos !== side; } else e.blk = false; });
-      if (doers.some((e, i) => e.pos !== was[i])) { step('walk', ids); after(ids); reveal(); }
-      const there = doers.filter(e => e.pos === side);
-      if (!there.length) { step('bump', ids); return; }
-      if (there.length < want) { step('strain', there.map(e => e.id), { what: [x.id] }); return; }
-      let n = (c.count || (c.until || dp != null ? 0 : 1)) * Math.max(1, c.again), k = 0;
-      if (c.again > 1 && !c.count && (c.until || dp != null)) n = 0;
-      const done = () => (dp != null && !c.dir ? x.pos === dp : c.until ? resolve(W, c.until, x.pos).list.some(q => Math.abs(spotOf(W, q) - x.pos) <= 1) : k >= n);
-      while (!done() && k < 20) {
-        const nx = x.pos + d;
-        if (nx < 0 || nx >= W.n) { step('thud', there.map(e => e.id), { what: [x.id] }); break; }
-        const l = W.land[nx];
-        if ((l === 'river' || l === 'ford' || l === 'shaft' || l === 'pool') && !W.bridge[nx] && (x.kind === 'stone' || x.kind === 'log')) { const old = x.pos; x.pos = nx; x.sunk = true; W.bridge[nx] = x.id; there.forEach(e => move(e, old)); step('splash', there.map(e => e.id), { what: [x.id] }); after(there.map(e => e.id)); break; }
-        const keep = x.pos; x.pos = -99;                          // out of its own way while asking if the next spot is free
-        const ok = passable(W, nx, null) || (W.dark[nx] && passable(Object.assign({}, W, { dark: [] }), nx, null));
-        x.pos = keep;
-        if (!ok) { step('thud', there.map(e => e.id), { what: [x.id] }); break; }
-        const old = x.pos; move(x, nx); there.forEach(e => move(e, old)); k++;
-        step('push', there.map(e => e.id), { what: [x.id] }); after(there.map(e => e.id)); reveal();
-        if (x.cls === 'folk') break;
-      }
-    }
-  }
-
-  // =========================================================================
-  // Goals: 'at p pen; awake b; open gate; has a l; night; bridged river; !at b well'
-  // =========================================================================
-  function holds(W, pred) {
-    const neg = pred[0] === '!', w = (neg ? pred.slice(1) : pred).trim().split(/\s+/), E = id => W.ents[id];
-    let r = false;
-    const spot = y => (/^#\d+$/.test(y) ? [+y.slice(1)] : W.ents[y] ? [W.ents[y].pos] : placeAt(W, y));
-    if (w[0] === 'at') { const e = E(w[1]); r = !!e && !e.sunk && spot(w[2]).some(p => Math.abs(p - e.pos) <= (W.ents[w[2]] || passable(W, p) ? 0 : 1)); }
-    else if (w[0] === 'on') { const e = E(w[1]); r = !!e && spot(w[2]).indexOf(e.pos) >= 0; }
-    else if (w[0] === 'has') r = !!E(w[1]) && E(w[1]).held.indexOf(w[2]) >= 0;
-    else if (w[0] === 'awake') r = !!E(w[1]) && !E(w[1]).z;
-    else if (w[0] === 'asleep') r = !!E(w[1]) && E(w[1]).z;
-    else if (w[0] === 'open') r = placeAt(W, 'gate').some(p => W.open[p]);
-    else if (w[0] === 'shut') r = placeAt(W, 'gate').every(p => !W.open[p]);
-    else if (w[0] === 'night' || w[0] === 'day') r = W.time === w[0];
-    else if (w[0] === 'bridged') r = (w[1] ? placeAt(W, w[1]) : ['river', 'ford', 'shaft', 'pool'].reduce((a, k) => a.concat(placeAt(W, k)), [])).some(p => W.bridge[p]);
-    else if (w[0] === 'sunk') r = !!E(w[1]) && E(w[1]).sunk;
-    else if (w[0] === 'clear') r = !W.fall.some(Boolean);
-    else if (w[0] === 'free') r = !!E(w[1]) && !E(w[1]).by;
-    else if (w[0] === 'count') { const ps = spot(w[2]); r = ents(W).filter(e => e.kind === w[1] && !e.sunk && !e.by && ps.indexOf(e.pos) >= 0).length === +w[3]; }
-    return neg ? !r : r;
-  }
-  const preds = s => (s || '').split(';').map(x => x.trim()).filter(Boolean);
-  const goalOf = (sc, v) => (sc.goals ? sc.goals[Math.min(v || 0, sc.goals.length - 1)] : sc.goal);    // a goal per possible world, when it depends
-  const reached = (W, goal) => preds(goal).every(p => holds(W, p));
-  // A sentence in a scene: every possible world (what is hidden may be here or there) must reach the goal.
-  function trySentence(L, sc, toks) {
-    const cs = parse(L, toks), n = variants(sc), runs = [];
-    for (let v = 0; v < n; v++) { const W0 = world(sc, v), r = act(W0, cs, L); runs.push({ W0, W: r.W, steps: r.steps, ok: reached(r.W, goalOf(sc, v)), wish: sc.wish ? reached(r.W, sc.wish) : false }); }
-    return { cs, runs, ok: runs.every(r => r.ok), wish: !!sc.wish && runs.every(r => r.ok && r.wish) };
-  }
-
-  // =========================================================================
-  // The solver: clauses made of the words known so far, best first by goals reached; the sentence it says
-  // is parsed and played back for real before it counts.
-  // =========================================================================
-  function have(L, known) {
-    const lx = lexOf(L), h = {};
-    known.forEach(t => { const e = lx[t]; if (e) h[e.c + ':' + e.m] = 1; });
-    if (h['P:ctx'] && !h['A:small']) h['A:small'] = 1;
-    return h;
-  }
-  function candidates(L, sc, known, W) {
-    const h = have(L, known), g = L.g, out = [];
-    const ok = (c, m) => !!h[c + ':' + m];
-    const modsOk = ms => ms.every(m => ok('A', m));
-    const nps = { folk: [], thing: [], place: [] };
-    const es = ents(W);
-    const subsets = list => { const o = [[]]; list.forEach(m => o.push([m])); for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) o.push([list[i], list[j]]); return o; };
-    const plural = g.pl && (g.pl === 'redup' || ok('P', 'pl'));
-    const seen = {};
-    const add = (cls, np) => { const k = JSON.stringify(np); if (seen[k]) return; seen[k] = 1; nps[cls].push(np); };
-    es.forEach(e => {
-      if (e.sunk) return;
-      const noun = e.cls === 'folk' ? 'folk' : e.kind;
-      if (!ok('N', noun)) return;
-      const feats = [e.size, e.color, e.hat ? 'hat' : null].filter(Boolean).filter(m => ok('A', m));
-      let n = 0;
-      subsets(feats).forEach(ms => {
-        if (n >= 2) return;
-        const np = { n: noun, cls: clsOf(noun), mods: ms, pl: false, dual: false, cnt: 0, rel: null };
-        const m = matches(W, np);
-        if (m.length === 1) { add(np.cls, np); n++; }
-        else if (m.length > 1 && plural) { add(np.cls, Object.assign({}, np, { pl: true })); if (m.length === 2 && ok('S', 'dual')) add(np.cls, Object.assign({}, np, { dual: true })); }
-      });
-      if (!n && ok('P', 'rel')) PLACES.forEach(pl => { if (!ok('N', pl) || n) return; const np = { n: noun, cls: clsOf(noun), mods: [], pl: false, dual: false, cnt: 0, rel: pl }; if (matches(W, np).length === 1) { add(np.cls, np); n++; } });
-    });
-    if (h['U:1'] || h['U:2']) { const kinds = {}; es.forEach(e => { if (e.cls === 'thing' && ok('N', e.kind)) kinds[e.kind] = (kinds[e.kind] || 0) + 1; }); Object.keys(kinds).forEach(k => { for (let c = 2; c <= kinds[k]; c++) if (canNum(c)) add('thing', { n: k, cls: 'thing', mods: [], pl: false, dual: false, cnt: c, rel: null }); }); }
-    function canNum(v) { try { const B = g.base || 6; if (v < B) return ok('U', v); const a = Math.floor(v / B), b = v % B; return ok('U', 'base') && (a < 2 || ok('U', a)) && (!b || ok('U', b)); } catch (e) { return false; } }
-    W.land.forEach(l => { if (l && ok('N', l)) add('place', { n: l, cls: 'place', mods: [], pl: false, dual: false, cnt: 0, rel: null }); });
-    const pol = g.pol ? (np) => { const m = matches(W, np); if (!m.length) return null; const hi = m.every(e => e.hat), lo = m.every(e => !e.hat); return hi && ok('P', 'hi') ? 'hi' : lo && ok('P', 'lo') ? 'lo' : undefined; } : () => null;
-    const dirs = ['left', 'right'].filter(d => ok('D', d));
-    const counts = [0]; if (dirs.length) for (let v = 2; v <= W.n; v++) if (canNum(v)) counts.push(v);
-    const C = (verb, agent, o) => { const p = pol(agent); if (p === undefined) return; out.push(Object.assign({ verb, agent, obj: null, dest: null, dir: null, count: 0, again: 1, neg: false, pol: p, before: false, until: null }, o)); };
-    const agents = nps.folk;
-    const dests = nps.place.concat(nps.folk.filter(x => !x.pl && !x.dual), nps.thing.filter(x => !x.pl && !x.cnt && !x.dual));
-    agents.forEach(a => {
-      if (ok('V', 'go')) {
-        dests.forEach(d => C('go', a, { dest: d }));
-        dirs.forEach(d => counts.forEach(n => C('go', a, { dir: d, count: n })));
-        if (ok('P', 'until')) dirs.forEach(d => nps.thing.concat(nps.folk, nps.place).forEach(u => { if (!u.pl && !u.dual && !u.cnt) C('go', a, { dir: d, until: u }); }));
-      }
-      if (ok('V', 'carry')) nps.thing.concat(nps.folk).forEach(o => { C('carry', a, { obj: o }); dests.forEach(d => C('carry', a, { obj: o, dest: d })); });
-      if (ok('V', 'push')) nps.thing.forEach(o => { if (o.pl || o.cnt) return; dirs.forEach(d => counts.forEach(n => C('push', a, { obj: o, dir: d, count: n }))); nps.place.forEach(d => C('push', a, { obj: o, dest: d })); });
-      ['wake', 'swap', 'follow'].forEach(v => { if (ok('V', v)) nps.folk.concat(v === 'wake' ? [] : nps.thing).forEach(o => { if (v === 'wake' || (!o.pl && !o.dual)) C(v, a, { obj: o }); }); });
-      if (ok('V', 'open')) nps.place.forEach(o => { if (o.n === 'gate') C('open', a, { obj: o }); });
-      if (ok('V', 'sing')) C('sing', a, {});
-      if (ok('V', 'ring')) nps.thing.concat(nps.place).forEach(o => { if (o.n === 'bell' || o.n === 'tower') C('ring', a, { obj: o }); });
-    });
-    if (ok('V', 'wait') && ok('P', 'until')) ['night', 'day'].forEach(t => { if (ok('N', t)) out.push({ verb: 'wait', agent: null, obj: null, dest: null, dir: null, count: 0, again: 1, neg: false, pol: null, before: false, until: { n: t, cls: 'time', mods: [] } }); });
-    // "everyone but …": a plural order and a negated one
-    if (ok('P', 'not')) {
-      const pls = agents.filter(a => a.pl), ones = agents.filter(a => !a.pl && !a.dual);
-      out.slice().forEach(c => { if (!c.agent || !c.agent.pl) return; ones.concat(pls).forEach(x => { if (x !== c.agent) out.push({ neg2: Object.assign({}, c, { verb: c.verb, neg: true, agent: x, obj: null, dest: null, dir: null, count: 0, until: null, pol: pol(x) }), main: c }); }); });
-    }
-    // "if": what is hidden may be here or there
-    if (ok('P', 'if')) {
-      const hid = ents(W).filter(e => e.hid);
-      if (hid.length) {
-        const conds = [];
-        hid.forEach(e => { const noun = e.cls === 'folk' ? 'folk' : e.kind; if (!ok('N', noun)) return; nps.place.forEach(p => conds.push({ np: { n: noun, cls: clsOf(noun), mods: [], pl: false, dual: false, cnt: 0, rel: null }, place: p })); });
-        out.slice().forEach(c => { if (c.verb && !c.neg2 && !c.cond) conds.forEach(cd => out.push(Object.assign({}, c, { cond: cd }))); });
-      }
-    }
     return out;
   }
-  const meaningOf = c => (c.neg2 ? [c.main, c.neg2] : [c]);
-  const parsed = c => Object.assign({ err: [], stray: [], toks: [], nps: [] }, c, { agent: c.agent && Object.assign({ toks: [] }, c.agent), obj: c.obj, dest: c.dest });
-  const hashW = W => W.order.map(id => { const e = W.ents[id]; return e.pos + (e.by || '') + (e.z ? 'z' : '') + (e.sunk ? 's' : ''); }).join(',') + W.open.join('') + W.bridge.join('') + W.time + W.fall.join('') + JSON.stringify(W.follow);
-  function solve(L, sc, known, o) {
+  // Fewest words from the start to the goal: uniform-cost search over worlds (ties: fewer sentences)
+  function solve(L, sc, o) {
     o = o || {};
-    const n = variants(sc), W0s = []; for (let v = 0; v < n; v++) W0s.push(world(sc, v));
-    const goalN = s => s.reduce((a, W, v) => a + preds(goalOf(sc, v)).filter(p => holds(W, p)).length, 0), full = W0s.reduce((a, W, v) => a + preds(goalOf(sc, v)).length, 0);
-    // how promising a state is: goals met first, then how near the goal things are, then bridges and open gates
-    const near = s => s.reduce((a, W, v) => {
-      let d = 0;
-      preds(goalOf(sc, v)).forEach(p => { const w = p.split(/\s+/), e = W.ents[w[1]]; if ((w[0] !== 'at' && w[0] !== 'on') || !e) return; const ts = /^#\d+$/.test(w[2]) ? [+w[2].slice(1)] : W.ents[w[2]] ? [W.ents[w[2]].pos] : placeAt(W, w[2]); if (ts.length) d += Math.min.apply(null, ts.map(t => Math.abs(t - e.pos))); });
-      return a - d * 2 + W.bridge.filter(Boolean).length * 5 + W.open.filter(Boolean).length * 3 + ents(W).filter(e => e.held.length).length;
-    }, 0);
-    const npc = x => (x ? 1 + x.mods.length + (x.pl || x.dual ? 2 : 0) + (x.cnt ? 1 : 0) + (x.rel ? 2 : 0) + (x.cls === 'place' ? 0 : 0) : 0);
-    const cost = c => meaningOf(c).reduce((a, m) => a + 1 + npc(m.agent) + npc(m.obj) + (m.dest ? 1 + npc(m.dest) + (m.dest.cls === 'place' ? 0 : 3) : 0) + (m.dir ? 1 : 0) + (m.count ? 1 : 0) + (m.until ? 2 : 0) + (m.cond ? 4 : 0) + (m.neg ? 1 : 0), 0);
-    const cand = candidates(L, sc, known, W0s[0]).map(c => [cost(c), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    let beam = [{ Ws: W0s, path: [] }], seen = new Set([W0s.map(hashW).join('|')]), tried = 0;
-    const depth = o.depth || 3, width = o.width || 40;
-    for (let d = 0; d < depth; d++) {
-      const next = [];
-      for (const b of beam) {
-        for (const c of cand) {
-          const ms = meaningOf(c).map(parsed);
-          if (b.path.length && ms.some(m => m.neg)) continue;          // a "not" goes with the first order only (it holds for all)
-          tried++;
-          const Ws = b.Ws.map(W => act(W, ms, L).W), k = Ws.map(hashW).join('|');
-          if (seen.has(k)) continue; seen.add(k);
-          const path = b.path.concat(ms), g2 = goalN(Ws), sc2 = g2 * 100 + near(Ws);
-          if (g2 === full) {
-            let toks; try { toks = say(L, path); } catch (e) { continue; }
-            if (toks.some(t => known.indexOf(t) < 0)) { if (o.debug) o.debug(toks, null); continue; }
-            const r = trySentence(L, sc, toks);
-            if (o.debug) o.debug(toks, r);
-            if (r.ok) return { toks, clauses: path, tried };
-          }
-          next.push({ Ws, path, s: sc2 });
-        }
+    const W0 = world(sc), gs = goals(sc), sents = sentences(L, sc.tiles.split(' ').map(m => wordFor(L, m)), o.max || 7);
+    const seen = new Map([[key(W0), 0]]), q = [[0, W0, []]];
+    let tried = 0;
+    while (q.length) {
+      let bi = 0; for (let i = 1; i < q.length; i++) if (q[i][0] < q[bi][0]) bi = i;
+      const [cost, W, path] = q.splice(bi, 1)[0];
+      if (won(W, gs)) return { words: cost, path, tried };
+      if (cost >= (o.limit || 14) || path.length >= (o.depth || 4)) continue;
+      for (const s of sents) {
+        tried++;
+        const r = act(W, L, s); if (!r.did) continue;
+        const k = key(r.W), c = cost + s.length;
+        if (c > (o.limit || 14) || (seen.has(k) && seen.get(k) <= c)) continue;
+        seen.set(k, c); q.push([c, r.W, path.concat([s.join(' ')])]);
       }
-      next.sort((a, b) => b.s - a.s);
-      beam = next.slice(0, width);
-      if (!beam.length) break;
+      if (tried > (o.budget || 4e6)) break;
     }
-    return { toks: null, tried };
+    return { words: 0, path: null, tried };
+  }
+  // play a solution through the real rules
+  function check(L, sc, path) {
+    let W = world(sc);
+    for (const s of path) W = act(W, L, s.split(' ')).W;
+    return won(W, goals(sc));
   }
 
   // =========================================================================
-  // What is kept: progress, stars, the notebook (guesses), wishes; and how two devices meet
+  // The scenes. set: who and what stands where; tiles: the words one has (by meaning); demo: what the elder says
+  // first (acted out, then wound back); goal: where things must end up. par/sol: fewest words (from the solver).
   // =========================================================================
-  const okId = s => typeof s === 'string' && /^[a-z0-9-]{1,16}$/i.test(s);
+  const SCENES = [
+    // ---- Meadow (Tup): what, then where, then the doing word
+    { id: 'tu1', lang: 'tup', set: 'hut@1 well@5 nib@3', tiles: 'hut well go', goal: 'nib@1' },
+    { id: 'tu2', lang: 'tup', set: 'hut@1 well@5 pear@4 nib@3', tiles: 'hut well pear go carry', demo: 'pear well carry', goal: 'pear@1' },
+    { id: 'tu3', lang: 'tup', set: 'hut@1 tree@5 pear@3 nib@2', tiles: 'hut tree pear go carry', goal: 'hut@5' },
+    { id: 'tu4', lang: 'tup', set: 'hut@0 well@3 tree@6 nib@2 pim@4', tiles: 'hut well tree nib pim go', demo: 'pim tree go', goal: 'nib@3 pim@6' },
+    { id: 'tu5', lang: 'tup', set: 'hut@1 well@5 stone@3 nib@2 pim@4', tiles: 'hut well stone nib pim go carry', demo: 'nib stone well carry', goal: 'stone@1 pim@5' },
+    { id: 'tu6', lang: 'tup', set: 'hut@0 pear@1 log@2 nib@2 river@3 tree@5', tiles: 'hut pear log river tree go carry', demo: 'pear river carry', goal: 'nib@5' },
+    { id: 'tu7', lang: 'tup', set: 'pen@0 tree@1 nib@1 pim@2 river@3 lamb@5', tiles: 'pen tree river lamb nib pim go carry', goal: 'lamb@0', rescue: 1 },
+    // ---- Shore (Wen): where, then what; a word twice is all of them; -si is "all but"
+    { id: 'we1', lang: 'wen', set: 'hut@1 dock@5 elo@3', tiles: 'hut dock go', goal: 'elo@5' },
+    { id: 'we2', lang: 'wen', set: 'hut@0 fish@2 elo@3 basket@5', tiles: 'hut basket fish go carry', demo: 'hut basket carry', goal: 'fish@5' },
+    { id: 'we3', lang: 'wen', set: 'hut@0 log@1 fish@2 elo@3 fish@3 fish@4 log@5 basket@6', tiles: 'hut basket fish log carry', demo: 'hut log log carry', goal: 'fish*3@6' },
+    { id: 'we4', lang: 'wen', set: 'hut@0 elo@0 mina@2 oni@4 dock@6', tiles: 'hut dock elo mina oni go not', demo: 'mina not hut go', goal: 'elo@0 mina@6 oni@6' },
+    { id: 'we5', lang: 'wen', set: 'dock@0 log@1 fish@2 elo@3 mina@3 stone@4 log@5 basket@6', tiles: 'dock basket fish log stone carry not', goal: 'log*2@6 stone@6 fish@2' },
+    { id: 'we6', lang: 'wen', set: 'hut@0 oni@0 elo@2 mina@3 stone@3 fish@4 dock@6', tiles: 'hut dock stone fish elo mina oni go carry not', goal: 'stone@6 fish@0 oni@0' },
+    { id: 'we7', lang: 'wen', set: 'hut@0 log@1 elo@1 log@2 mina@2 river@3 oni@4 river@5 dock@6', tiles: 'hut dock river log elo mina oni go carry not', goal: 'elo@6 mina@6 oni@6', rescue: 1 },
+    // ---- Kilns (Ash): the ending -ri says where, in any order; shek swaps
+    { id: 'as1', lang: 'ash', set: 'kiln@1 tash@3 hut@5', tiles: 'kiln hut go to', demo: 'kiln to go', goal: 'tash@5' },
+    { id: 'as2', lang: 'ash', set: 'kiln@0 jar@2 tash@3 hut@6', tiles: 'kiln jar hut carry to', demo: 'jar to hut carry', goal: 'jar@0' },
+    { id: 'as3', lang: 'ash', set: 'kiln@0 jar@1 tash@3 rek@4 cart@6', tiles: 'kiln jar cart tash rek carry swap to', demo: 'tash rek swap', goal: 'jar@6 cart@1' },
+    { id: 'as4', lang: 'ash', set: 'kiln@0 tash@1 rek@2 jar@3 ki@5 hut@6', tiles: 'kiln hut jar tash rek ki go carry swap to', goal: 'jar@5 ki@3 tash@6' },
+    { id: 'as5', lang: 'ash', set: 'hut@0 tash@1 kiln@2 rek@3 ki@4 cart@6', tiles: 'hut kiln cart tash rek ki go carry swap to', demo: 'ki kiln hut to carry', goal: 'kiln@6' },
+    { id: 'as6', lang: 'ash', set: 'kiln@0 tash@0 rek@1 river@3 log@4 ki@5 shrine@6', tiles: 'kiln shrine river log tash rek ki go carry swap to', goal: 'tash@6 rek@6 ki@6', rescue: 1 },
+    // ---- Tower (Hol): Gorm is strong and proud: only "mo" (please) moves him; sleepers need waking
+    { id: 'ho1', lang: 'hol', set: 'hut@1 oli@3 tower@5', tiles: 'hut tower go', goal: 'oli@5' },
+    { id: 'ho2', lang: 'hol', set: 'hut@0 gorm@2 oli@4 tower@6', tiles: 'hut tower gorm oli go please', demo: 'please gorm hut go', goal: 'gorm@6 oli@6' },
+    { id: 'ho3', lang: 'hol', set: 'hut@0 stone@1 oli@2 gorm@4 tower@6', tiles: 'hut tower stone gorm oli go carry please', demo: 'oli stone hut carry', goal: 'stone@6 oli@0' },
+    { id: 'ho4', lang: 'hol', set: 'hut@0 oli@1 pear@2 umi@3z gorm@5z tower@6', tiles: 'hut tower pear oli umi gorm go carry wake please', demo: 'oli umi wake', goal: 'gorm@0' },
+    { id: 'ho5', lang: 'hol', set: 'hut@0 gorm@0z bell@2 oli@3 umi@4z tower@6', tiles: 'hut tower bell gorm oli umi go carry wake please', goal: 'bell@6' },
+    { id: 'ho6', lang: 'hol', set: 'hut@0 gorm@1 oli@2 umi@3 tower@6', tiles: 'hut tower gorm oli umi go please', goal: 'gorm@1 oli@6 umi@6' },
+    { id: 'ho7', lang: 'hol', set: 'hut@0 gorm@0z oli@1 stone@2 river@3 umi@5 tower@6', tiles: 'hut tower stone river gorm oli umi go carry wake please', goal: 'gorm@0 oli@0 umi@0', rescue: 1 },
+    // ---- Quarry (Hush): the dark stops them; a lamp lights its spot and the ones beside it
+    { id: 'hu1', lang: 'hush', set: 'lamp@0 sif@1 cave@6', dark: '3-5', tiles: 'cave lamp go carry', goal: 'sif@6' },
+    { id: 'hu2', lang: 'hush', set: 'cave@0 sif@0 lamp@1 hu@1 stone@4 key@6', dark: '3-5', tiles: 'cave lamp stone key sif hu go carry', demo: 'hu key go', goal: 'key@0 lamp@4' },
+    { id: 'hu3', lang: 'hush', set: 'sif@0 lamp@1 basket@2 hu@3 key@6', dark: '4-6', tiles: 'lamp basket key sif hu go carry swap', goal: 'key@2 basket@6' },
+    { id: 'hu4', lang: 'hush', set: 'cave@0 sif@1 hu@2 fen@3 lamp@3 lamp@6', dark: '5-6', tiles: 'cave lamp sif hu fen go carry not', demo: 'fen not cave go', goal: 'lamp*2@0 sif@0 hu@0 fen@3' },
+    { id: 'hu5', lang: 'hush', set: 'cave@0 sif@0 lamp@1 log@2 river@3 hu@5 key@6', dark: '4-6', tiles: 'cave lamp log river key sif hu go carry swap', goal: 'key@0 hu@0' },
+    { id: 'hu6', lang: 'hush', set: 'cave@0 sif@0 hu@1 lamp@1 stone@2 river@4 fen@6z basket@6', dark: '3-6', n: 7, tiles: 'cave lamp stone river basket sif hu fen go carry swap', goal: 'fen@0 basket@0', rescue: 1 }
+  ];
+
+  // =========================================================================
+  // Progress, kept on all devices: the scene one has reached, stars and fewest words, dailies, errands, how often a
+  // word was used rightly (its picture shows after two). Old notebooks, journals and wishes fall away.
+  // =========================================================================
+  const IDS = SCENES.map(s => s.id), DAY = /^\d{4}-\d{2}-\d{2}$/;
   function clean(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
-    const o = { at: 0, st: {}, wish: {}, gl: {}, end: '', seen: {}, err: {} };
-    o.at = Math.max(0, Math.floor(+raw.at) || 0);
-    Object.keys(raw.st || {}).forEach(k => { if (okId(k)) o.st[k] = K.clamp(raw.st[k] | 0, 1, 3); });
-    Object.keys(raw.wish || {}).forEach(k => { if (okId(k) && raw.wish[k]) o.wish[k] = 1; });
-    Object.keys(raw.err || {}).forEach(k => { if (okId(k) && +raw.err[k] > 0) o.err[k] = Math.min(9999, raw.err[k] | 0); });
-    if (typeof raw.end === 'string' && /^[a-z]{0,12}$/.test(raw.end)) o.end = raw.end;
-    Object.keys(raw.gl || {}).forEach(l => {
-      if (!okId(l) || !raw.gl[l] || typeof raw.gl[l] !== 'object') return;
-      const m = {};
-      Object.keys(raw.gl[l]).forEach(t => {
-        const g = raw.gl[l][t];
-        if (typeof t !== 'string' || t.length > 16 || !g || typeof g !== 'object') return;
-        const x = { t: typeof g.t === 'string' ? g.t.slice(0, 40) : '', k: typeof g.k === 'string' && /^[a-z]{1,10}$/.test(g.k) ? g.k : '', u: +g.u > 0 ? +g.u : 0 };
-        if (x.t || x.k || x.u) m[t] = x;
-      });
-      o.gl[l] = m;
+    const o = { at: 0, st: {}, wd: {}, d: {}, er: 0, u: {} };
+    o.at = K.clamp(Math.floor(+raw.at) || 0, 0, SCENES.length - 1);
+    Object.keys(raw.st || {}).forEach(k => { const v = raw.st[k] | 0; if (IDS.indexOf(k) >= 0 && v >= 1) o.st[k] = Math.min(3, v); });
+    Object.keys(raw.wd || {}).forEach(k => { const v = raw.wd[k] | 0; if (IDS.indexOf(k) >= 0 && v > 0) o.wd[k] = Math.min(999, v); });
+    Object.keys(raw.d || {}).forEach(k => { const v = raw.d[k] | 0; if (DAY.test(k) && v >= 1) o.d[k] = Math.min(3, v); });
+    o.er = Math.max(0, Math.min(1e6, Math.floor(+raw.er) || 0));
+    Object.keys(raw.u || {}).forEach(l => {
+      if (!LANG[l] || !raw.u[l] || typeof raw.u[l] !== 'object') return;
+      const m = {}; Object.keys(raw.u[l]).forEach(t => { const v = raw.u[l][t] | 0; if (LANG[l].w[t] && v > 0) m[t] = Math.min(99, v); });
+      o.u[l] = m;
     });
-    Object.keys(raw.seen || {}).forEach(k => { if (okId(k) && raw.seen[k]) o.seen[k] = 1; });
+    // solved scenes always count as reached
+    SCENES.forEach((s, i) => { if (o.st[s.id] && i + 1 > o.at) o.at = Math.min(SCENES.length - 1, i + 1); });
     return o;
   }
   function merge(a, b) {
     const o = clean(a), y = clean(b);
-    o.at = Math.max(o.at, y.at);
+    o.at = Math.max(o.at, y.at); o.er = Math.max(o.er, y.er);
     Object.keys(y.st).forEach(k => { o.st[k] = Math.max(o.st[k] || 0, y.st[k]); });
-    Object.keys(y.wish).forEach(k => { o.wish[k] = 1; });
-    Object.keys(y.seen).forEach(k => { o.seen[k] = 1; });
-    Object.keys(y.err).forEach(k => { o.err[k] = Math.max(o.err[k] || 0, y.err[k]); });
-    const rank = e => ['', 'quiet', 'home', 'speak'].indexOf(e);
-    if (rank(y.end) > rank(o.end)) o.end = y.end;
-    Object.keys(y.gl).forEach(l => { const m = o.gl[l] = o.gl[l] || {}; Object.keys(y.gl[l]).forEach(t => { const g = y.gl[l][t]; if (!m[t] || g.u > m[t].u || (g.u === m[t].u && (g.t + g.k) > (m[t].t + m[t].k))) m[t] = g; }); });
+    Object.keys(y.wd).forEach(k => { o.wd[k] = o.wd[k] ? Math.min(o.wd[k], y.wd[k]) : y.wd[k]; });
+    Object.keys(y.d).forEach(k => { o.d[k] = Math.max(o.d[k] || 0, y.d[k]); });
+    Object.keys(y.u).forEach(l => { const m = o.u[l] = o.u[l] || {}; Object.keys(y.u[l]).forEach(t => { m[t] = Math.max(m[t] || 0, y.u[l][t]); }); });
     return o;
   }
+  const stars = (words, par) => (words <= par ? 3 : words <= par + Math.max(2, Math.ceil(par / 2)) ? 2 : 1);
 
-  // A guess is right when it names the meaning: a sticker of it, or one of its words.
-  const SAYS = {
-    folk: 'folk person people one creature someone villager nib who body', stone: 'stone rock boulder', lamb: 'lamb sheep', lamp: 'lamp lantern light', basket: 'basket', jar: 'jar pot', bell: 'bell', log: 'log wood trunk', key: 'key', pear: 'pear fruit',
-    well: 'well', hut: 'hut house home cottage', tree: 'tree', pen: 'pen fold sheepfold', gate: 'gate door', river: 'river water stream', ford: 'ford crossing shallows', bridge: 'bridge', mill: 'mill', kiln: 'kiln oven furnace', stall: 'stall stand market', tower: 'tower belltower', cave: 'cave', ledge: 'ledge cliff shelf', dock: 'dock pier jetty', field: 'field meadow', shed: 'shed', ridge: 'ridge top hilltop', reeds: 'reeds rushes grass', shrine: 'shrine altar', arch: 'arch', cart: 'cart wagon', shaft: 'shaft pit hole', pool: 'pool pond',
-    big: 'big large tall great', small: 'small little tiny child young', red: 'red', blue: 'blue', yellow: 'yellow', green: 'green', hat: 'hat hatted',
-    go: 'go walk move goes', carry: 'carry take bring fetch hold', push: 'push shove', wake: 'wake awaken', open: 'open unlock toggle', swap: 'swap switch trade exchange', follow: 'follow', wait: 'wait stay', sing: 'sing song', ring: 'ring',
-    left: 'left west', right: 'right east', to: 'to toward towards at into', and: 'and then also', not: 'not no dont don’t never', pl: 'plural many all several s', if: 'if when', until: 'until till', rel: 'who that which at', hi: 'polite honorific elder respect sir madam', lo: 'familiar young kid child informal', ctx: 'again small',
-    agent: 'doer subject agent who does', obj: 'object thing done to target', dest: 'to toward destination place', dual: 'two both pair dual', af: 'folk class creature', at: 'thing class object', before: 'first before earlier past', night: 'night dark evening', day: 'day morning light', base: 'six hand'
+  // =========================================================================
+  // Errands: a little world in a people's words, and where things must end: made by acting out two random
+  // sentences, so it can always be done. The daily is the errand of the day.
+  // =========================================================================
+  const POOL = {
+    tup: { place: ['hut', 'well', 'tree', 'pen'], thing: ['pear', 'stone', 'lamb', 'log'], folk: ['nib', 'pim'] },
+    wen: { place: ['hut', 'dock', 'basket'], thing: ['fish', 'log', 'stone'], folk: ['elo', 'mina', 'oni'], extra: ['not'] },
+    ash: { place: ['kiln', 'hut', 'shrine', 'cart'], thing: ['jar', 'stone', 'log'], folk: ['tash', 'rek', 'ki'], extra: ['to', 'swap'] },
+    hol: { place: ['tower', 'hut', 'well'], thing: ['bell', 'pear', 'stone'], folk: ['gorm', 'oli', 'umi'], extra: ['please', 'wake'] },
+    hush: { place: ['cave'], thing: ['lamp', 'basket', 'key', 'stone', 'log'], folk: ['sif', 'hu', 'fen'], extra: ['swap', 'not'] }
   };
-  for (let v = 1; v <= 5; v++) SAYS[v] = ['', 'one 1', 'two 2', 'three 3', 'four 4', 'five 5'][v];
-  function right(L, tok, g) {
-    const e = lexOf(L)[tok]; if (!e || !g) return false;
-    const m = String(e.m);
-    if (g.k && g.k === m) return true;
-    const words = (g.t || '').toLowerCase().replace(/[^a-z0-9’' ]+/g, ' ').split(/\s+/).filter(Boolean);
-    const want = (SAYS[m] || m).split(' ');
-    return words.some(w => want.indexOf(w) >= 0 || want.indexOf(w.replace(/s$/, '')) >= 0);
-  }
-
-  // The errand of the day: a small made-up world in a language already learned, and a goal that a sentence of two
-  // clauses reaches (found by acting out a random one, so it can always be done).
-  function errand(S, day, langs) {
-    const r = K.rng('linguist-errand:' + day), lang = r.pick(langs), L = S.L[lang];
-    const mine = (S.list || S.scenes).filter(sc => sc.lang === lang), known = mine[mine.length - 1].known || mine.reduce((k, sc) => { (sc.demos || []).forEach(d => d.split(' ').forEach(t => { if (k.indexOf(t) < 0) k.push(t); })); return k; }, []);
-    const lands = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'N' && e.cls === 'place' && known.indexOf(t) >= 0 && ['river', 'ford', 'reeds', 'gate', 'shaft', 'pool', 'dock'].indexOf(e.m) < 0; }).map(t => lexOf(L)[t].m);
-    const things = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'N' && e.cls === 'thing' && known.indexOf(t) >= 0 && e.m !== 'stone'; }).map(t => lexOf(L)[t].m);
-    const mods = Object.keys(L.w).filter(t => { const e = lexOf(L)[t]; return e.c === 'A' && known.indexOf(t) >= 0; }).map(t => lexOf(L)[t].m);
-    for (let tries = 0; tries < 40; tries++) {
-      const n = 6 + r.int(3), set = Array(n).fill('.'), picks = r.shuffle(lands.slice()).slice(0, Math.min(3, lands.length));
-      picks.forEach((l, i) => { set[Math.min(n - 1, i * 3 + r.int(2))] = l; });
-      const cols = r.shuffle(['red', 'blue', 'yellow', 'green'].filter(c => mods.indexOf(c) >= 0)), es = [];
-      const nf = 2 + r.int(2);
-      for (let i = 0; i < nf; i++) es.push('f' + i + ' folk ' + (mods.indexOf('big') >= 0 ? (r() < 0.5 ? 'big' : 'small') : 'big') + ' ' + (cols[i % Math.max(1, cols.length)] || '') + ' @' + r.int(n));
-      r.shuffle(things.slice()).slice(0, 2).forEach((t, i) => es.push('t' + i + ' ' + t + ' @' + r.int(n)));
-      const sc = { id: 'e' + day.replace(/-/g, ''), lang, set: set.join(' '), ents: es.join('; '), known, items: [], title: 'Errand', ask: '' };
-      const W = world(sc, 0), cand = candidates(L, sc, known, W).filter(c => !c.neg2 && !c.cond && c.verb !== 'wait' && (c.verb === 'carry' ? !!c.dest : true));
-      if (cand.length < 5) continue;
-      const a = r.pick(cand), b = r.pick(cand);
-      let toks; try { toks = say(L, [a, b]); } catch (e) { continue; }
-      if (toks.some(t => known.indexOf(t) < 0)) continue;
-      const res = trySentence(L, Object.assign({}, sc, { goal: '' }), toks), Wz = res.runs[0].W, goal = [];
-      W.order.forEach(id => { const e0 = W.ents[id], e1 = Wz.ents[id]; if (e1.pos !== e0.pos && !e1.by && !e1.sunk) goal.push((W.land[e1.pos] ? 'at ' + id + ' ' + W.land[e1.pos] : 'on ' + id + ' #' + e1.pos)); if (e1.z !== e0.z) goal.push((e1.z ? 'asleep ' : 'awake ') + id); });
-      if (goal.length < 2) continue;
-      sc.goal = goal.join('; ');
-      if (reached(W, sc.goal)) continue;
-      sc.ask = 'Make it look like the marks show.';
-      sc.sol = toks.join(' ');
+  function errand(lang, seed, o) {                              // o: { says: sentences behind it, min: fewest words at least }
+    o = o || {};
+    const L = LANG[lang], pool = POOL[lang], r = K.rng('linguist:' + lang + ':' + seed);
+    for (let tries = 0; tries < 60; tries++) {
+      const n = 6 + r.int(2), free = r.shuffle(Array.from({ length: n }, (x, i) => i)), ents = [];
+      const places = r.shuffle(pool.place.slice()).slice(0, 2), things = r.shuffle(pool.thing.slice()).slice(0, 1 + r.int(2)), folk = r.shuffle(pool.folk.slice()).slice(0, 1 + r.int(Math.min(3, pool.folk.length)));
+      places.forEach(k => ents.push(k + '@' + free.pop()));
+      things.forEach(k => ents.push(k + '@' + r.int(n)));
+      folk.forEach(k => ents.push(k + '@' + r.int(n)));
+      const tiles = places.concat(things, folk, ['go', 'carry'], (pool.extra || []).filter(x => x !== 'wake' && (x !== 'please' || folk.indexOf('gorm') >= 0)));
+      const sc = { id: 'e', lang, n, set: ents.join(' '), tiles: tiles.join(' '), dark: '', goal: '' };
+      const W0 = world(sc), sents = sentences(L, tiles.map(m => wordFor(L, m)), 6).filter(s => s.length <= 5);
+      let W = W0, words = 0, path = [];
+      for (let k = 0; k < (o.says || 2); k++) {
+        let pick = null;
+        for (let j = 0; j < 30 && !pick; j++) { const s = r.pick(sents), q = act(W, L, s); if (q.did && !q.W.ents.some(e => e.by || e.gone)) pick = [s, q]; }
+        if (!pick) break;
+        W = pick[1].W; words += pick[0].length; path.push(pick[0].join(' '));
+      }
+      if (path.length < (o.says || 2)) continue;
+      const goal = [], count = {};
+      W.ents.forEach((e, i) => {
+        const e0 = W0.ents[i];
+        if (e.pos === e0.pos || e.gone || e.by) return;
+        const same = W.ents.filter(x => x.k === e.k);
+        if (same.length > 1) { const c = count[e.k + '@' + e.pos] = (count[e.k + '@' + e.pos] || 0) + 1; return c; }
+        goal.push(e.k + '@' + e.pos);
+      });
+      Object.keys(count).forEach(k => { const m = k.split('@'); goal.push(m[0] + '*' + count[k] + '@' + m[1]); });
+      if (goal.length < 1 || won(W0, goals({ goal: goal.join(' ') }))) continue;
+      sc.goal = goal.join(' ');
+      if (!won(W, goals(sc))) continue;
+      const best = solve(L, sc, { depth: 2, limit: words, budget: 6000 });
+      sc.par = best.path && best.words < words ? best.words : words; sc.sol = best.path && best.words < words ? best.path : path;
+      if (sc.par < (o.min || 0) && tries < 50) continue;
       return sc;
     }
-    return { id: 'e0', lang, set: 'hut . . well', ents: 'f0 folk @0', known, items: [], goal: 'at f0 well', ask: 'Send the folk to the well.', title: 'Errand' };
+    return { id: 'e', lang, n: 6, set: 'hut@1 ' + pool.folk[0] + '@4', tiles: (lang === 'ash' ? 'hut go to' : 'hut go'), goal: pool.folk[0] + '@1', par: lang === 'ash' ? 3 : 2 };
   }
 
-  const Game = { THINGS, PLACES, MODS, clsOf, lexOf, parse, say, world, variants, act, holds, reached, trySentence, candidates, solve, clean, merge, right, SAYS, preds, passable, errand, goalOf };
+  // The scenes' fewest words and a way to get there (worked out once by solve(); the tests play them through the rules)
+  const SOL = {
+    tu1: 'hob pa', tu2: 'pir hob bo', tu3: 'hob ti bo', tu4: 'wum pa|pim ti pa', tu5: 'gub hob bo|wum pa', tu6: 'tok lu bo|ti pa',
+    tu7: 'ti lu bo|mee kra bo', we1: 'wel nei', we2: 'nawo ile wano', we3: 'nawo ile ile wano', we4: 'elo -si wel nei', we5: 'nawo ile -si wano',
+    we6: 'wel dela wano|lene ile wano', we7: 'nume nume olo olo wano|wel nei', as1: 'kash -ri ar', as2: 'kru rakh -ri kosh', as3: 'kru karo shek',
+    as4: 'kru ki shek|tash kash kosh', as5: 'rakh karo shek', as6: 'khel ruk -ri kosh|shir -ri ar', ho1: 'homo ho', ho2: 'mo homo ho',
+    ho3: 'mo moro homo mobo|hum ho', ho4: 'umi mobo|gorm hum mobo', ho5: 'gorm huum|mo dong homo mobo', ho6: 'homo ho',
+    ho7: 'gorm huum|mo moro nomo mobo|mo hum ho', hu1: 'sho fes shif', hu2: 'fu fes shif|sho sefu shif', hu3: 'fes shif|hasi sefu fasa',
+    hu4: 'fen -sh sho fes fes shif', hu5: 'fes shif|sih hif shif|sho sefu shif', hu6: 'fes shif|sih fu shif|sho fen shif|sho hasi shif'
+  };
+  SCENES.forEach((s, i) => { s.i = i; s.sol = (SOL[s.id] || '').split('|').filter(Boolean); s.par = s.sol.reduce((a, x) => a + x.split(' ').length, 0); });
+  const WORLDS = Object.keys(LANG).map(l => ({ lang: l, name: LANG[l].name, list: SCENES.filter(s => s.lang === l) }));
+
+  const Game = { KIND, FOLK, LANG, VERB, lex, wordFor, parse, world, clone, act, goals, won, met, sentences, solve, check, key, lit, wet, where, snapOf, SCENES, WORLDS, clean, merge, stars, errand, POOL };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
 
@@ -789,7 +485,7 @@
   function glyph(lang, tok, num) {
     const key = lang + ':' + tok;
     if (glyphCache[key]) return glyphCache[key];
-    const suf = tok[0] === '-', st = (STY[lang] || STY.tup);
+    const suf = tok[0] === '-', st = STY[lang === 'hush' ? 'wen' : lang] || STY.tup;
     const g = suf ? st.suf(sylParts(syl(tok)[0]), tok) : num != null ? st.num(num) : st.word(syl(tok).map(sylParts), tok);
     return (glyphCache[key] = g);
   }
@@ -855,30 +551,6 @@
       suf(p) { const k = p.ci % 4; return { w: 9, p: [{ d: k === 0 ? 'M2 24 L7 22 L7 26 Z' : k === 1 ? 'M4.5 20 L2.5 27 L6.5 27 Z' : k === 2 ? 'M2 22 L7 24 L2 26 Z' : 'M2.5 21 L6.5 21 L4.5 27 Z', fill: 1 }, { d: 'M1 29 l7 0' }] }; },
       num() { return STY.ash.word([sylParts('na')]); }
     },
-    // Mbeli: knots on a market string; numbers are counted out in beads
-    mbe: {
-      word(ps) {
-        const w = 6 + ps.length * 11, out = [{ d: `M1 16 L${w - 1} 16` }];
-        ps.forEach((p, i) => {
-          const x = 8.5 + i * 11, r = [4.5, 5.5, 3.6][p.ci % 3], k = p.ci % 4;
-          out.push({ d: `M${x - r} 16 a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0` });
-          if (k === 1) out.push({ d: `M${x - r - 1.5} 16 a${r + 1.5} ${r + 1.5} 0 0 0 ${2 * r + 3} 0` });
-          if (k === 2) out.push({ d: `M${x} ${16 - r} l0 -5 l3 -2` });
-          if (k === 3) out.push({ d: `M${x} ${16 + r} l-3 6 M${x} ${16 + r} l3 6` });
-          const dots = p.vi + 1; for (let j = 0; j < Math.min(dots, 3); j++) out.push({ d: `M${x - 2 + j * 2 - 0.9} 16 a0.9 0.9 0 1 0 1.8 0 a0.9 0.9 0 1 0 -1.8 0`, fill: 1 });
-          if (p.ci === 12) out.push({ d: `M${x} 4 m-1.5 0 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0` });
-          if (p.z) out.push({ d: `M${x + r} 16 l3 -4` });
-        });
-        return { w, p: out };
-      },
-      suf() { return { w: 8, p: [{ d: 'M1 16 L7 16' }, { d: 'M4 20 m-1.6 0 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0', fill: 1 }] }; },
-      num(n) {
-        if (n === 'base') return { w: 20, p: [{ d: 'M1 16 L19 16' }, { d: 'M10 16 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0' }, { d: 'M10 9 L10 23 M3 16 L17 16' }] };
-        const out = [{ d: `M1 16 L${8 + n * 5} 16` }];
-        for (let j = 0; j < n; j++) out.push({ d: `M${6 + j * 5 - 2.2} 16 a2.2 2.2 0 1 0 4.4 0 a2.2 2.2 0 1 0 -4.4 0`, fill: 1 });
-        return { w: 9 + n * 5, p: out };
-      }
-    },
     // Hollin: bell shapes hung on one stem, top to bottom
     hol: {
       word(ps) {
@@ -897,60 +569,8 @@
       suf() { return { w: 10, p: [{ d: 'M5 6 L5 26 M2 26 L8 26' }] }; },
       num() { return STY.hol.word([sylParts('na')]); }
     },
-    // The Hush: signs drawn as the hand makes them
-    hush: {
-      word(ps, tok) {
-        const parts = tok.split('-'), shape = parts[0], mo = parts[1] || '', out = [];
-        const FING = { fist: 0, one: 2, point: 2, two: 6, three: 14, four: 30, flat: 31, palm: 31, palms: 31, cup: 31, thumb: 1, hook: 2, pinch: 3, c: 31, horn: 18, wide: 31, open: 31, lip: 2, head: 31, ear: 2, wrist: 0, arms: 31, finger: 2 }[shape];
-        const m = FING == null ? (K.hash(shape) % 31) + 1 : FING, curl = shape === 'cup' || shape === 'c' || shape === 'hook';
-        out.push({ d: 'M9 17 Q9 13 12 13 L20 13 Q23 13 23 17 L23 24 Q23 29 18 29 L14 29 Q9 29 9 24 Z' });
-        [11.5, 15, 18.5, 22].forEach((x, j) => {
-          const up = m & (2 << j), len = up ? (j === 1 ? 10 : j === 3 ? 6 : 8.5) : 2.5;
-          out.push({ d: curl && up ? `M${x - 0.5} 13 Q${x - 0.5} ${13 - len} ${x + 2.5} ${13 - len + 2}` : `M${x - 0.5} 13 L${x - 0.5} ${13 - len}` });
-        });
-        out.push({ d: m & 1 ? 'M9 20 L4 14' : 'M9 20 L7 18.5' });
-        if (shape === 'pinch') out.push({ d: 'M4 14 Q8 6 11 5' });
-        const A = {
-          walk: 'M3 31 l3 -2 l2 2 l3 -2', lift: 'M28 26 L28 10 M25 13 L28 9.5 L31 13', out: 'M24 6 L31 6 M28 3 L31 6 L28 9', down: 'M28 8 L28 24 M25 21 L28 24.5 L31 21',
-          circle: 'M28 4 a3 3 0 1 1 -0.1 0', shake: 'M2 6 l3 -2 l0 4 l3 -2', still: 'M26 4 L31 4 M26 7 L31 7', tap: 'M27 3 l2 2 M31 3 l-2 2', glow: 'M28 2 l0 3 M24 5 l2 2 M32 5 l-2 2',
-          knock: 'M26 3 l4 4 M30 3 l-4 4', swing: 'M24 3 Q28 9 32 3', cut: 'M2 9 L31 9', part: 'M24 5 l-3 0 M28 5 l3 0', pull: 'M31 6 L24 6 M27 3 L24 6 L27 9', wave: 'M24 6 q2 -3 4 0 q2 3 4 0',
-          left: 'M8 4 L1 4 M4 1 L1 4 L4 7', right: 'M24 4 L31 4 M28 1 L31 4 L28 7', up: 'M27 10 L27 2 M24 5 L27 2 L30 5', eye: 'M24 4 q3 -3 6 0 q-3 3 -6 0', mouth: 'M24 5 q3 3 6 0', twice: 'M25 3 l0 4 M28 3 l0 4'
-        }[mo];
-        if (A) out.push({ d: A });
-        return { w: 32, p: out };
-      },
-      suf() { return { w: 12, p: [{ d: 'M2 16 L10 16' }] }; },
-      num() { return { w: 32, p: [] }; }
-    }
   };
-  const svgOf = (gl, h, cls) => `<svg class="${cls || 'lg-gy'}" viewBox="0 0 ${gl.w} 32" width="${Math.round(gl.w * h / 32)}" height="${h}" aria-hidden="true">` + gl.p.map(x => `<path d="${x.d}"${x.fill ? ' class="f"' : ''}/>`).join('') + '</svg>';
 
-  // Stickers: pictures to put beside a word instead of (or with) writing
-  const STK = {
-    folk: 'M12 4a5 5 0 0 1 5 5v6a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3V9a5 5 0 0 1 5-5zM10 10h.01M14 10h.01M9 18l-1 3M15 18l1 3',
-    stone: 'M4 18c0-6 4-10 9-10s7 4 7 8-2 4-8 4-8 0-8-2z', lamb: 'M6 14a3 3 0 0 1 3-4 3 3 0 0 1 6 0 3 3 0 0 1 3 4 3 3 0 0 1-3 4H9a3 3 0 0 1-3-4zM8 18v3M16 18v3M17 12h3',
-    lamp: 'M9 7h6l1 3v7l-1 2H9l-1-2v-7zM12 3v4M10 13h4', basket: 'M4 11h16l-2 9H6zM7 11a5 5 0 0 1 10 0M8 15h8', jar: 'M9 4h6M10 4v3c-3 1-4 4-4 7 0 4 3 6 6 6s6-2 6-6c0-3-1-6-4-7V4', bell: 'M6 17c1-2 1-5 1-7a5 5 0 0 1 10 0c0 2 0 5 1 7zM5 17h14M12 17v3',
-    log: 'M4 9h14a3 3 0 0 1 0 6H4zM4 9a3 3 0 0 0 0 6', key: 'M8 12m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 12h9M18 12v3M21 12v3', pear: 'M12 5c0 3 4 5 4 10a4 4 0 0 1-8 0c0-5 4-7 4-10zM12 5l2-2',
-    well: 'M5 11h14M7 11v9h10v-9M5 11l7-6 7 6M12 11v4', hut: 'M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5', tree: 'M12 21v-6M12 15a6 6 0 1 1 0-11 6 6 0 0 1 0 11z', pen: 'M3 9v11M9 9v11M15 9v11M21 9v11M3 12h18M3 17h18',
-    gate: 'M4 5v15M20 5v15M4 9h16M4 15h16M7 9l3 6', river: 'M3 9q3-3 6 0t6 0 6 0M3 15q3-3 6 0t6 0 6 0', ford: 'M3 14q3-3 6 0t6 0 6 0M6 18h3M14 18h3', bridge: 'M3 15q9-8 18 0M3 15h18M7 12v3M12 10v5M17 12v3',
-    mill: 'M5 20V9h8v11M17 13m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 9v8M13 13h8', kiln: 'M4 20c0-8 3-12 8-12s8 4 8 12zM10 20v-4h4v4M15 8V4h3v6', stall: 'M4 8h16l-1 4H5zM6 12v8M18 12v8M8 4h8l4 4H4z', tower: 'M9 21V7h6v14M8 7l4-4 4 4M12 11v2',
-    cave: 'M3 20c0-9 4-14 9-14s9 5 9 14M8 20c0-5 2-8 4-8s4 3 4 8', ledge: 'M3 20V10h7l2-4h9v14M3 10h7', dock: 'M3 12h18M6 12v8M12 12v8M18 12v8M3 18q3-2 6 0t6 0 6 0', field: 'M3 17q9-6 18 0M7 15v-3M12 13v-3M17 15v-3',
-    shed: 'M4 10l8-5 8 5v10H4zM9 20v-6h6v6', ridge: 'M2 19l7-10 4 5 3-3 6 8z', reeds: 'M6 21V9M10 21V6M14 21V8M18 21V11M10 6l-2-2M14 8l2-2', shrine: 'M5 8h14M7 8v12M17 8v12M4 5h16M10 14h4', arch: 'M5 21V11a7 7 0 0 1 14 0v10M8 21V12a4 4 0 0 1 8 0v9',
-    cart: 'M4 8h14l-2 7H6zM8 18m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 18m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0', shaft: 'M5 6h14M7 6v14h10V6M7 13h10', pool: 'M12 15m-8 0a8 4 0 1 0 16 0 8 4 0 1 0-16 0M8 15h8',
-    big: 'M4 20V4h16v16zM8 8h8v8H8z', small: 'M10 14h4v4h-4zM4 20h16', red: 'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0M10 10h.01M14 13h.01M10 15h.01', blue: 'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0M7 10h10M6 13h12M7 16h10', yellow: 'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0M7 13l2-3 2 3 2-3 2 3 2-3',
-    green: 'M12 12m-6 0a6 6 0 1 0 12 0 6 6 0 1 0-12 0M9 9l6 6M15 9l-6 6', hat: 'M8 15V6h8v9M4 15h16M8 12h8',
-    go: 'M5 17h10M12 13l4 4-4 4M6 7m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0', carry: 'M8 6h8v5H8zM6 20l3-7h6l3 7M12 11v2', push: 'M4 20l5-8M9 12l3 2M13 8h7v10h-7z', wake: 'M5 12q7-8 14 0q-7 8-14 0M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 3v2M5 5l2 2M19 5l-2 2',
-    open: 'M4 4v16M4 4l9 3v16l-9-3M16 12h5M19 9l3 3-3 3', swap: 'M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3', follow: 'M4 16m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M20 8m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0', wait: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M12 7v5l3 2',
-    sing: 'M9 17V6l9-2v11M9 17m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M18 15m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0', ring: 'M7 16c1-2 1-4 1-6a4 4 0 0 1 8 0c0 2 0 4 1 6zM6 16h12M3 8q-1 4 1 7M21 8q1 4-1 7',
-    left: 'M20 12H4M10 6l-6 6 6 6', right: 'M4 12h16M14 6l6 6-6 6', to: 'M3 12h11M10 8l4 4-4 4M16 5h5v14h-5', and: 'M12 5v14M5 12h14', not: 'M12 12m-8 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0M6 18L18 6', pl: 'M6 12h.01M12 12h.01M18 12h.01M6 17h.01M12 17h.01M18 17h.01',
-    dual: 'M8 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M16 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0', if: 'M12 3l9 9-9 9-9-9zM10 10a2 2 0 1 1 3 2c-1 .5-1 1-1 2M12 17h.01', until: 'M3 12h13M12 8l4 4-4 4M19 5v14', rel: 'M5 12h7M9 8l3 4-3 4M17 12m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-    hi: 'M5 19c2-6 4-9 7-9s5 3 7 9M12 10V6M9 6h6', lo: 'M8 15m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 17q3-6 6 0', again: 'M5 12a7 7 0 1 1 2 5M5 18v-6h6', agent: 'M12 7m-3 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 21c0-5 3-8 6-8s6 3 6 8M17 5l3-2', obj: 'M6 8h12v12H6zM12 3v3M10 5l2 2 2-2',
-    before: 'M4 12h4M10 8v8M14 12h6M20 9v6', night: 'M16 4a8 8 0 1 0 4 13 6 6 0 0 1-4-13z', day: 'M12 12m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'
-  };
-  const STK_LABEL = { folk: 'folk', pl: 'many', dual: 'two', hi: 'polite', lo: 'familiar', rel: 'who is at', agent: 'doer', obj: 'done to', before: 'first', until: 'until', if: 'if', not: 'not', and: 'and', to: 'to', again: 'again' };
-  const STK_ORDER = ['folk', 'stone', 'lamb', 'lamp', 'basket', 'jar', 'bell', 'log', 'key', 'pear', 'well', 'hut', 'tree', 'pen', 'gate', 'river', 'ford', 'bridge', 'mill', 'kiln', 'stall', 'tower', 'cave', 'ledge', 'dock', 'field', 'shed', 'ridge', 'reeds', 'shrine', 'arch', 'cart', 'shaft', 'pool',
-    'big', 'small', 'red', 'blue', 'yellow', 'green', 'hat', 'go', 'carry', 'push', 'wake', 'open', 'swap', 'follow', 'wait', 'sing', 'ring', 'left', 'right', 'night', 'day', 'to', 'and', 'not', 'pl', 'dual', 'again', 'if', 'until', 'rel', 'hi', 'lo', 'agent', 'obj', 'before'];
-  const stkSvg = (k, cls) => `<svg class="${cls || 'lg-st'}" viewBox="0 0 24 24" aria-hidden="true"><path d="${STK[k] || ''}"/></svg>`;
 
   // =========================================================================
   // Voices: babble from the syllables, two formants on a buzzing source (WebAudio, from a tap)
@@ -959,646 +579,532 @@
   function babble(text, o) {
     const a = K.audio(); if (!a) return 0;
     o = o || {};
-    const toks = text.split(' ').filter(Boolean), base = o.pitch || 210, t0 = a.currentTime + 0.03, len = 0.12 / (o.fast || 1);
+    const toks = text.split(' ').filter(Boolean), base = o.pitch || 210, t0 = a.currentTime + 0.02, len = (o.hush ? 0.09 : 0.1) / (o.fast || 1);
     let t = t0;
     const out = a.createGain(); out.gain.value = o.loud || 0.5; out.connect(a.destination);
     toks.forEach((tok, wi) => {
       syl(tok).forEach((s, si) => {
-        const p = sylParts(s), f = FORM[p.v[0]] || FORM.a, pitch = base * (1 + 0.06 * Math.sin(wi * 1.7 + si)) * (si === 0 ? 1.06 : 0.97);
+        const p = sylParts(s), f = FORM[p.v[0]] || FORM.a, pitch = base * (1 + 0.06 * Math.sin(wi * 1.7 + si)) * (si === 0 ? 1.06 : 0.97) * (o.up || 1);
         try {
-          const src = a.createOscillator(); src.type = 'sawtooth';
-          src.frequency.setValueAtTime(pitch, t); src.frequency.linearRampToValueAtTime(pitch * 0.92, t + len);
-          const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          const b1 = a.createBiquadFilter(), b2 = a.createBiquadFilter(); b1.type = b2.type = 'bandpass'; b1.frequency.value = f[0] * (o.size || 1); b2.frequency.value = f[1] * (o.size || 1); b1.Q.value = 6; b2.Q.value = 9;
-          src.connect(b1); src.connect(b2); b1.connect(g); b2.connect(g); g.connect(out);
-          src.start(t); src.stop(t + len + 0.02);
-          if (p.c) {                                            // the consonant: a breath before the vowel
-            const n = a.createBufferSource(), buf = a.createBuffer(1, Math.floor(a.sampleRate * 0.03), a.sampleRate), d = buf.getChannelData(0);
+          if (!o.hush) {
+            const src = a.createOscillator(); src.type = 'sawtooth';
+            src.frequency.setValueAtTime(pitch, t); src.frequency.linearRampToValueAtTime(pitch * (o.ask ? 1.25 : 0.92), t + len);
+            const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+            const b1 = a.createBiquadFilter(), b2 = a.createBiquadFilter(); b1.type = b2.type = 'bandpass'; b1.frequency.value = f[0] * (o.size || 1); b2.frequency.value = f[1] * (o.size || 1); b1.Q.value = 6; b2.Q.value = 9;
+            src.connect(b1); src.connect(b2); b1.connect(g); b2.connect(g); g.connect(out);
+            src.start(t); src.stop(t + len + 0.02);
+          }
+          if (p.c || o.hush) {                                  // the consonant: a breath before the vowel (the quarry folk only whisper)
+            const n = a.createBufferSource(), L = o.hush ? len : 0.03, buf = a.createBuffer(1, Math.floor(a.sampleRate * L), a.sampleRate), d = buf.getChannelData(0);
             for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-            n.buffer = buf; const ng = a.createGain(), nf = a.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = 'sz'.indexOf(p.c[0]) >= 0 ? 4000 : 1600; ng.gain.value = 0.05;
+            n.buffer = buf; const ng = a.createGain(), nf = a.createBiquadFilter(); nf.type = o.hush ? 'bandpass' : 'highpass'; nf.frequency.value = o.hush ? f[1] * 1.6 : 'sz'.indexOf((p.c || 's')[0]) >= 0 ? 4000 : 1600; ng.gain.value = o.hush ? 0.22 : 0.05;
             n.connect(nf); nf.connect(ng); ng.connect(out); n.start(t);
           }
         } catch (e) {}
         t += len * 1.05;
       });
-      t += len * 0.6;
+      t += len * 0.5;
     });
     return t - t0;
   }
 
   // =========================================================================
-  // The look of each place: paper colors, day and night
+  // The look of each people's place: paper colors
   // =========================================================================
   const LOOK = {
-    tup: { sky: ['#f6ecd2', '#dbe8d4'], hills: ['#b9cf98', '#98bb7c', '#7aa364'], ground: '#cbbb8e', path: '#e8dbb4', water: '#7fb3cf', accent: '#c9583f' },
-    wen: { sky: ['#e8f0ee', '#cfe0e3'], hills: ['#a9c3c4', '#89aab0', '#6f939b'], ground: '#bdb59b', path: '#ddd4b8', water: '#5f9fc2', accent: '#3d6f8f' },
-    ash: { sky: ['#f6e2c8', '#efcfae'], hills: ['#dba57d', '#c48659', '#a96b44'], ground: '#c99b74', path: '#e3c09a', water: '#7fa9bf', accent: '#a5482c' },
-    mbe: { sky: ['#f8edc4', '#f1dca2'], hills: ['#cfc271', '#b3ab55', '#97953f'], ground: '#d6bf8b', path: '#ecdcae', water: '#76aac4', accent: '#b5762a' },
-    hol: { sky: ['#ebe6ef', '#d9d1e3'], hills: ['#b5abc4', '#988ea9', '#7c7290'], ground: '#bbb1a3', path: '#d9cfc0', water: '#7ea4c6', accent: '#6c4f8f' },
-    hush: { sky: ['#4a4239', '#3a332c'], hills: ['#5d544a', '#6a6054', '#786d5f'], ground: '#7a6f60', path: '#8e8270', water: '#4f7d93', accent: '#e0a84a' }
+    tup: { sky: ['#f6ecd2', '#dbe8d4'], hills: ['#b9cf98', '#98bb7c', '#7aa364'], ground: '#cbbb8e', path: '#e8dbb4', water: '#7fb3cf', accent: '#c9583f', elder: '#d9a05b' },
+    wen: { sky: ['#e8f0ee', '#cfe0e3'], hills: ['#a9c3c4', '#89aab0', '#6f939b'], ground: '#bdb59b', path: '#ddd4b8', water: '#5f9fc2', accent: '#3d6f8f', elder: '#8fb7c9' },
+    ash: { sky: ['#f6e2c8', '#efcfae'], hills: ['#dba57d', '#c48659', '#a96b44'], ground: '#c99b74', path: '#e3c09a', water: '#7fa9bf', accent: '#a5482c', elder: '#e0b26a' },
+    hol: { sky: ['#ebe6ef', '#d9d1e3'], hills: ['#b5abc4', '#988ea9', '#7c7290'], ground: '#bbb1a3', path: '#d9cfc0', water: '#7ea4c6', accent: '#6c4f8f', elder: '#c9b3df' },
+    hush: { sky: ['#4a4239', '#3a332c'], hills: ['#5d544a', '#6a6054', '#786d5f'], ground: '#7a6f60', path: '#8e8270', water: '#4f7d93', accent: '#e0a84a', elder: '#a89a84' }
   };
-  const NIGHT = '#1f2643', INK = '#2a2622';
-  const FOLK = { red: '#e0634e', blue: '#4f86c8', yellow: '#efc14b', green: '#66ad62', none: '#eadfc6' };
+  const INK = '#2a2622';
+  const COL = { red: '#e0634e', blue: '#4f86c8', yellow: '#efc14b', green: '#66ad62', purple: '#9a72c4' };
+  const SHAPE = { round: [0.86, 0.8], tall: [1.04, 0.62], small: [0.62, 0.8], big: [1.14, 0.92] };
   const ease = k => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
   const lerp = (a, b, k) => a + (b - a) * k;
-  function hexMix(a, b, t) { return K.mix ? K.mix(a, b, t) : a; }
 
   // =========================================================================
   // The widget
   // =========================================================================
   Cade.loadCSS('linguist.css');
-  const ID = 'linguist', STORY_URL = './txt/widgets/linguist/linguist-story.js';
-  const STEP_TIME = { walk: 0, bump: 0, pick: 320, drop: 300, push: 420, splash: 700, open: 520, shut: 520, wake: 650, startle: 600, sing: 1000, ring: 1100, fall: 1100, time: 1300, reveal: 500, swap: 620, follow: 520, strain: 900, thud: 500,
-    many: 950, none: 900, who: 950, two: 950, count: 900, puzzle: 900, shrug: 800, muddle: 950, wobble: 700, snore: 900, huff: 950, giggle: 950, ignore: 900, refuse: 800, nod: 600, yes: 650, skip: 700, poke: 600, sit: 600 };
-
-  function prep(S) {
-    if (S._prep) return S;
-    S.list = S.scenes;
-    const known = {}, seen = {};
-    S.chap = [];
-    S.list.forEach((sc, i) => {
-      sc.i = i;
-      sc.items = (sc.demos || []).map(d => (typeof d === 'string' ? { kind: 'demo', s: d } : Object.assign({ kind: 'demo' }, d))).concat((sc.lines || []).map(l => ({ kind: 'line', who: l[0], s: l[1] })));
-      const k = known[sc.lang] = known[sc.lang] || [], s2 = seen[sc.lang] = seen[sc.lang] || [];
-      sc.items.forEach(it => it.s.split(' ').forEach(t => { if (it.kind === 'demo' && k.indexOf(t) < 0) k.push(t); if (s2.indexOf(t) < 0) s2.push(t); }));
-      sc.known = k.slice(); sc.seen = s2.slice();
-      let c = S.chap[S.chap.length - 1];
-      if (!c || c.lang !== sc.lang) { c = { lang: sc.lang, first: i, list: [] }; S.chap.push(c); }
-      c.list.push(i); sc.ch = S.chap.length - 1; sc.no = c.list.length;
-    });
-    S._prep = true;
-    return S;
-  }
-
+  const ID = 'linguist';
   function open() {
-    let S = null, G = null;                                   // the story, the scene being played
+    let G = null;                     // the scene at hand: { mode, sc, L, lang, W0, W, line, words, over, demo }
     const F = K.panel({
-      id: ID, title: '🗣️ Pocket Linguist', game: true, sound: true, size: [960, 720],
+      id: ID, title: '🗣️ Pocket Linguist', game: true, sound: true, size: [900, 700],
       html: `
-        <div class="lg-top"><b class="lg-where"></b><span class="lg-ask"></span><span class="lg-dots"></span></div>
-        <div class="ck-stage lg-stage"><canvas class="ck-hold" role="img"></canvas><div class="lg-card" hidden></div></div>
-        <div class="lg-line" role="list"></div>
-        <div class="lg-tray" role="list"></div>
-        <div class="ck-bar"></div>`,
-      head: [{ id: 'book', icon: 'book', title: 'Notebook', run: () => notebook() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
-      more: () => !S ? [] : [
-        { label: 'Notebook', icon: 'book', run: () => notebook() },
-        { label: 'Scenes', icon: 'grid', run: () => scenesSheet() },
-        { label: 'Journal', icon: 'note', run: () => journal() },
-        { label: D.state.at >= S.chap[0].list.length ? 'Errand of the day' : 'Errand of the day (after Tuppet)', icon: 'calendar', off: D.state.at < S.chap[0].list.length, run: () => startErrand() },
-        G && G.errand ? { label: 'Back to the story', icon: 'left', run: () => startScene(Math.min(P.sc, S.list.length - 1)) } : null],
-      help: `<p>The folk do <b>exactly</b> what a sentence says, no more and no less.</p>
-        <p><b>Watch</b> them act out sentences. Tap a word to write what you think it means; your guesses show under every later sentence.</p>
-        <p><b>Speak</b>: tap words to build a sentence, tap one in the sentence to take it out, then Speak.</p>
-        <p>A wrong sentence is not wasted: what they do shows what you said.</p>
-        <p>The last scene of each village is a rescue nobody shows you.</p>`,
+        <div class="ck-stats lg-top">
+          <div class="ck-stat"><span class="ck-k" data-k="where">Meadow</span><b class="ck-v" data-v="where">1</b></div>
+          <div class="ck-stat lg-stars"><span class="ck-k">Stars</span><b class="ck-v" data-v="stars"></b></div>
+          <div class="ck-stat"><span class="ck-k">Words</span><b class="ck-v" data-v="words">0</b></div>
+        </div>
+        <div class="ck-stage lg-stage"><canvas class="ck-hold" role="img"></canvas></div>
+        <div class="lg-line"><div class="lg-said" role="list" aria-label="Your sentence"></div><button class="ck-b soft sq lg-again" type="button" data-act="again" aria-label="Start the scene again" title="Again (R)">${K.icon('restart')}</button></div>
+        <div class="lg-tray" role="group" aria-label="Words"></div>`,
+      head: [{ id: 'lv', icon: 'grid', title: 'Scenes', run: () => levels() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      more: () => [
+        { label: 'Daily errand', icon: 'calendar', run: () => startDaily() },
+        { label: 'Errands', icon: 'next', run: () => startErrand() },
+        { label: 'Playground', icon: 'star', run: () => startPlay() }
+      ],
+      help: `<p>Tap words: the folk do <b>exactly</b> what you say. The last word sets them off.</p>
+        <p>Get everything to its dashed ghost. Fewer words, more stars.</p>
+        <p>Tap a word in your sentence to take it out. Tap the elder to hear it again.</p>
+        <p>Tapping something in the picture says its word.</p>`,
       layout: () => layout(), save: () => save(),
-      back() { if (card()) { closeCard(); return true; } return false; },
+      back() { if (G && G.line.length) { G.line = []; line(); return true; } return false; },
       keys(k) {
         if (!G) return false;
-        if (card()) { if (k === 'Enter' || k === ' ') { closeCard(); return true; } return false; }
-        if (k === 'Enter' || k === ' ') { const b = F.q('.ck-bar .go'); if (b && !b.disabled) b.click(); return true; }
-        if (k === 'Backspace' && G.phase === 'speak') { unword(G.words.length - 1); return true; }
-        if (k === 'undo' && G.phase === 'speak') { unword(G.words.length - 1); return true; }
-        if (k === 'ArrowLeft' && G.phase === 'watch') { acts.prev(); return true; }
-        if (k === 'ArrowRight' && G.phase === 'watch') { acts.next(); return true; }
-        if (k === 'r') { acts.replay(); return true; }
-        if (k === 's') { acts.step(); return true; }
-        if (k === 'n') { notebook(); return true; }
-        if (k === 'w' && G.phase === 'speak') { acts.watch(); return true; }
+        if (/^[0-9]$/.test(k)) { const t = G.tiles[(+k + 9) % 10]; if (t) tapWord(t); return true; }
+        if (k === 'Backspace' || k === 'undo') { if (G.line.length) { G.line.pop(); line(); } return true; }
+        if (k === 'r') { again(); return true; }
+        if (k === ' ' || k === 'Enter') { skip(); return true; }
         return false;
       }
     });
     if (!F) return;
-    const D = F.follow(K.data(ID, { clean, merge }), () => { if (S) { hud(); words(); } });
-    const P = K.prefs(ID, { sc: 0, phase: '', demo: 0, words: [], tries: 0, hint: 0, roman: 1, hints: 'normal', speed: 1, big: 0, pat: 1, errand: null });
-    const C = F.canvas(F.q('canvas')), stage = F.q('.lg-stage'), line = F.q('.lg-line'), tray = F.q('.lg-tray'), bar = F.q('.ck-bar');
-    const L2 = F.loop(frame, false);
-    let anim = null, idleT = 0, bgCache = null, view = null, emotes = [], drops = [], party = 0;
-    F.onTheme(() => { bgCache = null; draw(); });
+    const D = F.follow(K.data(ID, { clean, merge }), () => { if (G) { hud(); tray(); } });
+    const P = K.prefs(ID, { sc: 0, help: 'two', mode: '', pl: 'tup' });
+    const C = F.canvas(F.q('canvas')), stage = F.q('.lg-stage'), said = F.q('.lg-said'), trayEl = F.q('.lg-tray');
+    const LP = F.loop(frame, false);
+    let dims = null, bg = null, anim = null, fx = [], bubbles = [], wig = {}, idleT = 0, streak = 0, cheerT = -9, now0 = 0;
+    F.onTheme(() => draw());
+    const today = K.dayKey();
 
-    (window.__linguistStory ? Promise.resolve() : K.load(STORY_URL)).then(() => {
-      if (!F.open) return;
-      S = prep(window.__linguistStory);
-      const at = K.clamp(P.sc | 0, 0, S.list.length - 1);
-      if (P.errand && P.errand.day) startErrand(P.errand); else startScene(Math.min(at, Math.min(D.state.at, S.list.length - 1)), true);
-    }, () => { stage.insertAdjacentHTML('beforeend', '<div class="ck-empty"><b>The notebook could not be loaded.</b></div>'); });
-
-    // ---- a scene: { sc, L, phase: story | watch | speak | play | after, demo, words, tries, run, W }
-    function startScene(i, resume) {
+    // ---- a scene, the daily, an errand, the playground
+    function setUp(sc, mode) {
       F.unsheet(); stopAnim();
-      const sc = S.list[i];
-      G = { sc, L: S.L[sc.lang], i, phase: 'watch', demo: 0, words: [], tries: 0, hint: 0, run: null, W: world(sc, 0), errand: false };
-      if (resume && P.sc === i && P.phase) { G.phase = P.phase === 'play' || P.phase === 'after' ? 'speak' : P.phase; G.demo = K.clamp(P.demo | 0, 0, Math.max(0, sc.items.length - 1)); G.words = (P.words || []).filter(t => sc.known.indexOf(t) >= 0); G.tries = P.tries | 0; G.hint = P.hint | 0; }
-      if (!sc.items.length && G.phase === 'watch') G.phase = 'speak';
-      P.set('sc', i); P.set('errand', null);
-      D.state.seen[sc.id] = 1; D.save();
-      stopAnim(); view = null; bgCache = null; layout(); hud(); words();
-      if (G.phase === 'watch' && sc.items.length) F.later(() => { if (G && G.sc === sc && G.phase === 'watch' && !card()) playDemo(); }, resume ? 400 : 250);
-      if (!resume || !P.phase) { if (sc.text) showCard(sc.text, sc.title); }
-      else if (G.phase === 'speak') coachSpeak();
+      const L = LANG[sc.lang], W0 = world(sc);
+      G = { mode, sc, L, lang: sc.lang, W0, W: W0, line: [], words: 0, over: false, demo: null, gs: goals(sc), par: sc.par || 0,
+        tiles: sc.tiles.split(' ').map(m => wordFor(L, m)), fresh: freshTiles(sc), metN: 0 };
+      G.metN = G.gs.filter(g => met(W0, g)).length;
+      streak = 0; fx = []; bubbles = []; wig = {}; bg = null; cheerT = -9;
+      F.root.dataset.lang = sc.lang;
+      layout(); hud(); tray(); line();
+      if (mode === 'scene' && sc.i === 0) F.coach('Tap words. The folk do what you say.', 'tap', { at: 'top' });
+      if (sc.demo) F.later(() => { if (G && G.sc === sc && !G.words && !G.line.length) demo(); }, 350);
       save();
     }
-    function save() { if (!G) return; if (G.errand) { P.set('errand', { day: G.errand, words: G.words, tries: G.tries }); return; } P.set('phase', G.phase === 'play' || G.phase === 'after' ? 'speak' : G.phase); P.set('demo', G.demo); P.set('words', G.words.slice()); P.set('tries', G.tries); P.set('hint', G.hint); }
-
-    // ---- the story card over the stage
-    const card = () => !F.q('.lg-card').hidden;
-    function showCard(text, title, next, label) {
-      const c = F.q('.lg-card');
-      c.innerHTML = (title ? `<b>${K.esc(title)}</b>` : '') + `<p>${K.esc(text)}</p><button class="ck-b go sm" type="button">${K.esc(label || 'Go on')}</button>`;
-      c.hidden = false; c._next = next || null;
-      bar.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    function freshTiles(sc) {                                    // the words new in this scene
+      const prev = SCENES[sc.i - 1];
+      if (sc.i == null || !prev || prev.lang !== sc.lang) return [];
+      const was = prev.tiles.split(' ');
+      return sc.tiles.split(' ').filter(m => was.indexOf(m) < 0).map(m => wordFor(LANG[sc.lang], m));
     }
-    function closeCard() {
-      const c = F.q('.lg-card'); if (c.hidden) return;
-      c.hidden = true; const nx = c._next; c._next = null;
-      hud();
-      if (nx) { nx(); return; }
-      if (G && G.phase === 'watch' && !anim) playDemo();
-      else if (G && G.phase === 'speak') coachSpeak();
+    const startScene = i => { P.set('mode', ''); P.set('sc', i); setUp(SCENES[K.clamp(i, 0, SCENES.length - 1)], 'scene'); };
+    const langs = () => { const o = []; WORLDS.forEach(w => { if (w.list[0].i <= D.state.at) o.push(w.lang); }); return o; };
+    function startDaily() {
+      const ls = langs(), lang = ls[K.hash('linguist-day:' + today) % ls.length];
+      P.set('mode', 'daily'); setUp(Object.assign(errand(lang, 'day:' + today, { min: 6 }), { id: 'daily' }), 'daily');
     }
-    F.on(F.q('.lg-card'), 'click', e => { if (e.target.closest('button') || !e.target.closest('a')) closeCard(); });
+    function startErrand() {
+      const ls = langs(), n = D.state.er, lang = ls[n % ls.length];
+      P.set('mode', 'errand'); setUp(Object.assign(errand(lang, 'run:' + n, { min: n < 3 ? 3 : 5 }), { id: 'errand' }), 'errand');
+    }
+    function startPlay(lang) {
+      lang = lang || (langs().indexOf(P.pl) >= 0 ? P.pl : langs()[langs().length - 1]);
+      P.set('pl', lang); P.set('mode', 'play');
+      const pool = POOL[lang], ws = [], spots = [0, 2, 4, 6, 7, 1, 3, 5];
+      pool.place.slice(0, 3).forEach((k, i) => ws.push(k + '@' + [0, 4, 7][i]));
+      pool.thing.slice(0, 3).forEach((k, i) => ws.push(k + '@' + [2, 5, 6][i]));
+      pool.folk.forEach((k, i) => ws.push(k + '@' + [1, 3, 5][i]));
+      const L = LANG[lang], words = Object.keys(L.w).map(t => L.w[t]).filter(m => m !== 'river' && (KIND[m] ? ws.some(x => x.split('@')[0] === m) : FOLK[m] ? pool.folk.indexOf(m) >= 0 : true));
+      setUp({ id: 'play', lang, n: 8, set: ws.join(' '), tiles: words.join(' '), goal: '' }, 'play');
+      void spots;
+    }
+    function resume() {
+      const m = P.mode;
+      if (m === 'daily') startDaily(); else if (m === 'errand') startErrand(); else if (m === 'play') startPlay();
+      else startScene(Math.min(P.sc | 0, D.state.at));
+    }
+    function save() { /* the scene is kept by P.sc / P.mode; a sentence half said is let go */ }
 
-    // ---- the top line, the sentence line, the tray, the bar
-    // the words around the stage grow and shrink with the phase and the sentence: fit the diorama again when they did
-    let fitT = 0;
-    function fit() { if (fitT) return; fitT = 1; F.later(() => { fitT = 0; if (G && stage.clientWidth && (!dims || stage.clientWidth !== dims.w || stage.clientHeight !== dims.h)) layout(); }, 0); }
+    // ---- the top: where, the stars still to be had, words said
     function hud() {
-      fit();
       if (!G) return;
-      const sc = G.sc;
-      F.q('.lg-where').textContent = G.errand ? 'Errand · ' + S.L[sc.lang].name : (sc.ch + 1) + '·' + sc.no + ' ' + sc.title;
-      F.q('.lg-ask').textContent = sc.ask || '';
-      const dots = F.q('.lg-dots');
-      dots.innerHTML = G.phase === 'watch' || sc.items.length ? sc.items.map((it, k) => `<i class="${k === G.demo && G.phase === 'watch' ? 'on' : ''}${it.kind === 'line' ? ' ln' : ''}"></i>`).join('') : '';
-      F.root.classList.toggle('lg-speaking', G.phase !== 'watch');
-      F.root.dataset.lang = sc.lang;
-      const T = (act, icon, label, o) => `<button class="ck-tool${o && o.go ? ' go' : ''}" data-act="${act}"${o && o.off ? ' disabled' : ''}>${K.icon(icon)}${label}</button>`;
-      const busy = !!anim;
-      if (G.phase === 'watch') {
-        const last = G.demo >= sc.items.length - 1;
-        bar.innerHTML = T('prev', 'prev', 'Back', { off: G.demo === 0 || busy && anim.auto }) + T('replay', 'restart', 'Again') + T('step', 'next', 'Step', { off: sc.items[G.demo] && sc.items[G.demo].kind === 'line' }) + T('next', last ? 'edit' : 'right', last ? 'Speak' : 'Next', { go: true });
-      } else if (G.phase === 'speak') {
-        bar.innerHTML = T('watch', 'eye', 'Watch', { off: !sc.items.length }) + T('back', 'undo', 'Undo', { off: !G.words.length }) + (hintOk() ? T('hint', 'hint', 'Hint') : T('clear', 'x', 'Clear', { off: !G.words.length })) + T('speak', 'play', 'Speak', { go: true, off: !G.words.length });
-      } else if (G.phase === 'play') {
-        bar.innerHTML = T('watch', 'eye', 'Watch', { off: true }) + T('step', 'next', 'Step') + T('skip', 'next', 'Skip') + T('speak', 'play', 'Speak', { go: true, off: true });
-      } else {
-        bar.innerHTML = T('watch', 'eye', 'Watch', { off: !sc.items.length }) + T('edit', 'edit', 'Change') + (hintOk() ? T('hint', 'hint', 'Hint') : T('replay', 'restart', 'Again')) + T('reset', 'restart', 'Try again', { go: true });
+      const m = G.mode, w = LANG[G.lang].name;
+      F.q('[data-k="where"]').textContent = m === 'scene' ? w : m === 'daily' ? 'Daily' : m === 'errand' ? 'Errand' : 'Playground';
+      F.q('[data-v="where"]').textContent = m === 'scene' ? (G.sc.i - WORLDS.find(x => x.lang === G.lang).list[0].i + 1) : m === 'daily' ? w : m === 'errand' ? D.state.er + 1 : w;
+      const st = F.q('.lg-stars');
+      st.hidden = m === 'play';
+      if (m !== 'play') {
+        const s = stars(Math.max(G.words, 0), G.par), best = G.over ? s : stars(G.words + 1, G.par);
+        F.q('[data-v="stars"]').innerHTML = [1, 2, 3].map(i => `<i class="lg-s${i <= (G.words ? best : 3) ? ' on' : ''}" aria-hidden="true"></i>`).join('');
+        st.setAttribute('aria-label', (G.words ? best : 3) + ' stars still to be had');
       }
-      if (card()) bar.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      tray.hidden = G.phase !== 'speak';
+      F.q('[data-v="words"]').textContent = G.words;
       C.el.setAttribute('aria-label', describe());
     }
-    const hintOk = () => G && !G.errand && P.hints !== 'hard' && G.tries >= (P.hints === 'relaxed' ? 2 : 4) && G.sc.sol && G.hint < solToks().length;
-    const solToks = () => (G.sc.sol || '').split(' ').filter(Boolean);
     function describe() {
-      if (!G) return '';
-      const W = view ? view.W : G.W;
-      return W.order.map(id => { const e = W.ents[id]; return (e.cls === 'folk' ? [e.size, e.color, e.hat ? 'hatted' : '', 'folk', e.z ? 'asleep' : ''] : [e.color, e.kind]).filter(Boolean).join(' ') + ' at ' + spotName(W, e.pos); }).join('. ');
+      const W = G.W, name = e => (e.cls === 'folk' ? e.k[0].toUpperCase() + e.k.slice(1) : 'the ' + e.k);
+      const at = {};
+      W.ents.forEach(e => { if (!e.gone) (at[where(W, e)] = at[where(W, e)] || []).push(name(e) + (e.by ? ' (carried)' : '') + (e.z ? ' (asleep)' : '') + (e.br ? ' (a crossing)' : '')); });
+      const want = G.gs.map(g => (FOLK[g.k] ? g.k : (g.n > 1 ? g.n + ' ' + g.k : 'the ' + g.k)) + ' at spot ' + (g.p + 1) + (met(W, g) ? ' (done)' : ''));
+      return Object.keys(at).sort((a, b) => a - b).map(p => 'Spot ' + (+p + 1) + ': ' + at[p].join(', ')).join('. ') + (want.length ? '. Wanted: ' + want.join(', ') : '');
     }
-    const spotName = (W, p) => (W.land[p] || 'spot ' + (p + 1));
 
-    // the words of a sentence, each with what you wrote beside it
-    function gloss(tok) { const m = (D.state.gl[G.sc.lang] || {})[tok]; return m || null; }
-    function wordHtml(tok, i, o) {
-      const L = G.L, lx = lexOf(L)[tok], num = lx && lx.c === 'U' ? lx.m : null, gl = gloss(tok), ok = gl && P.hints === 'relaxed' && right(L, tok, gl);
-      const g = glyph(G.sc.lang, tok, G.sc.lang === 'mbe' ? num : null), h = (P.big ? 6 : 0) + (o && o.tray ? 26 : 32);
-      const note = gl ? (gl.k ? stkSvg(gl.k, 'lg-st sm') : '') + (gl.t ? `<span>${K.esc(gl.t)}</span>` : gl.k ? `<span>${K.esc(STK_LABEL[gl.k] || gl.k)}</span>` : '') : '<span class="q">?</span>';
-      return `<button class="lg-w${tok[0] === '-' ? ' suf' : ''}${o && o.cls ? ' ' + o.cls : ''}" data-i="${i}" data-t="${K.esc(tok)}" role="listitem" aria-label="${K.esc(tok + (gl ? ': ' + (gl.t || gl.k) : ''))}">${svgOf(g, h)}${P.roman ? `<span class="lg-r">${K.esc(tok)}</span>` : ''}<span class="lg-g${ok ? ' ok' : ''}">${note}</span></button>`;
+    // ---- the words: tiles below, the sentence above them
+    function picOn(t) {
+      const h = P.help;
+      if (h === 'never') return false;
+      if (h === 'now' || G.mode === 'play') return true;
+      return ((D.state.u[G.lang] || {})[t] || 0) >= 2;
     }
-    function words() {
+    function tray() {
       if (!G) return;
-      fit();
-      const sc = G.sc;
-      let toks = [], label = '';
-      if (G.phase === 'watch') { const it = sc.items[G.demo]; if (it) { toks = it.s.split(' '); label = it.kind === 'line' ? 'Overheard' : ''; } }
-      else toks = G.words;
-      line.innerHTML = (label ? `<span class="lg-lab">${label}</span>` : '') + (toks.length ? toks.map((t, i) => wordHtml(t, i)).join('') : `<span class="lg-empty">${G.phase === 'speak' ? 'Tap words below' : ''}</span>`);
-      line.classList.toggle('mine', G.phase !== 'watch');
-      tray.innerHTML = sc.known.map((t, i) => wordHtml(t, 'k' + i, { tray: 1, cls: G.hint && solToks().slice(0, G.hint).indexOf(t) >= 0 ? 'hint' : '' })).join('');
-      mark();
+      const lx = lex(G.L);
+      trayEl.innerHTML = G.tiles.map((t, i) => {
+        const e = lx[t], cls = 'lg-t' + (e.c === 'V' ? ' v' : e.c === 'S' ? ' s' : '') + (G.fresh.indexOf(t) >= 0 ? ' new' : '');
+        return `<button type="button" class="${cls}" data-i="${i}" aria-label="${K.esc(t)}${picOn(t) ? ', ' + K.esc(e.m) : ''}">${gsvg(t)}<b>${K.esc(t)}</b>${picOn(t) ? '<canvas class="lg-pic" aria-hidden="true"></canvas>' : ''}</button>`;
+      }).join('');
+      F.qa('.lg-t .lg-pic').forEach(cv => { const b = cv.closest('.lg-t'); pic(cv, G.tiles[+b.dataset.i]); });
+      G.fresh = [];                                              // they pop in once
     }
-    function mark() {                                         // the clause being acted out
-      const on = anim && anim.cl ? anim.cl : null;
-      line.querySelectorAll('.lg-w').forEach(b => { b.classList.toggle('on', !!on && on.indexOf(+b.dataset.i) >= 0); });
+    function gsvg(t) {
+      const q = glyph(G.lang, t), h = 22;
+      return `<svg class="lg-gy" viewBox="0 0 ${q.w} 32" width="${q.w * h / 32}" height="${h}" aria-hidden="true">${q.p.map(p => `<path d="${p.d}"${p.fill ? ' class="f"' : ''}/>`).join('')}</svg>`;
     }
-    F.on(line, 'click', e => {
-      const b = e.target.closest('.lg-w'); if (!b || !G) return;
-      if (G.phase === 'speak') { unword(+b.dataset.i); return; }
-      F.coach.done(); editGloss(b.dataset.t);
-    });
-    F.on(tray, 'click', e => {
-      const b = e.target.closest('.lg-w'); if (!b || !G || G.phase !== 'speak') return;
-      if (G.words.length >= 24) { F.flash('That is a long sentence'); return; }
-      G.words.push(b.dataset.t); F.play('tap'); F.coach.done();
-      words(); hud(); save();
-      const n = line.lastElementChild; if (n && !K.still()) { n.classList.add('new'); }
-      line.scrollLeft = line.scrollWidth;
-    });
-    function unword(i) {
-      if (i < 0 || i >= G.words.length) return;
-      G.words.splice(i, 1); F.play('slide'); words(); hud(); save();
+    function line() {
+      said.innerHTML = G.line.map((t, i) => `<button type="button" class="lg-c${lex(G.L)[t] && lex(G.L)[t].c === 'S' ? ' s' : ''}" data-j="${i}" aria-label="Take out ${K.esc(t)}">${K.esc(t)}</button>`).join('');
+      F.q('.lg-again').disabled = !G.words && !G.line.length && !G.demo;
     }
+    F.on(trayEl, 'click', e => { const b = e.target.closest('.lg-t'); if (b) tapWord(G.tiles[+b.dataset.i], b); });
+    F.on(said, 'click', e => { const b = e.target.closest('.lg-c'); if (!b) return; G.line.splice(+b.dataset.j, 1); F.play('slide'); line(); });
+    F.acts({ again: () => again() });
 
-    // ---- the bar
-    const acts = {
-      prev() { if (G.demo > 0) { G.demo--; stopAnim(); resetView(); hud(); words(); playDemo(); save(); } },
-      replay() { if (G.phase === 'watch') { stopAnim(); playDemo(); } else if (G.run) { stopAnim(); playRun(G.run, G.words, false); } },
-      step() {
-        if (anim) { if (anim.auto) { anim.auto = false; } nextStep(); return; }
-        if (G.phase === 'watch') { const it = G.sc.items[G.demo]; if (it && it.kind === 'demo') playDemo(true); }
-      },
-      next() {
-        stopAnim();
-        if (G.demo < G.sc.items.length - 1) { G.demo++; resetView(); hud(); words(); playDemo(); save(); return; }
-        toSpeak();
-      },
-      watch() { stopAnim(); G.phase = 'watch'; G.demo = 0; resetView(); hud(); words(); playDemo(); save(); },
-      back() { unword(G.words.length - 1); },
-      clear() { const was = G.words.slice(); G.words = []; words(); hud(); save(); if (was.length) F.snack('Sentence cleared', 'Undo', () => { G.words = was; words(); hud(); save(); }); },
-      speak() { speak(); },
-      skip() { if (anim) { anim.auto = false; finishAnim(); } },
-      edit() { stopAnim(); G.phase = 'speak'; resetView(); hud(); words(); save(); },
-      reset() { stopAnim(); G.phase = 'speak'; resetView(); hud(); words(); save(); },
-      hint() {
-        const sol = solToks(); if (!sol.length) return;
-        G.hint = Math.min(sol.length, G.hint + Math.max(2, Math.ceil(sol.length / 3)));
-        if (G.phase !== 'speak') { stopAnim(); G.phase = 'speak'; resetView(); }
-        G.words = sol.slice(0, G.hint);
-        F.play('pop'); hud(); words(); save();
-        F.flash(G.hint >= sol.length ? 'The whole sentence' : 'The first words', 1200, 0.3);
+    function tapWord(t, btn) {
+      if (!G) return;
+      if (G.over && G.mode !== 'play') return;
+      if (G.demo) endDemo();
+      const e = lex(G.L)[t]; if (!e) return;
+      btn = btn || F.q('.lg-t[data-i="' + G.tiles.indexOf(t) + '"]');
+      if (btn) { btn.classList.remove('hit'); void btn.offsetWidth; btn.classList.add('hit'); btn.classList.remove('new'); }
+      G.line.push(t);
+      if (e.c === 'V') { fire(); return; }
+      if (F.soundOn) babble(t, Object.assign({ loud: 0.4 }, G.L.voice)); else F.play('tap');
+      line();
+      // the thing named wiggles and the folk look at it
+      if (e.c === 'N') {
+        const ws = G.W.ents.filter(x => x.k === e.m && !x.gone), now = performance.now() / 1000;
+        ws.forEach(x => { wig[x.id] = now; });
+        G.look = ws.length ? where(G.W, ws[0]) : null; G.lookT = now;
+        go();
       }
-    };
-    F.acts(acts);
-    function toSpeak() {
-      stopAnim(); G.phase = 'speak'; resetView(); hud(); words(); save(); coachSpeak();
     }
-    function coachSpeak() { if (G && G.sc.i === 0) F.coach('Tap words to build a sentence, then Speak', 'speak'); }
-
-    // ---- watching a demonstration, speaking a sentence
-    function playDemo(stepwise) {
-      const it = G.sc.items[G.demo]; if (!it) return;
-      if (G.sc.i === 0 && G.demo === 0) F.coach('Watch. Tap a word to write down what you think it means', 'watch');
-      if (it.kind === 'line') { resetView(); view.say = { who: it.who, toks: it.s.split(' '), t: 0 }; voice(it.s, it.who); L2.start(); return; }
-      const r = trySentence(G.L, G.sc, it.s.split(' '));
-      playRun(r, it.s.split(' '), stepwise, 0);
-    }
-    function speak() {
-      if (!G.words.length || anim) return;
+    // a whole sentence: said aloud, then done at once
+    function fire() {
+      if (anim) finishAnim();
+      const toks = G.line.slice(), from = snapOf(G.W); G.line = []; line();
+      const r = act(G.W, G.L, toks);
+      G.words += toks.length;
+      bubbles = [{ who: 'you', toks, t: 0, life: 1.6 + toks.length * 0.15 }];
+      if (F.soundOn) babble(toks.join(' '), Object.assign({ loud: 0.45 }, G.L.voice));
+      // words used rightly in a sentence that did something: twice, and their picture comes
+      if (r.did && G.mode !== 'play') {
+        const u = D.state.u[G.lang] = D.state.u[G.lang] || {};
+        let more = false;
+        new Set(r.pr.used.map(i => toks[i])).forEach(t => { if (G.tiles.indexOf(t) >= 0) { u[t] = Math.min(99, (u[t] || 0) + 1); if (u[t] === 2) more = true; } });
+        D.save(); if (more) F.later(() => tray(), 700);
+      }
       F.coach.done();
-      const r = trySentence(G.L, G.sc, G.words);
-      G.tries++; G.phase = 'play'; G.run = r;
-      const bad = r.runs.findIndex(x => !x.ok), v = bad >= 0 ? bad : K.rng(G.sc.id + ':' + G.tries).int(r.runs.length);
-      hud(); playRun(r, G.words, false, v, () => after(r, v));
-      save();
-    }
-    function after(r, v) {
-      if (!G || G.phase !== 'play') return;
-      if (r.ok) { G.phase = 'after'; won(r); return; }
-      G.phase = 'after'; hud();
-      const other = r.runs.length > 1 && r.runs[v].ok === false && r.runs.some(x => x.ok);
-      F.play('bad');
-      F.flash(other ? 'That works only if it is where you guessed' : 'Not yet', 1400, 0.2);
-    }
-
-    // a run: the steps of one possible world, one after the other
-    function playRun(r, toks, stepwise, v, done) {
-      stopAnim();
-      const run = r.runs[v || 0];
-      view = { W: run.W0, snap: snapOf(run.W0), say: null };
-      anim = { r, run, toks, i: -1, t: 0, dur: 0, from: view.snap, to: view.snap, auto: !stepwise, done, cl: null, cs: r.cs };
+      G.W = r.W;
+      const metN = G.gs.filter(g => met(G.W, g)).length;
+      if (metN > G.metN) streak++; else if (!r.did) streak = 0;
+      G.gain = metN > G.metN; G.metN = metN;
+      if (G.mode !== 'play' && won(G.W, G.gs)) G.over = true;
+      play(r.beats, () => after(r), from);
       hud();
-      const said = voice(toks.join(' '));
-      anim.wait = stepwise ? 0 : Math.min(2.2, Math.max(0.5, said || toks.length * 0.18));
-      view.say = { who: null, toks, t: 0, speaker: true };
-      L2.start();
-      if (stepwise) nextStep();
     }
-    function nextStep() {
-      if (!anim) return;
-      const a = anim;
-      a.i++;
-      if (a.i >= a.run.steps.length) { finishAnim(); return; }
-      const s = a.run.steps[a.i];
-      a.from = a.to; a.to = s.snap; a.t = 0; a.step = s;
-      a.cl = s.c >= 0 && a.cs[s.c] ? a.cs[s.c].toks : null; mark();
-      const moved = Math.max(0, ...s.snap.e.map((e, k) => Math.abs(e[0] - a.from.e[k][0])));
-      a.dur = ((STEP_TIME[s.k] || (s.k === 'walk' || s.k === 'bump' ? Math.max(380, moved * 240) : 600)) + (s.k === 'bump' ? 250 : 0)) / 1000 / (P.speed || 1);
-      if (K.still()) a.dur = Math.min(a.dur, 0.35);
-      emote(s);
-      sound(s);
+    function after(r) {
+      if (!G) return;
+      if (G.gain && !G.over) F.play('coin', { up: Math.min(12, streak * 2) });
+      if (!r.did && !r.beats.some(b => b.fx.some(f => /shrug|strain|huff|zzz|bump/.test(f.k)))) F.play('tock');
+      if (G.over) win();
     }
-    function finishAnim() {
-      const a = anim; if (!a) return;
-      anim = null; view.snap = a.run.steps.length ? a.run.steps[a.run.steps.length - 1].snap : view.snap; view.W = a.run.W; view.say = null; emotes = [];
-      mark(); hud(); draw(); idle();
-      if (a.done) a.done();
+    function again() {
+      if (!G) return;
+      if (G.demo) { endDemo(); return; }
+      if (!G.words && !G.line.length) return;
+      stopAnim(); G.W = G.W0; G.words = 0; G.line = []; G.over = false; G.metN = G.gs.filter(g => met(G.W0, g)).length; streak = 0; fx = []; bubbles = [];
+      F.unsheet(); F.play('slide'); hud(); line(); go();
     }
-    function stopAnim() { if (anim) { const a = anim; anim = null; a.done = null; } emotes = []; if (view) view.say = null; }
-    function resetView() { view = { W: G.W, snap: snapOf(G.W), say: null }; draw(); }
-    function snapOf(W) { return { e: W.order.map(id => { const e = W.ents[id]; return [e.pos, e.by, e.z ? 1 : 0, e.sunk ? 1 : 0, e.hid ? 1 : 0]; }), open: W.open.slice(), bridge: W.bridge.slice(), fall: W.fall.slice(), time: W.time }; }
+    function skip() { if (G && G.demo) endDemo(); else if (anim) finishAnim(); }
 
-    function voice(text, who) {
-      if (!F.soundOn) return 0;
-      if (G.sc.lang === 'hush') { K.sound('card'); return text.split(' ').length * 0.25; }
-      const W = G.W, e = who && W.ents[who];
-      return babble(text, { pitch: e ? (e.size === 'small' ? 320 : e.hat ? 150 : 220) : 190, size: e && e.size === 'small' ? 1.15 : 1, fast: P.speed || 1 });
+    // ---- the elder says something new: it happens, then the world winds back
+    function demo() {
+      if (!G || !G.sc.demo) return;
+      stopAnim();
+      const toks = G.sc.demo.split(' ').map(m => wordFor(G.L, m)), r = act(G.W0, G.L, toks);
+      G.W = G.W0; G.demo = { toks };
+      bubbles = [{ who: 'elder', toks, t: 0, life: 2.6 }];
+      if (F.soundOn) babble(toks.join(' '), Object.assign({ loud: 0.45 }, G.L.voice, { pitch: G.L.voice.pitch * 0.8 }));
+      F.qa('.lg-t').forEach(b => { if (toks.indexOf(G.tiles[+b.dataset.i]) >= 0) { b.classList.remove('heard'); void b.offsetWidth; b.classList.add('heard'); } });
+      line();
+      play([{ d: 0.5, s: snapOf(G.W0), fx: [] }].concat(r.beats), () => { if (G && G.demo) F.later(() => endDemo(), 450); }, snapOf(G.W0));
     }
-    function sound(s) {
-      if (!F.soundOn) return;
-      const S2 = { walk: 'move', bump: 'thud', pick: 'pick', drop: 'put', push: 'slide', splash: 'pour', open: 'flip', shut: 'card', wake: 'pop', startle: 'pop', ring: 'ring', fall: 'roll', time: 'star', reveal: 'coin', swap: 'slide', strain: 'bad', thud: 'thud', many: 'bad', none: 'bad', who: 'bad', two: 'bad', puzzle: 'bad', muddle: 'bad', huff: 'bad', refuse: 'tick', nod: 'tock', yes: 'tick', skip: 'tock' }[s.k];
-      if (S2) F.play(S2);
-      const W = view.W, e = s.who && W.ents[s.who[0]];
-      if (e && /many|who|none|two|puzzle|shrug|muddle|giggle|huff|refuse|startle/.test(s.k) && G.sc.lang !== 'hush') babble({ many: 'eh', who: 'mi', none: 'ou', two: 'tu tu', puzzle: 'hm', shrug: 'eh', muddle: 'ba be', giggle: 'hi hi', huff: 'hm', refuse: 'na', startle: 'a' }[s.k] || 'eh', { pitch: e.size === 'small' ? 330 : 230, loud: 0.35 });
-      if (s.k === 'sing' && G.sc.lang !== 'hush') babble('la lu li la', { pitch: 260, loud: 0.4 });
-    }
-    function emote(s) {
-      emotes = [];
-      const map = { many: '?', none: '?', who: '?', two: '2?', count: '#?', puzzle: '?', shrug: '…', muddle: '?!', wobble: '', snore: 'z', huff: '!', giggle: 'hee', ignore: '…', refuse: 'no', nod: '', yes: '✓', skip: '×', poke: '?', strain: '!', wake: '!', startle: '!', sing: '♪', thud: '', bump: '!', reveal: '', follow: '' };
-      if (map[s.k] != null) s.who.forEach((id, k) => emotes.push({ id, k: s.k, txt: map[s.k], d: k * 0.08 }));
+    function endDemo() {
+      if (!G || !G.demo) return;
+      const from = anim ? cur() : snapOf(G.W0);
+      G.demo = null; stopAnim(); G.W = G.W0;
+      // wind back: a quick rewind to how it was
+      anim = { list: [{ d: K.still() ? 0.01 : 0.32, s: snapOf(G.W0), fx: [{ k: 'rewind', ids: [] }] }], i: 0, t: 0, from, done: null };
+      bubbles = bubbles.filter(b => b.who !== 'elder');
+      F.play('slide'); line(); go();
     }
 
     // ---- winning
-    function won(r) {
-      const sc = G.sc, first = !D.state.st[sc.id];
-      if (G.errand) { errandWon(); return; }
-      const stars = Math.min(G.hint ? 2 : 3, G.tries <= 1 ? 3 : G.tries <= 3 ? 2 : 1);
-      D.state.st[sc.id] = Math.max(D.state.st[sc.id] || 0, stars);
-      if (r.wish) D.state.wish[sc.id] = 1;
-      D.state.at = Math.max(D.state.at, sc.i + 1);
-      D.save();
+    function win() {
+      cheerT = performance.now() / 1000; go();
+      const s = stars(G.words, G.par), sc = G.sc;
       F.play('win');
-      const last = sc.i === S.list.length - 1;
-      const wishRow = sc.wish ? `<p class="lg-wish${r.wish ? ' yes' : ''}">${r.wish ? K.icon('heart') + ' You also did what they asked.' : ''}</p>` : '';
-      const html = (sc.after ? `<p class="lg-after">${K.esc(sc.after)}</p>` : '') + wishRow;
-      F.result({ title: sc.finale ? 'Rescued' : 'Done', stars, html, rows: [['Tries', G.tries]], party: sc.finale || stars === 3,
-        buttons: [{ label: 'Again', icon: 'restart', run: () => { startScene(sc.i); return false; } }, { label: last ? 'The end' : 'Next', icon: 'next', go: true, run: () => { if (last) ending(); else nextScene(sc, first); return false; } }] });
-    }
-    function nextScene(sc, first) {
-      const nx = S.list[sc.i + 1];
-      if (nx.ch !== sc.ch && S.chapters && S.chapters[nx.ch]) { const c = S.chapters[nx.ch]; startScene(nx.i); showCard(c.text, c.title, () => { if (nx.text) showCard(nx.text, nx.title); else if (G.phase === 'watch') playDemo(); }); return; }
-      startScene(nx.i);
-    }
-    function ending() {
-      const n = Object.keys(D.state.wish).length, end = n >= 5 ? 'speak' : n >= 2 ? 'home' : 'quiet';
-      D.state.end = ['', 'quiet', 'home', 'speak'].indexOf(end) > ['', 'quiet', 'home', 'speak'].indexOf(D.state.end) ? end : D.state.end || end; D.save();
-      const E = (S.endings || {})[end] || [];
-      let k = 0;
-      const show = () => { if (k >= E.length) { F.unsheet(); scenesSheet(); return; } const t = E[k++]; showCard(t, k === 1 ? 'Afterward' : '', show, k === E.length ? 'Close the notebook' : 'Go on'); };
-      F.unsheet(); show(); F.confetti();
-    }
-
-    // ---- the notebook: your guesses beside every word, and every sentence seen
-    function editGloss(tok) {
-      const L = G.L, lang = G.sc.lang, gl = gloss(tok) || { t: '', k: '' }, lx = lexOf(L)[tok];
-      const pom = L.pom && L.pom[tok];
-      let k = gl.k;
-      const s = F.sheet({ title: tok, cls: 'lg-gsheet', html: `
-        <div class="lg-gbig lg-ink" data-lang="${lang}">${svgOf(glyph(lang, tok, lang === 'mbe' && lx && lx.c === 'U' ? lx.m : null), 64)}</div>
-        ${pom ? `<p class="lg-pom">Pomfret wrote: <i>${K.esc(pom)}</i></p>` : ''}
-        <input class="ck-in lg-gin" maxlength="40" placeholder="What does it mean?" value="${K.esc(gl.t)}" aria-label="Your guess">
-        <div class="lg-stks">${STK_ORDER.map(x => `<button class="lg-stk${x === k ? ' on' : ''}" data-k="${x}" aria-label="${K.esc(STK_LABEL[x] || x)}" aria-pressed="${x === k}">${stkSvg(x)}<span>${K.esc(STK_LABEL[x] || x)}</span></button>`).join('')}</div>`,
-        buttons: [{ label: 'Clear', run: () => { setGloss(lang, tok, '', ''); } }, { label: 'Save', go: true, run: sh => { setGloss(lang, tok, sh.q('.lg-gin').value.trim(), k); } }] });
-      F.on(s.body, 'click', e => { const b = e.target.closest('.lg-stk'); if (!b) return; k = b.dataset.k === k ? '' : b.dataset.k; s.qa('.lg-stk').forEach(x => { x.classList.toggle('on', x.dataset.k === k); x.setAttribute('aria-pressed', x.dataset.k === k); }); F.play('tap'); });
-      const inp = s.q('.lg-gin'); F.on(inp, 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); s.go.click(); } });
-      if (!F.touch) inp.focus();
-    }
-    function setGloss(lang, tok, t, k) {
-      const m = D.state.gl[lang] = D.state.gl[lang] || {};
-      m[tok] = { t: t.slice(0, 40), k: k || '', u: Date.now() };
-      D.save(); words();
-      if (P.hints === 'relaxed' && (t || k)) F.flash(right(S.L[lang], tok, m[tok]) ? 'Right' : 'Noted', 900, 0.3);
-      F.play('put');
-    }
-    function notebook(tab) {
-      if (!S) return;
-      const langs = Object.keys(S.L).filter(l => S.list.some(sc => sc.lang === l && (sc.i <= D.state.at || (G && sc.i <= G.i))));
-      let lang = G ? G.sc.lang : langs[0], page = tab || 'words';
-      const s = F.sheet({ title: 'Notebook', full: true, cls: 'lg-book', html: '<div class="lg-btabs"></div><div class="lg-bbody"></div>' });
-      const render = () => {
-        const reach = S.list.filter(sc => sc.lang === lang && (sc.i <= D.state.at || (G && sc.i <= G.i)));
-        const lastSc = reach[reach.length - 1], seen = lastSc ? lastSc.seen : [], L = S.L[lang];
-        s.q('.lg-btabs').innerHTML = `<div class="ck-seg">${langs.map(l => `<button data-l="${l}" role="radio" aria-checked="${l === lang}"><span>${K.esc(S.L[l].name)}</span></button>`).join('')}</div>
-          <div class="ck-seg">${['words', 'lines'].map(p => `<button data-p="${p}" role="radio" aria-checked="${p === page}"><span>${p === 'words' ? 'Words' : 'Sentences'}</span></button>`).join('')}</div>`;
-        const was = G; G = Object.assign({}, G || {}, { sc: lastSc || S.list[0], L });
-        let h = '';
-        if (page === 'words') {
-          h = '<div class="ck-list">' + seen.map(t => {
-            const gl = gloss(t), lx = lexOf(L)[t], pom = L.pom && L.pom[t], ok = gl && P.hints === 'relaxed' && right(L, t, gl);
-            return `<button class="ck-row lg-nrow" data-t="${K.esc(t)}"><span class="lg-ink" data-lang="${lang}">${svgOf(glyph(lang, t, lang === 'mbe' && lx && lx.c === 'U' ? lx.m : null), 30)}</span><span class="main"><b>${K.esc(t)}</b>${pom ? `<span class="sub">Pomfret: ${K.esc(pom)}</span>` : ''}</span><span class="lg-mine${ok ? ' ok' : ''}">${gl ? (gl.k ? stkSvg(gl.k, 'lg-st sm') : '') + K.esc(gl.t || STK_LABEL[gl.k] || gl.k) : '<i>?</i>'}</span></button>`;
-          }).join('') + '</div>';
-        } else {
-          h = reach.map(sc => sc.items.length ? `<div class="lg-nsc"><b>${K.esc(sc.title)}</b>${sc.items.map(it => `<div class="lg-nline${it.kind === 'line' ? ' ln' : ''}">${it.s.split(' ').map((t, i) => wordHtml(t, i)).join('')}</div>`).join('')}</div>` : '').join('');
-        }
-        G = was;
-        s.q('.lg-bbody').innerHTML = h || '<div class="ck-empty">Nothing yet</div>';
-      };
-      render();
-      F.on(s.body, 'click', e => {
-        const l = e.target.closest('[data-l]'), p = e.target.closest('[data-p]'), r = e.target.closest('[data-t]');
-        if (l) { lang = l.dataset.l; render(); return; }
-        if (p) { page = p.dataset.p; render(); return; }
-        if (r && G) {
-          const was = G; const reach = S.list.filter(sc => sc.lang === lang && sc.i <= Math.max(D.state.at, G.i));
-          G = Object.assign({}, G, { sc: reach[reach.length - 1] || G.sc, L: S.L[lang] });
-          const tok = r.dataset.t; s.close(); editGloss(tok); G = was;
-        }
-      });
+      if (G.mode === 'scene') {
+        const best = D.state.wd[sc.id], better = !best || G.words < best;
+        D.state.st[sc.id] = Math.max(D.state.st[sc.id] || 0, s); if (better) D.state.wd[sc.id] = G.words;
+        if (sc.i + 1 > D.state.at) D.state.at = Math.min(SCENES.length - 1, sc.i + 1);
+        D.save();
+        const last = sc.i === SCENES.length - 1;
+        F.later(() => { if (!G || G.sc !== sc) return; F.result({ title: LANG[sc.lang].name + ' ' + (sc.i - WORLDS.find(x => x.lang === sc.lang).list[0].i + 1) + (sc.rescue ? ' · rescued' : ''), stars: s, party: s === 3,
+          rows: [['Words', G.words, better && !!best], ['Fewest', G.par]],
+          buttons: [{ label: 'Again', icon: 'restart', run: () => { again(); } }, last ? { label: 'Errands', go: true, icon: 'next', run: () => startErrand() } : { label: 'Next', go: true, icon: 'next', run: () => startScene(sc.i + 1) }] }); }, K.still() ? 50 : 650);
+      } else if (G.mode === 'daily') {
+        D.state.d[today] = Math.max(D.state.d[today] || 0, s); D.save();
+        K.daily(ID, '★'.repeat(s) + ' · ' + K.plural(G.words, 'word'), { day: today });
+        F.later(() => F.result({ title: 'Daily errand done', stars: s, party: s === 3, rows: [['Words', G.words], ['Fewest', G.par], ['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]],
+          buttons: [{ label: 'Again', icon: 'restart', run: () => { again(); } }, { label: 'Errands', go: true, icon: 'next', run: () => startErrand() }] }), K.still() ? 50 : 650);
+      } else if (G.mode === 'errand') {
+        D.state.er++; D.save();
+        F.later(() => F.result({ title: 'Errand ' + D.state.er + ' done', stars: s, party: s === 3, rows: [['Words', G.words], ['Fewest', G.par]],
+          buttons: [{ label: 'Scenes', icon: 'grid', run: () => { levels(); return false; } }, { label: 'Next', go: true, icon: 'next', run: () => startErrand() }] }), K.still() ? 50 : 650);
+      }
     }
 
-    // ---- settings, scenes, journal
-    function settings() {
-      const s = F.sheet({ title: 'Settings', html: '<div class="lg-set"></div>' }), box = s.q('.lg-set');
-      const row = (label, node) => { const d = K.el('div', { class: 'lg-srow' }, [K.el('span', {}, label), node]); box.append(d); };
-      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => F.setSound(v) }));
-      box.append(K.toggle({ label: 'Syllables under the signs', value: !!P.roman, onChange: v => { P.set('roman', v ? 1 : 0); words(); } }));
-      row('Help', K.seg({ options: [['relaxed', 'Relaxed'], ['normal', 'Normal'], ['hard', 'Hard']], value: P.hints, onChange: v => { P.set('hints', v); hud(); words(); draw(); } }));
-      row('Speed', K.seg({ options: [[0.7, 'Slow'], [1, 'Normal'], [1.6, 'Fast']], value: P.speed, onChange: v => P.set('speed', +v) }));
-      box.append(K.toggle({ label: 'Patterns on the folk', value: !!P.pat, onChange: v => { P.set('pat', v ? 1 : 0); draw(); } }));
-      box.append(K.toggle({ label: 'Larger words', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('lg-bigw', !!P.big); words(); } }));
-      box.append(K.el('p', { class: 'lg-snote' }, 'Relaxed: the notebook says when a guess is right, and hints come sooner. Hard: no hints, no marks where things should go.'));
-      const b = K.el('button', { class: 'ck-b no full', type: 'button' }, 'Start over');
-      F.on(b, 'click', () => { F.confirm({ title: 'Start over?', text: 'Progress, stars and every guess in the notebook will be gone.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = clean({}); D.save(); P.set('phase', ''); P.set('words', []); P.set('sc', 0); startScene(0); }); });
-      box.append(b);
-    }
-    function scenesSheet() {
+    // ---- sheets
+    function levels() {
       const at = D.state.at;
-      const s = F.sheet({ title: 'Scenes', full: true, html: S.chap.map((c, k) => {
-        const ch = (S.chapters && S.chapters[k]) || {}, open = c.first <= at;
-        return `<div class="lg-chap"><b>${K.esc(ch.title || S.L[c.lang].village)}</b><span>${K.esc(S.L[c.lang].name)}</span></div><div class="ck-cells">` + c.list.map(i => {
-          const sc = S.list[i], st = D.state.st[sc.id], locked = i > at;
-          return `<button class="ck-cell${st ? ' done' : ''}${sc.finale ? ' fin' : ''}" data-n="${i}"${G && i === G.i ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="${K.esc(sc.title)}">${sc.no}${st ? K.stars(st) : locked ? K.icon('lock') : ''}${D.state.wish[sc.id] ? '<em class="lg-wsh">' + K.icon('heart') + '</em>' : ''}</button>`;
-        }).join('') + '</div>' + (open ? '' : '');
-      }).join('') });
-      F.on(s.body, 'click', e => { const b = e.target.closest('[data-n]'); if (b) startScene(+b.dataset.n); });
-      const here = s.q('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' });
-    }
-    function journal() {
-      const at = Math.max(D.state.at, G ? G.i : 0);
-      const parts = [];
-      S.chap.forEach((c, k) => {
-        if (c.first > at) return;
-        const ch = (S.chapters && S.chapters[k]) || {};
-        parts.push(`<h3>${K.esc(ch.title || S.L[c.lang].village)}</h3>` + (ch.text ? `<p>${K.esc(ch.text)}</p>` : ''));
-        c.list.forEach(i => { const sc = S.list[i]; if (i > at) return; if (sc.text) parts.push(`<p>${K.esc(sc.text)}</p>`); if (sc.after && D.state.st[sc.id]) parts.push(`<p>${K.esc(sc.after)}</p>`); });
+      const html = `<div class="lg-modes">
+          <button type="button" class="ck-b soft" data-m="daily">${K.icon('calendar')}Daily${D.state.d[today] ? ' ' + K.stars(D.state.d[today]) : ''}</button>
+          <button type="button" class="ck-b soft" data-m="errand">${K.icon('next')}Errands</button>
+          <button type="button" class="ck-b soft" data-m="play">${K.icon('star')}Playground</button></div>` +
+        WORLDS.map(w => {
+          const got = w.list.reduce((a, s) => a + (D.state.st[s.id] || 0), 0);
+          return `<div class="lg-chap"><b>${w.name}</b><span>${got} of ${w.list.length * 3} ★</span></div><div class="ck-cells">` + w.list.map((s, j) => {
+            const st = D.state.st[s.id], locked = s.i > at;
+            return `<button class="ck-cell${st ? ' done' : ''}${s.rescue ? ' fin' : ''}" data-n="${s.i}"${G && G.mode === 'scene' && G.sc === s ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="${w.name} ${j + 1}${s.rescue ? ', rescue' : ''}">${j + 1}${st ? K.stars(st) : locked ? K.icon('lock') : ''}</button>`;
+          }).join('') + '</div>';
+        }).join('');
+      const s = F.sheet({ title: 'Scenes', html, cls: 'lg-lv' });
+      s.body.addEventListener('click', e => {
+        const b = e.target.closest('[data-n]'), m = e.target.closest('[data-m]');
+        if (b) startScene(+b.dataset.n);
+        else if (m) { if (m.dataset.m === 'daily') startDaily(); else if (m.dataset.m === 'errand') startErrand(); else startPlay(); }
       });
-      if (D.state.end && S.endings) (S.endings[D.state.end] || []).forEach(t => parts.push(`<p>${K.esc(t)}</p>`));
-      F.sheet({ title: 'Journal', full: true, cls: 'lg-journal', html: parts.join('') });
+      const here = s.q('[aria-current]') || s.q('[data-n="' + at + '"]'); if (here) here.scrollIntoView({ block: 'center' });
     }
-
-    // ---- the errand of the day: a made-up task in a language you know
-    function startErrand(was) {
-      F.unsheet(); stopAnim();
-      const day = (was && was.day) || K.dayKey(), langs = S.chap.filter(c => c.list[c.list.length - 1] < D.state.at).map(c => c.lang);
-      if (!langs.length) return;
-      const sc = errand(S, day, langs);
-      G = { sc, L: S.L[sc.lang], i: -1, phase: 'speak', demo: 0, words: was && was.words ? was.words.filter(t => sc.known.indexOf(t) >= 0) : [], tries: (was && was.tries) | 0, hint: 0, run: null, W: world(sc, 0), errand: day };
-      stopAnim(); view = null; bgCache = null; layout(); hud(); words(); save();
-    }
-    function errandWon() {
-      const day = G.errand, n = G.tries;
-      D.state.err[day] = n; D.save();
-      K.daily(ID, K.plural(n, 'try', 'tries'), { day });
-      F.play('win');
-      F.result({ title: 'Errand done', stars: n <= 1 ? 3 : n <= 3 ? 2 : 1, rows: [['Tries', n]], party: n <= 1, buttons: [{ label: 'Back to the story', go: true, icon: 'left', run: () => { startScene(Math.min(P.sc, S.list.length - 1)); return false; } }] });
+    function settings() {
+      const s = F.sheet({ title: 'Settings', html: '<div class="lg-set"></div>', cls: 'lg-sets' }), box = s.q('.lg-set');
+      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => F.setSound(v) }));
+      box.append(K.el('div', { class: 'lg-srow' }, [K.el('span', {}, 'Pictures under words'), K.seg({ options: [['now', 'At once'], ['two', 'After two'], ['never', 'Never']], value: P.help, onChange: v => { P.set('help', v); tray(); } })]));
+      if (langs().length > 1 || G.mode === 'play') box.append(K.el('div', { class: 'lg-srow' }, [K.el('span', {}, 'Playground'), K.seg({ options: langs().map(l => [l, LANG[l].name]), value: G.mode === 'play' ? G.lang : P.pl, onChange: v => { startPlay(v); } })]));
+      box.append(K.el('button', { type: 'button', class: 'ck-b no lg-reset', onclick: async () => {
+        if (!(await F.confirm({ title: 'Start over?', text: 'All stars and pictures are wiped.', ok: 'Start over', no: true }))) return;
+        D.state = clean({}); D.save(); P.set('sc', 0); P.set('mode', ''); startScene(0);
+      } }, 'Start over'));
     }
 
     // =========================================================================
-    // Drawing: a paper diorama
+    // Animation: beats from the rules, played one after another; a tap plays them to the end
     // =========================================================================
-    let dims = null;
+    function play(list, done, from) {
+      anim = { list, i: 0, t: 0, from: from || cur() || snapOf(G.W), done };
+      if (K.still()) { finishAnim(); return; }
+      startBeat(); go();
+    }
+    let lastSnap = null;
+    function cur() { return anim ? (anim.i < anim.list.length ? anim.list[anim.i].s : anim.list[anim.list.length - 1].s) : lastSnap; }
+    function startBeat() {
+      const b = anim.list[anim.i]; if (!b) return;
+      b.fx.forEach(f => effect(f, b));
+    }
+    function frame(dt) {
+      const now = performance.now() / 1000;
+      if (anim) {
+        anim.t += dt;
+        while (anim && anim.t >= anim.list[anim.i].d) {
+          anim.t -= anim.list[anim.i].d; anim.from = anim.list[anim.i].s; anim.i++;
+          if (anim.i >= anim.list.length) { const d = anim.done; lastSnap = anim.from; anim = null; if (d) d(); break; }
+          startBeat();
+        }
+      }
+      fx = fx.filter(p => { p.t += dt; if (p.vx != null) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 600) * dt; } return p.t < p.life; });
+      bubbles.forEach(b => { b.t += dt; }); bubbles = bubbles.filter(b => b.t < b.life);
+      draw(now);
+      if (!anim && !fx.length && !bubbles.length && now > idleT) LP.stop();
+    }
+    function go() { idleT = performance.now() / 1000 + 2.5; LP.start(); }
+    function finishAnim() {
+      if (!anim) return;
+      const a = anim; anim = null;
+      for (let i = a.i + 1; i < a.list.length; i++) a.list[i].fx.forEach(f => { if (/strain|huff|shrug|splash|bridge|wake|zzz/.test(f.k)) effect(f, a.list[i], true); });
+      lastSnap = a.list[a.list.length - 1].s;
+      if (a.done) a.done();
+      draw();
+    }
+    function stopAnim() { anim = null; lastSnap = null; }
+    // what a beat does besides moving: sounds, puffs, little signs over heads
+    function effect(f, b, quiet) {
+      const now = performance.now() / 1000;
+      const ids = f.ids || [];
+      const say = (txt, k) => ids.forEach((id, j) => { const e = ent(id); if (e && e.cls === 'folk') fx.push({ k: 'sign', id, txt, t: -j * 0.06, life: 1.1, kind: k }); });
+      if (f.k === 'walk' && !quiet) { if (Math.random() < 0.5) F.play('tick', { loud: 0.4 }); }
+      else if (f.k === 'pick') { F.play('pick'); puff(ids[0], 4); }
+      else if (f.k === 'put') { F.play('put'); puff(ids[0], 7); }
+      else if (f.k === 'strain') { F.play('bad'); say('!', 'strain'); shake(5); }
+      else if (f.k === 'splash') { F.play('pour'); splash(f.p); }
+      else if (f.k === 'bridge') { F.play('thud'); splash(f.p); shake(4); }
+      else if (f.k === 'bump') { F.play('thud', { loud: 0.6 }); say('?', 'bump'); }
+      else if (f.k === 'shrug') { say('?', 'shrug'); if (F.soundOn) babble('eh', Object.assign({}, G.L.voice, { ask: 1, loud: 0.3 })); }
+      else if (f.k === 'huff') { say('hmph', 'huff'); if (F.soundOn) babble('hm', Object.assign({}, G.L.voice, { pitch: 120, loud: 0.35 })); }
+      else if (f.k === 'zzz') say('z', 'zzz');
+      else if (f.k === 'nod') say('♥', 'nod');
+      else if (f.k === 'wake') { F.play('pop'); say('!', 'wake'); }
+      void now;
+    }
+    function shake(px) { if (!K.still()) G.shake = { t: performance.now() / 1000, px }; }
+    const ent = id => G.W0.ents.find(e => e.id === id);
+    function puff(id, n) {
+      if (K.still() || !dims) return;
+      const p = pts(cur() || snapOf(G.W))[idx(id)]; if (!p) return;
+      for (let i = 0; i < n; i++) fx.push({ k: 'dust', x: p.x + (Math.random() - 0.5) * dims.unit * 0.5, y: p.y - 2, vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 40, g: 120, r: 2 + Math.random() * 3, t: 0, life: 0.45 });
+    }
+    function splash(p) {
+      if (K.still() || !dims) return;
+      for (let i = 0; i < 14; i++) fx.push({ k: 'drop', x: sx(p) + (Math.random() - 0.5) * dims.unit * 0.4, y: sy(p) - dims.unit * 0.1, vx: (Math.random() - 0.5) * 160, vy: -120 - Math.random() * 160, r: 2 + Math.random() * 2.5, t: 0, life: 0.7 });
+    }
+    const idx = id => G.W0.ents.findIndex(e => e.id === id);
+
+    // =========================================================================
+    // Where everything stands
+    // =========================================================================
     function layout() {
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h || !G) return;
       C.size(w, h);
-      const n = G.W.n, gaps = Math.max(1, n - 1);
-      // a long street on a narrow screen: spots keep a usable size and the view pans along (the camera follows the action)
-      const minStep = Math.min(36, h * 0.12);
-      let m = Math.max(26, w * 0.06), step = Math.max((w - 2 * m) / gaps, minStep), unit = Math.min(step * 0.92, h * 0.19, 92);
-      if (m < unit * 0.85) { m = unit * 0.85; step = Math.max((w - 2 * m) / gaps, minStep); unit = Math.min(step * 0.92, h * 0.19, 92); }
-      const ww = Math.max(w, 2 * m + gaps * step);
-      dims = { w, h, ww, m, n, unit, base: Math.min(h * 0.8, Math.max(h * 0.62, h - unit * 1.5)), step };
-      cam = K.clamp(cam, 0, ww - w); camSnap = true;
-      bgCache = null;
-      F.root.classList.toggle('lg-bigw', !!P.big);
-      if (!view) resetView(); else draw();
+      // one row of spots; on a tall stage the path snakes back along a second row, nearer, so everything is bigger
+      const n = G.W0.n, rows = h > w * 0.9 && n >= 4 ? 2 : 1, per = Math.ceil(n / rows), gaps = Math.max(1, per - 1);
+      let m = Math.max(24, w * 0.06), step = (w - 2 * m) / gaps, unit = Math.min(step * (rows > 1 ? 0.95 : 1.2), h * (rows > 1 ? 0.2 : 0.3), 104);
+      if (m < unit * 0.62) { m = unit * 0.62; step = (w - 2 * m) / gaps; unit = Math.min(step * (rows > 1 ? 0.95 : 1.2), h * (rows > 1 ? 0.2 : 0.3), 104); }
+      const X = [], Y = [];
+      let base, mid;
+      if (rows === 1) {
+        const zig = Math.min(unit * 0.3, h * 0.05) * (step < unit ? 1 : 0.4);
+        base = Math.min(h - unit * 0.95 - zig, Math.max(h * 0.58, h - unit * 1.7)); mid = 1e9;
+        for (let p = 0; p < n; p++) { X.push(m + p * step); Y.push(base + (p % 2 ? zig : -zig)); }
+      } else {
+        const y1 = h - unit * 0.72, y0 = Math.max(unit * 2.25, y1 - unit * 2.35);
+        base = y0; mid = (y0 + y1) / 2;
+        for (let p = 0; p < n; p++) { if (p < per) { X.push(m + p * step); Y.push(y0); } else { X.push(m + (per - 1 - (p - per)) * step); Y.push(y1); } }
+      }
+      dims = { w, h, m, n, unit, step, base, rows, mid, X, Y };
+      bg = null; draw();
     }
-    let cam = 0, camSnap = true;                                              // how far the view is panned along a long street
-    const sx = p => dims.m + p * dims.step - cam;
-    function camera(dt, pb) {
-      if (!dims || dims.ww <= dims.w + 1) { cam = 0; return; }
-      const W = G.W, s = anim && anim.i >= 0 ? anim.step : null;
-      let ids = s && s.who.length ? s.who : W.order.filter(id => W.ents[id].cls === 'folk');
-      if (!ids.length) ids = W.order;
-      const xs = ids.map(id => pb[id]).filter(Boolean).map(q => q.x + cam);
-      if (!xs.length) return;
-      const lo = Math.min.apply(null, xs), hi = Math.max.apply(null, xs);
-      let t = (lo + hi) / 2 - dims.w / 2;
-      if (hi - lo > dims.w - 60) t = lo - 40;                // more than fits: keep the first in view
-      t = K.clamp(t, 0, dims.ww - dims.w);
-      cam = dt == null ? t : cam + (t - cam) * Math.min(1, dt * 3.5);
-      if (Math.abs(t - cam) > 0.5) idle();
-    }
-    const sy = p => dims.base + Math.sin(p * 1.9 + 0.6) * dims.unit * 0.06;
-    // where each entity stands in a snapshot: grouped by spot, carried ones above their carrier
-    function points(snap) {
-      const W = G.W, out = {}, at = {};
-      W.order.forEach((id, k) => { const e = snap.e[k]; if (!e || e[1] || e[3]) return; (at[e[0]] = at[e[0]] || []).push(id); });
+    const sx = p => dims.X[K.clamp(Math.round(p), 0, dims.n - 1)];
+    const sy = p => dims.Y[K.clamp(Math.round(p), 0, dims.n - 1)];
+    const rowOf = y => (y > dims.mid ? 1 : 0);
+    const folkH = k => dims.unit * SHAPE[(FOLK[k] || {}).shape || 'round'][0];
+    const thingH = k => dims.unit * ({ stone: 0.7, bell: 0.7, lamp: 0.6, lamb: 0.45, basket: 0.5, jar: 0.5, log: 0.3, key: 0.25, pear: 0.36, fish: 0.3 }[k] || 0.5);
+    const placeH = k => dims.unit * ({ hut: 1.5, well: 1.3, tree: 1.6, pen: 0.6, kiln: 1.2, tower: 2.1, cave: 1.1, shrine: 1.05, cart: 0.65, dock: 0.2, river: 0.1 }[k] || 1);
+    // a snapshot → screen points by entity index: { x, y, up (carried), s (scale), br (in the water) }
+    function pts(snap) {
+      const E = G.W0.ents, out = [], at = {};
+      E.forEach((e, i) => { const s = snap[i]; if (!s || s[1] != null || s[3]) return; (at[s[0]] = at[s[0]] || []).push(i); });
       Object.keys(at).forEach(p => {
-        const ids = at[p].sort((a, b) => (W.ents[a].cls === 'folk') - (W.ents[b].cls === 'folk')), folk = ids.filter(i => W.ents[i].cls === 'folk'), th = ids.filter(i => W.ents[i].cls !== 'folk');
-        folk.forEach((id, k) => { out[id] = { x: sx(+p) + (k - (folk.length - 1) / 2) * dims.unit * 0.42, y: sy(+p) - (k % 2) * 3 }; });
-        th.forEach((id, k) => { out[id] = { x: sx(+p) + (k - (th.length - 1) / 2) * dims.unit * 0.36 + (folk.length ? dims.unit * 0.18 : 0), y: sy(+p) + dims.unit * 0.12 }; });
+        const list = at[p], x0 = sx(+p), y0 = sy(+p);
+        const places = list.filter(i => E[i].cls === 'place' && E[i].k !== 'river' && !snap[i][4]), front = list.filter(i => E[i].cls !== 'place' && !snap[i][4]);
+        list.forEach(i => { if (E[i].k === 'river' || snap[i][4]) out[i] = { x: x0, y: y0, br: snap[i][4], s: 1 }; });
+        places.forEach((i, k) => { out[i] = { x: x0 + (k - (places.length - 1) / 2) * dims.unit * 0.7, y: y0 - dims.unit * 0.12, s: places.length > 1 ? 0.8 : 0.94, place: 1 }; });
+        const things = front.filter(i => E[i].cls !== 'folk'), folk = front.filter(i => E[i].cls === 'folk');
+        const row = things.concat(folk), gap = Math.min(dims.unit * 0.5, dims.step * 0.9 / Math.max(1, row.length));
+        row.forEach((i, k) => { out[i] = { x: x0 + (k - (row.length - 1) / 2) * gap + (places.length && E[i].cls !== 'folk' ? 0 : 0), y: y0 + (E[i].cls === 'folk' ? dims.unit * 0.06 : dims.unit * 0.1), s: 1 }; });
       });
-      W.order.forEach((id, k) => { const e = snap.e[k]; if (e[3]) out[id] = { x: sx(e[0]), y: sy(e[0]) + dims.unit * 0.05, sunk: 1 }; });
-      for (let pass = 0; pass < 3; pass++) W.order.forEach((id, k) => {
-        const e = snap.e[k]; if (!e[1]) return; const c = out[e[1]]; if (!c) return;
-        const held = W.order.filter((j, q) => snap.e[q][1] === e[1]), idx = held.indexOf(id), carrier = W.ents[e[1]];
-        out[id] = { x: c.x, y: c.y - folkH(carrier) - dims.unit * 0.1 - idx * dims.unit * 0.3, up: 1 };
+      for (let pass = 0; pass < 3; pass++) E.forEach((e, i) => {
+        const s = snap[i]; if (!s || s[1] == null || s[3]) return;
+        const hs = (s[6] || [s[1]]).map(id => out[idx(id)]).filter(Boolean); if (!hs.length) return;
+        const c = hs.reduce((a, q) => ({ x: a.x + q.x / hs.length, y: Math.min(a.y, q.y) }), { x: 0, y: 1e9 });
+        const carrier = E[idx(s[1])], top = c.y - folkH(carrier.k) - dims.unit * 0.04;
+        const stacked = E.filter((f, j) => j < i && snap[j] && snap[j][1] === s[1] && !snap[j][3]).length;
+        out[i] = { x: c.x, y: top - stacked * dims.unit * 0.3, up: 1, s: e.cls === 'place' ? 0.55 : e.k === 'lamp' ? 0.8 : 0.9 };
       });
       return out;
     }
-    const folkH = e => dims.unit * (e.size === 'small' ? 0.62 : 0.86);
 
-    let camDt = 0;
-    function frame(dt) {
-      const now = performance.now() / 1000;
-      camDt = dt;
-      if (anim) {
-        if (anim.i < 0) { anim.wait -= dt; if (anim.wait <= 0 && anim.auto) nextStep(); }
-        else { anim.t += dt; if (anim.t >= anim.dur) { if (anim.auto) nextStep(); else anim.t = anim.dur; } }
-      }
-      if (view && view.say) view.say.t += dt;
-      drops = drops.filter(d => { d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vy += 300 * dt; return d.t < d.life; });
-      draw(now);
-      if (!anim && !(view && view.say && view.say.t < 6) && !drops.length && now > idleT) L2.stop();
-    }
-    function idle() { idleT = performance.now() / 1000 + 4; L2.start(); }
-
+    // =========================================================================
+    // Drawing
+    // =========================================================================
     function draw(now) {
-      if (!G || !dims || !view) return;
+      if (!G || !dims) return;
       now = now || performance.now() / 1000;
-      const g = C.clear(), W = G.W, look = LOOK[G.sc.lang] || LOOK.tup;
-      const a = anim, k = a && a.i >= 0 ? ease(Math.min(1, a.t / Math.max(0.01, a.dur))) : 1;
-      const from = a && a.i >= 0 ? a.from : view.snap, to = a && a.i >= 0 ? a.to : view.snap;
-      // day and night
-      let night = to.time === 'night' ? 1 : 0;
-      if (a && a.step && a.step.k === 'time') night = to.time === 'night' ? k : 1 - k;
-      if (G.sc.lang === 'hush') night = 1;
-      if (dims.ww > dims.w + 1) { camera(camSnap ? null : camDt, points(to)); camSnap = false; }
-      camDt = 0;
-      const bg = background(look, night > 0.5 && G.sc.lang !== 'hush' ? 1 : 0);
-      g.drawImage(bg, -cam, 0, dims.ww, dims.h);
-      if (night > 0 && night < 1) { g.globalAlpha = night; g.drawImage(background(look, 1), -cam, 0, dims.ww, dims.h); g.globalAlpha = 1; }
-      landmarks(g, W, from, to, k, look, night, now);
-      // where things should end up
-      if (P.hints !== 'hard' && G.phase !== 'watch') ghosts(g, W, look);
-      let pa = points(from), pb = points(to);
-      const order = W.order.slice().sort((x, y) => (W.ents[x].cls === 'folk') - (W.ents[y].cls === 'folk') || (pb[x] ? pb[x].y : 0) - (pb[y] ? pb[y].y : 0));
-      const held = [];
-      order.forEach(id => {
-        const ia = W.order.indexOf(id), sa = from.e[ia], sb = to.e[ia];
-        if (sb[4] && sa[4]) { hiddenMark(g, W.ents[id], sb[0], now); return; }
-        if (sb[1] || sa[1]) { held.push(id); return; }
-        drawEnt(g, id, pa, pb, k, sa, sb, now, night);
+      const g = C.clear(), look = LOOK[G.lang], E = G.W0.ents;
+      g.save();
+      if (G.shake && now - G.shake.t < 0.25) { const k = 1 - (now - G.shake.t) / 0.25; g.translate(Math.sin(now * 90) * G.shake.px * k, Math.cos(now * 70) * G.shake.px * 0.4 * k); }
+      g.drawImage(background(look), 0, 0, dims.w, dims.h);
+      const b = anim && anim.list[anim.i], k = b ? Math.min(1, anim.t / Math.max(0.01, b.d)) : 1;
+      const sa = anim ? anim.from : cur() || snapOf(G.W), sb = b ? b.s : sa;
+      const walkBeat = b && b.fx.some(f => f.k === 'walk'), kk = walkBeat ? k : ease(k);
+      const pa = pts(sa), pb = pts(sb), P2 = [];
+      E.forEach((e, i) => {
+        const A = pa[i] || pb[i], B = pb[i] || pa[i]; if (!A || !B) return;
+        P2[i] = { x: lerp(A.x, B.x, kk), y: lerp(A.y, B.y, kk), s: lerp(A.s || 1, B.s || 1, kk), up: B.up, br: B.br, moving: Math.abs(B.x - A.x) > 1 && k < 1, dx: B.x - A.x };
+        if (A.up !== B.up && e.cls !== 'folk') P2[i].y -= Math.sin(k * Math.PI) * dims.unit * 0.25;
       });
-      held.forEach(id => { const ia = W.order.indexOf(id); drawEnt(g, id, pa, pb, k, from.e[ia], to.e[ia], now, night); });
-      foreground(g, W, look, night, now, to, from, k);
-      emotes.forEach(em => bubble(g, em, pa, pb, k, now));
-      if (view.say) speech(g, now, pb);
-      drops.forEach(d => { g.globalAlpha = Math.max(0, 1 - d.t / d.life); g.fillStyle = d.c; g.beginPath(); g.arc(d.x, d.y, d.r, 0, 7); g.fill(); }); g.globalAlpha = 1;
+      G.P2 = P2;
+      const vis = i => sb[i] && !sb[i][3] && (!sa[i] || !sa[i][3] || k > 0.5);
+      // back row first; in a row: water, crossings, places, ghosts, things, folk, what is carried
+      const items = [];
+      E.forEach((e, i) => {
+        const q = P2[i]; if (!q || (!vis(i) && e.k !== 'river')) return;
+        const t = e.k === 'river' ? 0 : q.br ? 1 : q.up ? 5 : e.cls === 'place' ? 2 : e.cls === 'folk' ? 4 : 3;
+        items.push([rowOf(q.up ? q.y + folkH('nib') : q.y) * 10 + t, q.y, () => {
+          if (t === 0) { g.save(); g.translate(q.x, q.y); water(g, dims.unit, now); g.restore(); }
+          else if (t === 1) crossing(g, e, q);
+          else if (e.cls === 'place') placeAt(g, e, q, now);
+          else drawEnt(g, i, q, sb, now, b);
+        }]);
+      });
+      const darkness = G.W0.dark.some(Boolean);
+      if (!darkness) G.gs.forEach((q, gi) => items.push([rowOf(sy(q.p)) * 10 + 2.5, sy(q.p), () => ghost(g, q, gi, now)]));
+      items.sort((a, c) => a[0] - c[0] || a[1] - c[1]).forEach(x => x[2]());
+      dark(g, sb, P2, now);
+      if (darkness) G.gs.forEach((q, gi) => ghost(g, q, gi, now));
+      elder(g, now);
+      fx.forEach(p => particle(g, p, P2, now));
+      bubbles.forEach(q => speech(g, q, now));
+      if (cheerT > 0 && now - cheerT < 1.2 && !K.still()) sparkle(g, now - cheerT);
+      g.restore();
+      G.drawn = { sb, P2 };
     }
 
-    // ---- the background: sky, hills in layers of paper, the ground, kept until the size or place changes
-    function background(look, night) {
-      const key = G.sc.id + ':' + night + ':' + dims.ww + 'x' + dims.h;
-      bgCache = bgCache || {};
-      if (bgCache[key]) return bgCache[key];
+    function background(look) {
+      if (bg && bg.w === dims.w && bg.h === dims.h && bg.lang === G.lang) return bg.cv;
       const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement('canvas');
-      cv.width = Math.round(dims.ww * dpr); cv.height = Math.round(dims.h * dpr);
+      cv.width = Math.round(dims.w * dpr); cv.height = Math.round(dims.h * dpr);
       const g = cv.getContext('2d'); g.scale(dpr, dpr);
-      const w = dims.ww, h = dims.h, r = K.rng(G.sc.id + 'bg'), hush = G.sc.lang === 'hush', cam0 = cam;
-      cam = 0;                                                // the background is the whole street, unpanned
-      const dk = c => (night ? hexMix(c, NIGHT, hush ? 0.25 : 0.55) : c);
+      const w = dims.w, h = dims.h, r = K.rng(G.lang + 'bg'), hush = G.lang === 'hush';
       const sky = g.createLinearGradient(0, 0, 0, h * 0.7);
-      sky.addColorStop(0, dk(look.sky[0])); sky.addColorStop(1, dk(look.sky[1]));
+      sky.addColorStop(0, look.sky[0]); sky.addColorStop(1, look.sky[1]);
       g.fillStyle = sky; g.fillRect(0, 0, w, h);
-      if (night && !hush) {
-        g.fillStyle = 'rgba(255,248,220,.85)';
-        for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h * 0.42, s = 0.8 + r() * 1.4; star(g, x, y, s); }
-        g.fillStyle = '#f3ecd2'; g.beginPath(); g.arc(w * 0.82, h * 0.14, h * 0.05, 0, 7); g.fill();
-        g.fillStyle = dk(look.sky[0]); g.beginPath(); g.arc(w * 0.82 + h * 0.022, h * 0.13, h * 0.045, 0, 7); g.fill();
-      } else if (!hush) {
+      if (!hush) {
         g.fillStyle = 'rgba(255,252,240,.7)';
-        for (let i = 0; i < 3; i++) cloud(g, w * (0.15 + i * 0.33 + r() * 0.1), h * (0.1 + r() * 0.12), h * (0.04 + r() * 0.02));
-        g.fillStyle = 'rgba(255,236,170,.9)'; g.beginPath(); g.arc(w * 0.86, h * 0.13, h * 0.045, 0, 7); g.fill();
-      }
-      if (hush) {                                             // the roof of the quarry
-        g.fillStyle = dk('#2d2823');
+        for (let i = 0; i < 3; i++) cloud(g, w * (0.15 + i * 0.33 + r() * 0.1), h * (0.1 + r() * 0.12), Math.min(h, w) * (0.04 + r() * 0.02));
+        g.fillStyle = 'rgba(255,236,170,.9)'; g.beginPath(); g.arc(w * 0.86, h * 0.13, Math.min(h, w) * 0.045, 0, 7); g.fill();
+      } else {
+        g.fillStyle = '#2d2823';
         g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); g.lineTo(w, h * 0.12);
         for (let x = w; x >= 0; x -= w / 14) g.lineTo(x, h * (0.12 + r() * 0.1));
         g.closePath(); g.fill();
+        g.fillStyle = 'rgba(160,220,200,.5)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(r() * w, h * (0.25 + r() * 0.3), 1 + r() * 1.5, 0, 7); g.fill(); }
       }
-      const hz = dims.base - dims.unit * 0.9;                // the far edge of the ground
+      const hz = dims.base - dims.unit * 0.9;
       look.hills.forEach((c, i) => {
         const rise = Math.max(dims.unit * (2.3 - i * 0.62), (hz - h * 0.3) * (1 - i * 0.28)), top = Math.max(h * 0.18, hz - rise), amp = Math.max(dims.unit * (0.75 - i * 0.14), rise * 0.28);
         const path = new Path2D(); path.moveTo(0, h);
@@ -1606,54 +1112,42 @@
         path.lineTo(0, prevy);
         for (let j = 1; j <= n; j++) { const x = (w * j) / n, y = top + amp * (r() - 0.5) * 2; path.quadraticCurveTo((prevx + x) / 2, Math.min(prevy, y) - amp * 0.6, x, y); prevx = x; prevy = y; }
         path.lineTo(w, h); path.closePath();
-        paper(g, path, dk(c), 2.5);
+        paper(g, path, c, 2.5);
       });
-      // the ground and its path
-      const gpath = new Path2D(); gpath.moveTo(0, h); gpath.lineTo(0, hz + dims.unit * 0.1);
-      gpath.bezierCurveTo(w * 0.3, hz - dims.unit * 0.08, w * 0.7, hz + dims.unit * 0.18, w, hz); gpath.lineTo(w, h); gpath.closePath();
-      paper(g, gpath, dk(look.ground), 3);
-      const pp = new Path2D(); const y0 = dims.base;
-      pp.moveTo(0, y0 + dims.unit * 0.16);
-      for (let x = 0; x <= w; x += 8) pp.lineTo(x, y0 + Math.sin((x - dims.m) / dims.step * 1.9 + 0.6) * dims.unit * 0.06 + dims.unit * 0.16);
-      for (let x = w; x >= 0; x -= 8) pp.lineTo(x, y0 + Math.sin((x - dims.m) / dims.step * 1.9 + 0.6) * dims.unit * 0.06 - dims.unit * 0.1);
-      pp.closePath();
-      g.fillStyle = dk(look.path); g.fill(pp);
-      // the spots: flat stones along the path
-      for (let p = 0; p < dims.n; p++) { g.fillStyle = dk(hexMix(look.path, '#000000', 0.1)); g.beginPath(); g.ellipse(sx(p), sy(p) + dims.unit * 0.03, dims.unit * 0.22, dims.unit * 0.06, 0, 0, 7); g.fill(); }
-      // grass tufts and pebbles for texture
-      g.strokeStyle = dk(hexMix(look.ground, '#000000', 0.25)); g.lineWidth = 1;
-      for (let i = 0; i < 40; i++) { const x = r() * w, y = dims.base + dims.unit * 0.3 + r() * (h - dims.base); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 5); g.moveTo(x, y); g.lineTo(x + 2, y - 6); g.stroke(); }
-      // paper grain
-      g.fillStyle = night ? 'rgba(255,255,255,.025)' : 'rgba(80,60,30,.035)';
+      const gp = new Path2D(); gp.moveTo(0, h); gp.lineTo(0, hz + dims.unit * 0.1);
+      gp.bezierCurveTo(w * 0.3, hz - dims.unit * 0.08, w * 0.7, hz + dims.unit * 0.18, w, hz); gp.lineTo(w, h); gp.closePath();
+      paper(g, gp, look.ground, 3);
+      // the path: through every spot, out of the picture at both ends
+      const pp = new Path2D(), X = dims.X, Y = dims.Y, last = dims.n - 1, out = dims.rows > 1 ? -1 : 1;
+      pp.moveTo(0, Y[0]);
+      for (let p = 0; p <= last; p++) {
+        if (p && Y[p] !== Y[p - 1]) { const ex = X[p] + dims.step * 0.55; pp.bezierCurveTo(ex, Y[p - 1], ex, Y[p], X[p], Y[p]); }
+        else if (p) { const cx = (X[p - 1] + X[p]) / 2; pp.quadraticCurveTo(cx, (Y[p - 1] + Y[p]) / 2 + (p % 2 ? 2 : -2), X[p], Y[p]); }
+        else pp.lineTo(X[0], Y[0]);
+      }
+      pp.lineTo(out > 0 ? w : 0, Y[last]);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.strokeStyle = K.mix(look.path, '#000000', 0.2); g.lineWidth = dims.unit * 0.42 + 2; g.stroke(pp);
+      g.strokeStyle = look.path; g.lineWidth = dims.unit * 0.42; g.stroke(pp);
+      for (let p = 0; p < dims.n; p++) { g.fillStyle = K.mix(look.path, '#000000', 0.1); g.beginPath(); g.ellipse(sx(p), sy(p) + dims.unit * 0.03, dims.unit * 0.22, dims.unit * 0.06, 0, 0, 7); g.fill(); }
+      g.strokeStyle = K.mix(look.ground, '#000000', 0.25); g.lineWidth = 1;
+      for (let i = 0; i < 40; i++) { const x = r() * w, y = dims.base + dims.unit * 0.3 + r() * Math.max(0, h - dims.base); g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 5); g.moveTo(x, y); g.lineTo(x + 2, y - 6); g.stroke(); }
+      g.fillStyle = hush ? 'rgba(255,255,255,.025)' : 'rgba(80,60,30,.035)';
       for (let i = 0; i < 500; i++) g.fillRect(r() * w, r() * h, 1.2, 1.2);
-      cam = cam0;
-      bgCache[key] = cv;
+      bg = { w: dims.w, h: dims.h, lang: G.lang, cv };
       return cv;
     }
-    function paper(g, path, fill, lift) {                    // a cut-out: its shadow, the paper, an inked edge
+    function paper(g, path, fill, lift) {
       g.save(); g.translate(0, lift || 2.5); g.fillStyle = 'rgba(40,28,16,.18)'; g.fill(path); g.restore();
       g.fillStyle = fill; g.fill(path);
       g.strokeStyle = K.alpha(INK, 0.55); g.lineWidth = 1.4; g.lineJoin = 'round'; g.stroke(path);
     }
-    function star(g, x, y, s) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? s * 0.4 : s * 1.6; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
     function cloud(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.arc(x + r * 1.1, y + r * 0.2, r * 0.8, 0, 7); g.arc(x - r * 1.1, y + r * 0.25, r * 0.7, 0, 7); g.fill(); }
-    const ink = (g, wdt) => { g.strokeStyle = INK; g.lineWidth = wdt || Math.max(1.3, dims.unit * 0.028); g.lineJoin = 'round'; g.lineCap = 'round'; };
+    const ink = (g, wdt) => { g.strokeStyle = INK; g.lineWidth = wdt || Math.max(1.3, (dims ? dims.unit : 50) * 0.028); g.lineJoin = 'round'; g.lineCap = 'round'; };
     function cut(g, fill, lift) { g.save(); g.translate(0, lift == null ? 2 : lift); g.fillStyle = 'rgba(40,28,16,.2)'; g.fill(); g.restore(); g.fillStyle = fill; g.fill(); ink(g); g.stroke(); }
+    const same = c => c;
 
-    // ---- landmarks
-    function landmarks(g, W, from, to, k, look, night, now) {
-      const u = dims.unit, dk = c => (night > 0.5 && G.sc.lang !== 'hush' ? hexMix(c, NIGHT, 0.35) : c);
-      W.land.forEach((l, p) => {
-        if (!l) return;
-        const x = sx(p), y = sy(p) - (WET[l] ? 0 : dims.unit * 0.2);
-        g.save(); g.translate(x, y); if (!WET[l]) g.scale(0.94, 0.94);
-        LM[l] && LM[l](g, u, dk, { p, W, open: to.open[p], was: from.open[p], k, bridge: to.bridge[p] || (from.bridge[p] && k > 0.5), night, now, look });
-        g.restore();
-      });
-      // rubble where the roof came down
-      W.land.forEach((l, p) => { const f = to.fall[p] ? (from.fall[p] ? 1 : k) : 0; if (W.loose[p]) looseRock(g, sx(p), sy(p), u, f, now); });
-    }
-    const WET = { river: 1, ford: 1, dock: 1, pool: 1, reeds: 1, bridge: 1, shaft: 1 };
+    // ---- places
     const LM = {
       well(g, u, dk) {
         g.beginPath(); g.rect(-u * 0.36, -u * 0.5, u * 0.72, u * 0.5); cut(g, dk('#b9b2a4'));
@@ -1682,39 +1176,13 @@
         g.beginPath(); g.rect(-u * 0.56, -u * 0.42, u * 1.12, u * 0.07); cut(g, dk('#d8b07a'), 1);
         g.beginPath(); g.rect(-u * 0.56, -u * 0.2, u * 1.12, u * 0.07); cut(g, dk('#d8b07a'), 1);
       },
-      gate(g, u, dk, o) {
-        const open = o.open ? (o.was ? 1 : o.k) : (o.was ? 1 - o.k : 0);
-        [-0.42, 0.42].forEach(x => { g.beginPath(); g.rect(x * u - u * 0.06, -u * 0.85, u * 0.12, u * 0.85); cut(g, dk('#8f6a45')); });
-        g.save(); g.translate(-u * 0.36, 0); g.scale(Math.cos(open * 1.35), 1);
-        g.beginPath(); g.rect(0, -u * 0.7, u * 0.72, u * 0.08); g.rect(0, -u * 0.36, u * 0.72, u * 0.08); cut(g, dk('#c79a62'), 1);
-        g.beginPath(); g.moveTo(u * 0.04, -u * 0.3); g.lineTo(u * 0.68, -u * 0.64); ink(g); g.stroke();
-        g.restore();
-      },
       river(g, u, dk, o) { water(g, u, dk, o, 0.6); },
-      ford(g, u, dk, o) { water(g, u, dk, o, o.night > 0.5 ? 0.25 : 0.6, true); },
-      bridge(g, u, dk) { g.beginPath(); g.moveTo(-u * 0.7, u * 0.05); g.quadraticCurveTo(0, -u * 0.35, u * 0.7, u * 0.05); g.lineTo(u * 0.7, u * 0.14); g.quadraticCurveTo(0, -u * 0.24, -u * 0.7, u * 0.14); g.closePath(); cut(g, dk('#a77b4e')); },
-      mill(g, u, dk, o) {
-        g.beginPath(); g.rect(-u * 0.6, -u * 1.05, u * 0.8, u * 1.05); cut(g, dk('#dccaa6'));
-        g.beginPath(); g.moveTo(-u * 0.7, -u * 1); g.lineTo(-u * 0.2, -u * 1.45); g.lineTo(u * 0.3, -u * 1); g.closePath(); cut(g, dk('#8c5d3c'));
-        const t = (o.now || 0) * 0.6; g.save(); g.translate(u * 0.36, -u * 0.45);
-        g.beginPath(); g.arc(0, 0, u * 0.42, 0, 7); cut(g, dk('#b0875a'), 1);
-        ink(g); for (let i = 0; i < 6; i++) { const a = t + i * Math.PI / 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * u * 0.42, Math.sin(a) * u * 0.42); g.stroke(); }
-        g.restore();
-        g.beginPath(); g.rect(-u * 0.38, -u * 0.38, u * 0.18, u * 0.38); cut(g, dk('#6c4a30'), 0);
-      },
       kiln(g, u, dk, o) {
         g.beginPath(); g.moveTo(-u * 0.62, 0); g.bezierCurveTo(-u * 0.62, -u * 1.1, u * 0.62, -u * 1.1, u * 0.62, 0); g.closePath(); cut(g, dk('#c77b52'));
         g.beginPath(); g.rect(u * 0.18, -u * 1.25, u * 0.16, u * 0.5); cut(g, dk('#9e5a3b'));
         g.beginPath(); g.moveTo(-u * 0.2, 0); g.lineTo(-u * 0.2, -u * 0.3); g.arc(0, -u * 0.3, u * 0.2, Math.PI, 0); g.lineTo(u * 0.2, 0); g.closePath();
         const fl = 0.75 + 0.25 * Math.sin((o.now || 0) * 7); cut(g, dk(K.mix('#f6a33a', '#ffd36a', fl)), 0);
         g.strokeStyle = K.alpha(INK, 0.3); g.lineWidth = 1; [-0.4, 0, 0.4].forEach(x => { g.beginPath(); g.moveTo(x * u, -u * 0.62); g.lineTo(x * u + u * 0.1, -u * 0.5); g.stroke(); });
-      },
-      stall(g, u, dk) {
-        [-0.5, 0.5].forEach(x => { g.beginPath(); g.rect(x * u - u * 0.04, -u * 1.05, u * 0.08, u * 1.05); cut(g, dk('#8b6440')); });
-        g.beginPath(); g.rect(-u * 0.55, -u * 0.5, u * 1.1, u * 0.12); cut(g, dk('#c79a62'));
-        g.beginPath(); g.moveTo(-u * 0.68, -u * 1); g.lineTo(u * 0.68, -u * 1); g.lineTo(u * 0.56, -u * 1.26); g.lineTo(-u * 0.56, -u * 1.26); g.closePath(); cut(g, dk('#f1e5c8'));
-        g.save(); g.clip(); g.fillStyle = dk(LOOK.mbe.accent); for (let i = -4; i < 4; i += 2) { g.fillRect(i * u * 0.17, -u * 1.3, u * 0.17, u * 0.35); } g.restore();
-        g.beginPath(); g.moveTo(-u * 0.68, -u * 1); g.lineTo(u * 0.68, -u * 1); g.lineTo(u * 0.56, -u * 1.26); g.lineTo(-u * 0.56, -u * 1.26); g.closePath(); ink(g); g.stroke();
       },
       tower(g, u, dk) {
         g.beginPath(); g.moveTo(-u * 0.34, 0); g.lineTo(-u * 0.26, -u * 1.7); g.lineTo(u * 0.26, -u * 1.7); g.lineTo(u * 0.34, 0); g.closePath(); cut(g, dk('#c8bfb0'));
@@ -1727,105 +1195,65 @@
         g.beginPath(); g.moveTo(-u * 0.75, 0); g.bezierCurveTo(-u * 0.8, -u * 1.4, u * 0.8, -u * 1.4, u * 0.75, 0); g.closePath(); cut(g, dk('#8a7f70'));
         g.beginPath(); g.moveTo(-u * 0.42, 0); g.bezierCurveTo(-u * 0.45, -u * 0.9, u * 0.45, -u * 0.9, u * 0.42, 0); g.closePath(); g.fillStyle = '#1d1915'; g.fill(); ink(g); g.stroke();
       },
-      ledge(g, u, dk) {
-        g.beginPath(); g.moveTo(-u * 0.6, u * 0.1); g.lineTo(-u * 0.55, -u * 0.25); g.lineTo(u * 0.9, -u * 0.25); g.lineTo(u * 1.1, u * 0.1); g.closePath(); cut(g, dk('#a39578'));
-        g.beginPath(); g.moveTo(u * 0.2, -u * 0.25); g.lineTo(u * 0.5, -u * 1.6); g.lineTo(u * 1.2, -u * 1.9); g.lineTo(u * 1.3, -u * 0.25); g.closePath(); cut(g, dk('#8d8068'));
-        g.strokeStyle = K.alpha(INK, 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(u * 0.6, -u * 1.2); g.lineTo(u * 0.8, -u * 0.8); g.lineTo(u * 0.7, -u * 0.5); g.stroke();
-      },
       dock(g, u, dk, o) { water(g, u, dk, o, 0.6); g.beginPath(); g.rect(-u * 0.55, -u * 0.1, u * 1.1, u * 0.12); cut(g, dk('#a77b4e')); [-0.45, 0, 0.45].forEach(x => { g.beginPath(); g.rect(x * u - u * 0.04, -u * 0.02, u * 0.08, u * 0.26); cut(g, dk('#7d5a3a'), 0); }); },
-      field(g, u, dk) { g.strokeStyle = dk('#8b9a3c'); g.lineWidth = 2; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * u * 0.16, 0); g.quadraticCurveTo(i * u * 0.16 + 3, -u * 0.25, i * u * 0.16 + 1, -u * 0.45); g.stroke(); g.fillStyle = dk('#d8b44a'); g.beginPath(); g.ellipse(i * u * 0.16 + 1, -u * 0.5, u * 0.035, u * 0.08, 0.2, 0, 7); g.fill(); } },
-      shed(g, u, dk) { g.beginPath(); g.rect(-u * 0.45, -u * 0.6, u * 0.9, u * 0.6); cut(g, dk('#b48b5e')); g.beginPath(); g.moveTo(-u * 0.55, -u * 0.55); g.lineTo(u * 0.55, -u * 0.8); g.lineTo(u * 0.55, -u * 0.62); g.lineTo(-u * 0.55, -u * 0.38); g.closePath(); cut(g, dk('#6f7a7f')); g.beginPath(); g.rect(-u * 0.14, -u * 0.4, u * 0.28, u * 0.4); cut(g, dk('#6c4a30'), 0); },
-      ridge(g, u, dk) { g.beginPath(); g.moveTo(-u * 0.8, u * 0.1); g.quadraticCurveTo(-u * 0.3, -u * 0.7, 0, -u * 0.7); g.quadraticCurveTo(u * 0.3, -u * 0.7, u * 0.8, u * 0.1); g.closePath(); cut(g, dk('#9aa86b')); g.beginPath(); g.moveTo(0, -u * 0.7); g.lineTo(0, -u * 1.15); g.lineTo(u * 0.3, -u * 1.05); g.lineTo(0, -u * 0.95); ink(g); g.fillStyle = dk('#e0634e'); g.fill(); g.stroke(); },
-      reeds() {},
       shrine(g, u, dk) { g.beginPath(); g.rect(-u * 0.4, -u * 0.06, u * 0.8, u * 0.06); g.rect(-u * 0.32, -u * 0.95, u * 0.08, u * 0.9); g.rect(u * 0.24, -u * 0.95, u * 0.08, u * 0.9); cut(g, dk('#a0453a')); g.beginPath(); g.moveTo(-u * 0.55, -u * 0.95); g.quadraticCurveTo(0, -u * 1.08, u * 0.55, -u * 0.95); g.lineTo(u * 0.5, -u * 0.85); g.lineTo(-u * 0.5, -u * 0.85); g.closePath(); cut(g, dk('#3d3530')); },
-      arch(g, u, dk) { g.beginPath(); g.moveTo(-u * 0.6, 0); g.lineTo(-u * 0.6, -u * 0.9); g.arc(0, -u * 0.9, u * 0.6, Math.PI, 0); g.lineTo(u * 0.6, 0); g.lineTo(u * 0.38, 0); g.lineTo(u * 0.38, -u * 0.9); g.arc(0, -u * 0.9, u * 0.38, 0, Math.PI, true); g.lineTo(-u * 0.38, 0); g.closePath(); cut(g, dk('#b6ab98')); },
-      cart(g, u, dk) { g.beginPath(); g.moveTo(-u * 0.55, -u * 0.55); g.lineTo(u * 0.55, -u * 0.55); g.lineTo(u * 0.45, -u * 0.2); g.lineTo(-u * 0.45, -u * 0.2); g.closePath(); cut(g, dk('#b5763a')); [-0.3, 0.3].forEach(x => { g.beginPath(); g.arc(x * u, -u * 0.14, u * 0.14, 0, 7); cut(g, dk('#6c4a30'), 1); }); g.beginPath(); g.moveTo(u * 0.55, -u * 0.45); g.lineTo(u * 0.9, -u * 0.3); ink(g); g.stroke(); },
-      shaft(g, u, dk) { g.beginPath(); g.ellipse(0, u * 0.02, u * 0.48, u * 0.14, 0, 0, 7); g.fillStyle = '#14110e'; g.fill(); ink(g); g.stroke(); [-0.5, 0.5].forEach(x => { g.beginPath(); g.rect(x * u - u * 0.05, -u * 1.0, u * 0.1, u * 1.0); cut(g, dk('#8f6a45')); }); g.beginPath(); g.rect(-u * 0.58, -u * 1.05, u * 1.16, u * 0.1); cut(g, dk('#8f6a45')); g.beginPath(); g.moveTo(0, -u * 0.95); g.lineTo(0, -u * 0.25); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); },
-      pool(g, u, dk, o) { water(g, u, dk, o, 0.5); }
+      cart(g, u, dk) { g.beginPath(); g.moveTo(-u * 0.55, -u * 0.55); g.lineTo(u * 0.55, -u * 0.55); g.lineTo(u * 0.45, -u * 0.2); g.lineTo(-u * 0.45, -u * 0.2); g.closePath(); cut(g, dk('#b5763a')); [-0.3, 0.3].forEach(x => { g.beginPath(); g.arc(x * u, -u * 0.14, u * 0.14, 0, 7); cut(g, dk('#6c4a30'), 1); }); g.beginPath(); g.moveTo(u * 0.55, -u * 0.45); g.lineTo(u * 0.9, -u * 0.3); ink(g); g.stroke(); }
     };
-    function water(g, u, dk, o, deep, ford) {
-      const w2 = dims.step * 0.62, wav = (o.now || 0) * 2;
+    function water(g, u, now) {
+      const w2 = Math.min(dims.step * 0.6, u * 0.62), wav = (now || 0) * 2, look = LOOK[G.lang];
       g.beginPath(); g.moveTo(-w2, -u * 0.12); g.quadraticCurveTo(0, -u * 0.22, w2, -u * 0.12); g.lineTo(w2 * 1.1, u * 0.36); g.quadraticCurveTo(0, u * 0.46, -w2 * 1.1, u * 0.36); g.closePath();
       g.save(); g.translate(0, 2); g.fillStyle = 'rgba(40,28,16,.18)'; g.fill(); g.restore();
-      g.fillStyle = dk(K.mix(o.look.water, '#ffffff', ford && deep < 0.5 ? 0.35 : 0)); g.fill(); ink(g); g.stroke();
+      g.fillStyle = look.water; g.fill(); ink(g); g.stroke();
       g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1.4;
       for (let i = 0; i < 3; i++) { const yy = -u * 0.02 + i * u * 0.12, off = Math.sin(wav + i) * 4; g.beginPath(); g.moveTo(-w2 * 0.6 + off, yy); g.quadraticCurveTo(-w2 * 0.3 + off, yy - 4, off, yy); g.quadraticCurveTo(w2 * 0.3 + off, yy + 4, w2 * 0.6 + off, yy); g.stroke(); }
-      if (ford && deep < 0.5) { g.fillStyle = dk('#a89f8e'); [-0.4, 0, 0.4].forEach(x => { g.beginPath(); g.ellipse(x * w2, u * 0.12, u * 0.12, u * 0.05, 0, 0, 7); g.fill(); ink(g); g.stroke(); }); }
     }
-    function looseRock(g, x, y, u, f, now) {
-      if (f >= 1) {                                         // a heap of rubble across the way
-        g.save(); g.translate(x, y);
-        [[-0.35, 0, 0.3], [0.3, 0, 0.28], [0, -0.25, 0.32], [-0.15, -0.55, 0.22], [0.2, -0.5, 0.2]].forEach(q => { g.beginPath(); g.arc(q[0] * u, q[1] * u - u * 0.15, q[2] * u, 0, 7); cut(g, '#857867', 1); });
-        g.restore(); return;
-      }
-      const top = dims.h * 0.16, yy = lerp(top + u * 0.2, y - u * 0.4, ease(f));
-      g.save(); g.translate(x, f > 0 ? yy : top + u * 0.2);
-      g.beginPath(); g.moveTo(-u * 0.4, -u * 0.2); g.lineTo(-u * 0.15, u * 0.25); g.lineTo(u * 0.2, u * 0.15); g.lineTo(u * 0.42, -u * 0.2); g.closePath(); cut(g, '#857867', 1);
+    function crossing(g, e, p) {                               // what lies in the water and makes a way over it
+      const u = dims.unit, w2 = Math.min(dims.step * 0.6, u * 0.62);
+      g.save(); g.translate(p.x, p.y);
+      if (e.k === 'stone') { g.beginPath(); g.ellipse(0, u * 0.02, u * 0.4, u * 0.15, 0, 0, 7); cut(g, '#a8a198', 1); }
+      else { g.beginPath(); g.rect(-w2 * 1.05, -u * 0.12, w2 * 2.1, u * 0.2); cut(g, e.k === 'tree' ? '#8a6240' : '#9b6d42', 1); g.beginPath(); g.ellipse(w2 * 1.05, -u * 0.02, u * 0.06, u * 0.1, 0, 0, 7); cut(g, '#d8b07a', 0); if (e.k === 'tree') { g.beginPath(); g.arc(-w2 * 1.1, -u * 0.12, u * 0.22, 0, 7); cut(g, '#6f9d54', 0); } }
       g.restore();
-      if (!f) { g.strokeStyle = 'rgba(230,200,140,.45)'; g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x - u * 0.3, top + u * 0.5); g.lineTo(x - u * 0.2, top + u * 0.8); g.moveTo(x + u * 0.25, top + u * 0.45); g.lineTo(x + u * 0.3, top + u * 0.7); g.stroke(); g.setLineDash([]); }
     }
-    function foreground(g, W, look, night, now, to) {
-      const u = dims.unit;
-      W.land.forEach((l, p) => {                              // reeds stand in front of whoever is in them
-        if (l !== 'reeds') return;
-        const x = sx(p), y = sy(p);
-        for (let i = -4; i <= 4; i++) { const xx = x + i * u * 0.11, hh = u * (0.9 + ((i * 7 + p) % 3) * 0.15), sway = Math.sin(now * 1.5 + i) * 2; g.beginPath(); g.moveTo(xx - 2, y + u * 0.18); g.quadraticCurveTo(xx + sway, y - hh * 0.5, xx + sway * 2, y - hh); g.lineTo(xx + 2, y + u * 0.18); g.closePath(); g.fillStyle = night > 0.5 ? '#3f5a3a' : '#7f9f4c'; g.fill(); ink(g, 1); g.stroke(); g.fillStyle = '#7a4f2e'; g.beginPath(); g.ellipse(xx + sway * 2, y - hh, 2.2, 5, 0, 0, 7); g.fill(); }
-      });
-      // darkness: what no lamp lights stays dark
-      if (W.dark.some(Boolean)) {
-        const lamps = [];
-        W.order.forEach((id, k) => { const e = W.ents[id]; if (e.kind !== 'lamp' || to.e[k][3]) return; const pt = points(to)[id]; if (pt) lamps.push(pt); });
-        W.dark.forEach((d, p) => {
-          if (!d) return;
-          const x = sx(p), y = sy(p), lit = lamps.some(q => Math.abs(q.x - x) <= dims.step * 1.1);
-          if (lit) return;
-          // the dark: a band of shadow with soft sides, darkest at the floor, a few glints of wet rock
-          const x0 = x - dims.step * 0.62, x1 = x + dims.step * 0.62, top = dims.h * 0.1;
-          const gr = g.createLinearGradient(x0, 0, x1, 0);
-          gr.addColorStop(0, 'rgba(12,10,8,0)'); gr.addColorStop(0.18, 'rgba(12,10,8,.86)'); gr.addColorStop(0.82, 'rgba(12,10,8,.86)'); gr.addColorStop(1, 'rgba(12,10,8,0)');
-          g.fillStyle = gr; g.fillRect(x0, top, x1 - x0, dims.h - top);
-          g.fillStyle = 'rgba(255,240,200,.18)'; for (let i = 0; i < 4; i++) { const gx = x + Math.sin(p * 3.1 + i * 2.3) * dims.step * 0.3, gy = dims.base - dims.unit * (0.4 + i * 0.45); g.beginPath(); g.arc(gx, gy, 1.4, 0, 7); g.fill(); }
-        });
-        lamps.forEach(q => { const gr = g.createRadialGradient(q.x, q.y - u * 0.3, 2, q.x, q.y - u * 0.3, dims.step * 1.3); gr.addColorStop(0, 'rgba(255,214,120,.28)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gr; g.fillRect(q.x - dims.step * 1.4, 0, dims.step * 2.8, dims.h); });
-      }
+    function placeAt(g, e, p, now) {
+      const u = dims.unit, wg = wiggle(e.id, now);
+      g.save(); g.translate(p.x, p.y); g.rotate(wg * 0.06); g.scale(p.s * (1 + Math.abs(wg) * 0.04), p.s * (1 - Math.abs(wg) * 0.03));
+      if (LM[e.k]) LM[e.k](g, u, same, { now }); else if (e.k === 'dock') {}
+      g.restore();
     }
+    const wiggle = (id, now) => { const t = now - (wig[id] || -9); return t < 0.5 && !K.still() ? Math.sin(t * 30) * (1 - t / 0.5) : 0; };
 
-    // ---- folk and things
-    function drawEnt(g, id, pa, pb, k, sa, sb, now, night) {
-      const W = G.W, e = W.ents[id], A = pa[id], B = pb[id];
-      if (!A || !B) return;
-      let x = lerp(A.x, B.x, k), y = lerp(A.y, B.y, k);
-      const s = anim && anim.i >= 0 ? anim.step : null, mine = s && s.who.indexOf(id) >= 0;
-      const walking = Math.abs(B.x - A.x) > 1 && k < 1 && e.cls === 'folk';
-      if (walking) y -= Math.abs(Math.sin(k * Math.abs(B.x - A.x) / dims.unit * 3.2)) * dims.unit * 0.08;
-      if (A.up !== B.up && e.cls !== 'folk') y -= Math.sin(k * Math.PI) * dims.unit * 0.25;
-      if (s && mine && k < 1) {
-        if (s.k === 'bump') x += Math.sin(k * Math.PI * 3) * dims.unit * 0.06 * (k > 0.6 ? 1 : 0);
-        if (s.k === 'strain') x += Math.sin(now * 50) * 1.5;
-        if (s.k === 'refuse' || s.k === 'huff') x += Math.sin(k * Math.PI * 6) * 2.5;
-        if (s.k === 'startle' && id === s.who[1]) y -= Math.sin(k * Math.PI) * dims.unit * 0.3;
-        if (s.k === 'nod') y += Math.sin(k * Math.PI * 4) * 1.5;
-      }
-      if (s && s.what && s.what.indexOf(id) >= 0 && (s.k === 'thud' || s.k === 'strain')) x += Math.sin(now * 40) * 1.2;
-      const z = sb[2] && (sa[2] || k > 0.5);
-      if (sb[3]) { if (e.kind === 'stone' || e.kind === 'log') sunkStone(g, e, x, y, sa[3] ? 1 : k); return; }
+    // ---- things and folk
+    function drawEnt(g, i, p, sb, now, b) {
+      const e = G.W0.ents[i], s = sb[i];
       if (e.cls === 'folk') {
-        const face = Math.sign(B.x - A.x) || e.face || 1; if (Math.abs(B.x - A.x) > 1) e.face = face;
-        const tsnap = anim && anim.i >= 0 ? anim.to : view.snap;
-        folk(g, e, x, y, { face: e.face || 1, walk: walking ? k * Math.abs(B.x - A.x) / dims.unit * 3.2 : 0, z, now, carry: tsnap.e.some(q => q[1] === id), mood: mine ? s.k : '', night });
-      } else thing(g, e, x, y, now, night, B.up);
+        const mine = b && b.fx.some(f => f.ids && f.ids.indexOf(e.id) >= 0) ? b.fx.find(f => f.ids && f.ids.indexOf(e.id) >= 0).k : '';
+        if (p.dx) e.face = Math.sign(p.dx);
+        const carrying = sb.some(q => q && q[6] && q[6].indexOf(e.id) >= 0 && !q[3]);
+        const walkPh = p.moving ? (now * 9 + i) : 0;
+        let y = p.y, x = p.x;
+        if (p.moving) y -= Math.abs(Math.sin(walkPh)) * dims.unit * 0.07;
+        if (mine === 'strain') x += Math.sin(now * 50) * 1.5;
+        if (mine === 'huff') x += Math.sin(now * 30) * 1.2;
+        const cheer = cheerT > 0 && now - cheerT < 1.2 && !K.still();
+        if (cheer) y -= Math.abs(Math.sin((now - cheerT) * 9 + i)) * dims.unit * 0.25;
+        const lookAt = G.lookT && now - G.lookT < 1.6 && G.look != null ? Math.sign(sx(G.look) - x) : 0;
+        folk(g, e, x, y, { face: lookAt || e.face || 1, walk: walkPh, z: !!s[2], now, carry: carrying, mood: cheer ? 'cheer' : mine, wig: wiggle(e.id, now) });
+      } else {
+        const wg = wiggle(e.id, now);
+        g.save(); g.translate(p.x, p.y); g.rotate(wg * 0.12); g.scale(p.s, p.s);
+        thing(g, e, now);
+        g.restore();
+      }
     }
     function folk(g, e, x, y, o) {
-      const u = dims.unit, H = u * (e.size === 'small' ? 0.62 : 0.86), bw = H * 0.78, lang = G.sc.lang;
-      const col = FOLK[e.color] || FOLK.none, breath = Math.sin(o.now * 2.2 + x * 0.05) * 0.015;
-      g.save(); g.translate(x, y);
+      const u = dims.unit, sh = SHAPE[FOLK[e.k].shape], H = u * sh[0], bw = H * sh[1], lang = G.lang;
+      const col = COL[FOLK[e.k].col], breath = Math.sin(o.now * 2.2 + x * 0.05) * 0.015, sq = o.wig ? Math.abs(o.wig) * 0.08 : 0;
+      g.save(); g.translate(x, y); g.scale(1 + sq, 1 - sq);
       if (o.z) g.scale(1.04, 0.92);
-      // feet
-      const step = Math.sin(o.walk * Math.PI), fy = -H * 0.06;
+      const step = Math.sin(o.walk), fy = -H * 0.06;
       g.fillStyle = INK;
       g.beginPath(); g.ellipse(-bw * 0.2 + step * bw * 0.1, fy + Math.max(0, step) * -H * 0.06, bw * 0.15, H * 0.06, 0, 0, 7); g.fill();
       g.beginPath(); g.ellipse(bw * 0.2 - step * bw * 0.1, fy + Math.max(0, -step) * -H * 0.06, bw * 0.15, H * 0.06, 0, 0, 7); g.fill();
-      // body
       const top = -H * (1 + breath), bot = -H * 0.08;
       const body = new Path2D();
       body.moveTo(-bw * 0.48, bot);
@@ -1834,36 +1262,34 @@
       body.quadraticCurveTo(0, bot + H * 0.07, -bw * 0.48, bot);
       g.save(); g.translate(0, 2); g.fillStyle = 'rgba(40,28,16,.22)'; g.fill(body); g.restore();
       g.fillStyle = col; g.fill(body);
-      if (P.pat && e.color) { g.save(); g.clip(body); pattern(g, e.color, bw, H); g.restore(); }
-      g.save(); g.clip(body); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(-bw * 0.18, top * 0.7, bw * 0.12, H * 0.16, -0.4, 0, 7); g.fill(); g.restore();
+      g.save(); g.clip(body); pattern(g, FOLK[e.k].col, bw, H); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(-bw * 0.18, top * 0.7, bw * 0.12, H * 0.16, -0.4, 0, 7); g.fill(); g.restore();
       ink(g); g.stroke(body);
-      // the village's own touch
-      tuft(g, lang, bw, top, col, e);
-      // arms: up when carrying
+      tuft(g, lang, bw, top, col);
+      if (FOLK[e.k].proud) crown(g, bw, top);
       g.strokeStyle = INK; g.lineWidth = Math.max(1.6, u * 0.035); g.lineCap = 'round';
-      if (o.carry) { g.beginPath(); g.moveTo(-bw * 0.44, top * 0.55); g.lineTo(-bw * 0.3, top * 1.08); g.moveTo(bw * 0.44, top * 0.55); g.lineTo(bw * 0.3, top * 1.08); g.stroke(); }
-      else if (o.mood === 'shrug' || o.mood === 'many' || o.mood === 'who' || o.mood === 'none' || o.mood === 'puzzle' || o.mood === 'two') { g.beginPath(); g.moveTo(-bw * 0.46, top * 0.45); g.lineTo(-bw * 0.66, top * 0.62); g.moveTo(bw * 0.46, top * 0.45); g.lineTo(bw * 0.66, top * 0.62); g.stroke(); }
-      else if (o.mood === 'huff') { g.beginPath(); g.moveTo(-bw * 0.4, top * 0.42); g.lineTo(bw * 0.2, top * 0.36); g.moveTo(bw * 0.4, top * 0.42); g.lineTo(-bw * 0.2, top * 0.36); g.stroke(); }
-      else if (o.mood === 'push' || o.mood === 'strain' || o.mood === 'thud') { g.beginPath(); g.moveTo(bw * 0.4 * o.face, top * 0.45); g.lineTo(bw * 0.72 * o.face, top * 0.5); g.moveTo(bw * 0.3 * o.face, top * 0.35); g.lineTo(bw * 0.62 * o.face, top * 0.38); g.stroke(); }
-      else { const sw = Math.sin(o.walk * Math.PI) * H * 0.05; g.beginPath(); g.moveTo(-bw * 0.47, top * 0.42); g.lineTo(-bw * 0.6, top * 0.22 + sw); g.moveTo(bw * 0.47, top * 0.42); g.lineTo(bw * 0.6, top * 0.22 - sw); g.stroke(); }
-      // face
-      const ex = bw * 0.17, ey = top * 0.66, er = H * (e.size === 'small' ? 0.12 : 0.1), look = o.face * er * 0.35;
+      g.beginPath();
+      if (o.carry || o.mood === 'cheer') { g.moveTo(-bw * 0.44, top * 0.55); g.lineTo(-bw * 0.3, top * 1.1); g.moveTo(bw * 0.44, top * 0.55); g.lineTo(bw * 0.3, top * 1.1); }
+      else if (o.mood === 'shrug' || o.mood === 'bump') { g.moveTo(-bw * 0.46, top * 0.45); g.lineTo(-bw * 0.68, top * 0.64); g.moveTo(bw * 0.46, top * 0.45); g.lineTo(bw * 0.68, top * 0.64); }
+      else if (o.mood === 'huff') { g.moveTo(-bw * 0.4, top * 0.42); g.lineTo(bw * 0.2, top * 0.36); g.moveTo(bw * 0.4, top * 0.42); g.lineTo(-bw * 0.2, top * 0.36); }
+      else if (o.mood === 'strain') { g.moveTo(bw * 0.4 * o.face, top * 0.45); g.lineTo(bw * 0.72 * o.face, top * 0.5); g.moveTo(bw * 0.3 * o.face, top * 0.35); g.lineTo(bw * 0.62 * o.face, top * 0.38); }
+      else { const sw = Math.sin(o.walk) * H * 0.05; g.moveTo(-bw * 0.47, top * 0.42); g.lineTo(-bw * 0.6, top * 0.22 + sw); g.moveTo(bw * 0.47, top * 0.42); g.lineTo(bw * 0.6, top * 0.22 - sw); }
+      g.stroke();
+      const ex = bw * 0.17, ey = top * 0.66, er = H * (FOLK[e.k].shape === 'small' ? 0.12 : 0.1) * (FOLK[e.k].shape === 'big' ? 0.85 : 1), look = o.face * er * 0.35;
       const blink = !o.z && ((o.now * 0.7 + (e.id.charCodeAt(0) * 0.37)) % 4.2) < 0.12;
       if (o.z || blink) { g.strokeStyle = INK; g.lineWidth = 1.5; [-ex, ex].forEach(q => { g.beginPath(); g.arc(q + look * 0.4, ey, er * 0.7, 0.2, Math.PI - 0.2); g.stroke(); }); }
       else {
         [-ex, ex].forEach(q => { g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(q, ey, er * 0.85, er, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(q + look, ey + er * 0.1, er * 0.48, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(q + look + er * 0.18, ey - er * 0.15, er * 0.15, 0, 7); g.fill(); });
         if (o.mood === 'huff') { g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-ex - er, ey - er * 1.4); g.lineTo(-ex + er * 0.6, ey - er * 0.9); g.moveTo(ex + er, ey - er * 1.4); g.lineTo(ex - er * 0.6, ey - er * 0.9); g.stroke(); }
-        if (/many|who|puzzle|none|two|shrug|muddle|count/.test(o.mood)) { g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-ex - er * 0.8, ey - er * 1.5); g.lineTo(-ex + er * 0.5, ey - er * 1.25); g.stroke(); }
       }
       g.fillStyle = 'rgba(232,110,110,.4)'; g.beginPath(); g.arc(-ex - er * 0.9, ey + er * 1.3, er * 0.5, 0, 7); g.arc(ex + er * 0.9, ey + er * 1.3, er * 0.5, 0, 7); g.fill();
       g.strokeStyle = INK; g.lineWidth = 1.3; g.beginPath();
       const my = ey + er * 1.6;
-      if (o.z) { g.ellipse(look * 0.3, my, er * 0.25, er * 0.18, 0, 0, 7); }
-      else if (/many|who|puzzle|none|two|muddle|count|startle|wake/.test(o.mood)) { g.ellipse(look * 0.3, my, er * 0.28, er * 0.34, 0, 0, 7); }
-      else if (/huff|refuse|strain|bump|thud/.test(o.mood)) { g.moveTo(-er * 0.5, my + er * 0.2); g.quadraticCurveTo(0, my - er * 0.3, er * 0.5, my + er * 0.2); }
+      if (o.z) g.ellipse(look * 0.3, my, er * 0.25, er * 0.18, 0, 0, 7);
+      else if (o.mood === 'cheer') { g.moveTo(-er * 0.6, my - er * 0.1); g.quadraticCurveTo(0, my + er * 1.1, er * 0.6, my - er * 0.1); g.closePath(); g.fillStyle = '#7a2e2a'; g.fill(); }
+      else if (/shrug|bump|wake/.test(o.mood)) g.ellipse(look * 0.3, my, er * 0.28, er * 0.34, 0, 0, 7);
+      else if (/huff|strain/.test(o.mood)) { g.moveTo(-er * 0.5, my + er * 0.2); g.quadraticCurveTo(0, my - er * 0.3, er * 0.5, my + er * 0.2); }
       else { g.moveTo(-er * 0.55 + look * 0.3, my); g.quadraticCurveTo(look * 0.3, my + er * 0.6, er * 0.55 + look * 0.3, my); }
       g.stroke();
-      if (e.hat) hat(g, bw, top, lang);
       g.restore();
     }
     function pattern(g, c, bw, H) {
@@ -1873,118 +1299,213 @@
       else if (c === 'yellow') { for (let j = 1; j <= 3; j++) { g.beginPath(); for (let i = -4; i <= 4; i++) g.lineTo(i * bw * 0.14, -j * H * 0.24 + (i % 2 ? H * 0.06 : -H * 0.04)); g.stroke(); } }
       else if (c === 'green') { for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * bw * 0.24 - bw * 0.3, 0); g.lineTo(i * bw * 0.24 + bw * 0.3, -H); g.stroke(); } }
     }
-    function tuft(g, lang, bw, top, col, e) {
-      const u = dims.unit;
+    function tuft(g, lang, bw, top, col) {
       g.strokeStyle = INK; g.lineWidth = 1.3;
-      if (e.hat) return;
       if (lang === 'tup') { g.fillStyle = '#7cae55'; g.beginPath(); g.ellipse(-bw * 0.08, top - bw * 0.1, bw * 0.08, bw * 0.16, -0.6, 0, 7); g.fill(); g.stroke(); g.beginPath(); g.ellipse(bw * 0.09, top - bw * 0.12, bw * 0.08, bw * 0.17, 0.6, 0, 7); g.fill(); g.stroke(); }
       else if (lang === 'wen') { g.fillStyle = K.mix(col, '#ffffff', 0.35); g.beginPath(); g.moveTo(-bw * 0.2, top + 2); g.quadraticCurveTo(0, top - bw * 0.35, bw * 0.24, top + 2); g.closePath(); g.fill(); g.stroke(); }
       else if (lang === 'ash') { g.fillStyle = '#f0a43c'; g.beginPath(); g.moveTo(-bw * 0.1, top + 1); g.quadraticCurveTo(-bw * 0.12, top - bw * 0.2, 0, top - bw * 0.32); g.quadraticCurveTo(bw * 0.12, top - bw * 0.2, bw * 0.1, top + 1); g.closePath(); g.fill(); g.stroke(); }
-      else if (lang === 'mbe') { g.fillStyle = '#c84f3c'; g.beginPath(); g.ellipse(0, top + bw * 0.06, bw * 0.4, bw * 0.12, 0, Math.PI, 0); g.fill(); g.stroke(); g.beginPath(); g.arc(bw * 0.3, top + bw * 0.02, bw * 0.07, 0, 7); g.fill(); g.stroke(); }
       else if (lang === 'hol') { g.fillStyle = K.mix(col, '#000000', 0.15); [-1, 1].forEach(s => { g.beginPath(); g.ellipse(s * bw * 0.3, top + bw * 0.05, bw * 0.07, bw * 0.2, s * 0.5, 0, 7); g.fill(); g.stroke(); }); }
       else if (lang === 'hush') { g.fillStyle = '#c9a24a'; g.beginPath(); g.ellipse(0, top + bw * 0.08, bw * 0.44, bw * 0.24, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.rect(-bw * 0.48, top + bw * 0.06, bw * 0.96, bw * 0.06); g.fill(); g.stroke(); }
     }
-    function hat(g, bw, top, lang) {
-      const c = lang === 'hol' ? '#4a3a66' : lang === 'mbe' ? '#7a3d2a' : lang === 'hush' ? '#5a4a30' : '#3a3632';
-      g.beginPath(); g.rect(-bw * 0.28, top - bw * 0.62, bw * 0.56, bw * 0.6); g.fillStyle = c; g.fill(); ink(g); g.stroke();
-      g.beginPath(); g.ellipse(0, top + bw * 0.01, bw * 0.48, bw * 0.1, 0, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = lang === 'hol' ? '#d9b44a' : '#c9583f'; g.fillRect(-bw * 0.28, top - bw * 0.2, bw * 0.56, bw * 0.1);
+    function crown(g, bw, top) {
+      g.beginPath(); g.moveTo(-bw * 0.26, top + bw * 0.04); g.lineTo(-bw * 0.28, top - bw * 0.24); g.lineTo(-bw * 0.12, top - bw * 0.1); g.lineTo(0, top - bw * 0.3); g.lineTo(bw * 0.12, top - bw * 0.1); g.lineTo(bw * 0.28, top - bw * 0.24); g.lineTo(bw * 0.26, top + bw * 0.04); g.closePath();
+      g.fillStyle = '#e8c34a'; g.fill(); ink(g, 1.3); g.stroke();
     }
-    function thing(g, e, x, y, now, night, up) {
-      const u = dims.unit;
-      g.save(); g.translate(x, y);
-      const k = e.kind;
+    function thing(g, e, now) {
+      const u = dims.unit, k = e.k;
       if (k === 'stone') { g.beginPath(); g.moveTo(-u * 0.42, 0); g.bezierCurveTo(-u * 0.5, -u * 0.6, u * 0.1, -u * 0.8, u * 0.4, -u * 0.45); g.quadraticCurveTo(u * 0.55, -u * 0.1, u * 0.4, 0); g.closePath(); cut(g, '#a8a198'); g.strokeStyle = K.alpha(INK, 0.4); g.lineWidth = 1; g.beginPath(); g.moveTo(-u * 0.1, -u * 0.5); g.lineTo(0, -u * 0.3); g.lineTo(-u * 0.05, -u * 0.15); g.stroke(); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-u * 0.18, -u * 0.45, u * 0.1, u * 0.05, -0.5, 0, 7); g.fill(); }
-      else if (k === 'bell') { const s = up ? 0.8 : 1; g.scale(s, s); g.beginPath(); g.moveTo(-u * 0.34, 0); g.quadraticCurveTo(-u * 0.24, -u * 0.12, -u * 0.22, -u * 0.38); g.quadraticCurveTo(-u * 0.2, -u * 0.62, 0, -u * 0.62); g.quadraticCurveTo(u * 0.2, -u * 0.62, u * 0.22, -u * 0.38); g.quadraticCurveTo(u * 0.24, -u * 0.12, u * 0.34, 0); g.closePath(); cut(g, '#c98d3e'); g.beginPath(); g.arc(0, 0, u * 0.07, 0, 7); cut(g, '#7d5422', 0); g.strokeStyle = K.alpha(INK, 0.5); g.lineWidth = 1; g.beginPath(); g.moveTo(u * 0.08, -u * 0.55); g.lineTo(u * 0.02, -u * 0.35); g.lineTo(u * 0.1, -u * 0.2); g.stroke(); g.beginPath(); g.rect(-u * 0.06, -u * 0.72, u * 0.12, u * 0.1); cut(g, '#8a6230', 0); }
+      else if (k === 'bell') { g.beginPath(); g.moveTo(-u * 0.34, 0); g.quadraticCurveTo(-u * 0.24, -u * 0.12, -u * 0.22, -u * 0.38); g.quadraticCurveTo(-u * 0.2, -u * 0.62, 0, -u * 0.62); g.quadraticCurveTo(u * 0.2, -u * 0.62, u * 0.22, -u * 0.38); g.quadraticCurveTo(u * 0.24, -u * 0.12, u * 0.34, 0); g.closePath(); cut(g, '#c98d3e'); g.beginPath(); g.arc(0, 0, u * 0.07, 0, 7); cut(g, '#7d5422', 0); g.beginPath(); g.rect(-u * 0.06, -u * 0.72, u * 0.12, u * 0.1); cut(g, '#8a6230', 0); }
       else if (k === 'lamp') {
-        const glow = night > 0.3 || G.W.dark.some(Boolean);
-        if (glow) { const gr = g.createRadialGradient(0, -u * 0.25, 1, 0, -u * 0.25, u * 0.7); gr.addColorStop(0, 'rgba(255,220,130,.55)'); gr.addColorStop(1, 'rgba(255,220,130,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, -u * 0.25, u * 0.7, 0, 7); g.fill(); }
-        g.beginPath(); g.rect(-u * 0.14, -u * 0.44, u * 0.28, u * 0.36); cut(g, glow ? '#ffd76e' : '#f3dc9a'); g.beginPath(); g.moveTo(-u * 0.18, -u * 0.44); g.lineTo(0, -u * 0.56); g.lineTo(u * 0.18, -u * 0.44); g.closePath(); cut(g, '#55493d', 0); g.beginPath(); g.rect(-u * 0.18, -u * 0.1, u * 0.36, u * 0.08); cut(g, '#55493d', 0); g.beginPath(); g.arc(0, -u * 0.6, u * 0.06, Math.PI, 0); ink(g, 1.3); g.stroke();
+        const gr = g.createRadialGradient(0, -u * 0.25, 1, 0, -u * 0.25, u * 0.7); gr.addColorStop(0, 'rgba(255,220,130,.55)'); gr.addColorStop(1, 'rgba(255,220,130,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, -u * 0.25, u * 0.7, 0, 7); g.fill();
+        g.beginPath(); g.rect(-u * 0.14, -u * 0.44, u * 0.28, u * 0.36); cut(g, '#ffd76e'); g.beginPath(); g.moveTo(-u * 0.18, -u * 0.44); g.lineTo(0, -u * 0.56); g.lineTo(u * 0.18, -u * 0.44); g.closePath(); cut(g, '#55493d', 0); g.beginPath(); g.rect(-u * 0.18, -u * 0.1, u * 0.36, u * 0.08); cut(g, '#55493d', 0); g.beginPath(); g.arc(0, -u * 0.6, u * 0.06, Math.PI, 0); ink(g, 1.3); g.stroke();
         g.fillStyle = '#e86f2c'; g.beginPath(); g.ellipse(0, -u * 0.25, u * 0.04, u * 0.08 + Math.sin(now * 9) * u * 0.01, 0, 0, 7); g.fill();
       }
       else if (k === 'lamb') {
         g.fillStyle = INK; [-0.18, -0.06, 0.08, 0.2].forEach(q => g.fillRect(q * u - 1.5, -u * 0.12, 3, u * 0.12));
         g.beginPath(); [[-0.2, -0.28], [0, -0.34], [0.18, -0.28], [-0.1, -0.2], [0.1, -0.2]].forEach(q => { g.moveTo(q[0] * u + u * 0.15, q[1] * u); g.arc(q[0] * u, q[1] * u, u * 0.15, 0, 7); }); cut(g, '#fbf7ee');
-        g.beginPath(); g.ellipse(u * 0.3 * (e.face || 1), -u * 0.36, u * 0.1, u * 0.12, 0, 0, 7); cut(g, '#3b332c', 0);
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(u * 0.33 * (e.face || 1), -u * 0.38, u * 0.025, 0, 7); g.fill();
+        g.beginPath(); g.ellipse(u * 0.3, -u * 0.36, u * 0.1, u * 0.12, 0, 0, 7); cut(g, '#3b332c', 0);
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(u * 0.33, -u * 0.38, u * 0.025, 0, 7); g.fill();
       }
       else if (k === 'basket') { g.beginPath(); g.moveTo(-u * 0.26, -u * 0.3); g.lineTo(u * 0.26, -u * 0.3); g.lineTo(u * 0.2, 0); g.lineTo(-u * 0.2, 0); g.closePath(); cut(g, '#c79a5b'); g.strokeStyle = K.alpha(INK, 0.4); g.lineWidth = 1; for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(-u * 0.25, -u * 0.1 * i); g.lineTo(u * 0.25, -u * 0.1 * i); g.stroke(); } g.beginPath(); g.arc(0, -u * 0.3, u * 0.2, Math.PI, 0); ink(g, 1.5); g.stroke(); }
-      else if (k === 'jar') { const c = e.color ? FOLK[e.color] : '#c9784f'; g.beginPath(); g.moveTo(-u * 0.08, -u * 0.5); g.lineTo(-u * 0.08, -u * 0.42); g.quadraticCurveTo(-u * 0.28, -u * 0.36, -u * 0.24, -u * 0.14); g.quadraticCurveTo(-u * 0.2, 0, 0, 0); g.quadraticCurveTo(u * 0.2, 0, u * 0.24, -u * 0.14); g.quadraticCurveTo(u * 0.28, -u * 0.36, u * 0.08, -u * 0.42); g.lineTo(u * 0.08, -u * 0.5); g.closePath(); cut(g, c); if (P.pat && e.color) { g.save(); g.clip(); pattern(g, e.color, u * 0.5, u * 0.5); g.restore(); } g.beginPath(); g.ellipse(0, -u * 0.5, u * 0.1, u * 0.03, 0, 0, 7); ink(g, 1.2); g.stroke(); }
-      else if (k === 'log') { g.beginPath(); g.rect(-u * 0.5, -u * 0.24, u * 0.9, u * 0.24); cut(g, '#9b6d42'); g.beginPath(); g.ellipse(u * 0.4, -u * 0.12, u * 0.07, u * 0.12, 0, 0, 7); cut(g, '#d8b07a', 0); }
-      else if (k === 'key') { g.beginPath(); g.arc(-u * 0.12, -u * 0.12, u * 0.09, 0, 7); g.moveTo(-u * 0.03, -u * 0.12); g.lineTo(u * 0.2, -u * 0.12); g.lineTo(u * 0.2, -u * 0.04); ink(g, 2.2); g.strokeStyle = '#b8892e'; g.stroke(); }
-      else if (k === 'pear') { g.beginPath(); g.moveTo(0, -u * 0.36); g.quadraticCurveTo(-u * 0.1, -u * 0.22, -u * 0.14, -u * 0.1); g.quadraticCurveTo(-u * 0.16, 0, 0, 0); g.quadraticCurveTo(u * 0.16, 0, u * 0.14, -u * 0.1); g.quadraticCurveTo(u * 0.1, -u * 0.22, 0, -u * 0.36); cut(g, '#b9c94b'); }
-      g.restore();
-    }
-    function sunkStone(g, e, x, y, k) { const u = dims.unit; g.save(); g.translate(x, y + (1 - k) * -u * 0.3); g.beginPath(); g.ellipse(0, -u * 0.02, u * 0.36, u * 0.13, 0, 0, 7); cut(g, e.kind === 'log' ? '#9b6d42' : '#a8a198', 1); g.restore(); }
-    function hiddenMark(g, e, p, now) {
-      // each spot it might be at gets a small paper tag with a question mark (drawn once, for the first variant)
-      const d = (G.sc.ents || '').split(';').map(x => x.trim()).find(x => x.split(/\s+/)[0] === e.id), m = d && d.match(/@([\d|]+)/);
-      if (!m || m[1].indexOf('|') < 0 || p !== +m[1].split('|')[0]) return;
-      m[1].split('|').forEach((q, i) => {
-        const x = sx(+q), y = sy(+q) - dims.unit * (G.W.land[+q] ? 1.25 : 0.7) - Math.sin(now * 2 + i) * 2, r = Math.max(9, dims.unit * 0.17);
-        g.save(); g.translate(x, y); g.rotate(-0.06 + i * 0.08);
-        g.beginPath(); g.moveTo(0, r * 1.5); g.lineTo(0, r); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
-        g.beginPath(); K.rr ? K.rr(g, -r, -r, r * 2, r * 2, 4) : g.rect(-r, -r, r * 2, r * 2); cut(g, '#fbf6e8', 1.5);
-        g.fillStyle = INK; g.font = '700 ' + Math.round(r * 1.3) + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 1);
-        g.restore();
-      });
+      else if (k === 'jar') { g.beginPath(); g.moveTo(-u * 0.08, -u * 0.5); g.lineTo(-u * 0.08, -u * 0.42); g.quadraticCurveTo(-u * 0.28, -u * 0.36, -u * 0.24, -u * 0.14); g.quadraticCurveTo(-u * 0.2, 0, 0, 0); g.quadraticCurveTo(u * 0.2, 0, u * 0.24, -u * 0.14); g.quadraticCurveTo(u * 0.28, -u * 0.36, u * 0.08, -u * 0.42); g.lineTo(u * 0.08, -u * 0.5); g.closePath(); cut(g, '#c9784f'); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-u * 0.2, -u * 0.22); g.lineTo(u * 0.2, -u * 0.22); g.stroke(); g.beginPath(); g.ellipse(0, -u * 0.5, u * 0.1, u * 0.03, 0, 0, 7); ink(g, 1.2); g.stroke(); }
+      else if (k === 'log') { g.beginPath(); g.rect(-u * 0.45, -u * 0.24, u * 0.85, u * 0.24); cut(g, '#9b6d42'); g.beginPath(); g.ellipse(u * 0.4, -u * 0.12, u * 0.07, u * 0.12, 0, 0, 7); cut(g, '#d8b07a', 0); }
+      else if (k === 'key') { g.beginPath(); g.arc(-u * 0.12, -u * 0.14, u * 0.1, 0, 7); g.moveTo(-u * 0.02, -u * 0.14); g.lineTo(u * 0.24, -u * 0.14); g.moveTo(u * 0.16, -u * 0.14); g.lineTo(u * 0.16, -u * 0.04); g.moveTo(u * 0.23, -u * 0.14); g.lineTo(u * 0.23, -u * 0.06); g.strokeStyle = INK; g.lineWidth = Math.max(4, u * 0.08); g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#e2b443'; g.lineWidth = Math.max(2, u * 0.045); g.stroke(); }
+      else if (k === 'pear') { g.beginPath(); g.moveTo(0, -u * 0.36); g.quadraticCurveTo(-u * 0.1, -u * 0.22, -u * 0.14, -u * 0.1); g.quadraticCurveTo(-u * 0.16, 0, 0, 0); g.quadraticCurveTo(u * 0.16, 0, u * 0.14, -u * 0.1); g.quadraticCurveTo(u * 0.1, -u * 0.22, 0, -u * 0.36); cut(g, '#b9c94b'); g.beginPath(); g.moveTo(0, -u * 0.36); g.lineTo(u * 0.03, -u * 0.44); ink(g, 1.5); g.stroke(); }
+      else if (k === 'fish') { g.beginPath(); g.moveTo(-u * 0.26, -u * 0.12); g.quadraticCurveTo(-u * 0.05, -u * 0.32, u * 0.18, -u * 0.12); g.lineTo(u * 0.3, -u * 0.22); g.lineTo(u * 0.3, -u * 0.02); g.lineTo(u * 0.18, -u * 0.12); g.quadraticCurveTo(-u * 0.05, u * 0.08, -u * 0.26, -u * 0.12); g.closePath(); cut(g, '#8fb3c9'); g.fillStyle = INK; g.beginPath(); g.arc(-u * 0.15, -u * 0.14, u * 0.025, 0, 7); g.fill(); }
     }
 
-    function ghosts(g, W, look) {
-      if (G.sc.goals) return;
-      preds(G.sc.goal).forEach(pr => {
-        const w = pr.split(/\s+/); if (w[0] !== 'at' && w[0] !== 'on') return;
-        const e = W.ents[w[1]]; if (!e) return;
-        let p = /^#\d+$/.test(w[2]) ? +w[2].slice(1) : W.land.indexOf(w[2]); if (p < 0) return;
-        const x = sx(p), y = sy(p), u = dims.unit, h = e.cls === 'folk' ? folkH(e) : u * 0.45;
-        g.save(); g.setLineDash([3, 3]); g.strokeStyle = K.alpha(INK, 0.55); g.lineWidth = 1.4;
-        g.beginPath(); g.ellipse(x, y - h * 0.5 + u * 0.04, u * 0.26, h * 0.52, 0, 0, 7); g.stroke();
-        g.setLineDash([]); g.fillStyle = K.alpha(look.accent, 0.9); g.beginPath(); g.moveTo(x + u * 0.22, y - h - u * 0.05); g.lineTo(x + u * 0.22, y - h - u * 0.35); g.lineTo(x + u * 0.42, y - h - u * 0.27); g.lineTo(x + u * 0.22, y - h - u * 0.2); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(x + u * 0.22, y - h - u * 0.05); g.lineTo(x + u * 0.22, y - h - u * 0.36); g.stroke();
-        g.restore();
-      });
+    // ---- where things must end: dashed ghosts of them; a little flag once it is so
+    function ghost(g, q, gi, now) {
+      const W = G.W, u = dims.unit;
+      {
+        const e = G.W0.ents.find(x => x.k === q.k); if (!e) return;
+        const ok = met(W, q) && !anim, n = q.n, x0 = sx(q.p), y0 = sy(q.p);
+        for (let j = 0; j < n; j++) {
+          const x = x0 + (j - (n - 1) / 2) * u * 0.46 + (e.cls === 'place' ? 0 : u * 0.05), y = y0 + (e.cls === 'place' ? -u * 0.12 : u * 0.1);
+          g.save(); g.translate(x, y);
+          if (ok) { g.restore(); continue; }
+          const pulse = 0.34 + 0.1 * Math.sin(now * 3 + gi);
+          g.globalAlpha = pulse;
+          if (e.cls === 'folk') folk(g, e, 0, 0, { face: 1, walk: 0, z: false, now: 0, carry: false, mood: '' });
+          else if (e.cls === 'place') { g.scale(0.94, 0.94); if (LM[e.k]) LM[e.k](g, u, same, { now: 0 }); }
+          else thing(g, e, 0);
+          g.globalAlpha = 1;
+          const h = e.cls === 'folk' ? folkH(e.k) : e.cls === 'place' ? placeH(e.k) : thingH(e.k);
+          g.setLineDash([4, 4]); g.lineDashOffset = -now * 12; g.strokeStyle = K.alpha(INK, 0.6); g.lineWidth = 1.6;
+          g.beginPath(); g.ellipse(0, -h * 0.48, Math.max(u * 0.3, h * 0.42), h * 0.58, 0, 0, 7); g.stroke(); g.setLineDash([]);
+          g.restore();
+        }
+        if (ok) { g.save(); g.translate(x0 + u * 0.32, y0 - u * 0.05); g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -u * 0.5); g.stroke(); g.fillStyle = LOOK[G.lang].accent; g.beginPath(); g.moveTo(0, -u * 0.5); g.lineTo(u * 0.24, -u * 0.42); g.lineTo(0, -u * 0.34); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+      }
     }
-    function bubble(g, em, pa, pb, k, now) {
-      const W = G.W, e = W.ents[em.id], A = pa[em.id], B = pb[em.id]; if (!e || !A || !B || !em.txt) return;
-      const x = lerp(A.x, B.x, k), y = lerp(A.y, B.y, k) - (e.cls === 'folk' ? folkH(e) : dims.unit * 0.5) - dims.unit * 0.22 - (e.hat ? dims.unit * 0.4 : 0);
-      const t = anim ? Math.min(1, anim.t * 5) : 1, s = 0.6 + 0.4 * t, fs = Math.max(12, dims.unit * 0.26);
-      g.save(); g.translate(x, y - Math.sin(now * 3) * 1.5); g.scale(s, s);
-      g.font = '700 ' + fs + 'px ' + K.colors().font;
-      const tw = Math.max(fs * 0.9, g.measureText(em.txt).width + fs * 0.6);
-      g.beginPath(); K.rr(g, -tw / 2, -fs * 1.3, tw, fs * 1.3, fs * 0.45); g.moveTo(-3, 0); g.lineTo(0, 5); g.lineTo(3, 0);
-      g.fillStyle = '#fffdf4'; g.fill(); ink(g, 1.2); g.stroke();
-      g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(em.txt, 0, -fs * 0.62);
+    // ---- the dark: spots no lamp lights are nearly black
+    function dark(g, sb, P2, now) {
+      const W = G.W0; if (!W.dark.some(Boolean)) return;
+      const tmp = { n: W.n, dark: W.dark, ents: W.ents.map((e, i) => ({ k: e.k, cls: e.cls, pos: sb[i][0], by: sb[i][6], gone: !!sb[i][3], br: !!sb[i][4], id: e.id })) };
+      for (let p = 0; p < W.n; p++) {
+        if (!W.dark[p]) continue;
+        // a soft cloud of dark over the spot
+        const on = lit(tmp, p), cx = sx(p), cy = sy(p) - dims.unit * 0.55, rx = dims.step * 0.62, ry = dims.unit * 1.25;
+        const gr = g.createRadialGradient(cx, cy, Math.min(rx, ry) * 0.3, cx, cy, Math.max(rx, ry));
+        const a = on ? 0.22 : 0.86;
+        gr.addColorStop(0, 'rgba(10,8,16,' + a + ')'); gr.addColorStop(0.65, 'rgba(10,8,16,' + a * 0.92 + ')'); gr.addColorStop(1, 'rgba(10,8,16,0)');
+        g.save(); g.translate(cx, cy); g.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry)); g.translate(-cx, -cy);
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, Math.max(rx, ry), 0, 7); g.fill(); g.restore();
+      }
+      // the lamps glow over it
+      G.W0.ents.forEach((e, i) => { if (e.k !== 'lamp' || !P2[i] || sb[i][3]) return; const p = P2[i], r = dims.step * 1.5; const gr = g.createRadialGradient(p.x, p.y - dims.unit * 0.3, 1, p.x, p.y - dims.unit * 0.3, r); gr.addColorStop(0, 'rgba(255,214,120,.32)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gr; g.fillRect(p.x - r, p.y - dims.unit * 0.3 - r, r * 2, r * 2); });
+      // eyes in the dark
+      G.W0.ents.forEach((e, i) => { if (e.cls !== 'folk' || !P2[i] || lit(tmp, Math.round(sb[i][0]))) return; const p = P2[i], H = folkH(e.k); g.fillStyle = '#fff6c8'; [-1, 1].forEach(s => { g.beginPath(); g.arc(p.x + s * H * 0.14, p.y - H * 0.66, 2, 0, 7); g.fill(); }); });
+      void now;
+    }
+    // ---- the elder, bottom left, who says the new words
+    function elderAt() { const u = dims.unit; return { x: Math.max(u * 0.5, dims.m * 0.55), y: dims.h - 4, H: u * 0.95 }; }
+    function elder(g, now) {
+      if (!G.sc.demo) return;
+      const o = elderAt(), u = dims.unit, H = o.H, bw = H * 0.72, col = LOOK[G.lang].elder;
+      const talk = bubbles.some(b => b.who === 'elder') ? Math.abs(Math.sin(now * 14)) : 0;
+      g.save(); g.translate(o.x, o.y);
+      g.strokeStyle = INK; g.lineWidth = Math.max(2, u * 0.05); g.beginPath(); g.moveTo(bw * 0.62, 0); g.lineTo(bw * 0.5, -H * 1.05); g.stroke();
+      const body = new Path2D(); body.moveTo(-bw * 0.5, 0); body.bezierCurveTo(-bw * 0.56, -H * 0.6, -bw * 0.4, -H, 0, -H); body.bezierCurveTo(bw * 0.4, -H, bw * 0.56, -H * 0.6, bw * 0.5, 0); body.closePath();
+      g.save(); g.translate(0, 2); g.fillStyle = 'rgba(40,28,16,.22)'; g.fill(body); g.restore();
+      g.fillStyle = col; g.fill(body); ink(g); g.stroke(body);
+      g.beginPath(); g.moveTo(-bw * 0.28, -H * 0.5); g.quadraticCurveTo(0, H * 0.02 + talk * 2, bw * 0.28, -H * 0.5); g.closePath(); g.fillStyle = '#f4efe2'; g.fill(); g.stroke();
+      g.fillStyle = INK; [-1, 1].forEach(s => { g.beginPath(); g.arc(s * bw * 0.16, -H * 0.68, H * 0.045, 0, 7); g.fill(); });
+      g.strokeStyle = INK; g.lineWidth = 1.4; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(s * bw * 0.08, -H * 0.79); g.lineTo(s * bw * 0.26, -H * 0.82); g.stroke(); });
       g.restore();
     }
-    // the sentence said aloud, in a bubble: from the speaker (you, at the top) or from someone in the scene
-    function speech(g, now, pb) {
-      const sy2 = view.say; if (!sy2 || sy2.t > 5.5) return;
-      const W = G.W, toks = sy2.toks, h = Math.max(20, Math.min(34, dims.unit * 0.5)), gap = 4, lang = G.sc.lang;
-      const gls = toks.map(t => { const lx = lexOf(G.L)[t]; return glyph(lang, t, lang === 'mbe' && lx && lx.c === 'U' ? lx.m : null); });
-      let tw = gls.reduce((a, q) => a + q.w * h / 32 + gap, -gap) + 16;
-      const max = dims.w - 16, sc = tw > max ? max / tw : 1;
-      let x, y;
-      const e = sy2.who && W.ents[sy2.who], pt = e && pb[sy2.who];
-      if (pt) { x = K.clamp(pt.x, tw * sc / 2 + 8, dims.w - tw * sc / 2 - 8); y = pt.y - folkH(e) - dims.unit * 0.35 - (e.hat ? dims.unit * 0.4 : 0); }
-      else { x = dims.w / 2; y = Math.max(h * sc + 22, dims.base - dims.unit * 2.6); }
-      const a = Math.min(1, sy2.t * 4) * (sy2.t > 4.8 ? Math.max(0, (5.5 - sy2.t) / 0.7) : 1);
-      g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(sc, sc);
+    // ---- signs over heads, dust, drops, the sentence in a bubble
+    function particle(g, p, P2, now) {
+      const a = Math.max(0, Math.min(1, (p.life - p.t) / 0.3)) * (p.t < 0 ? 0 : 1);
+      if (p.k === 'sign') {
+        const i = idx(p.id), q = P2[i]; if (!q || p.t < 0) return;
+        const e = G.W0.ents[i], y = q.y - folkH(e.k) - dims.unit * 0.25 - Math.min(1, p.t * 6) * dims.unit * 0.12, fs = Math.max(13, dims.unit * 0.28);
+        g.save(); g.globalAlpha = a; g.translate(q.x, y); const s = 0.6 + 0.4 * Math.min(1, p.t * 8); g.scale(s, s);
+        g.font = '700 ' + fs + 'px ' + K.colors().font; const tw = Math.max(fs * 1.1, g.measureText(p.txt).width + fs * 0.6);
+        g.beginPath(); K.rr(g, -tw / 2, -fs * 1.25, tw, fs * 1.25, fs * 0.5); g.moveTo(-3, 0); g.lineTo(0, 5); g.lineTo(3, 0);
+        g.fillStyle = p.kind === 'nod' ? '#fde6ea' : '#fffdf4'; g.fill(); ink(g, 1.2); g.stroke();
+        g.fillStyle = p.kind === 'nod' ? '#d4485e' : INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.txt, 0, -fs * 0.6);
+        g.restore(); return;
+      }
+      g.globalAlpha = a; g.fillStyle = p.k === 'drop' ? '#cfe6f4' : 'rgba(120,100,70,.55)';
+      g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.globalAlpha = 1;
+      void now;
+    }
+    function speech(g, q, now) {
+      const toks = q.toks, h = Math.max(20, Math.min(30, dims.unit * 0.42)), gap = 5;
+      const gls = toks.map(t => glyph(G.lang, t));
+      const tw = gls.reduce((a, x) => a + x.w * h / 32 + gap, -gap) + 18, max = dims.w - 16, sc = tw > max ? max / tw : 1;
+      let x, y, tail = null;
+      if (q.who === 'elder') { const o = elderAt(); x = K.clamp(o.x + tw * sc / 2 - 10, tw * sc / 2 + 8, dims.w - tw * sc / 2 - 8); y = o.y - o.H - 14; tail = o.x - x + 6; }
+      else { x = dims.w / 2; y = Math.max(h + 26, Math.min(dims.h * 0.2, dims.base - dims.unit * 2.3)); }
+      const a = Math.min(1, q.t * 6) * Math.min(1, (q.life - q.t) / 0.4);
+      g.save(); g.globalAlpha = Math.max(0, a); g.translate(x, y); g.scale(sc * (0.85 + 0.15 * Math.min(1, q.t * 6)), sc * (0.85 + 0.15 * Math.min(1, q.t * 6)));
       g.beginPath(); K.rr(g, -tw / 2, -h - 12, tw, h + 12, 10);
-      if (pt) { g.moveTo(-5, 0); g.lineTo(0, 7); g.lineTo(5, 0); }
+      if (tail != null) { g.moveTo(tail - 6, 0); g.lineTo(tail - 10, 10); g.lineTo(tail + 4, 0); }
       g.fillStyle = '#fffdf4'; g.fill(); ink(g, 1.2); g.stroke();
-      let cx = -tw / 2 + 8;
-      g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = 2.4 * 32 / h > 3 ? 2.2 : 2.2; g.lineCap = 'round'; g.lineJoin = 'round';
-      gls.forEach(q => { g.save(); g.translate(cx, -h - 6); g.scale(h / 32, h / 32); g.lineWidth = 2.4; q.p.forEach(p => { const pp = new Path2D(p.d); if (p.fill) g.fill(pp); else g.stroke(pp); }); g.restore(); cx += q.w * h / 32 + gap; });
+      let cx = -tw / 2 + 9;
+      g.strokeStyle = INK; g.fillStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round';
+      gls.forEach((gl, j) => {
+        const lit2 = Math.min(1, Math.max(0.25, q.t * 7 - j));
+        g.save(); g.globalAlpha *= lit2; g.translate(cx, -h - 6); g.scale(h / 32, h / 32); g.lineWidth = 2.4; gl.p.forEach(p => { const pp = new Path2D(p.d); if (p.fill) g.fill(pp); else g.stroke(pp); }); g.restore();
+        cx += gl.w * h / 32 + gap;
+      });
       g.restore();
+      void now;
+    }
+    function sparkle(g, t) {
+      const n = 10, u = dims.unit;
+      G.gs.forEach(q => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + t * 2, r = u * (0.3 + t * 0.9); g.globalAlpha = Math.max(0, 1 - t / 1.2); g.fillStyle = K.hues[i % 9]; g.beginPath(); g.arc(sx(q.p) + Math.cos(a) * r, sy(q.p) - u * 0.5 + Math.sin(a) * r, 2.5, 0, 7); g.fill(); } });
+      g.globalAlpha = 1;
+    }
+    // ---- a picture under a word: what it means, drawn small
+    function pic(cv, t) {
+      const e = lex(G.L)[t]; if (!e) return;
+      const w = 36, h = 22, k = Math.min(3, window.devicePixelRatio || 1);
+      cv.width = w * k; cv.height = h * k; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+      const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+      const keep = dims; dims = Object.assign({}, dims || {}, { unit: 22, step: 30 });
+      const u = 22, m = e.m;
+      try {
+        g.save();
+        if (FOLK[m]) { g.translate(w / 2, h + 3); g.scale(0.85, 0.85); folk(g, { k: m, id: m }, 0, 0, { face: 1, walk: 0, z: false, now: 0, carry: false, mood: '' }); }
+        else if (KIND[m] && KIND[m].c === 'place') { g.translate(w / 2, h - 1); const s = 0.95 / (placeH(m) / u + 0.1); g.scale(s, s); if (m === 'river') water(g, u, 0); else LM[m](g, u, same, { now: 0 }); }
+        else if (KIND[m]) { g.translate(w / 2, h - 2); const s = Math.min(1.4, 0.8 / (thingH(m) / u)); g.scale(s, s); thing(g, { k: m }, 0); }
+        else icon(g, m, w, h);
+        g.restore();
+      } catch (er) {}
+      dims = keep;
+    }
+    function icon(g, m, w, h) {
+      g.strokeStyle = K.colors().text; g.fillStyle = K.colors().text; g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round';
+      const cx = w / 2, cy = h / 2; g.beginPath();
+      if (m === 'go') { g.moveTo(cx - 10, cy); g.lineTo(cx + 9, cy); g.moveTo(cx + 4, cy - 5); g.lineTo(cx + 9, cy); g.lineTo(cx + 4, cy + 5); }
+      else if (m === 'carry') { g.rect(cx - 5, cy - 8, 10, 7); g.moveTo(cx - 9, cy + 8); g.lineTo(cx - 5, cy - 1); g.moveTo(cx + 9, cy + 8); g.lineTo(cx + 5, cy - 1); }
+      else if (m === 'swap') { g.moveTo(cx - 9, cy - 4); g.lineTo(cx + 9, cy - 4); g.lineTo(cx + 5, cy - 8); g.moveTo(cx + 9, cy + 4); g.lineTo(cx - 9, cy + 4); g.lineTo(cx - 5, cy + 8); }
+      else if (m === 'wake') { g.arc(cx, cy + 3, 5, Math.PI, 0); [-1.2, -0.6, 0, 0.6, 1.2].forEach(a => { g.moveTo(cx + Math.sin(a) * 8, cy + 3 - Math.cos(a) * 8); g.lineTo(cx + Math.sin(a) * 11, cy + 3 - Math.cos(a) * 11); }); }
+      else if (m === 'please') { g.moveTo(cx, cy + 7); g.bezierCurveTo(cx - 12, cy - 2, cx - 5, cy - 10, cx, cy - 4); g.bezierCurveTo(cx + 5, cy - 10, cx + 12, cy - 2, cx, cy + 7); g.fillStyle = '#d4485e'; g.fill(); }
+      else if (m === 'not') { g.arc(cx, cy, 8, 0, 7); g.moveTo(cx - 5.6, cy + 5.6); g.lineTo(cx + 5.6, cy - 5.6); }
+      else if (m === 'to') { g.moveTo(cx - 3, cy + 9); g.lineTo(cx - 3, cy - 9); g.lineTo(cx + 8, cy - 5); g.lineTo(cx - 3, cy - 1); }
+      g.stroke();
     }
 
-    F.peek = () => ({ G: G && { i: G.i, id: G.sc.id, phase: G.phase, demo: G.demo, words: G.words.slice(), tries: G.tries, errand: G.errand, known: G.sc.known, sol: G.sc.sol }, busy: !!anim, at: D.state.at, st: D.state.st, gl: D.state.gl, wish: D.state.wish });
+    // ---- touching the picture: the elder says it again; a thing says its word; anything ends a movement
+    F.off(K.drag(C.el, {
+      down() { return true; },
+      up(p) {
+        if (!G || !dims) return;
+        if (p.moved && Math.abs(p.dx) > 20) return;
+        if (G.demo) { endDemo(); return; }
+        if (anim) { finishAnim(); return; }
+        const o = elderAt();
+        if (G.sc.demo && Math.abs(p.x - o.x) < dims.unit * 0.6 && p.y > o.y - o.H - 10) { demo(); return; }
+        const t = hit(p.x, p.y);
+        if (t) { tapWord(t); return; }
+      }
+    }));
+    function hit(x, y) {
+      const P2 = G.drawn && G.drawn.P2; if (!P2) return null;
+      let best = null, bd = 1e9;
+      G.W0.ents.forEach((e, i) => {
+        const q = P2[i]; if (!q || G.W.ents[i].gone) return;
+        const h = e.cls === 'folk' ? folkH(e.k) : e.cls === 'place' ? placeH(e.k) * (q.s || 1) : thingH(e.k) + dims.unit * 0.2, w = e.cls === 'place' ? dims.unit * 0.55 : dims.unit * 0.32;
+        if (x < q.x - w || x > q.x + w || y > q.y + dims.unit * 0.25 || y < q.y - h - 6) return;
+        const d = Math.abs(x - q.x) + (e.cls === 'place' ? dims.unit * 0.4 : 0);
+        const t = wordFor(G.L, e.k);
+        if (t && G.tiles.indexOf(t) >= 0 && d < bd) { bd = d; best = t; }
+      });
+      return best;
+    }
+
+    F.peek = () => ({ mode: G && G.mode, id: G && G.sc.id, i: G && G.sc.i, line: G && G.line.slice(), words: G && G.words, over: G && G.over, busy: !!anim, demo: !!(G && G.demo), at: D.state.at, st: D.state.st, u: D.state.u, par: G && G.par, sol: G && G.sc.sol, tiles: G && G.tiles, lang: G && G.lang });
+    resume();
   }
 
   Cade.registerWidget({
     name: 'Pocket Linguist',
-    description: 'Watch tiny paper folk act out sentences in six invented languages, work out the grammar and direct the rescues nobody has shown you',
+    description: 'Tap words in a made-up language and tiny paper folk do exactly what you said, right or wrong',
     icon: '🗣️',
-    tags: 'game,puzzle,language,grammar,deduction,story,linguistics,conlang,words,notebook,adventure',
+    tags: 'game,puzzle,language,grammar,words,deduction,conlang,linguistics',
     open
   });
 })();

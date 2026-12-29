@@ -1,280 +1,104 @@
-/* Customs at Dawn without a page — run with: node txt/widgets/customs/customs.test.js
- * Thousands of ships from every day and difficulty, endless and daily: the judge, who knows nothing of how a
- * ship was made, finds exactly the faults that were put in, by the rules of that hour; clean ships are clean;
- * every fault can be shown as two facts on papers that are on the desk. Then the story: every page is spoken
- * by someone who exists, every condition can come true, every ending can be reached by some way of playing,
- * and what is kept survives broken data and two devices. */
+// node txt/widgets/customs/customs.test.js — the rules, every shift, the clock, keeping
 'use strict';
-const assert = require('assert');
-const G = require('./customs.js'), W = require('./customs-world.js'), S = require('./customs-story.js');
-let n = 0;
-const test = (name, fn) => { fn(); n++; console.log('ok   ' + name); };
-const SPECIAL = ['money', 'poor', 'standing', 'low', 'owed'];
-const soft = (f, c) => f.soft && ((f.kind === 'crewshort' && c.dis) || (f.kind === 'landed' && c.lnd));
-function ids(c, R, view) {
-  const out = new Set();
-  G.papers(c, R, view).concat(G.books(R)).forEach(d => {
-    (d.rows || []).concat(d.rows2 || []).forEach(r => out.add(r.id));
-    if (d.table) { d.table.rows.forEach(rr => rr.forEach(r => out.add(r.id))); (d.table.foot || []).forEach(r => out.add(r.id)); (d.table.sub || []).forEach(rr => rr.forEach(r => out.add(r.id))); }
-    if (d.stamp) out.add(d.stamp.id); if (d.sig) out.add(d.sig.id);
-    (d.groups || []).forEach(g => { out.add(g.head.id); g.rows.forEach(r => out.add(r.id)); });
-  });
-  return out;
+const G = require('./customs.js');
+let right = 0, wrong = 0;
+const ok = (v, label) => { if (v) { right++; console.log('ok    ' + label); } else { wrong++; console.log('WRONG ' + label); } };
+
+// a player: policy(boat, rules, spec) → { pass, time }; plays the shift through the real clock
+function play(spec, policy, diff) {
+  const S = G.shift(spec, { diff: diff == null ? 1 : diff });
+  let wait = null, guard = 0;
+  while (!S.over && guard++ < 200000) {
+    if (S.pier && wait == null) wait = policy(S.pier.b, S.rules, spec);
+    if (S.pier && wait && S.t - S.pier.at >= wait.time) { G.decide(S, wait.pass); wait = null; continue; }
+    G.step(S, 0.05);
+    if (S.spec.endless && S.done > 60) break;
+  }
+  return S;
 }
-// one ship, checked against what was put in it
-function check(c, R, where, seen) {
-  const t = G.truth(c, R);
-  const got = [...new Set(t.faults.filter(f => !soft(f, c)).map(f => f.kind))].sort();
-  const put = c.kinds.filter(k => !((k === 'crewshort' && c.dis) || (k === 'landed' && c.lnd)));
-  const want = [...new Set(put.concat(put.includes('holdextra') ? ['draft'] : []))].sort();
-  assert.deepStrictEqual(got, want, where + ': put in ' + want + ', the judge found ' + got);
-  if (!want.length) assert.strictEqual(t.rem, 'clear', where + ': a clean ship is cleared');
-  else assert.notStrictEqual(t.rem, 'clear', where + ': a ship with faults is not cleared');
-  // every fault: two facts on the desk at that hour (the hold once inspected, asked papers once asked)
-  const on = ids(c, R, { dis: 1, lnd: 1, hol: 1 }), plain = ids(c, R, {});
-  t.faults.forEach(f => {
-    assert(f.pairs.length && f.pairs.some(p => on.has(p[0]) && on.has(p[1])), where + ': ' + f.kind + ' can be shown');
-    if (!['holdextra'].includes(f.kind) && !f.soft) assert(f.pairs.some(p => plain.has(p[0]) && plain.has(p[1])), where + ': ' + f.kind + ' is seen without the hold');
-    assert(G.REM.includes(f.rem) && typeof f.say === 'string' && f.say.length > 10, where + ': ' + f.kind + ' has a remedy and a notice');
-  });
-  c.kinds.forEach(k => { seen[k] = (seen[k] || 0) + 1; });
-  return t;
+const hiddenIn = spec => spec.night || spec.boats.some(b => b.hold.crates.some(c => c.x));
+// careful and thorough: lights every hold where something may hide, and knows what is wrong
+const thorough = (b, rules, spec) => ({ pass: !G.judge(b, rules).length, time: 1.3 + (hiddenIn(spec) ? 1.5 : 0) });
+const quick = (b, rules) => ({ pass: !G.judge(b, rules).length, time: 0.9 });
+const careless = () => ({ pass: true, time: 0.8 });
+const noTorch = (b, rules, spec) => ({ pass: !G.visible(b, rules, spec.night).length, time: 1.1 });
+const slow = (b, rules) => ({ pass: !G.judge(b, rules).length, time: 5.5 });
+
+// 1. the judge agrees with how each boat was made, in every shift
+let mism = 0, n = 0;
+for (let k = 1; k <= G.LEVELS; k++) { const s = G.levelSpec(k); s.boats.forEach((b, i) => { n++; const f = G.judge(b, G.rulesAt(s, i)); if (!!b.t !== !!f.length) mism++; }); }
+ok(!mism, 'every one of ' + n + ' boats: a trick is found, an honest boat is clean');
+// the same shift on every device
+ok(JSON.stringify(G.levelSpec(9)) === JSON.stringify(G.levelSpec(9)), 'a shift is the same each time it is made');
+// the new trick of each shift is in it at least twice
+let fresh = 0; for (let k = 1; k <= G.LEVELS; k++) { const s = G.levelSpec(k); if (s.isNew && !/rush|night/.test(s.isNew) && s.boats.filter(b => b.t === s.isNew || (b.t && b.t === ({ ruleGoods: 'goods', ruleSeal: 'seal', ruleFlag: 'flag', ruleWeight: 'weight', ruleCount: 'count', wanted: 'wanted' })[s.isNew])).length < 2) fresh++; }
+ok(!fresh, 'the new trick of each shift comes at least twice');
+ok(G.levelSpec(1).boats.length <= 5 && !G.judge(G.levelSpec(1).boats[0], []).length, 'shift 1: a few boats, the first one honest');
+// four signs at most, at every boat
+let many = 0; for (let k = 1; k <= G.LEVELS; k++) { const s = G.levelSpec(k); s.boats.forEach((b, i) => { if (G.rulesAt(s, i).length > 4) many++; }); }
+ok(!many, 'never more than four signs');
+
+// 2. every shift can be won: a thorough player wins all 25 without a mistake, a quick one with three stars
+const wins = [], threes = [];
+for (let k = 1; k <= G.LEVELS; k++) { const S = play(G.levelSpec(k), thorough); if (!S.won || S.wrong || S.lost) wins.push(k + ':' + S.wrong + '/' + S.lost); const Q = play(G.levelSpec(k), quick); if (G.stars(Q) !== 3) threes.push(k + ':' + G.stars(Q) + ' ' + Q.coins + '/' + G.gold(Q.spec)); }
+ok(!wins.length, 'a thorough player wins every shift without a mistake ' + wins.join(' '));
+ok(!threes.length, 'a quick perfect player gets three stars everywhere ' + threes.join(' '));
+// on Relaxed a slower thorough player wins too; on Hard the thorough one still does
+let relaxed = 0, hard = 0;
+for (let k = 1; k <= G.LEVELS; k++) { if (!play(G.levelSpec(k), (b, r, s) => ({ pass: !G.judge(b, r).length, time: 1.8 + (hiddenIn(s) ? 2 : 0) }), 0).won) relaxed++; if (!play(G.levelSpec(k), (b, r, s) => ({ pass: !G.judge(b, r).length, time: 1.1 + (hiddenIn(s) ? 1.3 : 0) }), 2).won) hard++; }
+ok(!relaxed && !hard, 'Relaxed and Hard can be won, every shift (' + relaxed + ', ' + hard + ' lost)');
+
+// 3. a careless player doesn't win the later ones
+const carelessWins = []; for (let k = 2; k <= G.LEVELS; k++) if (play(G.levelSpec(k), careless).won) carelessWins.push(k);
+ok(!carelessWins.length, 'passing everything loses every shift from 2 on ' + carelessWins.join(' '));
+const blind = []; for (let k = 1; k <= G.LEVELS; k++) { const s = G.levelSpec(k); const S = play(s, noTorch); if (S.won) blind.push(k); }
+ok(!blind.includes(11) && !blind.includes(19) && !blind.includes(25), 'without the torch shifts 11, 19 and 25 are lost (won without: ' + blind.join(',') + ')');
+const slowLost = play(G.levelSpec(13), slow);
+ok(slowLost.lost >= 1 && !slowLost.won, 'too slow in rush hour: boats leave and the shift is lost (' + slowLost.lost + ' left)');
+let guess = 0, tries = 0; for (let k = 10; k <= G.LEVELS; k++) for (let j = 0; j < 20; j++) { const r = require('../../core/widget-kit.js').rng('x' + k + ':' + j); tries++; if (play(G.levelSpec(k), () => ({ pass: r() < 0.5, time: 1 })).won) guess++; }
+ok(guess / tries < 0.05, 'guessing wins ' + Math.round(guess / tries * 100) + '% of shifts 10 to 25');
+
+// 4. the clock: a full queue costs a heart, an empty one brings the next boat at once
+{
+  const S = G.shift(G.levelSpec(5));
+  let lostAt = null; for (let i = 0; i < 400 && !S.lost; i++) G.step(S, 0.1);
+  ok(S.lost === 1 && S.hearts === 2 && S.queue.length === G.CAP, 'nobody at the counter: the queue fills and the first in line leaves');
+  const Q = G.shift(G.levelSpec(5)); const id0 = Q.pier.b.id; G.decide(Q, !G.judge(Q.pier.b, Q.rules).length); G.decide(Q, !G.judge(Q.pier.b, Q.rules).length);
+  ok(Q.pier && Q.pier.b.id === id0 + 2 && Q.t === 0, 'a quick counter: the next boat docks at once');
+  void lostAt;
 }
-
-test('dates: the formats of six countries, no shift on a Sunday', () => {
-  const d = G.dn(1931, 10, 15);
-  assert.strictEqual(G.fmtDate(d, 'od'), '15 Oct 1931');
-  assert.strictEqual(G.fmtDate(d, 'be'), '15·X·1931');
-  assert.strictEqual(G.fmtDate(d, 'ca'), 'Oct 15, 1931');
-  assert.strictEqual(G.fmtDate(d, 'tu'), '1931-10-15');
-  assert.strictEqual(G.fmtDate(d, 'as'), '15/10/31');
-  assert.strictEqual(G.weekday(d), 'Thursday');
-  for (let day = 1; day <= 36; day++) assert.notStrictEqual(G.weekday(G.storyDate(day)), 'Sunday');
-  assert.strictEqual(G.fmtDate(G.storyDate(36), 'od'), '25 Nov 1931');
-});
-
-const seen = {};
-let ships = 0, clean = 0, double = 0;
-test('every story day, three difficulties: the judge finds what was put in, and nothing else', () => {
-  for (let day = 1; day <= 36; day++) for (let diff = 0; diff < 3; diff++) for (let rep = 0; rep < 6; rep++) {
-    const sh = G.shiftOf(day, diff);
-    sh.ships.forEach(s => { if (rep) { s.seed += ':' + rep; s.set = null; } });
-    for (let i = 0; i < sh.ships.length; i++) {
-      const { c, R } = G.caseOf(sh, i, diff);
-      const t = check(c, R, 'day ' + day + ' ship ' + i + ' diff ' + diff + ' rep ' + rep, seen);
-      ships++; if (!c.kinds.length) clean++; if (c.kinds.length > 1) double++;
-      c.kinds.forEach(k => assert(G.KIND_DAY[k] <= day, k + ' is not known on day ' + day));
-      void t;
-    }
-  }
-  assert(ships > 4500, ships + ' ships');
-});
-test('endless and daily ships, with bulletins every few ships', () => {
-  for (let k = 0; k < 4; k++) {
-    const sh = G.endlessShift('t' + k, 9 + k * 5, 100);
-    for (let i = 0; i < sh.ships.length; i++) { const { c, R } = G.caseOf(sh, i, k % 3, true); check(c, R, 'endless ' + k + ':' + i, seen); ships++; if (!c.kinds.length) clean++; }
-  }
-  for (let d = 1; d <= 30; d++) { const sh = G.dailyShift('2027-01-' + String(d).padStart(2, '0')); for (let i = 0; i < sh.ships.length; i++) { const { c, R } = G.caseOf(sh, i, 1, true); check(c, R, 'daily ' + d + ':' + i, seen); ships++; } }
-  console.log('     ' + ships + ' ships, ' + clean + ' clean, ' + double + ' with two faults or more');
-});
-test('all ' + G.KINDS.length + ' kinds of fault occur', () => {
-  assert(G.KINDS.length >= 30);
-  const never = G.KINDS.filter(k => !seen[k]);
-  assert.deepStrictEqual(never, []);
-  assert(G.KINDS.every(k => seen[k] >= 5), 'each kind is common enough: ' + G.KINDS.map(k => k + ' ' + seen[k]).join(', '));
-});
-test('the same seed makes the same ship; the daily is the same for everyone', () => {
-  const a = G.dailyShift('2027-03-04'), b = G.dailyShift('2027-03-04'), c = G.dailyShift('2027-03-05');
-  assert.deepStrictEqual(a, b);
-  const ship = (sh, i) => JSON.stringify(G.caseOf(sh, i, 1, true).c);
-  assert.strictEqual(ship(a, 3), ship(b, 3));
-  assert.notStrictEqual(ship(a, 3), ship(c, 3));
-  assert.strictEqual(JSON.stringify(G.caseOf(G.shiftOf(12, 1), 2, 1).c), JSON.stringify(G.caseOf(G.shiftOf(12, 1), 2, 1).c));
-});
-test('difficulty is real: Relaxed has no clock, Hard comes faster', () => {
-  assert.strictEqual(G.DIFF[0].clock, 0);
-  assert(G.DIFF[2].clock < G.DIFF[1].clock && G.DIFF[2].fraud > G.DIFF[0].fraud);
-});
-test('bulletins: the later one of a topic counts; a lower office cannot overrule the Ministry; a revoked one is gone', () => {
-  const date = G.storyDate(10);
-  const R = G.inForce(10, date, [
-    { id: 'a', topic: 'x', from: 'ministry', eff: { ban: { good: 'rye' } } },
-    { id: 'b', topic: 'x', from: 'board', eff: { ban: { good: 'oats' } } },
-    { id: 'c', topic: 'y', from: 'board', eff: { sanDays: 7 } },
-    { id: 'd', topic: 'y', from: 'ministry', eff: { revoke: 1 } }]);
-  assert.deepStrictEqual(R.ban.map(b => b.good), ['rye']);
-  assert.strictEqual(R.sanDays, 10);
-  assert.deepStrictEqual(R.bull.map(b => b.id), ['a']);
-});
-test('a bulletin between two ships counts from the next ship on', () => {
-  let found = 0;
-  for (let day = 1; day <= 36; day++) {
-    const sh = G.shiftOf(day, 1);
-    sh.bulletins.filter(b => b.day === day).forEach(b => {
-      if (b.after < 0 || b.after >= sh.ships.length - 1) return;
-      const before = G.rulesAt(sh, b.after, 0), after = G.rulesAt(sh, b.after + 1, 0);
-      assert(!before.allBull.some(x => x.id === b.id) && after.allBull.some(x => x.id === b.id), 'day ' + day + ' ' + b.id);
-      found++;
-    });
-  }
-  assert(found >= 12, found + ' bulletins mid-shift');
-});
-
-// ---- the story
-const pages = [];
-S.days.forEach((d, i) => ['morning', 'evening'].forEach(k => (d[k] || []).forEach(function rec(p) { pages.push([i + 1, k, p]); (p.choose || []).forEach(o => (o.then || []).forEach(rec)); })));
-Object.keys(S.endings).forEach(id => S.endings[id].pages.forEach(p => pages.push(['end', id, p])));
-(S.after || []).forEach(p => pages.push(['end', 'after', p]));
-test('36 days in 6 parts, ' + S.endingOrder.length + ' endings', () => {
-  assert.strictEqual(S.days.length, 36);
-  assert.strictEqual(S.parts.length, 6);
-  assert(S.endingOrder.length >= 5);
-  S.endingOrder.forEach(id => assert(S.endings[id] && S.endings[id].title && S.endings[id].pages.length, id));
-  S.days.forEach((d, i) => { assert(d.t && d.ships >= 3 && d.ships <= 12, 'day ' + (i + 1)); });
-});
-test('every page is spoken by someone in the cast, and short', () => {
-  let words = 0;
-  pages.forEach(([d, k, p]) => {
-    assert(S.cast[p.w], d + ' ' + k + ': who is ' + p.w);
-    const w = p.t.split(/\s+/).length; words += w;
-    assert(w <= 60, d + ' ' + k + ': ' + w + ' words: ' + p.t.slice(0, 40));
-    assert(!/[\u{1F300}-\u{1FAFF}]/u.test(p.t), 'no emojis');
-    if (p.choose) p.choose.forEach(o => assert(o.l && o.l.length <= 48, 'a choice has a short label'));
-  });
-  S.days.forEach(d => (d.set || []).forEach(s => ['hello', 'plea'].forEach(k => { if (s[k]) words += s[k].split(/\s+/).length; })));
-  console.log('     ' + pages.length + ' pages, ' + words + ' words of story');
-});
-test('every condition can come true: each flag it asks for is set somewhere', () => {
-  const set = new Set(), used = [];
-  const fx = o => o && Object.keys(o).forEach(k => set.add(k.replace(/^\+/, '')));
-  const wh = (o, where) => o && Object.keys(o).forEach(k => used.push([k.replace(/^!/, ''), where]));
-  S.days.forEach((d, i) => {
-    (d.fx || []).forEach(x => { fx(x.fx); wh(x.when, 'day ' + (i + 1)); });
-    (d.set || []).forEach(s => { if (s.offer) { fx(s.offer.fx); fx(s.offer.no); } Object.values(s.onStamp || {}).forEach(fx); fx(s.onInspect); });
-  });
-  pages.forEach(([d, k, p]) => { wh(p.when, d + ' ' + k); (p.choose || []).forEach(o => { fx(o.fx); wh(o.when, d + ' ' + k); }); });
-  Object.keys(S.endings).forEach(id => wh(S.endings[id].when, id));
-  used.forEach(([k, where]) => assert(SPECIAL.includes(k) || set.has(k), where + ': ' + k + ' is never set'));
-});
-test('set encounters: the ship, its people and its faults are as written', () => {
-  const cast = new Set(Object.keys(S.cast)), goods = new Set(W.goods.map(g => g.id)), ports = new Set(W.ports.map(p => p.id)), ids2 = new Set();
-  S.days.forEach((d, i) => (d.set || []).forEach(s => {
-    assert(!ids2.has(s.id), 'one id once: ' + s.id); ids2.add(s.id);
-    assert(cast.has(s.who), s.id + ': ' + s.who);
-    assert(s.at < d.ships, s.id + ' comes in the day');
-    const f = s.force || {};
-    (f.goods || []).forEach(g => assert(goods.has(g), s.id + ': ' + g));
-    if (f.origin) assert(ports.has(f.origin), s.id + ': ' + f.origin);
-    Object.keys(s.onStamp || {}).forEach(r => assert(G.REM.includes(r), s.id + ': ' + r));
-    for (let diff = 0; diff < 3; diff++) {
-      const sh = G.shiftOf(i + 1, diff), { c, R } = G.caseOf(sh, s.at, diff);
-      if (f.ship) assert.strictEqual(c.ship, f.ship, s.id);
-      if (f.kinds) { const t = G.truth(c, R); assert.deepStrictEqual([...new Set(t.faults.filter(x => !soft(x, c)).map(x => x.kind))].filter(k => k !== 'draft' || !f.kinds.includes('holdextra')).sort(), f.kinds.slice().sort(), s.id + ' diff ' + diff); }
-    }
-  }));
-  assert(ids2.size >= 30, ids2.size + ' set encounters');
-});
-test('bulletins of the story: known goods, ports, offices and remedies; one id once', () => {
-  const goods = new Set(W.goods.map(g => g.id).concat('*')), ports = new Set(W.ports.map(p => p.id)), offices = new Set(W.offices.map(o => o.id)), seenId = new Set();
-  S.days.forEach((d, i) => (d.bulletins || []).forEach(b => {
-    assert(!seenId.has(b.id), b.id); seenId.add(b.id);
-    assert(b.text && b.topic && ['ministry', 'board', 'office'].includes(b.from), b.id);
-    const e = b.eff || {};
-    if (e.ban) { assert(goods.has(e.ban.good), b.id); (e.ban.except || []).forEach(g => assert(goods.has(g), b.id)); }
-    if (e.quar) assert(ports.has(e.quar.port), b.id);
-    if (e.close) assert(offices.has(e.close), b.id);
-    if (e.visaShut) assert(offices.has(e.visaShut), b.id);
-    if (e.remedy) assert(G.REM.includes(e.remedy.to) && (e.remedy.from === '*' || G.REM.includes(e.remedy.from)), b.id);
-    if (e.need) assert(G.DOCNAME[e.need.doc], b.id);
-  }));
-  assert(seenId.size >= 15, seenId.size + ' bulletins');
-});
-
-// a whole story, played by a policy: choose(page, options) → index, offer(set) → take?, stamp(set) → remedy, acc: share of ships right
-function play(pol) {
-  const st = G.clean({});
-  for (let day = 1; day <= 36; day++) {
-    const d = S.days[day - 1];
-    (d.fx || []).forEach(x => { if (G.holds(x.when, st)) G.applyFx(x.fx, st); });
-    const read = list => (list || []).forEach(function rec(p) {
-      if (!G.holds(p.when, st)) return;
-      if (!p.choose) return;
-      const opts = p.choose.filter(o => G.holds(o.when, st)); if (!opts.length) return;
-      const o = opts[pol.choose(p, opts, day) % opts.length];
-      G.applyFx(o.fx, st); (o.then || []).forEach(rec);
-    });
-    read(d.morning);
-    (d.set || []).forEach(s => {
-      if (s.offer) G.applyFx(pol.offer(s, day) ? s.offer.fx : s.offer.no, st);
-      if (s.onInspect && pol.inspect(s, day)) G.applyFx(s.onInspect, st);
-      const r = pol.stamp(s, day); if (s.onStamp && s.onStamp[r]) G.applyFx(s.onStamp[r], st);
-    });
-    const ok = Math.round(d.ships * pol.acc(day));
-    G.closeDay(st, day, { ok, n: d.ships, held: 0, complaints: 0 });
-    read(d.evening);
-    const broke = G.brokeOff(st);
-    if (broke) return { end: broke, st, day };
-  }
-  return { end: G.endingFor(st, true), st, day: 36 };
+// mistakes: a heart and a coin, three and it is over
+{
+  const S = G.shift(G.levelSpec(4)); let k = 0;
+  while (!S.over && k++ < 20) G.decide(S, !!G.judge(S.pier.b, S.rules).length);
+  ok(S.over && !S.won && S.wrong === 3 && G.stars(S) === 0, 'three wrong stamps end the shift');
 }
-test('every ending can be reached, and every stamp of the last crate means something', () => {
-  const got = {}, K = require('../../core/widget-kit.js');
-  for (let k = 0; k < 1500; k++) {
-    const r = K.rng('pol' + k), acc = [1, 0.95, 0.85, 0.7, 0.5, 0.3][k % 6], bias = r(), take = r(), insp = r();
-    const res = play({
-      choose: (p, opts) => (r() < bias ? 0 : r.int(opts.length)),
-      offer: () => r() < take,
-      inspect: () => r() < insp,
-      stamp: s => (s.onStamp ? r.pick(Object.keys(s.onStamp).concat(G.REM)) : r.pick(G.REM)),
-      acc: () => acc
-    });
-    got[res.end] = (got[res.end] || 0) + 1;
-  }
-  console.log('     ' + S.endingOrder.map(id => id + ' ' + (got[id] || 0)).join(', '));
-  assert.deepStrictEqual(S.endingOrder.filter(id => !got[id]), []);
-});
-test('an inspector who plays straight and well reaches the end of the story', () => {
-  const res = play({ choose: () => 0, offer: () => false, inspect: () => true, stamp: () => 'seize', acc: () => 0.9 });
-  assert.strictEqual(res.day, 36);
-  assert(res.st.money > 0 && res.st.owed === 0, 'money ' + res.st.money);
-  assert(!['evicted', 'inland'].includes(res.end), res.end);
-});
-test('three days owing ends it early; so does standing lost', () => {
-  assert.strictEqual(play({ choose: () => 0, offer: () => false, inspect: () => false, stamp: () => 'clear', acc: () => 0.2 }).end, 'evicted');
-  const st = G.clean({ day: 9, standing: 8, done: { 8: { ok: 1, n: 5 } } }); assert.strictEqual(G.brokeOff(st), 'inland');
-});
+// coins: a streak of five pays two more, quick pays one more
+{
+  const S = G.shift(G.levelSpec(20)); let c = 0; for (let i = 0; i < 5; i++) { const r = G.decide(S, !G.judge(S.pier.b, S.rules).length); c += r.gain; if (i === 4) ok(r.combo === 2, 'the fifth right stamp in a row pays a streak bonus'); }
+  ok(S.coins === c && S.streak === 5, 'coins add up');
+}
+// endless: it goes on, faster, with new tricks and signs
+{
+  const S = play(G.endlessSpec('t'), quick);
+  ok(S.done > 60 && !S.over && S.spec.events.length >= 6 && new Set(S.spec.boats.map(b => b.t)).size >= 10, 'endless: 60 boats, new signs and tricks, no end for a perfect player');
+  const T = play(G.endlessSpec('t2'), careless);
+  ok(T.over && T.done < 20, 'endless: passing everything ends it soon (' + T.done + ' boats)');
+}
+// daily: the same for everybody on a day, different the next
+ok(JSON.stringify(G.dailySpec('2026-12-29')) === JSON.stringify(G.dailySpec('2026-12-29')) && JSON.stringify(G.dailySpec('2026-12-29')) !== JSON.stringify(G.dailySpec('2026-12-30')), 'the daily shift is the same all day, new the next');
+ok(play(G.dailySpec('2026-12-29'), thorough).won, 'the daily shift can be won');
 
-// ---- what is kept
-test('broken kept data does not crash and comes out sound', () => {
-  const junk = [null, undefined, 5, 'x', [], { day: 'abc' }, { day: 99, money: 'lots', flags: { a: 'x', 'b c': 1, ok: 2 }, log: [1, null, { s: 5 }, { s: 'Gull', r: 'zap', k: ['nope', 'wsum'] }], done: { x: 1, 3: 'y', 2: { ok: 'q' } }, endings: { nope: 1, venn: 1 }, d: { 'bad': 3, '2027-01-01': 50, '2027-01-02': 7 }, owed: -4, standing: 400 }];
-  junk.forEach(j => {
-    const o = G.clean(j);
-    assert(o.day >= 1 && o.day <= 37 && Number.isFinite(o.money) && o.standing >= 0 && o.standing <= 100 && o.owed >= 0);
-    assert(Array.isArray(o.log) && o.log.every(x => typeof x.s === 'string' && G.REM.includes(x.r)));
-    assert.deepStrictEqual(G.clean(JSON.parse(JSON.stringify(o))), o, 'clean twice is clean once');
-  });
-  const o = G.clean(junk[6]);
-  assert.deepStrictEqual(o.flags, { ok: 2 });
-  assert.deepStrictEqual(Object.keys(o.endings), ['venn']);
-  assert.deepStrictEqual(o.d, { '2027-01-02': 7 });
-  assert.deepStrictEqual(o.log[0].k, ['wsum']);
-});
-test('two devices: the one further along keeps the story; endings, best and dailies are joined; the same either way', () => {
-  const a = G.clean({ day: 5, money: 30, done: { 1: { ok: 4, n: 4 }, 2: {}, 3: {}, 4: {} }, endings: { venn: 1 }, best: 12, d: { '2027-01-01': 6 } });
-  const b = G.clean({ day: 2, money: 10, done: { 1: { ok: 2, n: 4 } }, endings: { across: 1 }, best: 20, d: { '2027-01-01': 8, '2027-01-02': 3 } });
-  const m1 = G.merge(a, b), m2 = G.merge(b, a);
-  assert.deepStrictEqual(m1, m2);
-  assert.strictEqual(m1.day, 5); assert.strictEqual(m1.money, 30); assert.strictEqual(m1.best, 20);
-  assert.deepStrictEqual(Object.keys(m1.endings).sort(), ['across', 'venn']);
-  assert.deepStrictEqual(m1.d, { '2027-01-01': 8, '2027-01-02': 3 });
-  assert(JSON.stringify(G.clean({ log: Array.from({ length: 900 }, (x, i) => ({ d: 9, s: 'Ship ' + i, r: 'fine', t: 'seize', k: ['wsum', 'tariff'], x: 'Stamped “Fine”; it should have been “Seize”. '.repeat(5) })) })).length < 100000, 'kept data stays small');
-});
-test('a day closed: wages, rent, standing, the next day', () => {
-  const st = G.clean({});
-  const rows = G.closeDay(st, 1, { ok: 3, n: 4, held: 1, complaints: 1 });
-  assert.strictEqual(st.day, 2);
-  assert.strictEqual(st.money, 20 + 3 * G.PAY.ok + G.PAY.wrong + G.PAY.held - 13);
-  assert(rows.length >= 4 && st.done[1].st === 2);
-  const s2 = G.clean({}); G.closeDay(s2, 1, { ok: 3, n: 4, held: 0, soft: true }); assert.strictEqual(s2.money, 20 + 3 * G.PAY.ok + G.PAY.soft - 13, 'Relaxed docks less');
-});
-console.log(n + ' right');
+// 5. keeping: broken and old data
+const c0 = G.clean(null), c1 = G.clean('x'), c2 = G.clean({ lv: { 1: 3, 2: 9, 30: 2, x: 1, 3: 'a' }, coins: { 1: 12, 2: -4 }, best: 'NaN', d: { '2026-12-29': 7, bad: 3 } });
+ok(JSON.stringify(c0) === JSON.stringify({ lv: {}, coins: {}, best: 0, d: {} }) && JSON.stringify(c1) === JSON.stringify(c0), 'nothing and nonsense become an empty start');
+ok(c2.lv[1] === 3 && c2.lv[2] === 3 && !c2.lv[30] && !c2.lv[3] && c2.coins[1] === 12 && !c2.coins[2] && c2.best === 0 && c2.d['2026-12-29'] === 7 && !c2.d.bad, 'broken values are mended or dropped');
+const old = G.clean({ day: 30, money: 140, standing: 70, flags: { a: 1 }, done: { 1: { ok: 7, n: 8, held: 0, st: 3 }, 2: { st: 1 }, 26: { st: 2 }, 31: { st: 3 } }, log: [{ d: 1, s: 'x' }], end: null, endings: {}, best: 41, d: { '2026-12-28': 9 } });
+ok(old.lv[1] === 3 && old.lv[2] === 1 && !old.lv[26] && !old.lv[31] && old.best === 41 && old.d['2026-12-28'] === 9 && !('money' in old), 'the old story: stars of days 1–25 stay, the best and the dailies too, the rest falls away');
+ok(G.unlocked(old) === 3, 'the old progress opens the next shift');
+const m = G.merge({ lv: { 1: 2, 3: 1 }, coins: { 1: 9 }, best: 5, d: { '2026-12-29': 4 } }, { lv: { 1: 3, 2: 2 }, coins: { 1: 7, 2: 3 }, best: 9, d: { '2026-12-29': 6 } });
+ok(m.lv[1] === 3 && m.lv[2] === 2 && m.lv[3] === 1 && m.coins[1] === 9 && m.coins[2] === 3 && m.best === 9 && m.d['2026-12-29'] === 6, 'two devices: the better of each');
+ok(JSON.stringify(G.merge(m, c2)) === JSON.stringify(G.merge(c2, m)), 'merging is the same both ways');
+
+console.log(right + ' right' + (wrong ? ', ' + wrong + ' wrong' : ''));
+if (wrong) process.exitCode = 1;

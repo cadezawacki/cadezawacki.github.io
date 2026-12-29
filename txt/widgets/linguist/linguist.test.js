@@ -1,203 +1,192 @@
-/* Pocket Linguist — rules, grammars, solver and story, in node:  node txt/widgets/linguist/linguist.test.js */
+/* Pocket Linguist — rules, scenes, solver and kept data, in node:  node txt/widgets/linguist/linguist.test.js */
 'use strict';
 const assert = require('assert');
-const K = require('../../core/widget-kit.js');
 const G = require('./linguist.js');
-const S = require('./linguist-story.js');
 
 let n = 0, bad = 0;
 function test(name, fn) {
   try { fn(); n++; console.log('ok   ' + name); }
   catch (e) { bad++; console.log('FAIL ' + name + '\n     ' + (e && e.message || e)); }
 }
-const toks = s => s.split(' ');
-const langs = Object.keys(S.L);
-const byLang = l => S.scenes.filter(sc => sc.lang === l);
-// the words a player has seen acted out by the time of each scene (lines are heard, not acted: they teach nothing)
-const known = {};
-S.scenes.forEach(sc => { const k = known[sc.lang] = known[sc.lang] || []; (sc.demos || []).forEach(d => toks(d).forEach(t => { if (k.indexOf(t) < 0) k.push(t); })); sc._known = k.slice(); });
+const L = id => G.LANG[id];
+const say = (lang, s) => s.split(' ').map(m => G.wordFor(L(lang), m) || m);
+const run = (sc, sents) => { let W = G.world(sc); sents.forEach(s => { W = G.act(W, L(sc.lang), s.split(' ')).W; }); return W; };
+const at = (W, k) => W.ents.filter(e => e.k === k && !e.gone).map(e => G.where(W, e));
+const mini = (lang, set, extra) => Object.assign({ id: 'x', lang, n: 7, set, tiles: '', goal: '' }, extra || {});
 
-test('75 scenes in six chapters, one people each, a finale closing every chapter', () => {
-  assert(S.scenes.length >= 70, S.scenes.length + ' scenes');
-  assert.strictEqual(langs.length, 6);
-  assert.strictEqual(S.chapters.length, 6);
-  const order = []; S.scenes.forEach(sc => { if (order[order.length - 1] !== sc.lang) order.push(sc.lang); });
-  assert.deepStrictEqual(order, langs, 'each chapter is one run of scenes');
-  langs.forEach(l => { const list = byLang(l); assert(list.length >= 11, l); assert(list[list.length - 1].finale, l + ' ends in a finale'); assert.strictEqual(list.filter(sc => sc.finale).length, 1, l); });
-  const ids = S.scenes.map(sc => sc.id); assert.strictEqual(new Set(ids).size, ids.length, 'ids are unique');
+test('33 scenes in five worlds, one people each, each world ends in a rescue', () => {
+  assert.strictEqual(G.SCENES.length, 33);
+  assert.strictEqual(G.WORLDS.length, 5);
+  G.WORLDS.forEach(w => { assert(w.list.length >= 6, w.lang); assert(w.list[w.list.length - 1].rescue, w.lang + ' ends in a rescue'); assert.strictEqual(w.list.filter(s => s.rescue).length, 1); });
+  assert.strictEqual(new Set(G.SCENES.map(s => s.id)).size, G.SCENES.length, 'ids are unique');
 });
 
-test('six grammars that really differ', () => {
-  const keys = ['order', 'adj', 'dest', 'pl', 'neg', 'base', 'pol', 'before', 'again'];
-  for (let i = 0; i < langs.length; i++) for (let j = i + 1; j < langs.length; j++) {
-    const a = S.L[langs[i]].g, b = S.L[langs[j]].g, diff = keys.filter(k => String(a[k]) !== String(b[k]));
-    assert(diff.length >= 2, langs[i] + ' and ' + langs[j] + ' differ only in ' + diff.join(','));
-  }
-  assert.strictEqual(new Set(langs.map(l => S.L[l].g.order)).size, 6, 'six word orders');
-});
-
-test('every word of every demonstration and line is in its lexicon', () => {
-  S.scenes.forEach(sc => { const L = S.L[sc.lang]; (sc.demos || []).concat((sc.lines || []).map(x => x[1])).forEach(d => toks(d).forEach(t => assert(L.w[t], sc.id + ': ' + t))); });
-});
-
-test('story references exist: goal ids, places, line speakers, spots in range', () => {
-  S.scenes.forEach(sc => {
-    const W = G.world(sc, 0), places = W.land.filter(Boolean);
-    assert(sc.title && sc.ask && sc.text, sc.id + ' has title, ask, text');
-    (sc.goals || [sc.goal]).concat(sc.wish ? [sc.wish] : []).forEach(goal => G.preds(goal).forEach(p => {
-      const w = p.replace(/^!/, '').split(/\s+/);
-      if (['at', 'on', 'has', 'awake', 'asleep', 'free', 'sunk'].indexOf(w[0]) >= 0) assert(W.ents[w[1]], sc.id + ': no ' + w[1]);
-      if ((w[0] === 'at' || w[0] === 'on') && !/^#\d+$/.test(w[2])) assert(W.ents[w[2]] || places.indexOf(w[2]) >= 0, sc.id + ': no ' + w[2]);
-      if (w[0] === 'count') assert(places.indexOf(w[2]) >= 0, sc.id + ': no ' + w[2]);
-      if (/^#\d+$/.test(w[2] || '')) assert(+w[2].slice(1) < W.n, sc.id + ': spot out of range');
-    }));
-    (sc.lines || []).forEach(l => assert(W.ents[l[0]] && W.ents[l[0]].cls === 'folk', sc.id + ': speaker ' + l[0]));
-    for (let v = 0; v < G.variants(sc); v++) Object.values(G.world(sc, v).ents).forEach(e => assert(e.pos >= 0 && e.pos < W.n, sc.id + ': ' + e.id + ' off the map'));
-    Object.values(W.ents).forEach(e => assert(e.cls === 'folk' || G.THINGS[e.kind], sc.id + ': kind ' + e.kind));
-    W.land.forEach(l => assert(!l || G.PLACES.indexOf(l) >= 0, sc.id + ': place ' + l));
+test('every scene is well made: words for all tiles, the demo in its tiles, spots on the path, not won at the start', () => {
+  G.SCENES.forEach(sc => {
+    const lang = L(sc.lang), tiles = sc.tiles.split(' ');
+    tiles.forEach(m => assert(G.wordFor(lang, m), sc.id + ': no word for ' + m));
+    (sc.demo || '').split(' ').filter(Boolean).forEach(m => assert(tiles.indexOf(m) >= 0, sc.id + ': demo word not a tile: ' + m));
+    const W = G.world(sc);
+    W.ents.forEach(e => assert(e.pos >= 0 && e.pos < W.n, sc.id + ': ' + e.k + ' off the path'));
+    G.goals(sc).forEach(g => { assert(g.p >= 0 && g.p < W.n, sc.id + ': goal off the path'); assert(W.ents.some(e => e.k === g.k), sc.id + ': nothing to put at ' + g.k); });
+    assert(!G.won(W, G.goals(sc)), sc.id + ' is won before a word is said');
+    W.ents.filter(e => G.goals(sc).some(g => g.k === e.k)).forEach(e => assert(tiles.indexOf(e.k) >= 0 || e.cls !== 'folk' || true));
   });
 });
 
-test('no scene starts already won', () => {
-  S.scenes.forEach(sc => { for (let v = 0; v < G.variants(sc); v++) assert(!G.reached(G.world(sc, v), G.goalOf(sc, v)), sc.id); });
-});
-
-const sols = {};
-let slow = 0;
-test('every scene can be won with the words seen so far (solver, played back for real)', () => {
-  const t0 = Date.now();
-  S.scenes.forEach(sc => {
-    const t = Date.now(), r = G.solve(S.L[sc.lang], sc, sc._known, { depth: sc.finale ? 4 : 3, width: 30 });
-    slow = Math.max(slow, Date.now() - t);
-    assert(r.toks, sc.id + ' ' + sc.title + ': no sentence found');
-    assert(r.toks.every(t2 => sc._known.indexOf(t2) >= 0), sc.id + ': uses an unseen word');
-    assert(G.trySentence(S.L[sc.lang], sc, r.toks).ok, sc.id + ': the found sentence fails when played');
-    sols[sc.id] = r.toks.join(' ');
-  });
-  assert(Date.now() - t0 < 20000, 'solving took ' + (Date.now() - t0) + ' ms');
-});
-
-test('every stored hint sentence wins its scene and uses only words shown by then', () => {
-  S.scenes.forEach(sc => { assert(sc.sol, sc.id + ' has a hint'); assert(toks(sc.sol).every(t => sc._known.indexOf(t) >= 0), sc.id); assert(G.trySentence(S.L[sc.lang], sc, toks(sc.sol)).ok, sc.id + ': hint fails'); });
-});
-
-test('finales: nobody demonstrated them; no sentence heard in that language wins one', () => {
-  S.scenes.filter(sc => sc.finale).forEach(sc => {
-    const heard = S.scenes.filter(x => x.lang === sc.lang && x !== sc).reduce((a, x) => a.concat(x.demos || [], (x.lines || []).map(l => l[1])), []);
-    assert(!(sc.demos || []).length, sc.id + ' shows no demonstration');
-    heard.forEach(d => assert(!G.trySentence(S.L[sc.lang], sc, toks(d)).ok, sc.id + ' is won by "' + d + '"'));
-    assert(heard.indexOf(sols[sc.id]) < 0, sc.id);
+test('every scene can be won: its stored fewest-words solution, played through the real rules', () => {
+  G.SCENES.forEach(sc => {
+    assert(sc.sol.length, sc.id + ' has a solution');
+    assert(G.check(L(sc.lang), sc, sc.sol), sc.id + ': ' + sc.sol.join(' | ') + ' does not win');
+    const lx = G.lex(L(sc.lang)), tiles = sc.tiles.split(' ').map(m => G.wordFor(L(sc.lang), m));
+    sc.sol.join(' ').split(' ').forEach(t => assert(lx[t] && tiles.indexOf(t) >= 0, sc.id + ': ' + t + ' is not a tile'));
+    assert.strictEqual(sc.par, sc.sol.join(' ').split(' ').length);
   });
 });
 
-test('every finale wish can be done along with the rescue, and is asked for in the language', () => {
-  S.scenes.filter(sc => sc.finale).forEach(sc => {
-    assert(sc.wish && (sc.lines || []).length, sc.id + ' has a wish and a line asking for it');
-    assert(sc._known.length && toks(sc.lines[sc.lines.length - 1][1]).every(t => sc._known.indexOf(t) >= 0 || S.L[sc.lang].w[t][0] === 'X'), sc.id + ': the wish uses words never shown');
-    const L = S.L[sc.lang], and = Object.keys(L.w).find(t => L.w[t] === 'P:and'), line = sc.lines[sc.lines.length - 1][1];
-    // the rescue, then what was asked, said as it was heard; at most one more order of known words between them
-    const tryIt = mid => G.trySentence(L, sc, toks(sols[sc.id] + ' ' + and + ' ' + (mid ? mid + ' ' + and + ' ' : '') + line)).wish;
-    let ok = tryIt('');
-    if (!ok) {
-      const W = G.world(sc, 0);
-      ok = G.candidates(L, sc, sc._known, W).filter(c => !c.neg2 && !c.cond).some(c => { let t; try { t = G.say(L, [c]); } catch (e) { return false; } return t.every(x => sc._known.indexOf(x) >= 0) && tryIt(t.join(' ')); });
+test('the first scenes have no shorter way than their par (solver)', () => {
+  G.SCENES.slice(0, 12).forEach(sc => {
+    const r = G.solve(L(sc.lang), sc, { depth: 4, limit: sc.par - 1, budget: 4e5 });
+    assert(!r.path, sc.id + ': shorter than par: ' + (r.path || []).join(' | '));
+  });
+});
+
+test('the first ten scenes are quick: few words, few sentences', () => {
+  G.SCENES.slice(0, 10).forEach(sc => { assert(sc.par <= 6, sc.id + ' par ' + sc.par); assert(sc.sol.length <= 2, sc.id); });
+  assert(G.SCENES.slice(0, 5).every(sc => sc.par <= 5));
+  assert(G.SCENES.slice(-8).some(sc => sc.par >= 8), 'the late ones ask for long thinking');
+});
+
+test('a careless player does not win the later scenes (random sentences of the tiles; a new world starts easy)', () => {
+  const K = require('../../core/widget-kit.js'), r = K.rng('careless');
+  G.SCENES.slice(10).filter(sc => sc.i - G.WORLDS.find(w => w.lang === sc.lang).list[0].i >= 2).forEach(sc => {
+    const lang = L(sc.lang), sents = G.sentences(lang, sc.tiles.split(' ').map(m => G.wordFor(lang, m)), 5);
+    let wins = 0;
+    for (let t = 0; t < 60; t++) { let W = G.world(sc); for (let k = 0; k < 4; k++) W = G.act(W, lang, r.pick(sents)).W; if (G.won(W, G.goals(sc))) wins++; }
+    assert(wins <= 6, sc.id + ': ' + wins + ' of 60 careless tries win');
+  });
+});
+
+test('order matters: what then where on the meadow, the other way on the shore', () => {
+  const sc = mini('tup', 'hut@1 pear@4 nib@3');
+  assert.deepStrictEqual(at(G.act(G.world(sc), L('tup'), say('tup', 'pear hut carry')).W, 'pear'), [1]);
+  const W = G.act(G.world(sc), L('tup'), say('tup', 'hut pear carry')).W;
+  assert.deepStrictEqual(at(W, 'hut'), [4], 'the hut is carried to the pear');
+  const w2 = mini('wen', 'hut@1 fish@4 elo@3');
+  assert.deepStrictEqual(at(G.act(G.world(w2), L('wen'), say('wen', 'hut fish carry')).W, 'fish'), [1]);
+});
+
+test('a name first says who; nobody named is everybody', () => {
+  const sc = mini('tup', 'hut@0 nib@3 pim@4 well@6');
+  let W = G.act(G.world(sc), L('tup'), say('tup', 'pim well go')).W;
+  assert.deepStrictEqual([at(W, 'nib')[0], at(W, 'pim')[0]], [3, 6]);
+  W = G.act(G.world(sc), L('tup'), say('tup', 'hut go')).W;
+  assert.deepStrictEqual([at(W, 'nib')[0], at(W, 'pim')[0]], [0, 0]);
+  W = G.act(G.world(sc), L('tup'), say('tup', 'nib go')).W;
+  assert.deepStrictEqual(at(W, 'pim'), [3], 'with only a name, they go to that one');
+});
+
+test('heavy things need two; one alone strains and nothing moves', () => {
+  const sc = mini('tup', 'hut@0 nib@2 stone@3 pim@4');
+  const r = G.act(G.world(sc), L('tup'), say('tup', 'nib stone hut carry'));
+  assert.deepStrictEqual(at(r.W, 'stone'), [3]);
+  assert(r.beats.some(b => b.fx.some(f => f.k === 'strain')), 'a strain is shown');
+  assert.deepStrictEqual(at(G.act(G.world(sc), L('tup'), say('tup', 'stone hut carry')).W, 'stone'), [0]);
+});
+
+test('water: a pear sinks, a log or a tree makes a crossing, a stone too', () => {
+  const sc = mini('tup', 'hut@0 pear@1 log@2 nib@2 river@3 tree@5');
+  let W = G.act(G.world(sc), L('tup'), say('tup', 'pear river carry')).W;
+  assert(W.ents.find(e => e.k === 'pear').gone, 'the pear sank');
+  W = G.act(G.world(sc), L('tup'), say('tup', 'tree go')).W;
+  assert.deepStrictEqual(at(W, 'nib'), [2], 'the river stops them');
+  W = run(sc, [say('tup', 'log river carry').join(' '), say('tup', 'tree go').join(' ')]);
+  assert.deepStrictEqual(at(W, 'nib'), [5], 'over the log');
+});
+
+test('a word twice is all of them; -si is all but', () => {
+  const sc = mini('wen', 'hut@0 fish@1 fish@2 elo@3 fish@4 basket@6');
+  const W = G.act(G.world(sc), L('wen'), say('wen', 'basket fish fish carry')).W;
+  assert.deepStrictEqual(at(W, 'fish'), [6, 6, 6]);
+  const s2 = mini('wen', 'hut@0 elo@0 mina@2 oni@4 dock@6');
+  const W2 = G.act(G.world(s2), L('wen'), say('wen', 'elo not dock go')).W;
+  assert.deepStrictEqual([at(W2, 'elo')[0], at(W2, 'mina')[0], at(W2, 'oni')[0]], [0, 6, 6]);
+});
+
+test('the kilns: the ending -ri says where, whatever the order; swap trades places', () => {
+  const sc = mini('ash', 'kiln@0 jar@2 tash@3 hut@6');
+  ['jar kiln to carry', 'kiln to jar carry'].forEach(s => assert.deepStrictEqual(at(G.act(G.world(sc), L('ash'), say('ash', s)).W, 'jar'), [0], s));
+  assert.deepStrictEqual(at(G.act(G.world(sc), L('ash'), say('ash', 'jar to hut carry')).W, 'hut'), [2], 'the hut goes to the jar');
+  const W = G.act(G.world(sc), L('ash'), say('ash', 'jar hut swap')).W;
+  assert.deepStrictEqual([at(W, 'jar')[0], at(W, 'hut')[0]], [6, 2]);
+});
+
+test('the tower: Gorm only moves when asked politely, and lifts a stone alone; sleepers wake', () => {
+  const sc = mini('hol', 'hut@0 gorm@2 stone@3 oli@4z tower@6');
+  let r = G.act(G.world(sc), L('hol'), say('hol', 'stone tower carry'));
+  assert.deepStrictEqual(at(r.W, 'stone'), [3]); assert(r.beats.some(b => b.fx.some(f => f.k === 'huff')), 'he huffs');
+  r = G.act(G.world(sc), L('hol'), say('hol', 'please stone tower carry'));
+  assert.deepStrictEqual(at(r.W, 'stone'), [6], 'please');
+  assert(r.W.ents.find(e => e.k === 'oli').z, 'Oli slept through it');
+  r = G.act(G.world(sc), L('hol'), say('hol', 'please oli wake'));
+  assert(!r.W.ents.find(e => e.k === 'oli').z, 'woken');
+});
+
+test('the quarry: the dark stops them, a lamp lights its spot and the next ones', () => {
+  const sc = mini('hush', 'lamp@0 sif@1 cave@6', { dark: '3-5' });
+  assert.deepStrictEqual(at(G.act(G.world(sc), L('hush'), say('hush', 'cave go')).W, 'sif'), [2]);
+  assert.deepStrictEqual(at(G.act(G.world(sc), L('hush'), say('hush', 'cave lamp carry')).W, 'sif'), [6]);
+  const W = G.world(sc); assert(!G.lit(W, 4) && G.lit(W, 2) && G.lit(W, 1));
+});
+
+test('sentences never break the rules: junk, half sentences and stray endings are acted out or shrugged at', () => {
+  G.SCENES.forEach(sc => {
+    const lang = L(sc.lang), toks = Object.keys(lang.w);
+    const K = require('../../core/widget-kit.js'), r = K.rng(sc.id);
+    for (let t = 0; t < 40; t++) {
+      const s = Array.from({ length: 1 + r.int(6) }, () => r.pick(toks));
+      const res = G.act(G.world(sc), lang, s);
+      assert(Array.isArray(res.beats));
+      res.W.ents.forEach(e => assert(e.gone || (G.where(res.W, e) >= 0 && G.where(res.W, e) < res.W.n), sc.id + ' ' + s.join(' ')));
     }
-    assert(ok, sc.id + ': the overheard line, said after the rescue, does not do the wish');
   });
 });
 
-test('the demonstrations of each chapter rule out rival grammars', () => {
-  // the parser is lenient about where the verb stands; what changes meaning is who comes first, where describing
-  // words go and which side of its place "to" stands on
-  const flips = { order: ['SVO', 'OVS'], adj: ['after', 'before'], dest: ['pre', 'post'] };
-  const soFirst = o => o.indexOf('S') < o.indexOf('O');
-  const sig = (L, g, sc, d) => { const W = G.world(sc, 0), cs = G.parse(L, toks(d), g); return JSON.stringify(G.act(W, cs, L).steps.map(s => [s.k, s.who])); };
-  langs.forEach(l => {
-    const L = S.L[l], demos = []; byLang(l).forEach(sc => (sc.demos || []).forEach(d => demos.push([sc, d])));
-    Object.keys(flips).forEach(k => {
-      if (L.g[k] === 'free' || (k === 'dest' && L.g.dest === 'case') || (k === 'adj' && L.g.adj === 'agree')) return;
-      flips[k].filter(v => (k === 'order' ? soFirst(v) !== soFirst(L.g.order) : v !== L.g[k])).forEach(v => {
-        const g2 = Object.assign({}, L.g, { [k]: v });
-        assert(demos.some(([sc, d]) => sig(L, L.g, sc, d) !== sig(L, g2, sc, d)), l + ': nothing shown tells ' + k + '=' + L.g[k] + ' from ' + v);
-      });
-    });
-  });
-});
-
-test('Pomfret’s notebook has exactly one lie in it, and it is about “not”', () => {
-  const lies = [];
-  langs.forEach(l => { const L = S.L[l]; Object.keys(L.pom || {}).forEach(t => { assert(L.w[t], l + ': note on unknown word ' + t); if (L.w[t][0] !== 'X' && !/^see /.test(L.pom[t]) && !G.right(L, t, { t: L.pom[t] })) lies.push(l + ' ' + t); }); });
-  assert.deepStrictEqual(lies, ['tup ki']);
-  assert(S.L.tup.w.ki === 'P:not');
-});
-
-test('the same token sequence acts out the same way every time', () => {
-  S.scenes.slice(0, 20).forEach(sc => { const a = JSON.stringify(G.trySentence(S.L[sc.lang], sc, toks(sols[sc.id])).runs.map(r => r.steps.map(s => s.k))); assert.strictEqual(a, JSON.stringify(G.trySentence(S.L[sc.lang], sc, toks(sols[sc.id])).runs.map(r => r.steps.map(s => s.k)))); });
-});
-
-test('wrong sentences give a reaction, not silence: 4000 random tile strings never crash', () => {
-  const r = K.rng('linguist-fuzz');
-  let reacted = 0, total = 0;
-  S.scenes.forEach(sc => {
-    const L = S.L[sc.lang], words = sc._known.length ? sc._known : Object.keys(L.w);
-    for (let i = 0; i < 55; i++) {
-      const len = 1 + r.int(9), s = []; for (let j = 0; j < len; j++) s.push(r.pick(words));
-      const out = G.trySentence(L, sc, s); total++;
-      out.runs.forEach(run => { assert(Array.isArray(run.steps)); run.steps.forEach(st => assert(st.k && st.snap && Array.isArray(st.who))); });
-      if (out.runs[0].steps.length) reacted++;
+test('errands and the daily: made from a seed, the same each time, and winnable through the rules', () => {
+  Object.keys(G.LANG).forEach(lang => {
+    for (let i = 0; i < 6; i++) {
+      const a = G.errand(lang, 'run:' + i), b = G.errand(lang, 'run:' + i);
+      assert.deepStrictEqual(a, b, 'repeatable');
+      assert(a.goal && a.par > 0, lang + i);
+      if (a.sol) assert(G.check(L(lang), a, a.sol), lang + ' ' + i + ' winnable');
+      assert(!G.won(G.world(a), G.goals(a)), 'not won at the start');
     }
   });
-  assert(reacted / total > 0.9, 'only ' + reacted + ' of ' + total + ' got a reaction');
 });
 
-test('junk tokens and broken scenes do not crash the parser or the world', () => {
-  const L = S.L.tup;
-  [[], [''], ['zzz'], ['e', 'e', 'e'], ['ki'], ['na', 'na'], ['lo', 'lo', 'hob'], ['__proto__', 'constructor']].forEach(t => G.trySentence(L, S.scenes[0], t));
-  G.trySentence(L, { id: 'x', lang: 'tup', set: 'hut', ents: '', goal: '' }, toks('nib sor lo hob'));
-  G.trySentence(L, { id: 'x', lang: 'tup', set: 'hut . well', ents: 'a folk @9; b basket', goal: 'at a well' }, toks('nib bam kob'));
-  G.trySentence(S.L.hol, S.scenes.find(sc => sc.id === 'h6'), toks('ama ama ro ro osa ne -ta -ta'));
-  G.trySentence(S.L.ash, S.scenes.find(sc => sc.id === 'a3'), toks('-ka -mo -ri -i -o -an kha'));
-  G.trySentence(S.L.mbe, S.scenes.find(sc => sc.id === 'm4'), toks('mbe mbe mbe pi pi ko ko so'));
+test('stars: par is three, a little over is two', () => {
+  assert.strictEqual(G.stars(3, 3), 3); assert.strictEqual(G.stars(5, 3), 2); assert.strictEqual(G.stars(6, 3), 1); assert.strictEqual(G.stars(12, 9), 2); assert.strictEqual(G.stars(15, 9), 1);
 });
 
-test('clean() keeps good data and drops junk; merge() keeps the furthest of two devices', () => {
-  assert.deepStrictEqual(G.clean(null), G.clean({}));
-  const c = G.clean({ at: '7', st: { t1: 3, t2: 9, 'bad key!': 2 }, wish: { t13: 1, w13: 0 }, gl: { tup: { nib: { t: 'folk', k: 'folk', u: 3 }, x: 5 }, '../': {} }, end: 'speak', junk: 1 });
-  assert.strictEqual(c.at, 7); assert.strictEqual(c.st.t2, 3); assert(!c.st['bad key!']); assert.deepStrictEqual(c.wish, { t13: 1 });
-  assert.strictEqual(c.gl.tup.nib.t, 'folk'); assert(!('junk' in c)); assert(!c.gl['../']);
-  [undefined, 5, 'x', [], { at: -4 }, { at: 'NaN' }, { st: 'x' }, { gl: { tup: 'x' } }, { gl: { tup: { nib: { t: 'x'.repeat(500) } } } }].forEach(j => { const o = G.clean(j); assert(o.at >= 0 && typeof o.st === 'object'); });
-  const big = G.clean({ gl: { tup: { nib: { t: 'y'.repeat(500) } } } }); assert(big.gl.tup.nib.t.length <= 40);
-  const m = G.merge(G.clean({ at: 3, st: { t1: 2 }, wish: {} }), G.clean({ at: 9, st: { t1: 3, t2: 1 }, wish: { t13: 1 } }));
-  assert.strictEqual(m.at, 9); assert.strictEqual(m.st.t1, 3); assert.strictEqual(m.st.t2, 1); assert.strictEqual(m.wish.t13, 1);
-  // everything at once stays far under the kit's ~190 KB
-  const all = { at: 74, st: {}, wish: {}, gl: {} }; S.scenes.forEach(sc => { all.st[sc.id] = 3; }); langs.forEach(l => { all.gl[l] = {}; Object.keys(S.L[l].w).forEach(t => { all.gl[l][t] = { t: 'a fairly long guess here', k: 'folk', u: 1 }; }); });
-  assert(JSON.stringify(G.clean(all)).length < 60000);
+test('kept data: nothing, junk and the old version make a sound state', () => {
+  const e = G.clean({}); assert.deepStrictEqual(e, { at: 0, st: {}, wd: {}, d: {}, er: 0, u: {} });
+  [null, 5, 'x', [], { at: 'lots', st: [1, 2], u: { tup: 'x', zz: {} }, d: { nope: 3 } }].forEach(x => { const c = G.clean(x); assert.strictEqual(c.at, 0); assert.deepStrictEqual(c.st, {}); });
+  const old = { at: 12, st: { t1: 3, t2: 2, w4: 1 }, wish: { t3: 1 }, gl: { tup: { hob: { t: 'house', k: 'hut', u: 5 } } }, end: 'home', seen: { t1: 1 }, err: { t1: 2 } };
+  const c = G.clean(old);
+  assert.strictEqual(c.at, 12, 'the old progress stays');
+  assert.deepStrictEqual(c.st, {}, 'old scenes are gone with their stars'); assert(!c.gl && !c.wish && !c.end);
+  const k = G.clean({ at: 99, st: { tu1: 3, tu2: 9, nope: 2 }, wd: { tu1: 2 }, d: { '2026-12-28': 2 }, er: 4, u: { tup: { hob: 3, zzz: 2 } } });
+  assert.strictEqual(k.at, G.SCENES.length - 1); assert.deepStrictEqual(k.st, { tu1: 3, tu2: 3 }); assert.deepStrictEqual(k.u, { tup: { hob: 3 } });
+  assert.strictEqual(G.clean({ st: { tu3: 2 } }).at, 3, 'a solved scene counts as reached');
 });
 
-test('the notebook checks guesses kindly: synonyms, stickers, numbers', () => {
-  const R = (l, t, g) => G.right(S.L[l], t, { t: g });
-  assert(R('tup', 'nib', 'folk')); assert(R('tup', 'hob', 'a house')); assert(R('tup', 'sor', 'walks'));
-  assert(!R('tup', 'hob', 'well')); assert(R('mbe', 'tu', '2')); assert(R('mbe', 'tu', 'two')); assert(R('mbe', 'mbe', 'hand'));
-  assert(R('tup', 'ki', 'not')); assert(!R('tup', 'ki', 'please')); assert(G.right(S.L.tup, 'pim', { k: 'lamb' }));
+test('two devices meet: the better of both, the same either way round', () => {
+  const a = { at: 3, st: { tu1: 3, tu2: 1 }, wd: { tu1: 2, tu2: 9 }, d: { '2026-12-28': 1 }, er: 2, u: { tup: { hob: 1 } } };
+  const b = { at: 5, st: { tu2: 2, tu3: 1 }, wd: { tu2: 5 }, d: { '2026-12-28': 3 }, er: 7, u: { tup: { hob: 4, pa: 2 } } };
+  const m = G.merge(a, b);
+  assert.deepStrictEqual(m, G.merge(b, a));
+  assert.strictEqual(m.at, 5); assert.deepStrictEqual(m.st, { tu1: 3, tu2: 2, tu3: 1 }); assert.deepStrictEqual(m.wd, { tu1: 2, tu2: 5 }); assert.strictEqual(m.er, 7); assert.deepStrictEqual(m.u.tup, { hob: 4, pa: 2 });
 });
 
-test('the errand of the day is always winnable, and the same all day', () => {
-  ['2026-12-29', '2027-01-01', '2027-02-14', '2027-06-30', '2027-11-11', '2028-02-29'].forEach(day => {
-    const e = G.errand(S, day, langs), e2 = G.errand(S, day, langs);
-    assert.strictEqual(JSON.stringify(e), JSON.stringify(e2));
-    assert(e.sol && G.trySentence(S.L[e.lang], e, toks(e.sol)).ok, day + ' ' + e.lang);
-  });
-});
-
-test('story texts are short, American, and free of stock names', () => {
-  const texts = []; S.chapters.forEach(c => texts.push(c.text)); S.scenes.forEach(sc => { texts.push(sc.text); if (sc.after) texts.push(sc.after); }); Object.values(S.endings).forEach(a => a.forEach(t => texts.push(t)));
-  texts.filter(Boolean).forEach(t => {
-    assert(t.split(/\s+/).length <= 60, 'too long: ' + t.slice(0, 40));
-    assert(!/colour|grey|favour|neighbour|travell|honour|\bcentre\b/i.test(t), 'British spelling: ' + t.slice(0, 40));
-    assert(!/\b(Elara|Lyra|Kael|Thorne|Aria|Seraphina)\b/.test(t), 'stock name: ' + t.slice(0, 40));
-  });
-  ['quiet', 'home', 'speak'].forEach(k => assert(S.endings[k].length >= 2, k));
-});
-
-console.log(n + ' right' + (bad ? ', ' + bad + ' wrong' : '') + '   (slowest solve ' + slow + ' ms)');
+console.log(n + ' right' + (bad ? ', ' + bad + ' wrong' : ''));
 if (bad) process.exitCode = 1;

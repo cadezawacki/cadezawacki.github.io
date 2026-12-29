@@ -1,14 +1,127 @@
-/* Last Edition — the night desk of a small city paper. Every story runs long: strike phrases until it fits the column,
- * pick a headline, send it to the press, and read the next morning which cuts misled the readers.
- * A story is text with marked pieces {id|…} (nested), each a fact (news), color (charm) or qualifier; rules say which
- * cut, with which claim left standing, misleads, and what the correction says. Overset type is cut from the bottom.
- * The season (45 stories, lastedition-stories.js) keeps an archive: what was printed decides the last edition.
- * Rules, solver and season need no page: node txt/widgets/lastedition/lastedition.test.js
+/* Last Edition — a blue pencil and too little room. A short article in big type hangs over the red line at the bottom of
+ * the page: draw the pencil through phrases to strike them, the text closes up, and when it fits the press rolls.
+ * Next morning a reader at breakfast believes exactly what the page says. Some small words carry the truth.
+ * Rules, layout and solver run without a page: node txt/widgets/lastedition/lastedition.test.js
  */
 (function () {
   'use strict';
   const NODE = typeof module === 'object' && !!module.exports;
   const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
+
+  // =========================================================================
+  // The stories. {id|text} can be struck, {id|long~short}: struck, the pencil writes the short version.
+  // g is the best line. x: [struck ids, ids that must still be in, what the reader believes, picture].
+  // over: lines that hang under the red line at the start.
+  // =========================================================================
+  const STORIES = [
+    { id: 'c01', h: 'Library Cat Comes Home', over: 1,
+      t: 'Mittens, the library cat, came home on Tuesday after three days away{a|, looking very pleased with herself}. Staff found her asleep in the returns bin{b| under a pile of cookbooks}. {g|"She has been fined the usual amount," the head librarian said.}' },
+    { id: 'c02', h: 'Rotary Sets Pancake Record', over: 2,
+      t: 'The Rotary Club served 1,900 pancakes on Saturday{a|, a record for the club and for the county}. The syrup ran out at 10:40 a.m.{b|, so volunteers switched to jam}{c| and then to honey}. {d|One man ate 14.} {g|"I was not trying to win," he said. "I was trying to finish."}' },
+    { id: 'm01', h: 'Fire Guts Empty Building', over: 1,
+      t: 'A fire gutted an empty building on Elm Street early Monday{a|, sending black smoke over the river}. No one was hurt. {b|For 61 years it was a shoe shop.} {g|"I left the radio on in there in 1961," said Sal Palumbo{c|, who ran it}.}{t| He was joking.}',
+      x: [['t', 'g', 'The radio started the fire!', 'radio']] },
+    { id: 'c05', h: 'Fair Names Best-Groomed Horse', over: 1,
+      t: 'The best-groomed horse at the Kettle County Fair was {t|Biscuit, who belongs to }Mayor Bev Tolliver{a|, who brushed him every morning for a month}. {b|The judges praised his mane.} {g|He celebrated by eating the ribbon.}',
+      x: [['t', '', 'The mayor is a horse?!', 'horse']] },
+    { id: 'c04', h: 'Diner Pie Wins Blue Ribbon', over: 1,
+      t: 'Gil Abernathy\'s cherry pie won a blue ribbon at the county fair on Saturday{a|, his first in 30 tries}. {b|The judges called it "very good."} {g|He hung the ribbon next to his fishing license.} It is the best pie in America{t|, Mr. Abernathy said}.',
+      x: [['t', '', 'Best pie in America!', 'pie']] },
+    { id: 'c06', h: 'Horse Leads Kettle Days Parade', over: 1,
+      t: 'Biscuit, the mayor\'s horse, led the Kettle Days parade on Sunday in a straw hat{a| with holes for his ears}. {b|Children fed him carrots along Front Street.} {g|He ate a flag.} Despite the hat, he is {t|not }running for mayor.',
+      x: [['t', '', 'The horse is running for mayor!', 'horse']] },
+    { id: 'm03', h: 'Man Charged in Glasses Theft', over: 1,
+      t: 'Police arrested a man Wednesday who{t|, police say,} took $640 and a rack of reading glasses from Kessler\'s Pharmacy{a| on Grand Avenue}. {b|He has a court date in May.} {g|"He went for the readers," said the owner.}',
+      x: [['t', '', 'That man stole the glasses!', 'glasses']] },
+    { id: 'y03', h: 'Coffee Speeds Up Old Mice', over: 1,
+      t: 'A cup of coffee a day can double your speed in a maze{t|, if you are a mouse}, a study at Oriel State College found. {a|The mice were two years old.} {g|"They got very chatty," the researcher said.}',
+      x: [['t', '', 'Coffee makes me fast in mazes!', 'maze']] },
+    { id: 'm05', h: 'Late Header Waved Off in Draw', over: 1,
+      t: 'Oriel FC tied Lakeport 1-1 on Sunday after a late header was waved off{a| by the referee}. "It was in by a foot," said forward Teo Brandao{b|, who is 17}. {t|The referee did not agree.} {g|"I was eight yards away," he said. "The fan with the video had a hot dog."}',
+      x: [['t', 'g', 'Teo blames a hot dog?', 'hotdog']] },
+    { id: 'c10', h: 'Players Open "Bank Job"', over: 3,
+      t: 'The Oriel Players opened "Bank Job" on Friday{a| at the old Grange hall}. {o|Council member Arno Pike robbed a bank{t| in the second act}{b|, wearing a fake mustache}.} {g|The banana he used as a gun got the biggest laugh.} Tickets are $8{c|, or $5 if you bring a banana}.',
+      x: [['t', 'o', 'A councilman robbed a bank!', 'money']] },
+    { id: 'c21', h: 'Pumpkin Wins at 912 Pounds', over: 1,
+      t: 'Hazel Ruiz, 84, won the giant pumpkin contest on Saturday with a pumpkin that weighed 912 pounds{t| with the truck}{a|, a fair record}. {b|The truck weighed 900.} {g|"Next year I\'ll get a lighter truck," Mrs. Ruiz said.}',
+      x: [['t', '', 'A 912-pound pumpkin!', 'pumpkin']] },
+    { id: 'c29', h: 'Robot Mows Library Lawn', over: 1,
+      t: 'The library\'s new robot mower cut the lawn on Monday{a| in a neat spiral}{t|, steered by a librarian with a remote}. {b|It cost $900.} {g|On Tuesday it got loose and mowed a hedge and a sign that said "Robot at Work."}',
+      x: [['t', '', 'The robot mows by itself!', 'robot']] },
+    { id: 'c19', h: 'Choir Has Flu, Concert On', over: 2,
+      t: 'Everyone in the Oriel High choir has the flu{t| except Doug, the tuba player}. {a|The school nurse sent 31 students home on Monday.} The spring concert will go on{b| as planned}{g|, as a tuba solo}.',
+      x: [['t', 'g', 'A tuba plays by itself?!', 'tuba'], ['t', '', 'The whole choir is sick!', 'tuba']] },
+    { id: 'c14', h: 'Pell Reports Saucer to Council', over: 1,
+      t: 'Former Mayor Doug Pell, 91, told the City Council on Monday that a flying saucer landed behind the mill{t| in a dream he had last week}. {a|He asked for a streetlight there.} {g|"They were very polite," he said. "They asked for directions to Lakeport."}',
+      x: [['t', '', 'A flying saucer landed!', 'ufo']] },
+    { id: 'c36', h: 'Mayor Returns Pie Ribbon', over: 2,
+      t: 'Mayor Bev Tolliver won the pie contest at the county fair on Saturday{a|, beating 40 bakers}. {t|She gave the ribbon back on Monday{b|, after it came out that her pie {w|was bought at Gil\'s Diner~came from a store}}.} {g|"It was a very good pie," said Gil.}',
+      x: [['t', '', 'The mayor bakes like a pro!', 'pie']] }
+,
+    { id: 'c23', h: 'Lost Dog Finds Way Home', over: 1,
+      t: 'Pudding, the dog who was chased as a bear last month, walked home from Lakeport on Thursday{a|, a trip of 14 miles}{t|, his owner believes}. {b|He was muddy but cheerful.} {g|He had a hot dog bun in his mouth and would not say where he got it.}',
+      x: [['t', '', 'That dog walked 14 miles!', 'dog']] },
+    { id: 'c22', h: 'Dog Photo Wins at Fair', over: 1,
+      t: 'The best photo at the county fair shows Pudding, a Newfoundland, at the wheel of a school bus{t|, which was parked}{a|, wearing a driver\'s cap}. {b|It was taken by Ana Ybarra, 12.} {g|"He wanted to go to school," she said. "He did not get far."}',
+      x: [['t', '', 'A dog drives the school bus!', 'dog']] },
+    { id: 'c13', h: 'Dentists Back Fudge, Ad Says', over: 2,
+      t: 'Four out of five Oriel dentists recommend Kessler\'s Fudge{t|, if you count the four who own the shop}, according to an ad that ran on Sunday{a| in this newspaper}. {b|The fifth dentist recommends flossing.} {g|"I stand by the fudge," said one of the four.}',
+      x: [['t', '', 'Dentists say eat fudge!', 'candy']] },
+    { id: 'c18', h: 'Fireworks Nearly Light Mill Roof', over: 2,
+      t: 'The Fourth of July fireworks {t|nearly }set the roof of the old mill on fire on Saturday{a|, a fire captain said}. {b|One rocket went sideways into a gutter.} {g|The crowd thought that was part of the show and clapped.}',
+      x: [['t', '', 'The mill burned down!', 'fire']] },
+    { id: 'c24', h: 'Ref Stands by Call', over: 1,
+      t: '"It was a goal," said the Oriel coach{b|, Ray Moncada}{c|, after the game}. "The ball never crossed the line," {t|said referee Paul Dimmick{a|, who was eight yards away}~he added}. {g|"And the coach needs new glasses."}',
+      x: [['t', '', 'The coach says it wasn\'t a goal?', 'whistle']] },
+    { id: 'c25', h: 'Poll Finds Voters Love Mill', over: 2,
+      t: 'Most voters love the mill, {t|according to a poll paid for by the mill~a poll says}{a| and released on Thursday}. {b|The poll asked 412 people.} {g|The same poll said in 2024 that Doug Pell would win by nine points. He lost by twelve.}',
+      x: [['t', '', 'Everybody loves the mill!', 'mill']] },
+    { id: 'c12', h: 'Free Pie on Tuesday', over: 2,
+      t: 'To mark 40 years on Front Street, Gil\'s Diner will give a free slice of pie to everyone{t| named Gil} on Tuesday{a|, from 6 a.m. until the pie runs out}. {b|Coffee will be 40 cents.} {g|"There are three of us," said Gil Abernathy. "Four if my cousin drives up."}',
+      x: [['t', '', 'Free pie for everyone!', 'pie']] },
+    { id: 'c26', h: 'Council Bans Feeding Ducks', over: 1,
+      t: 'The City Council voted on Monday to ban feeding bread to the ducks at Pell\'s Landing{a|, saying it makes them sick}. {t|Feeding them peas is still allowed.} {b|Fines start at $25.} {g|"The ducks were not consulted," said Council member Rosa Ybarra.}',
+      x: [['t', '', 'No feeding the ducks at all!', 'duck']] },
+    { id: 'c27', h: 'Trout Season Opens Early', over: 2,
+      t: 'Trout season opens Saturday{t|, two weeks early, because the river is warm}{a|, the state said}. {b|Anglers need a license.} {u|Fish caught below the mill must be thrown back.} {g|Last year\'s biggest trout was caught by a heron, which did not have a license.}',
+      x: [['u', '', 'Mill fish for dinner!', 'fish']] },
+    { id: 'c34', h: 'Bridge Painted Wrong Color', over: 3,
+      t: 'Workers painted the Route 9 bridge pink{t| for one hour} on Tuesday{a|, after a mix-up at the paint store}. {u|It was gray again by noon.} {b|The state paid for both coats.} {g|"Some people liked it," a state spokesman said. "Mostly the pink people."}',
+      x: [['t u', '', 'The bridge is pink now!', 'bridge']] },
+    { id: 'c15', h: 'Pell, 91, Wins Hot Dog Contest', over: 3,
+      t: '{t|Former }Mayor Doug Pell, 91, won the Kettle Days hot dog contest on Saturday{a| by eating 31 in ten minutes}. {b|The current mayor, Bev Tolliver, ate two and went home.} {g|"I trained on Thanksgiving," Mr. Pell said.}',
+      x: [['t', 'b', 'There are two mayors?!', 'crown'], ['t', '', 'The mayor ate 31 hot dogs!', 'hotdog']] },
+    { id: 'm02', h: 'Water Rates Rise for Heavy Users', over: 2,
+      t: 'The City Council voted 5-2 on Tuesday to raise water rates 4 percent{t| for homes that use more than 6,000 gallons a month{a|, about one home in five}{b|, mostly homes with lawns, pools or teenagers}}. {g|The council then spent an hour deciding the bills should be white.}',
+      x: [['t', '', 'My water bill is going up!', 'faucet']] },
+    { id: 'c31', h: 'Twins Run Mayor\'s Race, Sort Of', over: 2,
+      t: 'Rosa and Ana Ybarra, twins, are both on the ballot this fall{a|, which the county says is legal}. {t|Only Rosa is running for mayor;} {u|Ana is running for dogcatcher.} {g|"We will not be sharing a sign," Ana said.}{b| The election is Nov. 4.}',
+      x: [['t', 'u', 'Ana is running for both?', 'crown'], ['u', 't', 'Both twins want to be mayor?', 'crown']] },
+    { id: 'c16', h: 'Statue of Mayor Melts at Fair', over: 2,
+      t: '{t|A chocolate statue of }Mayor Bev Tolliver melted in the sun at the county fair on Sunday{a|, starting with the nose}. {b|It had taken the Oriel Bakery three days to make.} {g|The mayor ate an ear.}',
+      x: [['t', '', 'The mayor melted!', 'melt']] },
+    { id: 'c17', h: 'Deputies Chase "Bear" Downtown', over: 1,
+      t: 'Deputies chased a bear down Main Street on Tuesday{a| for six blocks}{t| before it turned out to be a large dog in a fur coat}. {b|No one was hurt.} {g|The dog, Pudding, went home with his owner, who wants the coat back too.}',
+      x: [['t', '', 'A bear is loose on Main Street!', 'bear']] },
+    { id: 'c28', h: 'Bakery Wins Fight Over Name', over: 2,
+      t: 'The Oriel Bakery may keep calling its doughnut "the Mayor," a judge ruled on Friday{a|, ending a two-year fight}. {t|Mayor Tolliver had sued.} {u|The judge said }{g|the doughnut is "round, sweet and not running for anything."}',
+      x: [['u', 'g', 'The mayor is a doughnut?!', 'donut']] },
+    { id: 'c35', h: 'Weather Robot Predicts Snow', over: 2,
+      t: 'The weather station on City Hall predicted two feet of snow on Wednesday{a| in a message on its screen}{t|, which was a test}. {u|It was sunny.} {b|The station is new.} {g|"It is learning," said the clerk who programmed it. "So am I."}',
+      x: [['t', '', 'Two feet of snow is coming!', 'snow']] },
+    { id: 'c11', h: 'Museum Opens Show on Odd Days', over: 1,
+      t: 'The Oriel History Museum opened a show on Saturday about the town\'s strangest days. {t|In 1931, }fish fell from the sky over Front Street{a| during a storm}. {u|In 1962, }the Route 9 bridge fell into the river{b| with a truck of cabbages}. {g|The gift shop sells cabbage stress balls.}',
+      x: [['t', '', 'Fish are falling from the sky!', 'fish'], ['u', '', 'The bridge fell in the river!', 'bridge']] },
+    { id: 'c33', h: 'Lighthouse Light Back On', over: 2,
+      t: 'The lighthouse at Pell\'s Landing shone on Friday for the first time since 1998{a|, after volunteers found a bulb that fit}. {t|It is a model{v|, four feet tall,} on the porch of the history museum.} {b|Its keeper is 9.} {g|Boats are asked not to steer by it.}',
+      x: [['t', '', 'The lighthouse is working again!', 'light']] },
+    { id: 'c32', h: 'Snowman Contest Draws 80', over: 2,
+      t: 'Eighty snowmen stood in the park on Sunday for the winter contest{a|, a record}. First prize went to a snowman that looked like the mayor{t|, according to the judges}{b|, who were all under 10}. {u|The mayor said }{g|it "got the nose right."}',
+      x: [['u', 'g', 'The snowman talks?', 'snow']] },
+    { id: 'c30', h: 'Crossword Fixed After 40 Years', over: 2,
+      t: 'For 40 years, the answer to 7-Down in the Sunday puzzle book at the library was wrong{a|, a reader found}{t|, by a single letter}. {b|The reader, Coralie Fisk, 81, wrote in pencil.} {u|The library called the error }{g|"historic, but small."}',
+      x: [['t', '', 'The whole puzzle was wrong?!', 'grid'], ['u', 'g', 'The puzzle is historic?', 'grid']] }
+  ];
 
   // =========================================================================
   // Type: widths of a book face in ems, so that every device counts the same lines
@@ -17,307 +130,203 @@
     I: 0.38, J: 0.45, M: 0.86, W: 0.95, '.': 0.26, ',': 0.26, ';': 0.28, ':': 0.28, '!': 0.3, '?': 0.42, "'": 0.22, '’': 0.22, '‘': 0.22, '"': 0.4, '“': 0.4, '”': 0.4, '-': 0.34, '—': 0.9, '–': 0.55, '(': 0.34, ')': 0.34, '$': 0.6, '%': 0.8, '/': 0.4, '&': 0.72 };
   const cw = ch => (WIDTH[ch] != null ? WIDTH[ch] : ch >= 'A' && ch <= 'Z' ? 0.68 : ch >= '0' && ch <= '9' ? 0.58 : 0.5);
   const wordWidth = w => { let s = 0; for (let i = 0; i < w.length; i++) s += cw(w[i]); return s; };
-  const MEASURE = 18.6, INDENT = 1.2, SPACE = 0.25, HEAD_MEASURE = 11.4, HEAD_LINES = 2, SECOND_HEAD = 3;
-  // → line number of each word (the first line has an indent)
-  function wrap(widths, measure, indent) {
-    const at = []; let line = 0, x = indent || 0, fresh = true;
-    for (let k = 0; k < widths.length; k++) {
-      const w = widths[k];
-      if (!fresh && x + SPACE + w > measure) { line++; x = w; } else x += (fresh ? 0 : SPACE) + w;
-      fresh = false; at.push(line);
-    }
-    return at;
-  }
-  const headLines = t => { const w = t.split(/\s+/).filter(Boolean).map(wordWidth), at = wrap(w, HEAD_MEASURE, 0); return at.length ? at[at.length - 1] + 1 : 0; };
-  const headFits = t => headLines(t) <= HEAD_LINES;
+  const MEASURE = 15.2, SPACE = 0.25;
 
-  // =========================================================================
-  // A story, made ready for a night: pieces, paragraphs, choices, rules
-  // =========================================================================
-  // "{id|text {inner|more}}" → [string | { id, kids, alt }]; "{id|appeared to show~shows}": a cut leaves "shows"
-  function parseText(src) {
+  // straight quotes in the data become printer's quotes on the page
+  const curl = t => t.replace(/(^|[\s({|~—])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s({|~—])'/g, '$1‘').replace(/'/g, '’');
+
+  // "a {x|b {y|c}} d" → chars [{ c, k, path: ['x', 'y'], alt: null | id }] and phrases
+  function parse(src) {
+    src = curl(src);
+    const chars = [], phrases = {}, order = [];
     let i = 0;
-    const list = inner => {
-      const out = []; let s = '';
+    const list = (path, owner) => {
       while (i < src.length) {
         const ch = src[i];
         if (ch === '{') {
-          const m = /^\{([a-z][a-z0-9]*)\|/.exec(src.slice(i, i + 24));
-          if (m) { if (s) out.push(s); s = ''; i += m[0].length; const kids = list(true); out.push({ id: m[1], kids: kids.list, alt: kids.alt }); continue; }
+          const m = /^\{([a-z][a-z0-9]*)\|/.exec(src.slice(i, i + 16));
+          if (!m) throw new Error('bad mark at ' + i);
+          const id = m[1];
+          if (phrases[id]) throw new Error('phrase twice: ' + id);
+          const p = phrases[id] = { id, parent: path[path.length - 1] || null, kids: [], depth: path.length, from: chars.length, alt: '' };
+          if (p.parent) phrases[p.parent].kids.push(id);
+          order.push(id); i += m[0].length;
+          list(path.concat(id), id);
+          p.to = chars.length;
+          continue;
         }
-        if (inner && ch === '~') { if (s) out.push(s); const e = src.indexOf('}', i); const alt = src.slice(i + 1, e); i = e + 1; return { list: out, alt }; }
-        if (ch === '}' && inner) { i++; if (s) out.push(s); return { list: out, alt: null }; }
-        s += ch; i++;
+        if (ch === '~' && owner) {
+          const e = src.indexOf('}', i), alt = src.slice(i + 1, e);
+          phrases[owner].alt = alt;
+          for (let a = 0; a < alt.length; a++) chars.push({ c: alt[a], k: chars.length, path: path.slice(0, -1), alt: owner });
+          i = e + 1; return;
+        }
+        if (ch === '}' && owner) { i++; return; }
+        chars.push({ c: ch, k: chars.length, path, alt: null }); i++;
       }
-      if (s) out.push(s);
-      return inner ? { list: out, alt: null } : out;
     };
-    return list(false);
+    list([], null);
+    order.forEach(id => { const p = phrases[id]; p.text = chars.slice(p.from, p.to).filter(x => !x.alt || x.path.includes(id)).filter(x => x.path.includes(id)).map(x => x.c).join('').trim(); });
+    return { chars, phrases, order };
   }
-  // "a f2, b q, c c1*chest" → { a: { kind: 'f', v: 2 }, … }
-  function parseAttrs(s) {
-    const o = {};
-    String(s || '').split(',').map(x => x.trim()).filter(Boolean).forEach(t => {
-      const m = /^([a-z][a-z0-9]*)\s+([fcq])(\d*)(?:\*([a-z0-9]+))?$/.exec(t);
-      if (!m) throw new Error('bad piece attribute: ' + t);
-      o[m[1]] = { kind: m[2], v: m[2] === 'q' ? 0 : +(m[3] || 1), clue: m[4] || '' };
-    });
-    return o;
-  }
-  const GROUPS = ['h', 'b', 'cap', 'o'];
-  const groupName = { h: 'Headline', b: 'Second headline', cap: 'Caption', o: 'Order' };
 
-  // ctx: { clues: { name: true } in the archive, called: the source has called }
-  function build(story, ctx) {
-    ctx = ctx || {};
-    let text = String(story.text);
-    const vary = story.vary || {};
-    text = text.replace(/@([a-z0-9]+)@/g, (m, k) => (vary[k] ? vary[k][ctx.clues && ctx.clues[k] ? 0 : 1] : m));
-    let paras = text.split('\n').map(x => x.trim()).filter(Boolean);
-    let attrs = story.p || '', rules = (story.r || []).slice();
-    const called = !!(story.call && ctx.called);
-    if (called) {
-      const c = story.call, add = String(c.add).split('\n').map(x => x.trim()).filter(Boolean);
-      paras.splice(c.after + 1, 0, ...add.map(x => x));
-      attrs += ', ' + (c.p || ''); rules = rules.concat(c.r || []);
-    }
-    const info = parseAttrs(attrs), pieces = {}, order = [], P = [];
-    let second = -1;
-    paras.forEach((src, pi) => {
-      if (src === '##') { second = P.length; return; }
-      const nodes = parseText(src), atoms = [], ids = [];
-      const walk = (list, path, parent) => list.forEach(n => {
-        if (typeof n === 'string') { atoms.push({ t: n, path }); return; }
-        if (pieces[n.id]) throw new Error(story.id + ': piece twice: ' + n.id);
-        const a = info[n.id];
-        if (!a) throw new Error(story.id + ': no attributes for ' + n.id);
-        const pc = { id: n.id, kind: a.kind, v: a.v, clue: a.clue, para: P.length, parent, kids: [], depth: path.length, added: called && pi > story.call.after && pi <= story.call.after + String(story.call.add).split('\n').filter(x => x.trim()).length };
-        pieces[n.id] = pc; order.push(n.id); ids.push(n.id);
-        if (parent) pieces[parent].kids.push(n.id);
-        walk(n.kids, path.concat(n.id), n.id);
-        if (n.alt != null) atoms.push({ t: n.alt, path, alt: n.id });
-        pc.text = flat(n.kids); pc.alt = n.alt;
-      });
-      walk(nodes, [], null);
-      P.push({ nodes, atoms, ids, second: false, src });
-    });
-    if (second >= 0) P.forEach((p, i) => { p.second = i >= second; });
-    Object.keys(info).forEach(id => { if (!pieces[id]) throw new Error(story.id + ': attributes for a piece not in the text: ' + id); });
-    // the value a cut costs: the piece and everything in it
-    const sub = id => { const p = pieces[id]; let n = p.kind === 'f' ? p.v : 0, c = p.kind === 'c' ? p.v : 0; p.kids.forEach(k => { const s = sub(k); n += s.n; c += s.c; }); p.n = n; p.c = c; return { n, c }; };
-    order.forEach(id => { if (!pieces[id].parent) sub(id); });
-    const groups = {};
-    GROUPS.forEach(g => { if (story[g] && story[g].length) groups[g] = story[g].map((o, i) => (g === 'o' ? { id: g + '.' + i, label: o[0], seq: o[1].split('').map(c => parseInt(c, 36)) } : { id: g + '.' + i, t: o, fits: g === 'cap' ? true : headFits(o) })); });
-    const R = rules.map((r, i) => ({ i, cut: (r[0] || '').split(/\s+/).filter(Boolean), keep: (r[1] || '').split(/\s+/).filter(Boolean), fix: r[2], slip: r[3] || '' }));
-    const total = { n: 0, c: 0 }; order.forEach(id => { const p = pieces[id]; if (p.kind === 'f') total.n += p.v; if (p.kind === 'c') total.c += p.v; });
-    const M = { story, id: story.id, paras: P, pieces, order, groups, rules: R, total, second: second >= 0, called, memo: {} };
-    M.room = fullLines(M) - (story.over || 0);
-    return M;
+  function build(story) {
+    const P = parse(story.t);
+    const rules = (story.x || []).map((r, i) => ({ i, cut: r[0].split(/\s+/).filter(Boolean), keep: r[1].split(/\s+/).filter(Boolean), says: curl(r[2]), pic: r[3] || '' }));
+    rules.forEach(r => r.cut.concat(r.keep).forEach(id => { if (!P.phrases[id]) throw new Error(story.id + ': no phrase ' + id); }));
+    const L = { id: story.id, story, head: curl(story.h), chars: P.chars, phrases: P.phrases, order: P.order, rules, gem: P.phrases.g ? 'g' : null };
+    L.full = layout(L, new Set()).lines;
+    L.room = L.full - (story.over || 1);
+    return L;
   }
-  const flat = nodes => nodes.map(n => (typeof n === 'string' ? n : flat(n.kids))).join('');
 
-  // is a piece gone (it or what holds it is cut)?
-  const goneIn = (M, cut) => id => { for (let p = M.pieces[id]; p; p = p.parent ? M.pieces[p.parent] : null) if (cut.has(p.id)) return true; return false; };
-  // the words of a paragraph with these cuts: [{ w, width, ids: pieces it belongs to, bare: has text outside any piece }]
-  function words(M, pi, gone) {
-    const out = []; let cur = null;
-    const end = () => { if (cur && cur.w) { cur.width = wordWidth(cur.w); out.push(cur); } cur = null; };
-    M.paras[pi].atoms.forEach(a => {
-      if (a.path.some(gone) || (a.alt && !gone(a.alt))) return;
-      for (let i = 0; i < a.t.length; i++) {
-        const ch = a.t[i];
-        if (ch === ' ') { end(); continue; }
-        if (!cur) cur = { w: '', ids: {}, bare: false };
-        cur.w += ch; if (a.path.length) a.path.forEach(id => { cur.ids[id] = 1; }); else cur.bare = true;
+  // is a phrase gone (it or what holds it is struck)?
+  function goneFn(L, cut) { return id => { for (let p = L.phrases[id]; p; p = p.parent ? L.phrases[p.parent] : null) if (cut.has(p.id)) return true; return false; }; }
+  // only the outermost of struck phrases count
+  function canon(L, cut) { const gone = goneFn(L, new Set(cut)); return [...new Set(cut)].filter(id => L.phrases[id] && !(L.phrases[id].parent && gone(L.phrases[id].parent))); }
+
+  // → { words: [{ k, t, w, line, x, ph }], marks: [{ id, after: k | -1, before: k }], lines }
+  function layout(L, cut, measure) {
+    measure = measure || MEASURE;
+    const gone = goneFn(L, cut);
+    const show = ch => (ch.alt ? gone(ch.alt) && !ch.path.some(gone) : !ch.path.some(gone));
+    const words = [], marks = [];
+    let cur = null, pendingMark = [];
+    const owner = ch => (ch.alt ? ch.alt : ch.path[ch.path.length - 1] || null);
+    const end = () => { if (cur) { cur.t = cur.t; cur.w = wordWidth(cur.t); words.push(cur); cur = null; } };
+    let lastGone = null;
+    for (const ch of L.chars) {
+      if (!show(ch)) {
+        // the outermost struck phrase here leaves a mark, once, unless the pencil wrote something in its place
+        const top = ch.alt ? null : outer(L, ch.path, gone);
+        if (top && top !== lastGone && !L.phrases[top].alt) { marks.push({ id: top, after: cur ? cur.k : (words.length ? words[words.length - 1].k : -1) }); }
+        if (top) lastGone = top;
+        continue;
       }
-    });
+      lastGone = null;
+      if (ch.c === ' ') { end(); continue; }
+      if (!cur) cur = { k: ch.k, t: '', ph: null, alt: false };
+      if (!cur.ph && /[A-Za-z0-9$“‘]/.test(ch.c)) { cur.ph = owner(ch); cur.alt = !!ch.alt; }
+      cur.t += ch.c;
+    }
     end();
-    return out;
-  }
-  // lines of one paragraph, remembered by which of its pieces are gone
-  function paraLines(M, pi, gone) {
-    const p = M.paras[pi]; let key = pi + ':';
-    for (const id of p.ids) key += gone(id) ? '1' : '0';
-    if (M.memo[key] != null) return M.memo[key];
-    const w = words(M, pi, gone), at = wrap(w.map(x => x.width), MEASURE, INDENT);
-    return (M.memo[key] = w.length ? at[at.length - 1] + 1 : 0);
-  }
-  function lineCount(M, gone) { let n = M.second ? SECOND_HEAD : 0; for (let i = 0; i < M.paras.length; i++) n += paraLines(M, i, gone); return n; }
-  const fullLines = M => lineCount(M, () => false);
-
-  // the order paragraphs are set in
-  const seqOf = (M, ch) => (M.groups.o && ch && ch.o != null && M.groups.o[ch.o] ? M.groups.o[ch.o].seq : M.paras.map((p, i) => i));
-
-  // Everything about a state { cut: Set | list, ch: { h: 0, cap: 1 … } }: lines, what the press loses, rules that fire, score
-  function judge(M, state) {
-    const cut = state.cut instanceof Set ? state.cut : new Set(state.cut || []), ch = state.ch || {}, gone = goneIn(M, cut);
-    const seq = seqOf(M, ch), lines = lineCount(M, gone), over = lines - M.room;
-    // overset at the press: the composing room cuts from the bottom
-    const lost = new Set(); let mid = false;
-    if (over > 0) {
-      let line = M.second ? SECOND_HEAD : 0;
-      seq.forEach(pi => {
-        const w = words(M, pi, gone), at = wrap(w.map(x => x.width), MEASURE, INDENT);
-        w.forEach((x, k) => { if (line + at[k] >= M.room) { Object.keys(x.ids).forEach(id => lost.add(id)); if (x.bare) mid = true; } });
-        if (w.length) line += at[at.length - 1] + 1;
-      });
-    }
-    const all = new Set([...cut, ...lost]), out = goneIn(M, all);
-    const has = id => (id.indexOf('.') > 0 ? ch[id.split('.')[0]] === +id.split('.')[1] : M.pieces[id] ? !out(id) : false);
-    const fired = M.rules.filter(r => r.cut.every(id => (M.pieces[id] ? out(id) : !has(id))) && (!r.keep.length || r.keep.some(has))).map(r => r.i);
-    let news = 0, charm = 0; const clues = [];
-    M.order.forEach(id => { if (out(id)) return; const p = M.pieces[id]; if (p.kind === 'f') news += p.v; if (p.kind === 'c') charm += p.v; if (p.clue) clues.push(p.clue); });
-    const missing = Object.keys(M.groups).filter(g => g !== 'o' && (ch[g] == null || !M.groups[g][ch[g]]));
-    const long = Object.keys(M.groups).filter(g => g !== 'o' && ch[g] != null && M.groups[g][ch[g]] && !M.groups[g][ch[g]].fits);
-    return { lines, room: M.room, over, fits: over <= 0, lost: [...lost], mid, fired, news, charm, clues, missing, long, honest: !fired.length && !mid, obj: news * 10 + charm };
-  }
-
-  // The best honest state that fits (most news, then most color) → { cut: [ids], ch, news, charm, obj } | null
-  function solve(M, cap) {
-    if (!cap && M.best !== undefined) return M.best;
-    const r = solveNow(M, cap); if (!cap) M.best = r; return r;
-  }
-  function solveNow(M, cap) {
-    const ids = M.order, n = ids.length, best = { obj: -1, cut: null, ch: null };
-    let left = cap || 4e6;
-    const totalObj = M.total.n * 10 + M.total.c;
-    choiceSets(M).forEach(ch => {
-      const cut = new Set(), decided = {};
-      let lost = 0;
-      const gone = goneIn(M, cut);
-      const go = i => {
-        if (left-- <= 0) return;
-        if (totalObj - lost <= best.obj) return;
-        // the fewest lines still possible: cut everything not decided
-        const cutAll = id => { for (let p = M.pieces[id]; p; p = p.parent ? M.pieces[p.parent] : null) if (cut.has(p.id) || !decided[p.id]) return true; return false; };
-        if (lineCount(M, cutAll) > M.room) return;
-        if (i === n) {
-          const j = judge(M, { cut, ch });
-          if (j.fits && j.honest && j.obj > best.obj) { best.obj = j.obj; best.cut = [...cut]; best.ch = Object.assign({}, ch); best.news = j.news; best.charm = j.charm; }
-          return;
-        }
-        const id = ids[i], p = M.pieces[id];
-        if (p.parent && gone(p.parent)) { decided[id] = 'gone'; go(i + 1); delete decided[id]; return; }
-        decided[id] = 'keep'; go(i + 1);
-        decided[id] = 'cut'; cut.add(id); lost += p.n * 10 + p.c; go(i + 1); cut.delete(id); lost -= p.n * 10 + p.c;
-        delete decided[id];
-      };
-      go(0);
+    words.forEach(w => { if (!w.ph) w.ph = null; });
+    // wrap
+    let line = 0, x = 0, fresh = true;
+    words.forEach(w => {
+      if (!fresh && x + SPACE + w.w > measure) { line++; x = 0; fresh = true; }
+      w.line = line; w.x = fresh ? x : x + SPACE; x = w.x + w.w; fresh = false;
     });
-    return best.cut ? { cut: best.cut, ch: best.ch, news: best.news, charm: best.charm, obj: best.obj } : null;
+    pendingMark = marks;
+    return { words, marks: pendingMark, lines: words.length ? line + 1 : 0 };
   }
-  // every honest combination of headline, caption and order (none that misleads by itself, no headline too long)
-  function choiceSets(M) {
-    let sets = [{}];
-    Object.keys(M.groups).forEach(g => {
-      const ok = M.groups[g].map((o, i) => i).filter(i => (g === 'o' || M.groups[g][i].fits) && !M.rules.some(r => !r.cut.length && r.keep.length === 1 && r.keep[0] === g + '.' + i));
-      // a headline or caption that no rule ties to a cut cannot change the body's answer: one is enough
-      const tied = g === 'o' || M.rules.some(r => r.cut.length && r.keep.concat(r.cut).some(k => k.indexOf(g + '.') === 0));
-      const use = tied ? ok : ok.slice(0, 1);
-      const next = []; sets.forEach(s => use.forEach(i => next.push(Object.assign({}, s, { [g]: i })))); sets = next;
-    });
-    return sets;
-  }
-  // What a hurried editor does: cut whatever costs least per letter until it fits
-  function greedy(M) {
-    const cut = new Set(), ch = {};
-    Object.keys(M.groups).forEach(g => { const i = M.groups[g].findIndex(o => g === 'o' || o.fits); ch[g] = i < 0 ? 0 : i; });
-    for (let guard = 0; guard < 200; guard++) {
-      const gone = goneIn(M, cut);
-      if (lineCount(M, gone) <= M.room) break;
-      let pick = null, low = 1e9, len = 0;
-      M.order.forEach(id => {
-        if (gone(id)) return;
-        const p = M.pieces[id], l = p.text.length, cost = (p.n * 10 + p.c) / Math.max(1, l);
-        if (cost < low - 1e-9 || (Math.abs(cost - low) < 1e-9 && l > len)) { pick = id; low = cost; len = l; }
-      });
-      if (!pick) break;
-      cut.add(pick);
-    }
-    return { cut: [...cut], ch, judged: judge(M, { cut, ch }) };
+  function outer(L, path, gone) { for (const id of path) if (gone(id)) return id; return null; }
+
+  // the verdict on a page: does it fit, which rules fire (the reader believes something false), is the best line in
+  function judge(L, cut, room) {
+    cut = cut instanceof Set ? cut : new Set(cut || []);
+    const gone = goneFn(L, cut), lines = layout(L, cut).lines;
+    room = room || L.room;
+    const fired = L.rules.filter(r => r.cut.every(gone) && !r.keep.some(gone)).map(r => r.i);
+    const fits = lines <= room, honest = !fired.length, gem = !L.gem || !gone(L.gem);
+    return { lines, room, over: Math.max(0, lines - room), fits, fired, honest, gem, stars: !fits ? 0 : !honest ? 1 : 2 + (gem ? 1 : 0) };
   }
 
-  // The text as it stands, paragraph by paragraph (for the archive, the morning paper, the tests)
-  function printed(M, state, withLost) {
-    const cut = state.cut instanceof Set ? state.cut : new Set(state.cut || []);
-    const j = withLost === false ? null : judge(M, state);
-    const all = new Set([...cut, ...(j ? j.lost : [])]), gone = goneIn(M, all);
-    const keep = j && j.over > 0 ? cutAtRoom(M, state, j) : null;
-    return seqOf(M, state.ch).map(pi => {
-      if (keep) return { second: M.paras[pi].second, t: keep[pi] || '' };
-      return { second: M.paras[pi].second, t: M.paras[pi].atoms.filter(a => !a.path.some(gone) && (!a.alt || gone(a.alt))).map(a => a.t).join('').replace(/ {2,}/g, ' ').trim() };
-    }).filter(p => p.t);
+  // every way to strike (outermost phrases only), with its verdict
+  function solve(L, room) {
+    const memo = L.memo || (L.memo = {});
+    const key = room || L.room;
+    if (memo[key]) return memo[key];
+    const ids = L.order, out = [];
+    const rec = (i, cut) => {
+      if (i === ids.length) { const j = judge(L, cut, key); out.push({ cut: [...cut], j }); return; }
+      const id = ids[i], p = L.phrases[id];
+      const under = p.parent && goneFn(L, cut)(p.parent);
+      rec(i + 1, cut);
+      if (!under) { cut.add(id); rec(i + 1, cut); cut.delete(id); }
+    };
+    rec(0, new Set());
+    const fit = out.filter(o => o.j.fits);
+    const best = fit.filter(o => o.j.stars === 3).sort((a, b) => a.cut.length - b.cut.length)[0] || fit.filter(o => o.j.honest).sort((a, b) => a.cut.length - b.cut.length)[0] || null;
+    return (memo[key] = { all: out, fit, honest: fit.filter(o => o.j.honest), three: fit.filter(o => o.j.stars === 3), best });
   }
-  function cutAtRoom(M, state, j) {
-    const cut = state.cut instanceof Set ? state.cut : new Set(state.cut || []), gone = goneIn(M, cut), out = {};
-    let line = M.second ? SECOND_HEAD : 0;
-    seqOf(M, state.ch).forEach(pi => {
-      const w = words(M, pi, gone), at = wrap(w.map(x => x.width), MEASURE, INDENT);
-      out[pi] = w.filter((x, k) => line + at[k] < M.room).map(x => x.w).join(' ');
-      if (w.length) line += at[at.length - 1] + 1;
+  // the hard room: one line tighter, when three stars can still be had there
+  function hardRoom(L) { return solve(L, L.room - 1).three.length ? L.room - 1 : L.room; }
+
+  // a careless editor: strikes the longest phrases first until it fits
+  function careless(L, room) {
+    room = room || L.room;
+    const cut = new Set(), ids = L.order.slice().sort((a, b) => L.phrases[b].text.length - L.phrases[a].text.length || (a < b ? -1 : 1));
+    for (const id of ids) { if (judge(L, cut, room).fits) break; if (!goneFn(L, cut)(id)) cut.add(id); }
+    return judge(L, cut, room);
+  }
+
+  // ---- Deadline: sentence after sentence, each must lose letters without lying
+  // sentences of the stories whose phrases and rules stay inside them
+  function sentences() {
+    const out = [];
+    STORIES.forEach((s, si) => {
+      const parts = splitSentences(s.t);
+      parts.forEach((t, k) => {
+        const ids = (t.match(/\{([a-z][a-z0-9]*)\|/g) || []).map(m => m.slice(1, -1));
+        if (!ids.length) return;
+        const x = (s.x || []).filter(r => r[0].split(' ').concat(r[1].split(' ')).filter(Boolean).every(id => ids.includes(id)));
+        const crosses = (s.x || []).some(r => { const all = r[0].split(' ').concat(r[1].split(' ')).filter(Boolean); return all.some(id => ids.includes(id)) && !all.every(id => ids.includes(id)); });
+        if (crosses) return;
+        const L = build({ id: s.id + '.' + k, h: s.h, t, x, over: 0 });
+        // the sentence must keep words of its own: one that is a single phrase would go in one stroke
+        if (layout(L, new Set(L.order.filter(id => !L.phrases[id].parent)), 999).words.length < 4) return;
+        const len = cut => layout(L, new Set(cut), 999).words.reduce((a, w) => a + w.w, 0);
+        const sol = solve(L, 99), full = len([]);
+        let most = 0; sol.honest.forEach(o => { most = Math.max(most, full - len(o.cut)); });
+        if (most < 1.2) return;
+        out.push({ id: s.id + '.' + k, t, x, n: si, traps: x.length, need: Math.round(most * 0.6 * 10) / 10 });
+      });
     });
     return out;
   }
-
-  // =========================================================================
-  // Score and season
-  // =========================================================================
-  // stars: one for no correction, one for news close to the best honest cut, one for matching it
-  function stars(j, best) {
-    if (!j.honest) return 0;
-    // the press cut whole pieces from the bottom: honest, but the editor didn't choose them
-    if (j.lost && j.lost.length) return 1;
-    const b = best ? best.obj : j.obj;
-    return 1 + (j.obj >= b * 0.85 ? 1 : 0) + (j.obj >= b - 1 ? 1 : 0);
-  }
-  const TRUST0 = 70, READERS0 = 21400;
-  // trust, readers and the clues in the archive, in the order of the season
-  function tally(arc, list) {
-    let trust = TRUST0, readers = READERS0, printedN = 0, fixes = 0;
-    const clues = {};
-    list.forEach(s => {
-      const r = arc[s.id]; if (!r) return;
-      printedN++; fixes += r.fx.length + (r.mid ? 1 : 0);
-      trust = K.clamp(trust + (r.fx.length || r.mid ? -5 * r.fx.length - (r.mid ? 3 : 0) : 2), 0, 100);
-      readers = Math.max(9000, readers + Math.round((r.np - 85) * 4 + (r.cp - 50) - 60 * r.fx.length));
-      r.k.forEach(c => { clues[c] = s.id; });
-    });
-    return { trust, readers, clues, printed: printedN, fixes };
-  }
-  const CLUE_GOAL = 10, TRUST_GOAL = 60;
-  function ending(t) {
-    const many = Object.keys(t.clues).length >= CLUE_GOAL, trusted = t.trust >= TRUST_GOAL;
-    return many && trusted ? 'front' : many ? 'tribune' : trusted ? 'record' : 'newsprint';
+  function splitSentences(t) {
+    // split after . ? ! or ." when outside every {…}, followed by a space and a capital, a quote or a mark
+    const out = []; let depth = 0, s = '';
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i]; s += c;
+      if (c === '{') depth++; else if (c === '}') depth--;
+      if (depth === 0 && /[.?!”"}]/.test(c) && t[i + 1] === ' ' && /[A-Z"{]/.test(t[i + 2] || '') && /[.?!]["”}]?$/.test(s.replace(/\}+$/, '')) && !/\b(a\.m|p\.m|Dr|Mr|Mrs|Ms|St|Nov|Feb)\.$/.test(s)) { out.push(s.trim()); s = ''; }
+    }
+    if (s.trim()) out.push(s.trim());
+    // a sentence must not start inside a phrase: merge parts that do not balance
+    const fixed = []; let acc = '';
+    out.forEach(p => { acc = acc ? acc + ' ' + p : p; const o = (acc.match(/\{/g) || []).length, c = (acc.match(/\}/g) || []).length; if (o === c) { fixed.push(acc); acc = ''; } });
+    if (acc) fixed.push(acc);
+    return fixed;
   }
 
-  // What is kept on all devices: { s: season, at: next story, arc: { id: record }, ends: { id: 1 }, daily: { day: stars } }
+  // ---- what is kept: { v: 2, st: { id: stars }, dl: best deadline, daily: { day: score }, u: time }
   const ID_RE = /^[a-z][a-z0-9]{1,8}$/;
-  function cleanRecord(r) {
-    if (!r || typeof r !== 'object') return null;
-    const list = (x, re) => (Array.isArray(x) ? x : String(x || '').split(' ')).filter(v => typeof v === 'string' && re.test(v)).slice(0, 80);
-    const o = { u: Math.max(0, +r.u || 0), cut: list(r.cut, ID_RE), ch: {}, fx: (Array.isArray(r.fx) ? r.fx : []).filter(x => Number.isInteger(x) && x >= 0 && x < 60).slice(0, 30), mid: r.mid ? 1 : 0,
-      np: K.clamp(Math.round(+r.np) || 0, 0, 100), cp: K.clamp(Math.round(+r.cp) || 0, 0, 100), st: K.clamp(r.st | 0, 0, 3), k: list(r.k, /^[a-z0-9]{2,12}$/), lost: list(r.lost, ID_RE), called: r.called ? 1 : 0, late: r.late ? 1 : 0 };
-    if (r.ch && typeof r.ch === 'object') GROUPS.forEach(g => { if (Number.isInteger(r.ch[g]) && r.ch[g] >= 0 && r.ch[g] < 6) o.ch[g] = r.ch[g]; });
-    return o;
-  }
+  const IDS = new Set(STORIES.map(s => s.id));
   function clean(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
-    const o = { s: Math.max(1, raw.s | 0 || 1), at: K.clamp(raw.at | 0, 0, 999), arc: {}, ends: {}, daily: {} };
-    if (raw.arc && typeof raw.arc === 'object') Object.keys(raw.arc).forEach(id => { if (ID_RE.test(id)) { const r = cleanRecord(raw.arc[id]); if (r) o.arc[id] = r; } });
-    if (raw.ends && typeof raw.ends === 'object') Object.keys(raw.ends).forEach(e => { if (/^[a-z]{3,12}$/.test(e)) o.ends[e] = 1; });
-    if (raw.daily && typeof raw.daily === 'object') Object.keys(raw.daily).forEach(d => { if (/^\d{4}-\d\d-\d\d$/.test(d)) o.daily[d] = K.clamp(raw.daily[d] | 0, 0, 3); });
+    const o = { v: 2, st: {}, dl: 0, daily: {}, u: 0 };
+    // the old season kept { arc: { id: { st } } }
+    const src = raw.st && typeof raw.st === 'object' ? raw.st : {};
+    Object.keys(src).forEach(id => { if (ID_RE.test(id) && IDS.has(id)) { const v = K.clamp(src[id] | 0, 0, 3); if (v) o.st[id] = v; } });
+    if (raw.arc && typeof raw.arc === 'object') Object.keys(raw.arc).forEach(id => { const r = raw.arc[id]; if (IDS.has(id) && r && typeof r === 'object' && (r.st | 0) > 0) o.st[id] = Math.max(o.st[id] || 0, K.clamp(r.st | 0, 0, 3)); });
+    o.dl = K.clamp(Math.floor(+raw.dl) || 0, 0, 9999);
+    if (raw.daily && typeof raw.daily === 'object') Object.keys(raw.daily).forEach(d => { if (/^\d{4}-\d\d-\d\d$/.test(d)) o.daily[d] = K.clamp(Math.floor(+raw.daily[d]) || 0, 0, 9999); });
+    o.u = Math.max(0, +raw.u || 0);
     return o;
   }
   function merge(a, b) {
-    const ends = Object.assign({}, a.ends, b.ends), daily = Object.assign({}, a.daily);
-    Object.keys(b.daily).forEach(d => { daily[d] = Math.max(daily[d] || 0, b.daily[d]); });
-    if (a.s !== b.s) { const w = a.s > b.s ? a : b; return { s: w.s, at: w.at, arc: Object.assign({}, w.arc), ends, daily }; }
-    const arc = Object.assign({}, a.arc);
-    Object.keys(b.arc).forEach(id => { const x = arc[id], y = b.arc[id]; if (!x || y.u > x.u || (y.u === x.u && JSON.stringify(y) > JSON.stringify(x))) arc[id] = y; });
-    return { s: a.s, at: Math.max(a.at, b.at), arc, ends, daily };
+    const o = clean(a), y = clean(b);
+    Object.keys(y.st).forEach(id => { o.st[id] = Math.max(o.st[id] || 0, y.st[id]); });
+    Object.keys(y.daily).forEach(d => { o.daily[d] = d in o.daily ? Math.max(o.daily[d], y.daily[d]) : y.daily[d]; });
+    o.dl = Math.max(o.dl, y.dl); o.u = Math.max(o.u, y.u);
+    return o;
   }
+  // which stories may be opened: every solved one, and the next two
+  function unlocked(st) { let n = 0; const o = {}; STORIES.forEach((s, i) => { if ((st[s.id] | 0) >= 2) o[s.id] = 1; else if (n < 2) { o[s.id] = 1; n++; } }); return o; }
 
-  const Game = { WIDTH, MEASURE, wordWidth, wrap, headLines, headFits, parseText, parseAttrs, build, judge, solve, greedy, choiceSets, printed, stars, tally, ending, clean, merge, cleanRecord, goneIn, lineCount, words, CLUE_GOAL, TRUST_GOAL, TRUST0, READERS0, groupName };
+  const Game = { STORIES, WIDTH, MEASURE, wordWidth, curl, parse, build, layout, judge, solve, hardRoom, careless, canon, goneFn, sentences, splitSentences, clean, merge, unlocked };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
   window.__lasteditionGame = Game;
@@ -326,790 +335,687 @@
   // The widget
   // =========================================================================
   Cade.loadCSS('lastedition.css');
-  const ID = 'lastedition', DATA_URL = './txt/widgets/lastedition/lastedition-stories.js';
-  const PEN = '#2f5fd0', RED = '#c3261c';
-  const fmtDate = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o || { weekday: 'long', month: 'long', day: 'numeric' }));
-  const shortDate = iso => fmtDate(iso, { month: 'short', day: 'numeric' });
-  const nextDay = iso => new Date(Date.parse(iso + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
-  const roman = n => { let s = ''; [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(([v, r]) => { while (n >= v) { s += r; n -= v; } }); return s; };
+  const ID = 'lastedition', PEN = '#2f5fd0', LH = 1.36, FUSE = 1.6;
+  const FONT = "Georgia, 'Times New Roman', 'Liberation Serif', 'Noto Serif', 'DejaVu Serif', serif";
+  let POOL = null;
+  const pool = () => POOL || (POOL = sentences());
 
-  function open() {
-    if (window.__lasteditionStories) return start(window.__lasteditionStories);
-    K.load(DATA_URL).then(() => start(window.__lasteditionStories)).catch(() => K.toast('Last Edition could not load its stories', 'error'));
-  }
-
-  // straight quotes in the data become printer's quotes on the page
-  function curl(t) { return t.replace(/(^|[\s(\[{|~—])"/g, '$1“').replace(/"/g, '”').replace(/(^|[\s(\[{|~—])'/g, '$1‘').replace(/'/g, '’'); }
-  function curlAll(x) { if (typeof x === 'string') return curl(x); if (Array.isArray(x)) return x.map(curlAll); if (x && typeof x === 'object') { const o = {}; Object.keys(x).forEach(k => { o[k] = /^(p|id|pic|date|part|over|time|at|after)$/.test(k) ? x[k] : curlAll(x[k]); }); return o; } return x; }
-  function start(S0) {
-    const S = curlAll(S0);
-    const LIST = S.stories, BY = {}; LIST.forEach((s, i) => { s.n = i; BY[s.id] = s; });
-    let G = null, view = 'desk', note = null, cursor = -1;
+  function start() {
+    let G = null, view = 'desk', stroke = null, fuse = 0, fuseOn = false, dl = null, cursor = -1, rollT = 0;
     const F = K.panel({
-      id: ID, title: '🗞️ Last Edition', game: true, sound: true, size: [1000, 760],
+      id: ID, title: '🗞️ Last Edition', game: true, sound: true, size: [520, 800],
       html: `
         <div class="ck-stats le-stats">
-          <div class="ck-stat"><span class="ck-k" data-k="a">Edition</span><b class="ck-v" data-v="a"></b></div>
-          <div class="ck-stat le-lines"><span class="ck-k" data-k="b">Lines</span><b class="ck-v" data-v="b"></b></div>
-          <div class="ck-stat"><span class="ck-k" data-k="c">Trust</span><b class="ck-v" data-v="c"></b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="a">Story</span><b class="ck-v" data-v="a"></b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="b">Lines</span><b class="ck-v" data-v="b"></b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="c">Stars</span><b class="ck-v" data-v="c"></b></div>
         </div>
-        <div class="ck-scroll le-scroll"><div class="le-page"></div></div>
+        <div class="ck-stage le-stage">
+          <div class="le-paper">
+            <div class="le-mast"><span class="le-name">The Oriel Ledger</span><span class="le-ed"></span></div>
+            <div class="le-head"></div>
+            <div class="le-col ck-hold" aria-label="The article">
+              <div class="le-hang"></div><div class="le-words"></div><div class="le-marks"></div>
+              <div class="le-rule"><b></b></div>
+              <canvas class="le-ink" aria-hidden="true"></canvas>
+              <div class="le-peek" hidden></div>
+            </div>
+            <div class="le-ruler" hidden><i class="le-track"><i class="le-fill"></i></i><i class="le-tick"><b></b></i></div>
+          </div>
+          <div class="le-press" hidden><canvas></canvas></div>
+          <div class="le-morning" hidden>
+            <div class="le-scene"><canvas></canvas><div class="le-bubble" hidden><canvas></canvas><span></span></div></div>
+            <div class="le-verdict"></div>
+          </div>
+        </div>
         <div class="ck-bar le-bar"></div>`,
-      head: [{ id: 'gear', icon: 'sliders', title: 'Settings', run: () => settings() }],
-      more: () => [
-        { label: 'Archive', icon: 'list', run: () => archive() },
-        { label: 'Corrections book', icon: 'edit', run: () => book() },
-        { label: 'Journal', icon: 'book', run: () => journal() },
-        G && G.practice ? { label: 'Back to the season', icon: 'left', run: () => resume() } : { label: D.state.daily[today] != null ? 'Daily wire: done' : 'Daily wire', icon: 'calendar', off: !LIST.length, run: () => daily() }
-      ],
-      help: `<p>The story is too long for its column. <b>Tap a phrase</b> to strike it; tap again to put it back.</p>
-        <p>The <b>red rule</b> is the bottom of the page. Whatever is under it at press time is cut from the bottom.</p>
-        <p>Watch the small words: <i>allegedly</i>, <i>police said</i>, <i>in mice</i>, <i>of the 40 tested</i>. Cut the qualifier and leave the claim, and the paper says something untrue.</p>
-        <p>Cutting a claim with its qualifier is honest. Color costs nothing but charm.</p>
-        <p>Pick a <b>headline</b> that fits and tells the truth, then <b>Print</b>. Next morning the corrections column shows what misled.</p>
-        <p>Trust rises with clean pages and falls with corrections. What you print stays in the archive.</p>`,
-      layout, save, back: () => (note ? (endNote(), true) : false),
-      keys(k) {
-        if (view !== 'desk' || !G) { if (view === 'morning' && (k === 'Enter' || k === 'n')) { acts.next(); return true; } return false; }
-        const vis = visible();
-        if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'j') { cursor = Math.min(vis.length - 1, cursor + 1); renderCol(); scrollTo(vis[cursor]); return true; }
-        if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'k') { cursor = Math.max(0, cursor - 1); renderCol(); scrollTo(vis[cursor]); return true; }
-        if ((k === 'Enter' || k === ' ') && vis[cursor]) { toggle(vis[cursor]); return true; }
-        const act = { u: 'undo', undo: 'undo', h: 'head', p: 'print' }[k];
-        if (act) { acts[act](); return true; }
-        return false;
-      }
+      head: [{ id: 'levels', icon: 'grid', title: 'Stories', run: () => levels() }, { id: 'gear', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      more: () => [{ label: 'Deadline', icon: 'timer', run: () => dlStart(false) }, { label: D.state.daily[K.dayKey()] != null ? 'Daily: done' : 'Daily', icon: 'calendar', run: () => dlStart(true) }],
+      help: `<p><b>Draw the pencil</b> through words to strike them. Draw over a blue mark to bring them back.</p>
+        <p>Whatever hangs under the <b>red line</b> must go. When it fits, the press rolls.</p>
+        <p>Small words carry the truth: <i>not</i>, <i>said</i>, <i>nearly</i>, a date. Strike one and the reader believes something false.</p>
+        <p>Stars: it fits · nothing false · the best line is still in.</p>
+        <p><b>Deadline</b>: each sentence must shrink past the red tick; clean cuts add time.</p>`,
+      layout: relayout, save, back: () => { if (view === 'press') { morningNow(); return true; } return false; },
+      keys
     });
     if (!F) return;
-    const today = K.dayKey();
-    const D = F.follow(K.data(ID, { clean, merge }), () => { if (view !== 'desk') paint(); else hud(); });
-    const P = K.prefs(ID, { desk: null, morning: null, clock: 0, hints: 1, type: 1, motion: 1 });
-    const page = F.q('.le-page'), scroller = F.q('.le-scroll'), bar = F.q('.le-bar');
-    F.on(page, 'click', onPage);
-    F.on(page, 'keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-p]')) { e.preventDefault(); e.stopPropagation(); toggle(e.target.dataset.p); } });
+    const D = F.follow(K.data(ID, { clean, merge }), () => { hud(); });
+    const P = K.prefs(ID, { at: 0, cut: null, diff: 1, auto: 1 });
+    const stage = F.q('.le-stage'), paper = F.q('.le-paper'), col = F.q('.le-col'), wordsEl = F.q('.le-words'), marksEl = F.q('.le-marks'),
+      rule = F.q('.le-rule'), hang = F.q('.le-hang'), head = F.q('.le-head'), bar = F.q('.le-bar'), ruler = F.q('.le-ruler'),
+      pressEl = F.q('.le-press'), morningEl = F.q('.le-morning'), bubble = F.q('.le-bubble');
+    const inkC = F.canvas(F.q('.le-ink')), sceneC = F.canvas(F.q('.le-scene > canvas')), propC = F.canvas(F.q('.le-bubble canvas')), pressC = F.canvas(F.q('.le-press canvas'));
+    const spans = new Map(), markEls = new Map(), mctx = document.createElement('canvas').getContext('2d'), widths = new Map();
+    let ink = null;
 
-    // ---- the season so far
-    const ctxOf = s => ({ clues: tally(D.state.arc, LIST.slice(0, s.n)).clues, called: false });
-    const season = () => tally(D.state.arc, LIST);
-    const partOf = s => S.parts[s.part - 1];
-
-    // ---- a night at the desk
-    function setUp(s, o) {
+    // ---- a story at the desk
+    function load(i, o) {
       o = o || {};
-      const ctx = ctxOf(s); ctx.called = !!o.called;
-      G = { s, ctx, M: build(s, ctx), cut: new Set((o.cut || []).filter(x => typeof x === 'string')), ch: Object.assign({}, o.ch || {}), past: [], called: !!o.called, t: +o.t || 0, practice: !!o.practice, day: o.day || '', redo: !!o.redo, done: false };
-      Object.keys(G.ch).forEach(g => { if (!G.M.groups[g] || !G.M.groups[g][G.ch[g]]) delete G.ch[g]; });
-      [...G.cut].forEach(id => { if (!G.M.pieces[id]) G.cut.delete(id); });
-      view = 'desk'; cursor = -1; P.set('morning', null);
-      F.unsheet(); paint(); scroller.scrollTop = 0; save();
-      if (!o.restored) {
-        const lines = [];
-        if (s.part !== (LIST[s.n - 1] || {}).part && !G.practice) lines.push(['', partOf(s).title + '\n' + partOf(s).sub]);
-        (s.pre || []).forEach(x => lines.push(x));
-        if (lines.length && !G.practice) showNote(lines, () => coachFirst());
-        else coachFirst();
+      i = K.clamp(i | 0, 0, STORIES.length - 1);
+      const s = STORIES[i], L = build(s);
+      const room = P.diff === 2 ? hardRoom(L) : L.room;
+      G = { i, s, L, room, cut: new Set((o.cut || []).filter(id => L.phrases[id])), undo: [], combo: 0, fs: 20, colW: 300, lay: null, pos: {} };
+      dl = null; view = 'desk'; cursor = -1;
+      P.set('at', i); keep();
+      morningEl.hidden = true; pressEl.hidden = true; paper.hidden = false; stage.classList.remove('rolling', 'dl'); ruler.hidden = true;
+      head.textContent = G.L.head; F.q('.le-ed').textContent = 'No. ' + (i + 1);
+      clearSpans();
+      paintBar(); size(); render(false); hud(); fuseStop();
+      col.classList.toggle('easy', P.diff === 0);
+      if (!o.quiet) F.later(() => { if (G && view === 'desk' && G.i === 0) F.coach('Draw the pencil through words to cut', 'draw', { at: 'top' }); else if (G && view === 'desk' && G.i === 2) F.coach('Careful: the reader believes every word', 'trap', { at: 'top' }); }, 250);
+    }
+    function keep() { P.set('cut', G && !dl && view === 'desk' ? { id: G.s.id, cut: [...G.cut] } : null); }
+    function save() { if (view === 'desk' && !dl) keep(); D.save(); }
+    function clearSpans() { wordsEl.textContent = ''; marksEl.textContent = ''; spans.clear(); markEls.clear(); }
+
+    // ---- type
+    function realW(t, alt) {
+      const key = (alt ? 'i' : 'r') + G.fs + '|' + t;
+      let v = widths.get(key);
+      if (v == null) { mctx.font = (alt ? 'italic ' : '') + G.fs + 'px ' + FONT; v = mctx.measureText(t).width; if (widths.size > 4000) widths.clear(); widths.set(key, v); }
+      return v;
+    }
+    function size() {
+      if (!G) return;
+      const sr = stage.getBoundingClientRect();
+      if (!sr.width) return;
+      paper.classList.toggle('low', sr.height < 360);
+      const padX = sr.width < 360 ? 12 : 16, avW = sr.width - 2 * padX - 8;
+      const lines = (dl ? G.L.full : Math.max(G.L.full, G.room)) + 0.7;
+      let fs = Math.min(avW / MEASURE, 30);
+      for (let k = 0; k < 3; k++) {
+        paper.style.setProperty('--fs', fs + 'px');
+        const mast = F.q('.le-mast').offsetHeight, hh = head.offsetHeight, extra = dl ? 2.2 * fs : 0;
+        const need = 22 + mast + hh + lines * LH * fs + extra + 8;
+        if (need <= sr.height - 6) break;
+        fs = Math.max(13, fs * (sr.height - 6 - (need - lines * LH * fs - extra)) / (lines * LH * fs + extra));
       }
-      clockGo();
+      fs = Math.max(13, Math.floor(fs * 4) / 4);
+      G.fs = fs; G.colW = MEASURE * fs;
+      paper.style.setProperty('--fs', fs + 'px'); paper.style.width = G.colW + 2 * padX + 'px'; paper.style.setProperty('--px', padX + 'px');
+      col.style.width = G.colW + 'px'; col.style.height = Math.ceil(lines * LH * fs) + 'px';
+      ink = inkC.size(G.colW, Math.ceil(lines * LH * fs)).g;
     }
-    function coachFirst() { if (G && view === 'desk') { if (G.s.n === 0) F.coach('Tap a phrase to strike it', 'cut'); else if (G.s.n === 1) F.coach('Tap the headline to choose one', 'head'); } }
-    function save() {
-      if (G && view === 'desk' && !G.done) P.set('desk', { id: G.s.id, cut: [...G.cut], ch: G.ch, called: G.called, t: Math.round(G.t), practice: G.practice, day: G.day, redo: G.redo });
-    }
-    const judged = () => judge(G.M, { cut: G.cut, ch: G.ch });
 
-    // ---- what the player does
-    function onPage(e) {
-      const h = e.target.closest('[data-g]');
-      if (h && view === 'desk') { chooser(h.dataset.g); return; }
-      const a = e.target.closest('[data-arch]');
-      if (a) { printedSheet(a.dataset.arch); return; }
-      if (view !== 'desk' || !G) return;
-      const sp = e.target.closest('[data-p]');
-      if (sp) toggle(sp.dataset.p);
-    }
-    function toggle(id) {
-      if (!G || G.done) return;
-      // inside something cut: the outermost cut piece comes back
-      let p = G.M.pieces[id], top = null;
-      for (let q = p; q; q = q.parent ? G.M.pieces[q.parent] : null) if (G.cut.has(q.id)) top = q.id;
-      const target = top || id, was = G.cut.has(target);
-      const before = judged().lines;
-      if (was) G.cut.delete(target); else G.cut.add(target);
-      G.past.push(target);
-      const j = judged(), d = before - j.lines;
-      F.play(was ? 'put' : 'card'); F.buzz(5);
-      if (!was) { F.coach.done(); if (G.s.n === 0 && G.cut.size === 1) F.coach('Keep cutting until the red rule is gone', 'fit'); }
-      F.say((was ? 'Restored. ' : 'Cut. ') + (j.over > 0 ? j.over + ' lines over' : 'Fits'));
-      if (d && !K.still()) { const v = F.q('[data-v="b"]'); if (v) { v.classList.remove('le-pulse'); void v.offsetWidth; v.classList.add('le-pulse'); } }
-      if (j.over <= 0 && before > G.M.room) { F.play('clear'); if (G.s.n === 0) F.coach('It fits. Now the headline', 'fit2'); }
-      renderCol(target); hud(); save();
-      maybeCall();
-    }
-    const acts = {
-      undo() {
-        if (!G || view !== 'desk' || !G.past.length) return;
-        const id = G.past.pop();
-        if (typeof id === 'object') G.ch = id.ch; else if (G.cut.has(id)) G.cut.delete(id); else G.cut.add(id);
-        F.play('slide'); renderCol(); paintHeads(); hud(); save();
-      },
-      head() { if (view === 'desk') chooser(Object.keys(G.M.groups)[0]); },
-      print() { if (view === 'desk') print(); },
-      next() { if (view === 'morning') nextNight(); else if (view === 'end') journal(); },
-      paper() { if (view === 'morning' && G) printedSheet(G.s.id); },
-      archive: () => archive(),
-      again() { newSeason(); }
-    };
-    F.acts(acts);
-
-    function chooser(first) {
-      const gs = Object.keys(G.M.groups); if (!gs.length) return;
-      const one = gs.length === 1;
-      const html = gs.map(g => `<div class="le-choose" data-group="${g}">${one ? '' : `<h4>${groupName[g]}</h4>`}` + G.M.groups[g].map((o, i) => {
-        const on = G.ch[g] === i, cls = g === 'cap' ? 'cap' : g === 'o' ? 'ord' : 'hd';
-        return `<button class="le-opt ${cls}${on ? ' on' : ''}${o.fits === false ? ' long' : ''}" data-i="${i}" aria-pressed="${on}"${o.fits === false ? ' aria-disabled="true"' : ''}><span>${K.esc(o.t || o.label)}</span>${o.fits === false ? '<em>Too long for the column</em>' : ''}</button>`;
-      }).join('') + '</div>').join('');
-      const sh = F.sheet({ title: one ? groupName[gs[0]] : 'Headline and page', html, cls: 'le-sheet', buttons: one ? null : [{ label: 'Done', go: true }] });
-      sh.body.addEventListener('click', e => {
-        const b = e.target.closest('.le-opt'); if (!b) return;
-        const g = b.closest('[data-group]').dataset.group, i = +b.dataset.i, o = G.M.groups[g][i];
-        if (o.fits === false) { F.play('bad'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-        G.past.push({ ch: Object.assign({}, G.ch) });
-        G.ch[g] = i; F.play('pick');
-        sh.qa('[data-group="' + g + '"] .le-opt').forEach((x, k) => { x.classList.toggle('on', k === i); x.setAttribute('aria-pressed', k === i); });
-        if (g === 'o') renderCol();
-        paintHeads(); hud(); save(); F.coach.done();
-        if (one) F.later(() => sh.close(), 160);
+    function render(anim) {
+      if (!G) return;
+      const L = G.L, fs = G.fs, lh = fs * LH, colW = G.colW, lay = layout(L, G.cut);
+      G.lay = lay; G.pos = {};
+      const lines = [];
+      lay.words.forEach(w => { (lines[w.line] = lines[w.line] || []).push(w); });
+      lines.forEach((ws, li) => {
+        const rw = ws.map(w => realW(w.t, w.alt)), sum = rw.reduce((a, b) => a + b, 0), n = ws.length, last = li === lines.length - 1, sp = 0.25 * fs;
+        let gap = sp, s = 1;
+        if (!last && n > 1) gap = (colW - sum) / (n - 1);
+        if (gap > fs * 1.4) gap = sp;
+        if (gap < sp * 0.55) { gap = sp * 0.55; s = Math.min(1, (colW - gap * (n - 1)) / sum); }
+        let x = 0;
+        ws.forEach((w, k) => { G.pos[w.k] = { x, y: li * lh, w: rw[k] * s, s, w0: w }; x += rw[k] * s + gap; });
       });
-      const at = sh.q('[data-group="' + first + '"]'); if (at && !one) at.scrollIntoView({ block: 'nearest' });
+      const seen = new Set(), still = !anim || K.still();
+      const dlMode = !!dl;
+      lay.words.forEach(w => {
+        let e = spans.get(w.k);
+        const p = G.pos[w.k];
+        if (!e) {
+          e = document.createElement('span'); e.className = 'le-w'; spans.set(w.k, e); wordsEl.append(e);
+          if (!still) { e.classList.add('in'); e.style.transition = 'none'; e.style.transform = 'translate(' + p.x + 'px,' + (p.y - 6) + 'px)'; void e.offsetWidth; e.style.transition = ''; F.later(() => e.classList.remove('in'), 30); }
+        }
+        if (e.textContent !== w.t) e.textContent = w.t;
+        e.className = 'le-w' + (w.alt ? ' alt' : '') + (w.ph ? '' : ' fixed') + (!dlMode && w.line >= G.room ? ' over' : '') + (e.classList.contains('in') ? ' in' : '');
+        e.dataset.ph = w.ph || '';
+        e.style.transform = 'translate(' + p.x.toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)' + (p.s < 0.999 ? ' scaleX(' + p.s.toFixed(3) + ')' : '');
+        if (still) e.style.transition = 'none'; else e.style.transition = '';
+        seen.add(w.k);
+      });
+      spans.forEach((e, k) => { if (seen.has(k)) return; spans.delete(k); if (still) { e.remove(); return; } e.classList.add('gone'); F.later(() => e.remove(), 420); });
+      // marks where struck words were
+      const mseen = new Set();
+      lay.marks.forEach(m => {
+        let x = -fs * 0.18, y = 0;
+        if (m.after >= 0 && G.pos[m.after]) { const p = G.pos[m.after]; x = p.x + p.w + fs * 0.06; y = p.y; }
+        let e = markEls.get(m.id);
+        if (!e) { e = document.createElement('i'); e.className = 'le-mark'; e.innerHTML = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M2 14 C2 6 10 6 10 2 M10 2 C7 3 6 5 7 6"/></svg>'; markEls.set(m.id, e); marksEl.append(e); if (!still) { e.classList.add('in'); F.later(() => e.classList.remove('in'), 30); } }
+        e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+        e.dataset.id = m.id; e._x = x; e._y = y; mseen.add(m.id);
+        if (e.title !== L.phrases[m.id].text) { e.title = L.phrases[m.id].text; e.setAttribute('aria-label', 'Struck: ' + L.phrases[m.id].text); }
+      });
+      markEls.forEach((e, id) => { if (!mseen.has(id)) { markEls.delete(id); e.remove(); } });
+      // the red line and what hangs under it
+      if (!dlMode) {
+        const j = judge(L, G.cut, G.room);
+        rule.hidden = false; rule.style.top = (G.room * lh - 1).toFixed(1) + 'px';
+        rule.classList.toggle('ok', j.fits);
+        rule.querySelector('b').innerHTML = j.fits ? K.icon('check') + 'fits' : '−' + j.over + (j.over === 1 ? ' line' : ' lines');
+        hang.hidden = j.fits; hang.style.top = G.room * lh + 'px'; hang.style.height = Math.max(0, (lay.lines - G.room) * lh) + 'px';
+        G.j = j;
+      } else { rule.hidden = true; hang.hidden = true; dlRuler(); }
+      paintCursor();
     }
 
-    // ---- the phone
-    function maybeCall() {
-      const c = G.s.call;
-      if (!c || G.called || G.practice || G.done) return;
-      if (G.cut.size >= (c.at || 2)) ring();
+    // ---- the pencil
+    const local = e => { const r = col.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    function hit(x, y) {
+      if (!G || !G.lay) return null;
+      const lh = G.fs * LH, li = Math.floor(y / lh);
+      let best = null, bd = 1e9;
+      for (const w of G.lay.words) {
+        if (w.line !== li) continue;
+        const p = G.pos[w.k], d = x < p.x ? p.x - x : x > p.x + p.w ? x - p.x - p.w : 0;
+        if (d < bd) { bd = d; best = w; }
+      }
+      // a mark wins near its center, or wherever no word is right under the finger
+      let mk = null, md = 1e9;
+      for (const [id, e] of markEls) { const dx = x - e._x, dy = (y - (e._y + lh * 0.45)) * 1.3, d = Math.sqrt(dx * dx + dy * dy); if (d < md) { md = d; mk = id; } }
+      if (mk && (md < 9 || (md < 18 && (!best || bd > 0)))) return { back: mk };
+      if (!best || bd > G.fs * 0.5) return null;
+      if (best.alt) return { back: best.ph, w: best };
+      return best.ph ? { ph: best.ph, w: best } : { fixed: best };
     }
-    function ring(then) {
-      const c = G.s.call; G.called = true;
-      F.play('ring');
-      G.M = build(G.s, Object.assign({}, G.ctx, { called: true }));
-      renderCol(); hud(); save();
-      showNote([[c.who, c.say]], then, 'call');
+    const chain = id => { const out = []; for (let p = G.L.phrases[id]; p; p = p.parent ? G.L.phrases[p.parent] : null) out.push(p.id); return out; };
+    const outermost = ids => [...ids].filter(id => !chain(id).slice(1).some(a => ids.has(a)));
+    function sample(x, y) {
+      const h = hit(x, y);
+      if (!h) return;
+      if (h.back) { if (!stroke.mode) stroke.mode = 'back'; if (stroke.mode === 'back' && !stroke.ids.has(h.back)) { stroke.ids.add(h.back); touched(); if (!h.w) peekAt(h.back); } return; }
+      if (h.ph) { if (!stroke.mode) stroke.mode = 'cut'; if (stroke.mode === 'cut' && !stroke.ids.has(h.ph)) { stroke.ids.add(h.ph); touched(); } return; }
+      if (h.fixed && !stroke.fixed) stroke.fixed = h.fixed;
+    }
+    function touched() {
+      const n = stroke.ids.size;
+      F.play('tick', { up: Math.min(12, n * 2) });
+      hot();
+    }
+    function hot() {
+      const on = stroke && stroke.mode === 'cut' ? new Set(outermost(stroke.ids)) : new Set();
+      const back = stroke && stroke.mode === 'back' ? stroke.ids : new Set();
+      spans.forEach(e => { const ph = e.dataset.ph; e.classList.toggle('hot', !!ph && (e.classList.contains('alt') ? back.has(ph) : chain(ph).some(id => on.has(id)))); });
+      markEls.forEach((e, id) => e.classList.toggle('hot', back.has(id)));
+    }
+    // what a mark holds, shown above it while the pencil or the mouse is on it
+    const peekEl = F.q('.le-peek');
+    function peekAt(id) {
+      const e = id && markEls.get(id);
+      if (!e) { peekEl.hidden = true; return; }
+      peekEl.textContent = G.L.phrases[id].text.replace(/^[,;\s]+/, ''); peekEl.hidden = false;
+      const w = peekEl.offsetWidth, x = K.clamp(e._x - w / 2, -6, G.colW - w + 6);
+      peekEl.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (e._y - peekEl.offsetHeight - 4).toFixed(1) + 'px)';
+    }
+    function inkLine(a, b) {
+      if (!ink) return;
+      ink.strokeStyle = PEN; ink.globalAlpha = 0.8; ink.lineWidth = Math.max(2.5, G.fs * 0.14); ink.lineCap = 'round'; ink.lineJoin = 'round';
+      ink.beginPath(); ink.moveTo(a[0], a[1]); ink.lineTo(b[0], b[1]); ink.stroke(); ink.globalAlpha = 1;
+    }
+    F.on(col, 'pointerdown', e => {
+      if (!G || (view !== 'desk' && view !== 'dl') || e.button > 0) return;
+      e.preventDefault();
+      try { col.setPointerCapture(e.pointerId); } catch (x) {}
+      K.audio && F.soundOn && K.audio();
+      F.q('.le-ink').classList.remove('fade'); inkC.clear();
+      const p = local(e);
+      stroke = { id: e.pointerId, last: p, start: p, mode: null, ids: new Set(), fixed: null, moved: false, t: performance.now() };
+      fuseStop();
+      sample(p[0], p[1]);
+    });
+    F.on(col, 'pointermove', e => {
+      if (!stroke && e.pointerType === 'mouse') { const p = local(e), h = hit(p[0], p[1]); peekAt(h && h.back && !h.w ? h.back : null); return; }
+      if (!stroke || e.pointerId !== stroke.id) return;
+      const p = local(e), a = stroke.last, d = Math.hypot(p[0] - a[0], p[1] - a[1]);
+      if (d < 1.5) return;
+      if (Math.hypot(p[0] - stroke.start[0], p[1] - stroke.start[1]) > 8) stroke.moved = true;
+      const n = Math.ceil(d / 5);
+      for (let k = 1; k <= n; k++) sample(a[0] + (p[0] - a[0]) * k / n, a[1] + (p[1] - a[1]) * k / n);
+      inkLine(a, p); stroke.last = p;
+    });
+    F.on(col, 'pointerleave', () => { if (!stroke) peekAt(null); });
+    F.on(col, 'pointerup pointercancel', e => {
+      if (!stroke || e.pointerId !== stroke.id) return;
+      const s = stroke; stroke = null; peekAt(null);
+      F.q('.le-ink').classList.add('fade'); F.later(() => { if (!stroke) { inkC.clear(); F.q('.le-ink').classList.remove('fade'); } }, 260);
+      if (e.type === 'pointercancel') { hot(); return; }
+      if (s.mode === 'cut') strike(outermost(s.ids));
+      else if (s.mode === 'back') unstrike([...s.ids]);
+      else if (s.fixed && !s.moved) nope(s.fixed);
+      hot();
+      if (!dl) fuseCheck();
+    });
+    function nope(w) {
+      const e = spans.get(w.k); if (!e) return;
+      e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); F.later(() => e.classList.remove('no'), 320);
+      F.play('bad', { loud: 0.6 });
+    }
+    function strike(ids) {
+      ids = ids.filter(id => !goneFn(G.L, G.cut)(id));
+      if (!ids.length) return;
+      const before = G.lay.lines;
+      G.undo.push([...G.cut]); if (G.undo.length > 60) G.undo.shift();
+      ids.forEach(id => G.cut.add(id));
+      F.play('slide', { loud: 1.3 }); F.buzz(8);
+      render(true); after(before); keep();
+    }
+    function unstrike(ids) {
+      if (!ids.length) return;
+      G.undo.push([...G.cut]);
+      ids.forEach(id => G.cut.delete(id));
+      F.play('pick', { up: 3 });
+      render(true); after(null); keep();
+    }
+    function after(before) {
+      if (dl) { dlAfter(); return; }
+      const j = G.j;
+      if (before != null && G.lay.lines < before) {
+        G.combo++; F.play('pop', { up: Math.min(12, G.combo * 2) });
+        rule.classList.remove('bump'); void rule.offsetWidth; rule.classList.add('bump');
+      }
+      if (j.fits && before != null) { F.play('clear'); F.coach.done(); }
+      hud();
+    }
+    function undo() {
+      if (!G || !G.undo.length || (view !== 'desk' && view !== 'dl')) return;
+      G.cut = new Set(G.undo.pop()); F.play('move'); render(true); hud(); keep(); if (dl) dlAfter(); else fuseCheck();
     }
 
-    // ---- the clock
-    let tick = null, lastBeep = -1;
-    const limit = () => { const base = G.s.time || 100 + 9 * (G.s.over || 0); return P.clock === 2 ? base : base * 1.8; };
-    function clockGo() {
-      if (tick) F.stop(tick);
-      tick = F.every(() => {
-        if (!G || view !== 'desk' || G.done || !P.clock || F.busy || F.min || note) return;
-        G.t += 0.25;
-        const left = limit() - G.t;
-        if (left <= 10 && Math.ceil(left) !== lastBeep) { lastBeep = Math.ceil(left); F.play(left > 5 ? 'tick' : 'tock'); }
-        if (left <= 0) { F.flash('Ray: “Going.”', 1200, 0.3); goPress(true); return; }
-        if (Math.round(G.t * 4) % 8 === 0) save();
-        hud();
-      }, 250);
+    // ---- the press: by itself a moment after it fits, or at once with the button
+    const fuseLoop = F.loop(dt => {
+      if (!fuseOn || stroke || F.busy) return;
+      fuse += dt / FUSE; bar.style.setProperty('--fuse', Math.min(1, fuse).toFixed(3));
+      if (fuse >= 1) { fuseStop(); print(); }
+    });
+    function fuseStop() { fuseOn = false; fuse = 0; fuseLoop.stop(); bar.style.setProperty('--fuse', 0); }
+    function fuseCheck() {
+      hud();
+      if (view !== 'desk' || dl || !G.j || !G.j.fits || !P.auto) { fuseStop(); return; }
+      fuseOn = true; fuse = 0; fuseLoop.start();
     }
-    const clockText = () => { const left = Math.max(0, limit() - G.t), m = 12 * 60 - Math.ceil(left / limit() * 18); return (m >= 720 ? '12:00 A.M.' : '11:' + K.pad(m - 660) + ' P.M.'); };
-
-    // ---- to the press
     function print() {
-      if (!G || G.done) return;
-      const j = judged();
-      if (j.missing.length) { F.flash('First a ' + groupName[j.missing[0]].toLowerCase(), 1200, 0.3); chooser(j.missing[0]); return; }
-      const go = () => goPress(false);
-      const say = [];
-      if (P.hints >= 1 && j.fired.length) say.push(['Lew', j.fired.length === 1 ? 'One of your cuts changes what the story says. I would look again.' : K.plural(j.fired.length, 'thing') + ' in there now say what the story doesn’t. I would look again.']);
-      if (j.over > 0) say.push(['Ray', 'You’re ' + K.plural(j.over, 'line') + ' over. I cut from the bottom, same as always.']);
-      if (!say.length) { go(); return; }
-      F.sheet({ mid: true, title: 'Before it goes', html: say.map(x => `<p class="le-say"><b>${x[0]}:</b> ${K.esc(x[1])}</p>`).join(''), buttons: [{ label: 'Back to the copy' }, { label: 'Print anyway', go: true, run: () => { F.later(go, 60); } }] });
+      if (!G || view !== 'desk' || dl) return;
+      const j = judge(G.L, G.cut, G.room);
+      if (!j.fits) { rule.classList.remove('bump'); void rule.offsetWidth; rule.classList.add('bump'); F.play('bad'); return; }
+      fuseStop(); F.coach.done();
+      G.res = j;
+      const id = G.s.id, was = D.state.st[id] | 0;
+      if (j.stars > was) { D.state.st[id] = j.stars; }
+      D.state.u = Date.now(); D.save(); P.set('cut', null);
+      view = 'press'; paintBar();
+      F.play('roll');
+      if (K.still()) { morningNow(); return; }
+      stage.classList.add('rolling'); pressEl.hidden = false;
+      const w = stage.clientWidth, h = Math.min(120, stage.clientHeight * 0.22);
+      const g = pressC.size(w, h).g;
+      let t = 0;
+      const lp = F.loop(dt => {
+        t += dt; drawPress(g, w, h, t);
+        if (t > 1.05) { lp.stop(); morningNow(); }
+      }, true);
+      rollT = lp;
+      F.later(() => F.play('roll', { up: -3 }), 420);
     }
-    function goPress(late) {
-      if (!G || G.done) return;
-      if (G.s.call && !G.called && !G.practice) { ring(() => goPress(late)); return; }
-      Object.keys(G.M.groups).forEach(g => { if (G.ch[g] == null) G.ch[g] = Math.max(0, G.M.groups[g].findIndex(o => o.fits !== false)); });
-      G.done = true; F.unsheet(); endNote(true); F.coach.done();
-      const j = judged(), best = solve(G.M), st = stars(j, best);
-      const rec = cleanRecord({ u: Date.now(), cut: [...G.cut], ch: G.ch, fx: j.fired, mid: j.mid, np: best ? Math.min(100, Math.round(j.news / Math.max(1, best.news) * 100)) : 100,
-        cp: Math.round(j.charm / Math.max(1, G.M.total.c) * 100), st, k: j.clues, lost: j.lost, called: G.called, late });
-      G.rec = rec; G.j = j; G.best = best;
-      if (G.practice) { D.state.daily[G.day] = Math.max(D.state.daily[G.day] || 0, st); D.save(); K.daily(ID, '★'.repeat(st) + '☆'.repeat(3 - st), { day: G.day, failed: !st }); }
-      else {
-        G.before = season();
-        D.state.arc[G.s.id] = rec;
-        if (G.s.n >= D.state.at) D.state.at = G.s.n + 1;
-        D.save();
-      }
-      P.set('desk', null); P.set('morning', { id: G.s.id, practice: G.practice, day: G.day });
-      press(() => morning(true));
-    }
-
-    // the press hall: a short run, a tap ends it
-    function press(done) {
-      if (!P.motion || K.still()) { done(); return; }
-      view = 'press'; hud(); paintBar();
-      const cv = K.el('canvas', { class: 'le-press', 'aria-hidden': 'true' }), C = F.canvas(cv);
-      F.root.append(cv);
-      const w = F.root.clientWidth, h = F.root.clientHeight; C.size(w, h);
-      let t = 0, over = false;
-      const end = () => { if (over) return; over = true; L.stop(); cv.classList.add('out'); F.later(() => cv.remove(), 260); done(); };
-      cv.addEventListener('pointerdown', end);
-      rumble(2.6);
-      const head = G.M.groups.h ? G.M.groups.h[G.ch.h].t : G.s.slug || '';
-      const L = F.loop(dt => { t += dt; drawPress(C, w, h, t, head); if (t > 2.7) end(); }, true);
+    function morningNow() {
+      if (view !== 'press') return;
+      if (rollT) { rollT.stop(); rollT = 0; }
+      stage.classList.remove('rolling'); pressEl.hidden = true;
+      morning(G.res);
     }
 
-    // ---- next morning
-    function morning(fresh) {
-      view = 'morning'; endNote(true);
-      paint(); scroller.scrollTop = 0;
-      if (fresh) {
-        const j = G.j;
-        if (j.honest) F.play('win'); else F.play('lose');
-        const lines = (G.s.post || []).slice();
-        if (!G.practice && G.s.n === LIST.length - 1) lines.push(['', 'The last edition is on the porches.']);
-        if (lines.length && !G.practice) F.later(() => { if (view === 'morning') showNote(lines); }, 700);
-        if (j.honest && G.rec.st === 3) F.later(() => { if (view === 'morning') F.confetti(); }, 300);
-      }
+    // ---- the next morning
+    let sceneLoop = null;
+    function morning(j) {
+      view = 'morning'; paper.hidden = true; morningEl.hidden = false;
+      const lie = !j.honest, r = lie ? G.L.rules[j.fired[0]] : null;
+      const sw = morningEl.clientWidth, sh = Math.max(150, Math.min(morningEl.clientHeight * 0.62, sw * 0.86));
+      const g = sceneC.size(sw, sh).g, seed = K.hash(G.s.id), t0 = performance.now();
+      bubble.hidden = true;
+      const verdict = F.q('.le-verdict');
+      const struck = r ? r.cut.map(id => '“' + G.L.phrases[id].text.replace(/^[,;.\s]+|[,;.\s]+$/g, '') + '”').join(' and ') : '';
+      verdict.innerHTML = `<div class="le-stars3">
+          <span class="${j.fits ? 'on' : ''}">${K.icon(j.fits ? 'starred' : 'star')}<small>fits</small></span>
+          <span class="${j.honest ? 'on' : ''}">${K.icon(j.honest ? 'starred' : 'star')}<small>true</small></span>
+          <span class="${j.honest && j.gem ? 'on' : ''}">${K.icon(j.honest && j.gem ? 'starred' : 'star')}<small>best line</small></span>
+        </div>` + (lie ? `<p class="le-why">You struck ${K.esc(struck).replace(/([^.!?])”$/, '$1.”')}</p>` : j.gem ? '' : `<p class="le-why">The best line: “${K.esc(G.L.phrases[G.L.gem].text.replace(/^[,;.\s]+|[,;\s]+$/g, '').replace(/^“|”$/g, ''))}”</p>`);
+      F.qa('.le-stars3 span').forEach((e, k) => { e.style.animationDelay = (lie ? 0.5 : 0.35) + k * 0.16 + 's'; });
+      if (lie) {
+        F.later(() => {
+          if (view !== 'morning') return;
+          bubble.hidden = false; bubble.querySelector('span').textContent = r.says;
+          const pg = propC.size(56, 56).g; drawProp(pg, r.pic, 28, 28, 25);
+          F.play('bad'); F.play('pour', { after: 0.05 }); F.buzz(30);
+        }, K.still() ? 0 : 380);
+      } else F.later(() => { if (view === 'morning') F.play(j.gem ? 'win' : 'star'); }, 400);
+      if (sceneLoop) sceneLoop.stop();
+      sceneLoop = F.loop(() => {
+        const t = (performance.now() - t0) / 1000;
+        drawMorning(g, sw, sh, K.still() ? 3 : t, lie, seed, G.L.head);
+        if (t > 3 || K.still()) sceneLoop.stop();
+      }, true);
+      paintBar(); hud();
+      F.say(lie ? 'Correction: ' + r.says : 'Clean. ' + j.stars + ' stars.');
     }
-    function nextNight() {
-      if (G && G.practice) { resume(); return; }
-      if (D.state.at >= LIST.length) { finale(); return; }
-      setUp(LIST[D.state.at]);
+    function next() {
+      if (!G) return;
+      const op = unlocked(D.state.st);
+      let i = G.i + 1;
+      while (i < STORIES.length && !op[STORIES[i].id]) i++;
+      if (i >= STORIES.length) { levels(); return; }
+      load(i);
     }
-    function resume() {
-      P.set('morning', null);
-      if (D.state.at >= LIST.length) { finale(); return; }
-      setUp(LIST[D.state.at]);
-    }
+    function again(keepCuts) { if (!G) return; const cut = keepCuts ? [...G.cut] : []; load(G.i, { cut, quiet: true }); }
 
-    // ---- the ending
-    function finale() {
-      const t = season(), e = ending(t);
-      if (!D.state.ends[e]) { D.state.ends[e] = 1; D.save(); }
-      G = null; view = 'end'; P.set('morning', null); P.set('desk', null);
-      paint(); scroller.scrollTop = 0;
-      const E = S.endings[e];
-      F.later(() => { if (view === 'end') showNote(E.lines); }, 500);
-      F.play('win');
-    }
-    async function newSeason() {
-      if (!(await F.confirm({ title: 'Start over?', text: 'The archive, trust and readers go back to the first night. Endings found stay.', ok: 'Start over', no: true }))) return;
-      D.state = clean({ s: D.state.s + 1, at: 0, ends: D.state.ends, daily: D.state.daily }); D.save();
-      P.set('desk', null); P.set('morning', null);
-      setUp(LIST[0]);
-    }
-
-    // ---- notes: who says what, one at a time
-    function showNote(lines, then, kind) {
-      endNote(true);
-      let i = 0;
-      const el = K.el('div', { class: 'le-note' + (kind ? ' ' + kind : ''), role: 'dialog' });
-      const show = () => {
-        const x = lines[i], who = x[0], card = !who;
-        el.classList.toggle('card', card);
-        el.innerHTML = (card ? '' : `<b class="le-who">${kind === 'call' ? K.icon('bell') : ''}${K.esc(who)}</b>`) + `<p>${K.esc(x[1]).replace(/\n/g, '<br>')}</p>` +
-          `<span class="le-note-go">${i < lines.length - 1 ? '<button class="ck-b sm soft" data-n="skip">Skip</button><button class="ck-b sm go" data-n="on">Next</button>' : '<button class="ck-b sm go" data-n="on">' + (kind === 'call' ? 'Got it' : 'OK') + '</button>'}</span>`;
-      };
-      note = { el, then, end(quiet) { el.remove(); note = null; if (!quiet && then) then(); } };
-      el.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && b.dataset.n === 'skip') { endNote(); return; } i++; if (i >= lines.length) endNote(); else { show(); F.play('tap'); } });
-      show(); F.root.append(el); F.say(lines.map(x => x[1]).join(' '));
-      if (kind !== 'call') F.play('flip');
-    }
-    function endNote(quiet) { if (note) note.end(quiet); }
-
-    // =========================================================================
-    // Pictures of the page
-    // =========================================================================
-    function weather(iso) {
-      const m = +iso.slice(5, 7), r = K.rng('wx:' + iso), w = S.weather[m] || S.weather[3];
-      return r.pick(w).replace('#', 40 + (m - 3) * 10 + r.int(12));
-    }
-    function masthead(iso, extra) {
-      const no = 60 + Math.round((Date.parse(iso) - Date.parse('2027-03-01')) / 864e5);
-      return `<header class="le-mast">
-        <div class="le-ears"><span class="le-ear">${K.esc(weather(iso))}</span><span class="le-ear r">${extra || 'Late City Edition'}</span></div>
-        <div class="le-name"><small>The</small> Oriel Ledger<span class="le-seal" aria-hidden="true">${SEAL}</span>Dispatch</div>
-        <div class="le-dateline"><span>Vol. CXXXIX · No. ${no}</span><span>${fmtDate(iso)}</span><span>75 cents</span></div>
-      </header>`;
-    }
-    const byline = s => (s.by ? `<div class="le-by">By ${K.esc(s.by)}<span>${s.by === 'Staff' ? '' : ' · Ledger-Dispatch Staff'}</span></div>` : '');
-    function sideHTML(s) {
-      const br = (s.brief || []).map(b => `<div class="le-brief"><b>${K.esc(b[0])}</b> ${K.esc(b[1])}</div>`).join('');
-      return `<aside class="le-side">${br ? '<h5>In brief</h5>' + br : ''}
-        <div class="le-index"><h5>Inside</h5><p>Obituaries A4 · Opinion A6 · Sports B1 · Comics B6 · Classifieds B8 · Weather A8</p></div></aside>`;
-    }
-    function figHTML(s, gs, ch, live) {
-      if (!s.pic) return '';
-      const cap = gs.cap ? (ch.cap != null ? gs.cap[ch.cap].t : '') : s.caption || '';
-      const capEl = gs.cap && live ? `<button class="le-cap${ch.cap == null ? ' empty' : ''}" data-g="cap">${cap ? K.esc(cap) : 'Choose a caption'}</button>` : `<figcaption class="le-cap">${K.esc(cap)}</figcaption>`;
-      return `<figure class="le-fig"><canvas class="le-pic" data-pic="${s.pic}" data-seed="${s.id}"></canvas>${capEl}</figure>`;
-    }
-
-    // the desk: the page being made
-    function paintDesk() {
-      const s = G.s, gs = G.M.groups;
-      page.className = 'le-page desk' + (P.type === 0 ? ' small' : P.type === 2 ? ' large' : '');
-      page.innerHTML = masthead(s.date, P.clock ? '<b data-clock></b>' : 'Late City Edition') +
-        `<div class="le-grid">${figHTML(s, gs, G.ch, true)}<article class="le-main"><div class="le-heads"></div>${byline(s)}<div class="le-col"></div></article>${sideHTML(s)}</div>`;
-      paintHeads(); renderCol(); pictures();
-    }
-    function paintHeads() {
-      if (view !== 'desk' || !G) return;
-      const gs = G.M.groups, h = page.querySelector('.le-heads'), j = judged(), bad = new Set();
-      if (P.hints === 2) j.fired.forEach(i => G.M.rules[i].keep.forEach(k => { if (k.indexOf('.') > 0) bad.add(k); }));
-      if (h) h.innerHTML = gs.h ? headBtn('h', bad) : '';
-      const b2 = page.querySelector('.le-head2'); if (b2) b2.outerHTML = headBtn('b', bad, ' le-head2');
-      const c = page.querySelector('button.le-cap');
-      if (c && gs.cap) { const i = G.ch.cap; c.textContent = i != null ? gs.cap[i].t : 'Choose a caption'; c.classList.toggle('empty', i == null); c.classList.toggle('risk', bad.has('cap.' + i)); }
-    }
-    function headBtn(g, bad, cls) {
-      const i = G.ch[g], o = i != null ? G.M.groups[g][i] : null;
-      return `<button class="le-head${cls || ''}${o ? '' : ' empty'}${o && bad.has(g + '.' + i) ? ' risk' : ''}" data-g="${g}">${o ? K.esc(o.t) : 'Choose a headline'}</button>`;
-    }
-    // the column: every piece marked; cut ones struck in blue pencil and closed up; the red rule where the room ends
-    function renderCol(fresh) {
-      const col = page.querySelector('.le-col'); if (!col || !G) return;
-      const M = G.M, gone = goneIn(M, G.cut), j = judged(), vis = visible();
-      const warn = new Set(), risk = new Set();
-      if (P.hints === 2) j.fired.forEach(i => { const r = M.rules[i]; r.cut.forEach(id => warn.add(id)); r.keep.forEach(id => { if (M.pieces[id]) risk.add(id); }); });
-      // the word at which the room ends
-      let mark = null, line = M.second ? 3 : 0;
-      if (j.over > 0) for (const pi of seqOf(M, G.ch)) { const w = words(M, pi, gone), at = wrap(w.map(x => x.width), MEASURE, 1.2); const k = at.findIndex(l => line + l >= M.room); if (k >= 0) { mark = { pi, k }; break; } if (w.length) line += at[at.length - 1] + 1; }
-      const markHTML = `<i class="le-ovr" aria-hidden="true"><b>Overset · ${K.plural(j.over, 'line')}</b></i>`;
-      let html = '';
-      seqOf(M, G.ch).forEach(pi => {
-        const p = M.paras[pi];
-        if (p.second && !html.includes('le-head2') && M.second) html += headBtn('b', new Set(), ' le-head2');
-        let n = 0, space = true, out = '';
-        const want = mark && mark.pi === pi ? mark.k : -1;
-        const emit = (t, kept) => { for (let i = 0; i < t.length; i++) { const ch = t[i]; if (kept) { if (ch !== ' ' && space) { if (n === want) out += markHTML; n++; } space = ch === ' '; } out += K.esc(ch); } };
-        const walk = (nodes, gAbove) => nodes.forEach(x => {
-          if (typeof x === 'string') { emit(x, !gAbove); return; }
-          const pc = M.pieces[x.id], isCut = G.cut.has(x.id), g = gAbove || isCut;
-          out += `<span class="le-p d${Math.min(pc.depth, 2)}${isCut ? ' cut' : ''}${isCut && fresh === x.id && !K.still() ? ' fresh' : ''}${warn.has(x.id) && isCut ? ' warn' : ''}${risk.has(x.id) && !g ? ' risk' : ''}${pc.added ? ' added' : ''}${vis[cursor] === x.id ? ' at' : ''}" data-p="${x.id}" role="button" tabindex="-1" aria-pressed="${isCut}">`;
-          walk(x.kids, g);
-          if (x.alt != null) { out += '<ins class="le-alt">'; emit(x.alt, isCut && !gAbove); out += '</ins>'; }
-          out += '</span>';
-        });
-        walk(p.nodes, false);
-        html += `<p class="le-para${p.nodes.length === 1 && typeof p.nodes[0] === 'object' && G.cut.has(p.nodes[0].id) ? ' gone' : ''}">${out}</p>`;
-      });
-      col.innerHTML = html + '<div class="le-end">' + (j.over > 0 ? '' : '<span>— 30 —</span>') + '</div>';
-      const ovr = col.querySelector('.le-ovr');
-      if (ovr) { const sh = K.el('div', { class: 'le-shade' }); col.append(sh); sh.style.top = ovr.offsetTop + 'px'; }
-    }
-    // pieces that can be tapped now, in reading order (for the keyboard)
-    function visible() {
-      if (!G) return [];
-      const gone = goneIn(G.M, G.cut);
-      return G.M.order.filter(id => { const p = G.M.pieces[id]; return !p.parent || !gone(p.parent); });
-    }
-    function scrollTo(id) { const e = page.querySelector('[data-p="' + id + '"]'); if (e) e.scrollIntoView({ block: 'nearest' }); }
-
-    // the morning: corrections, letters, calls, the score
-    function paintMorning() {
-      const s = G.s, r = G.rec, j = G.j, iso = nextDay(s.date);
-      page.className = 'le-page morning' + (P.type === 0 ? ' small' : P.type === 2 ? ' large' : '');
-      const fixes = r.fx.map(i => G.M.rules[i] && G.M.rules[i].fix).filter(Boolean);
-      if (r.mid) fixes.push('Because of an error in the composing room, ' + (s.slugline || 'a front-page article') + ' ' + fmtDate(s.date, { weekday: 'long' }) + ' ended in the middle of a sentence. The rest of it was not printed.');
-      const slips = r.fx.map(i => G.M.rules[i] && G.M.rules[i].slip).filter(Boolean).concat(s.calls || []);
-      if (r.mid || r.lost.length) slips.push('Ray Moncada, pressroom|You sent me ' + K.plural(j.over, 'line') + ' more than the page holds. I cut from the bottom, like always.');
-      if (r.late) slips.push('Ray Moncada, pressroom|Twelve sharp. I don’t wait. Nobody waits.');
-      const mail = (s.mail || []).slice();
-      if (!G.practice) { const l = letterFor(s, r); if (l) mail.push(l); }
-      const t = G.practice ? null : season(), b = G.before;
-      page.innerHTML = masthead(iso, 'Page A2') +
-        `<div class="le-morn">
-          <section class="le-box le-fixes"><h3>Corrections</h3>${fixes.length ? fixes.map(f => `<p>${K.esc(f)}</p>`).join('') : '<p class="none">There are no corrections today.</p>'}
-            <p class="le-policy">The Ledger-Dispatch corrects errors of fact. Call the night desk at 555-0141.</p></section>
-          <section class="le-score">
-            <div class="le-stars">${K.stars(r.st)}</div>
-            <div class="le-meters">${meter('Truth', fixes.length ? K.plural(fixes.length, 'correction') : 'Clean', fixes.length ? 0 : 1)}${meter('News', r.np + '%', r.np / 100)}${meter('Charm', r.cp + '%', r.cp / 100)}</div>
-            ${t && b ? `<div class="le-season"><span>Trust <b>${t.trust}</b> <i class="${t.trust >= b.trust ? 'up' : 'down'}">${t.trust >= b.trust ? '+' : '−'}${Math.abs(t.trust - b.trust)}</i></span><span>Readers <b>${K.num(t.readers)}</b> <i class="${t.readers >= b.readers ? 'up' : 'down'}">${t.readers >= b.readers ? '+' : '−'}${K.num(Math.abs(t.readers - b.readers))}</i></span></div>` : ''}
-          </section>
-          ${mail.length ? `<section class="le-box le-letters"><h3>Letters to the Editor</h3>${mail.map(m => `<div class="le-letter"><p>${K.esc(m[1])}</p><cite>${K.esc(m[0])}</cite></div>`).join('')}</section>` : ''}
-          ${slips.length ? `<section class="le-slips"><h3>While you were out</h3>${slips.map(x => { const [who, say] = x.split('|'); return `<div class="le-slip"><div class="le-slip-h">While You Were Out</div><div class="le-slip-who"><span>From</span> ${K.esc(who)}</div><p>${K.esc(say)}</p><div class="le-slip-f">☑ Telephoned · ☑ Please call</div></div>`; }).join('')}</section>` : ''}
-          ${G.best && !r.st ? '' : ''}
-        </div>`;
-    }
-    const meter = (k, v, x) => `<div class="le-meter"><span>${k}</span><b>${v}</b><i style="--x:${K.clamp(x, 0, 1)}"></i></div>`;
-    function letterFor(s, r) {
-      const pool = r.cp < 35 ? S.letters.dry : r.st === 3 && s.n % 3 === 1 ? S.letters.warm : r.fx.length >= 2 ? S.letters.cross : null;
-      if (!pool) return null;
-      return pool[(s.n * 7 + D.state.s) % pool.length];
-    }
-
-    // the end of the season
-    function paintEnd() {
-      const t = season(), e = ending(t), E = S.endings[e], iso = '2027-07-01';
-      page.className = 'le-page morning end';
-      const found = Object.keys(S.endings).map(k => `<li class="${D.state.ends[k] ? 'on' : ''}">${D.state.ends[k] ? K.esc(S.endings[k].title) : '— not yet —'}</li>`).join('');
-      page.innerHTML = masthead(iso, 'Final') + `<div class="le-endpage">
-        <h2 class="le-banner">${K.esc(E.head)}</h2><div class="le-deck">${K.esc(E.deck)}</div>
-        <canvas class="le-pic" data-pic="${E.pic || 'map'}" data-seed="end-${e}"></canvas>
-        <div class="le-col printed">${E.text.map(x => `<p class="le-para">${K.esc(x)}</p>`).join('')}<div class="le-end"><span>— 30 —</span></div></div>
-        <section class="le-box"><h3>${K.esc(E.title)}</h3><p class="le-sum">Trust ${t.trust} · Readers ${K.num(t.readers)} · ${K.plural(Object.keys(t.clues).length, 'thread')} in the archive · ${K.plural(t.fixes, 'correction')} this season</p><h4>Endings found</h4><ul class="le-ends">${found}</ul></section>
-      </div>`;
-      pictures();
-    }
-
-    // one printed page, from the archive
-    function printedHTML(id) {
-      const s = BY[id], r = D.state.arc[id]; if (!s || !r) return '';
-      const M = build(s, Object.assign(ctxOf(s), { called: !!r.called })), st = { cut: r.cut, ch: r.ch };
-      const paras = printed(M, st), gs = M.groups;
-      let h = '', h2 = false;
-      paras.forEach(p => { if (p.second && !h2 && gs.b) { h2 = true; h += `<div class="le-head le-head2 static">${K.esc(gs.b[r.ch.b || 0].t)}</div>`; } h += `<p class="le-para">${K.esc(p.t)}</p>`; });
-      return `<div class="le-page printed">${masthead(s.date)}<div class="le-grid">${figHTML(s, gs, r.ch, false)}<article class="le-main">${gs.h ? `<div class="le-head static">${K.esc(gs.h[r.ch.h || 0].t)}</div>` : ''}${byline(s)}<div class="le-col printed">${h}<div class="le-end"><span>— 30 —</span></div></div></article></div></div>`;
-    }
-    function printedSheet(id) {
-      const s = BY[id], r = D.state.arc[id]; if (!s || !r) return;
-      const redo = !G || !G.practice;
-      const sh = F.sheet({ title: fmtDate(s.date, { weekday: 'short', month: 'long', day: 'numeric' }), html: printedHTML(id), full: true, cls: 'le-sheet le-arch',
-        buttons: [{ label: 'Close' }].concat(redo && view !== 'desk' || (G && G.s.id !== id) ? [{ label: 'Set it again', icon: 'restart', run: () => { F.later(() => setUp(s, { redo: true }), 50); } }] : []) });
-      pictures(sh.body);
-    }
-
-    function paint() {
-      if (view === 'desk' && G) paintDesk();
-      else if (view === 'morning' && G) paintMorning();
-      else if (view === 'end') paintEnd();
-      hud(); paintBar();
-    }
+    // ---- the bar
     function paintBar() {
-      const t = (act, icon, label, cls) => `<button class="ck-tool${cls ? ' ' + cls : ''}" data-act="${act}">${K.icon(icon)}<span>${label}</span></button>`;
-      bar.innerHTML = view === 'desk' ? t('undo', 'undo', 'Undo') + t('head', 'edit', 'Headline') + t('print', 'next', 'Print', 'le-go')
-        : view === 'morning' ? t('paper', 'eye', 'The paper') + t('archive', 'list', 'Archive') + t('next', 'next', G && G.practice ? 'Back' : D.state.at >= LIST.length ? 'The end' : 'Next night', 'le-go')
-        : view === 'end' ? t('archive', 'list', 'Archive') + t('next', 'book', 'Journal') + t('again', 'restart', 'New season', 'le-go') : '';
+      const t = (act, icon, label, cls) => `<button class="ck-tool${cls ? ' ' + cls : ''}" data-act="${act}" type="button">${K.icon(icon)}<span>${label}</span></button>`;
+      if (view === 'morning' && G && G.res) {
+        const lie = !G.res.honest, op = unlocked(D.state.st), nx = STORIES[G.i + 1];
+        bar.innerHTML = lie ? t('fix', 'undo', 'Fix it', 'le-big') + (nx && op[nx.id] ? t('next', 'next', 'Next') : '')
+          : t('again', 'restart', 'Again') + t('next', 'next', nx ? 'Next' : 'Stories', 'le-big');
+      } else if (dl) bar.innerHTML = t('undo', 'undo', 'Undo') + t('stopdl', 'x', 'Stop');
+      else bar.innerHTML = t('undo', 'undo', 'Undo') + t('print', 'play', 'Print', 'le-print');
       hud();
     }
+    F.acts({
+      undo, print: () => print(), next: () => next(), fix: () => again(true), again: () => again(false),
+      stopdl: () => dlEnd(true), dlagain: () => dlStart(dl ? dl.daily : false), story: () => load(P.at)
+    });
     function hud() {
+      if (!G) return;
       const set = (k, label, v, cls) => { F.q('[data-k="' + k + '"]').textContent = label; const e = F.q('[data-v="' + k + '"]'); e.textContent = v; e.className = 'ck-v' + (cls ? ' ' + cls : ''); };
-      const t = season();
-      if (view === 'desk' && G) {
-        const j = judged();
-        set('a', G.practice ? 'Daily wire' : 'Night ' + (G.s.n + 1) + ' of ' + LIST.length, shortDate(G.s.date));
-        set('b', j.over > 0 ? 'Over' : 'Lines', j.over > 0 ? '+' + j.over : j.over === 0 ? 'Fits' : 'Fits · ' + -j.over + ' spare', j.over > 0 ? 'le-bad' : 'le-ok');
-        if (P.clock) set('c', 'Press', K.clock(Math.max(0, limit() - G.t) * 1000), limit() - G.t < 15 ? 'le-bad' : '');
-        else set('c', 'Trust', t.trust);
-        const u = F.q('[data-act="undo"]'); if (u) u.disabled = !G.past.length;
-        const pr = F.q('[data-act="print"] span'); if (pr) pr.textContent = F.root.classList.contains('ck-low') && j.over > 0 ? 'Print · +' + j.over : 'Print';
-        const ck = page.querySelector('[data-clock]'); if (ck) ck.textContent = clockText();
-      } else if (view === 'morning' && G) {
-        set('a', 'Morning', shortDate(nextDay(G.s.date)));
-        set('b', 'Readers', K.num(t.readers));
-        set('c', 'Trust', t.trust);
-      } else {
-        set('a', 'Season', D.state.s); set('b', 'Readers', K.num(t.readers)); set('c', 'Trust', t.trust);
+      const total = Object.keys(D.state.st).reduce((a, id) => a + (D.state.st[id] | 0), 0);
+      if (dl) {
+        set('a', 'Time', K.clock(Math.max(0, dl.t) * 1000), dl.t < 8 ? 'le-bad' : '');
+        set('b', 'Set', String(dl.n));
+        set('c', dl.daily ? 'Daily' : 'Best', dl.daily ? K.dayKey().slice(5).replace('-', '/') : String(Math.max(D.state.dl, dl.n)));
+        return;
       }
+      set('a', 'Story', (G.i + 1) + ' / ' + STORIES.length);
+      const j = G.j || judge(G.L, G.cut, G.room);
+      if (view === 'morning' && G.res) set('b', 'Lines', 'printed', G.res.honest ? 'le-ok' : 'le-bad');
+      else set('b', 'Lines', j.fits ? 'fits' : '+' + j.over + ' over', j.fits ? 'le-ok' : 'le-bad');
+      set('c', 'Stars', total + ' / ' + STORIES.length * 3);
+      const pb = F.q('[data-act="print"]');
+      if (pb) { pb.disabled = !j.fits; pb.classList.toggle('ready', j.fits); }
+      const ub = F.q('[data-act="undo"]'); if (ub) ub.disabled = !G.undo.length;
     }
 
-    // =========================================================================
-    // Sheets: settings, archive, corrections book, journal, daily
-    // =========================================================================
+    // ---- keys: a cursor over what can be struck
+    function targets() { if (!G || !G.lay) return []; const out = []; const seen = new Set(); G.lay.words.forEach(w => { if (w.ph && !seen.has(w.ph)) { seen.add(w.ph); out.push({ ph: w.ph, k: w.k, alt: w.alt }); } }); markEls.forEach((e, id) => out.push({ back: id, e })); return out; }
+    function paintCursor() {
+      F.qa('.le-cur').forEach(e => e.classList.remove('le-cur'));
+      if (cursor < 0) return;
+      const tg = targets()[cursor]; if (!tg) return;
+      if (tg.back && tg.e) tg.e.classList.add('le-cur');
+      else spans.forEach(e => { if (e.dataset.ph && chain(e.dataset.ph).includes(tg.ph)) e.classList.add('le-cur'); });
+    }
+    function keys(k) {
+      if (view === 'press') { morningNow(); return true; }
+      if (view === 'morning') {
+        if (k === 'Enter' || k === 'n' || k === ' ') { (G.res && G.res.honest ? next : () => again(true))(); return true; }
+        if (k === 'r' || k === 'undo') { again(!G.res.honest); return true; }
+        return false;
+      }
+      if (view !== 'desk' && view !== 'dl') return false;
+      const tg = targets();
+      if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'Tab') { cursor = Math.min(tg.length - 1, cursor + 1); paintCursor(); return true; }
+      if (k === 'ArrowLeft' || k === 'ArrowUp') { cursor = Math.max(0, cursor - 1); paintCursor(); return true; }
+      if ((k === ' ' || k === 'x') && tg[cursor]) { const t = tg[cursor]; if (t.back) unstrike([t.back]); else if (t.alt) unstrike([t.ph]); else strike([t.ph]); cursor = Math.min(cursor, targets().length - 1); paintCursor(); if (!dl) fuseCheck(); return true; }
+      if (k === 'undo' || k === 'u' || k === 'Backspace') { undo(); return true; }
+      if ((k === 'Enter' || k === 'p') && !dl) { print(); return true; }
+      return false;
+    }
+
+    // ---- Deadline: sentence after sentence
+    function dlStart(daily) {
+      F.unsheet();
+      const day = K.dayKey(), r = K.rng(daily ? 'le-daily-' + day : 'le-' + Date.now()), all = pool();
+      const easy = r.shuffle(all.filter(x => !x.traps)), hard = r.shuffle(all.filter(x => x.traps));
+      const order = easy.slice(0, 3).concat(r.shuffle(easy.slice(3).concat(hard)));
+      dl = { daily, day, order, k: -1, t: 30, n: 0, streak: 0, counted: daily && D.state.daily[day] != null, over: false };
+      view = 'dl'; morningEl.hidden = true; pressEl.hidden = true; paper.hidden = false; stage.classList.add('dl'); fuseStop();
+      F.q('.le-ed').textContent = daily ? 'Daily' : 'Deadline';
+      paintBar(); dlNext();
+      dlLoop.start();
+      F.later(() => F.coach('Cut each sentence past the red tick', 'dl', { at: 'top' }), 200);
+    }
+    function dlNext() {
+      dl.k++;
+      const it = dl.order[dl.k % dl.order.length], L = build({ id: it.id, h: '', t: it.t, x: it.x, over: 0 });
+      G = { i: G ? G.i : P.at, s: STORIES[it.n], L, room: 99, cut: new Set(), undo: [], combo: 0, fs: 20, colW: 300, lay: null, pos: {}, it };
+      head.textContent = curl(STORIES[it.n].h);
+      clearSpans(); ruler.hidden = false; size(); render(false); hud();
+      paper.classList.remove('slide'); void paper.offsetWidth; paper.classList.add('slide');
+      dl.setT = 0;
+    }
+    const lenOf = cut => { const lay = layout(G.L, cut, 999); const w = lay.words[lay.words.length - 1]; return w ? w.x + w.w : 0; };
+    function dlRuler() {
+      if (!G || !G.it) return;
+      const full = lenOf(new Set()), now = lenOf(G.cut), goal = full - G.it.need;
+      F.q('.le-fill').style.width = (now / full * 100).toFixed(1) + '%';
+      F.q('.le-tick').style.left = (goal / full * 100).toFixed(1) + '%';
+      const left = Math.max(0, Math.ceil((now - goal) / 0.47));
+      F.q('.le-tick b').textContent = left ? '−' + left : '';
+      ruler.classList.toggle('ok', now <= goal + 1e-6);
+      G.dlFits = now <= goal + 1e-6;
+    }
+    function dlAfter() { hud(); dl.setT = G.dlFits ? 0.35 : 0; }
+    const dlLoop = F.loop(dt => {
+      if (!dl || dl.over || F.busy) return;
+      dl.t -= dt;
+      if (G.dlFits && !stroke && dl.setT > 0) { dl.setT -= dt; if (dl.setT <= 0) dlSet(); }
+      if (Math.floor(dl.t * 4) !== dl.lastQ) { dl.lastQ = Math.floor(dl.t * 4); hud(); if (dl.t < 5 && dl.t > 0 && Math.floor(dl.t) !== dl.lastS) { dl.lastS = Math.floor(dl.t); F.play('tick'); } }
+      if (dl.t <= 0) dlEnd(false);
+    });
+    function dlSet() {
+      const j = judge(G.L, G.cut, 99);
+      if (!j.honest) {
+        const r = G.L.rules[j.fired[0]];
+        dl.streak = 0; F.play('bad'); F.buzz(30);
+        F.flash(r.says, 1300, 0.12);
+        paper.classList.remove('shake'); void paper.offsetWidth; paper.classList.add('shake');
+      } else {
+        dl.n++; dl.streak++; F.coach.done();
+        const add = (P.diff === 2 ? 3 : P.diff === 0 ? 6 : 4) + (j.gem && G.L.gem ? 1 : 0);
+        dl.t += add; F.play('coin', { up: Math.min(12, dl.streak) });
+        F.flash('+' + add + ' s', 600, 0.12);
+      }
+      dlNext();
+    }
+    function dlEnd(quit) {
+      if (!dl || dl.over) return;
+      dl.over = true; dlLoop.stop();
+      const n = dl.n, best = D.state.dl, isBest = n > best;
+      if (isBest) D.state.dl = n;
+      if (dl.daily && !dl.counted) { D.state.daily[dl.day] = n; K.daily(ID, n + ' set'); }
+      D.state.u = Date.now(); D.save();
+      if (quit && !n) { load(P.at, { cut: [] }); return; }
+      F.play(isBest ? 'win' : 'lose');
+      let chose = 0;
+      F.result({ title: dl.daily ? 'Daily deadline' : 'Deadline', stars: null, rows: [['Set', String(n), isBest], ['Best', String(Math.max(best, n))]], party: isBest && n > 2,
+        buttons: [{ label: 'Stories', run: () => { chose = 1; } }, { label: 'Again', go: true, run: () => { chose = 2; } }],
+        closed: () => { const daily = dl && dl.daily; F.later(() => { if (chose === 2) dlStart(daily); else load(P.at, { cut: (P.cut && P.cut.cut) || [], quiet: true }); }, 0); } });
+    }
+
+    // ---- stories, settings
+    function levels() {
+      const op = unlocked(D.state.st), today = D.state.daily[K.dayKey()];
+      const cells = STORIES.map((s, i) => { const st = D.state.st[s.id] | 0, can = op[s.id]; return `<button type="button" class="ck-cell le-cell${st >= 2 ? ' done' : ''}" data-i="${i}" ${can ? '' : 'disabled'} ${G && !dl && G.i === i ? 'aria-current="true"' : ''}><b>${i + 1}</b>${can ? K.stars(st) : K.icon('lock')}</button>`; }).join('');
+      const sh = F.sheet({ title: 'Stories', html: `<div class="ck-btns le-modes"><button type="button" class="ck-b go" data-m="dl">${K.icon('timer')}Deadline</button><button type="button" class="ck-b" data-m="daily">${K.icon('calendar')}Daily${today != null ? ': ' + today : ''}</button></div>
+        <p class="le-best">Deadline best: ${D.state.dl}</p><div class="ck-cells le-cells">${cells}</div>` });
+      sh.body.addEventListener('click', e => {
+        const m = e.target.closest('[data-m]'); if (m) { sh.close(); dlStart(m.dataset.m === 'daily'); return; }
+        const c = e.target.closest('[data-i]'); if (c && !c.disabled) { sh.close(); const i = +c.dataset.i; F.later(() => load(i), 0); }
+      });
+    }
     function settings() {
-      const box = K.el('div', { class: 'le-set' });
-      const row = (label, node) => { const r = K.el('div', { class: 'ck-field' }, [K.el('label', {}, label), node]); box.append(r); };
+      const sh = F.sheet({ title: 'Settings', html: '<div class="ck-fields le-set"></div>', buttons: [{ label: 'Start over', no: true, run: () => { startOver(); return false; } }, { label: 'Done', go: true }] });
+      const box = sh.q('.le-set');
       box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => F.setSound(v) }));
-      row('Deadline clock', K.seg({ options: [[0, 'Off'], [1, 'Generous'], [2, 'Tight']], value: P.clock, onChange: v => { P.set('clock', v); if (G && view === 'desk') { paintDesk(); } hud(); } }));
-      row('Copy desk', K.seg({ options: [[0, 'Quiet'], [1, 'Warns'], [2, 'Underlines']], value: P.hints, onChange: v => { P.set('hints', v); if (view === 'desk') { renderCol(); paintHeads(); } } }));
-      row('Type size', K.seg({ options: [[0, 'Small'], [1, 'Normal'], [2, 'Large']], value: P.type, onChange: v => { P.set('type', v); paint(); } }));
-      box.append(K.toggle({ label: 'Press hall animation', value: !!P.motion, onChange: v => P.set('motion', v ? 1 : 0) }));
-      box.append(K.el('button', { class: 'ck-b no full le-over', type: 'button', onclick: () => { F.unsheet(); newSeason(); } }, 'Start the season over'));
-      F.sheet({ title: 'Settings', node: box });
+      const lab = K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Difficulty')]);
+      lab.append(K.seg({ options: [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', +v); if (G && !dl && view === 'desk') load(G.i, { cut: [...G.cut], quiet: true }); } }));
+      box.append(lab);
+      box.append(K.toggle({ label: 'Press rolls by itself', value: !!P.auto, onChange: v => { P.set('auto', v ? 1 : 0); } }));
     }
-    function archive() {
-      const ids = LIST.filter(s => D.state.arc[s.id]);
-      const html = ids.length ? '<div class="ck-list">' + ids.map(s => { const r = D.state.arc[s.id], M = s.h ? s.h[r.ch.h || 0] : s.slugline; return `<button class="ck-row le-arow" data-arch="${s.id}"><span class="main"><b>${K.esc(M)}</b></span><span class="sub">${shortDate(s.date)} · ${r.fx.length + r.mid ? K.plural(r.fx.length + r.mid, 'correction') : 'clean'}</span><span class="le-rst">${K.stars(r.st)}</span></button>`; }).join('') + '</div>'
-        : '<p class="ck-empty">Nothing printed yet.</p>';
-      const sh = F.sheet({ title: 'Archive', html, cls: 'le-sheet', full: true });
-      sh.body.addEventListener('click', e => { const b = e.target.closest('[data-arch]'); if (b) printedSheet(b.dataset.arch); });
-    }
-    function book() {
-      const rows = [];
-      LIST.forEach(s => { const r = D.state.arc[s.id]; if (!r) return; const M = build(s, Object.assign(ctxOf(s), { called: !!r.called })); r.fx.forEach(i => { if (M.rules[i]) rows.push([nextDay(s.date), M.rules[i].fix]); }); if (r.mid) rows.push([nextDay(s.date), 'A front-page article ended in the middle of a sentence.']); });
-      F.sheet({ title: 'Corrections book', cls: 'le-sheet', full: true, html: rows.length ? `<p class="le-tally">${K.plural(rows.length, 'correction')} this season.</p>` + rows.map(x => `<div class="le-fixrow"><span>${shortDate(x[0])}</span><p>${K.esc(x[1])}</p></div>`).join('') : '<p class="ck-empty">No corrections. Not one.</p>' });
-    }
-    function journal() {
-      const t = season(), out = [];
-      LIST.forEach(s => {
-        const r = D.state.arc[s.id]; if (!r) return;
-        if (s.part !== (LIST[s.n - 1] || {}).part) out.push(`<h4>${K.esc(partOf(s).title)}</h4>`);
-        (s.pre || []).concat(s.post || []).forEach(x => out.push(`<p class="le-j"><b>${K.esc(x[0] || '')}</b> ${K.esc(x[1]).replace(/\n/g, ' ')}</p>`));
-      });
-      const threads = Object.keys(S.clues).filter(c => t.clues[c]).map(c => `<li>${K.esc(S.clues[c])}</li>`).join('');
-      F.sheet({ title: 'Journal', cls: 'le-sheet', full: true, html: `<h4>From the archive</h4>${threads ? '<ul class="le-threads">' + threads + '</ul>' : '<p class="ck-empty">Nothing that adds up yet.</p>'}` + (out.join('') || '<p class="ck-empty">The season has not begun.</p>') });
-    }
-    function daily() {
-      const pool = LIST.filter(s => s.n < Math.max(9, D.state.at) && !s.call && s.n < LIST.length - 1);
-      const s = pool[K.rng('le-daily:' + today).int(pool.length)];
-      setUp(s, { practice: true, day: today });
-      F.flash('Daily wire: ' + fmtDate(s.date, { month: 'long', day: 'numeric' }), 1400, 0.3);
-    }
-
-    // =========================================================================
-    // Drawing: halftone pictures, the seal, the press
-    // =========================================================================
-    function pictures(root) {
-      (root || page).querySelectorAll('canvas.le-pic').forEach(cv => {
-        const w = Math.round(cv.parentNode.clientWidth || 300), h = Math.round(w * (cv.dataset.pic === 'portrait' ? (F.w >= 760 ? 0.8 : 0.56) : F.w >= 760 ? 0.62 : 0.48));
-        if (!w) return;
-        const C = F.canvas(cv); C.size(w, h); halftone(C.g, w, h, cv.dataset.pic, cv.dataset.seed);
+    function startOver() {
+      F.confirm({ title: 'Start over?', text: 'All stars and bests go.', ok: 'Start over', no: true }).then(yes => {
+        if (!yes) return;
+        D.state = clean({}); D.save(); P.set('cut', null); F.unsheet(); load(0);
       });
     }
 
-    function layout() {
-      const big = F.w >= 760;
-      F.root.classList.toggle('le-big', big);
-      F.root.classList.toggle('le-mid', !big && F.w >= 560);
-      if (view === 'desk' && G) { renderCol(); pictures(); } else if (view !== 'press') pictures();
-      hud();
-    }
-    function rumble(sec) {
-      if (!F.soundOn) return;
-      const a = K.audio(); if (!a) return;
-      try {
-        const len = Math.floor(a.sampleRate * sec), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-        let last = 0; for (let i = 0; i < len; i++) { last = last * 0.96 + (Math.random() * 2 - 1) * 0.04; const beat = 0.55 + 0.45 * Math.max(0, Math.sin(i / a.sampleRate * Math.PI * 2 * 5.5)); d[i] = last * 6 * beat * Math.min(1, i / (a.sampleRate * 0.3), (len - i) / (a.sampleRate * 0.5)); }
-        const src = a.createBufferSource(), g = a.createGain(); src.buffer = buf; g.gain.value = 0.5; src.connect(g); g.connect(a.destination); src.start();
-        // the bell at the end of the run
-        const o = a.createOscillator(), og = a.createGain(), t = a.currentTime + sec - 0.25; o.type = 'sine'; o.frequency.value = 2350; og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.08, t + 0.005); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(og); og.connect(a.destination); o.start(t); o.stop(t + 1);
-      } catch (e) {}
+    function relayout() {
+      if (!G) return;
+      if (view === 'morning') { const sw = morningEl.clientWidth; if (sw) morning(G.res); return; }
+      clearSpans(); size(); render(false);
     }
 
-    F.peek = () => ({ view, id: G && G.s.id, n: G && G.s.n, cut: G ? [...G.cut] : [], ch: G && G.ch, called: G && G.called, j: G && view === 'desk' ? judged() : G && G.j, rec: G && G.rec, at: D.state.at, arc: Object.keys(D.state.arc), note: !!note, best: G && view === 'desk' ? solve(G.M) : null, trust: season().trust });
-
-    // ---- go on where it was left
-    const desk = P.desk, morn = P.morning;
-    if (desk && BY[desk.id] && (desk.practice || BY[desk.id].n <= D.state.at)) setUp(BY[desk.id], Object.assign({}, desk, { restored: true }));
-    else if (morn && BY[morn.id] && D.state.arc[morn.id] && !morn.practice) {
-      const s = BY[morn.id], r = D.state.arc[morn.id];
-      G = { s, ctx: ctxOf(s), M: build(s, Object.assign(ctxOf(s), { called: !!r.called })), cut: new Set(r.cut), ch: r.ch, past: [], done: true, rec: r, practice: false };
-      G.j = judge(G.M, { cut: G.cut, ch: G.ch });
-      morning(false);
-    } else if (D.state.at >= LIST.length) finale();
-    else setUp(LIST[D.state.at]);
+    // ---- open where the player was
+    const at = K.clamp(P.at | 0, 0, STORIES.length - 1), saved = P.cut && P.cut.id === STORIES[at].id ? P.cut.cut : [];
+    F.peek = () => ({ view, i: G && G.i, id: G && G.s.id, cut: G ? [...G.cut] : [], j: G && G.j, room: G && G.room, lines: G && G.lay && G.lay.lines, best: G && !dl ? solve(G.L, G.room).best : null, dl: dl ? { n: dl.n, t: dl.t, need: G.it && G.it.need, fits: G.dlFits } : null, st: Object.assign({}, D.state.st), fs: G && G.fs,
+      rect: id => { const e = [...spans.values()].find(x => x.dataset.ph === id) ; if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + Math.min(r.width / 2, 24), r.top + r.height / 2]; },
+      words: id => [...spans.values()].filter(x => x.dataset.ph && chain(x.dataset.ph).includes(id)).map(x => { const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }),
+      mark: id => { const e = markEls.get(id); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; } });
+    F.later(() => load(at, { cut: saved }), 0);
   }
 
-  // the seal in the masthead: a river bend under a smokestack, in a ring
-  const SEAL = '<svg viewBox="0 0 40 40" width="1em" height="1em"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="currentColor" stroke-width=".7"/><path d="M14 24V13h3v11M22 24v-7h6v7" fill="currentColor"/><path d="M15.5 12c1-3 4-3 5-5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 27c4-2 8 2 12 0s8-2 12 0M10 31c3-1.5 7 1.5 10 0s7-1.5 10 0" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
-
-  // ---- halftone: a gray scene drawn small, then screened into ink dots like a news photo
-  function halftone(g, w, h, kind, seed) {
-    const sw = Math.max(40, Math.round(w / 3)), sh = Math.max(30, Math.round(h / 3));
-    const cv = document.createElement('canvas'); cv.width = sw; cv.height = sh;
-    const s = cv.getContext('2d'), r = K.rng('pic:' + seed);
-    (SCENES[kind] || SCENES.river)(s, sw, sh, r);
-    const px = s.getImageData(0, 0, sw, sh).data;
-    g.fillStyle = '#efe9dc'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1b1a17';
-    const cell = 3.1, ang = Math.PI / 4, ca = Math.cos(ang), sa = Math.sin(ang), R = Math.hypot(w, h);
-    for (let v = -R; v < R; v += cell) for (let u = -R; u < R; u += cell) {
-      const x = w / 2 + u * ca - v * sa, y = h / 2 + u * sa + v * ca;
-      if (x < -2 || y < -2 || x > w + 2 || y > h + 2) continue;
-      const ix = K.clamp(Math.floor(x / w * sw), 0, sw - 1), iy = K.clamp(Math.floor(y / h * sh), 0, sh - 1), L = px[(iy * sw + ix) * 4] / 255;
-      const rad = cell * 0.66 * Math.sqrt(1 - L);
-      if (rad > 0.25) { g.beginPath(); g.arc(x, y, rad, 0, 6.283); g.fill(); }
+  // =========================================================================
+  // Pictures, all drawn here
+  // =========================================================================
+  function drawPress(g, w, h, t) {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#2a2622'; g.fillRect(0, h * 0.25, w, h * 0.75);
+    const r = h * 0.2, sp = t * 14;
+    [[w * 0.3, h * 0.5, 1], [w * 0.7, h * 0.5, -1]].forEach(([x, y, dir]) => {
+      g.fillStyle = '#6b6257'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 2;
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + sp * dir; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.3, y + Math.sin(a) * r * 0.3); g.lineTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9); g.stroke(); }
+    });
+    // pages flying out
+    for (let i = 0; i < 4; i++) {
+      const k = ((t * 1.6 + i / 4) % 1), x = w * (0.1 + k * 0.85), y = h * 0.78 - Math.sin(k * 3.14) * h * 0.18;
+      g.fillStyle = '#efe7d6'; g.save(); g.translate(x, y); g.rotate((k - 0.5) * 0.4); g.fillRect(-14, -9, 28, 18); g.fillStyle = '#555'; g.fillRect(-10, -5, 20, 2); g.fillRect(-10, -1, 14, 1.5); g.fillRect(-10, 2, 17, 1.5); g.restore();
     }
-    g.strokeStyle = '#1b1a17'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
   }
-  const gray = v => { const c = Math.round(K.clamp(v, 0, 1) * 255); return 'rgb(' + c + ',' + c + ',' + c + ')'; };
-  function sky(s, w, h, top, bottom, at) { const gr = s.createLinearGradient(0, 0, 0, h * (at || 1)); gr.addColorStop(0, gray(top)); gr.addColorStop(1, gray(bottom)); s.fillStyle = gr; s.fillRect(0, 0, w, h); }
-  function blob(s, x, y, rx, ry, v, soft) { const gr = s.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry)); gr.addColorStop(0, gray(v)); gr.addColorStop(soft == null ? 0.6 : soft, gray(v)); gr.addColorStop(1, 'rgba(0,0,0,0)'); s.save(); s.translate(x, y); s.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry)); s.translate(-x, -y); s.fillStyle = gr; s.beginPath(); s.arc(x, y, Math.max(rx, ry), 0, 6.283); s.fill(); s.restore(); }
-  function fillRGB(s, v) { s.fillStyle = gray(v); }
-  function rect(s, x, y, w, h, v) { fillRGB(s, v); s.fillRect(x, y, w, h); }
-  function poly(s, pts, v) { fillRGB(s, v); s.beginPath(); s.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) s.lineTo(pts[i], pts[i + 1]); s.closePath(); s.fill(); }
-  function ell(s, x, y, rx, ry, v) { fillRGB(s, v); s.beginPath(); s.ellipse(x, y, rx, ry, 0, 0, 6.283); s.fill(); }
-  function grain(s, w, h, r, k) { const d = s.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const n = (r() - 0.5) * (k || 26); p[i] = p[i + 1] = p[i + 2] = K.clamp(p[i] + n, 0, 255); } s.putImageData(d, 0, 0); }
-  // a person seen from the front, at x, feet at y, height hh
-  function person(s, x, y, hh, v, r) {
-    const hw = hh * 0.13;
-    ell(s, x, y - hh * 0.9, hw * 0.75, hw * 0.9, v + 0.18);
-    poly(s, [x - hw * 1.5, y, x - hw * 1.35, y - hh * 0.62, x - hw * 0.6, y - hh * 0.76, x + hw * 0.6, y - hh * 0.76, x + hw * 1.35, y - hh * 0.62, x + hw * 1.5, y], v);
-    if (r && r() < 0.5) ell(s, x, y - hh * 0.98, hw * 0.8, hw * 0.45, v - 0.05);
-  }
-  const SCENES = {
-    fire(s, w, h, r) {
-      sky(s, w, h, 0.72, 0.9);
-      // a column of smoke, dark at the roof and paler as it climbs and drifts left
-      for (let i = 13; i >= 0; i--) { const t = i / 13; blob(s, w * (0.42 - t * 0.3) + Math.sin(t * 7) * w * 0.04 + r() * 5, h * (0.34 - t * 0.42), w * (0.07 + t * 0.16), h * (0.08 + t * 0.12), 0.2 + t * 0.45, 0.35); }
-      // flame light at the roofline
-      for (let i = 0; i < 4; i++) blob(s, w * (0.27 + i * 0.08) + r() * 4, h * 0.38, w * 0.05, h * 0.06, 0.97, 0.3);
-      rect(s, w * 0.2, h * 0.38, w * 0.38, h * 0.62, 0.3);
-      for (let fx = 0; fx < 4; fx++) for (let fy = 0; fy < 3; fy++) rect(s, w * (0.24 + fx * 0.085), h * (0.45 + fy * 0.15), w * 0.04, h * 0.08, fy === 0 && fx > 1 ? 0.95 : 0.1);
-      rect(s, w * 0.58, h * 0.55, w * 0.3, h * 0.45, 0.55); rect(s, w * 0.58, h * 0.55, w * 0.3, h * 0.03, 0.2);
-      s.strokeStyle = gray(0.12); s.lineWidth = Math.max(1, w / 70); s.beginPath(); s.moveTo(w * 0.95, h); s.lineTo(w * 0.62, h * 0.5); s.stroke();
-      s.lineWidth = Math.max(1, w / 140); for (let k = 0; k < 8; k++) { const t = k / 8; s.beginPath(); s.moveTo(w * (0.95 - 0.33 * t) - 2, h * (1 - 0.5 * t)); s.lineTo(w * (0.95 - 0.33 * t) + 2, h * (1 - 0.5 * t) + 2); s.stroke(); }
-      person(s, w * 0.64, h * 0.55, h * 0.12, 0.08, r);
-      rect(s, 0, h * 0.92, w, h * 0.08, 0.35);
-      grain(s, w, h, r);
-    },
-    council(s, w, h, r) {
-      sky(s, w, h, 0.82, 0.6);
-      rect(s, 0, 0, w, h * 0.12, 0.55);
-      for (let i = 0; i < 6; i++) rect(s, w * (0.05 + i * 0.16), h * 0.12, w * 0.02, h * 0.42, 0.7);
-      rect(s, w * 0.86, h * 0.1, w * 0.008, h * 0.4, 0.2); poly(s, [w * 0.868, h * 0.12, w * 0.95, h * 0.16, w * 0.868, h * 0.22], 0.45);
-      for (let i = 0; i < 7; i++) { const x = w * (0.1 + i * 0.13); person(s, x, h * 0.72, h * 0.34, 0.15 + r() * 0.2, r); }
-      rect(s, 0, h * 0.62, w, h * 0.08, 0.3); rect(s, 0, h * 0.7, w, h * 0.3, 0.22);
-      for (let i = 0; i < 7; i++) ell(s, w * (0.1 + i * 0.13), h * 0.62, w * 0.012, h * 0.03, 0.05);
-      grain(s, w, h, r);
-    },
-    soccer(s, w, h, r) {
-      sky(s, w, h, 0.75, 0.85, 0.5); rect(s, 0, h * 0.5, w, h * 0.5, 0.55);
-      for (let i = 0; i < 6; i++) rect(s, 0, h * (0.5 + i * 0.09), w, h * 0.045, 0.6);
-      rect(s, 0, h * 0.4, w, h * 0.1, 0.35);
-      s.strokeStyle = gray(0.97); s.lineWidth = Math.max(1.5, w / 60); s.strokeRect(w * 0.08, h * 0.2, w * 0.5, h * 0.42);
-      s.lineWidth = 0.7; s.strokeStyle = gray(0.85); for (let i = 1; i < 12; i++) { s.beginPath(); s.moveTo(w * (0.08 + i * 0.042), h * 0.2); s.lineTo(w * (0.1 + i * 0.042), h * 0.62); s.stroke(); } for (let i = 1; i < 7; i++) { s.beginPath(); s.moveTo(w * 0.08, h * (0.2 + i * 0.06)); s.lineTo(w * 0.58, h * (0.2 + i * 0.06)); s.stroke(); }
-      person(s, w * 0.3, h * 0.78, h * 0.42, 0.12, r); person(s, w * 0.72, h * 0.82, h * 0.48, 0.85, r); person(s, w * 0.86, h * 0.74, h * 0.36, 0.15, r);
-      ell(s, w * 0.47, h * 0.5, w * 0.022, w * 0.022, 0.97);
-      grain(s, w, h, r);
-    },
-    mill(s, w, h, r) {
-      sky(s, w, h, 0.78, 0.92, 0.6);
-      for (let i = 0; i < 7; i++) blob(s, w * (0.3 + i * 0.07), h * (0.15 - i * 0.02), w * (0.06 + i * 0.03), h * (0.06 + i * 0.02), 0.62 + i * 0.04);
-      rect(s, w * 0.27, h * 0.1, w * 0.05, h * 0.45, 0.25); rect(s, w * 0.4, h * 0.2, w * 0.04, h * 0.35, 0.3);
-      poly(s, [0, h * 0.6, 0, h * 0.42, w * 0.18, h * 0.42, w * 0.18, h * 0.36, w * 0.55, h * 0.36, w * 0.55, h * 0.45, w * 0.8, h * 0.45, w * 0.8, h * 0.4, w, h * 0.4, w, h * 0.6], 0.22);
-      for (let i = 0; i < 12; i++) rect(s, w * (0.04 + i * 0.08), h * 0.47, w * 0.03, h * 0.04, 0.6);
-      sky(s, w, h, 0, 0, 0); // no-op keeps the state simple
-      const gr = s.createLinearGradient(0, h * 0.6, 0, h); gr.addColorStop(0, gray(0.5)); gr.addColorStop(1, gray(0.75)); s.fillStyle = gr; s.fillRect(0, h * 0.6, w, h * 0.4);
-      for (let i = 0; i < 18; i++) rect(s, r() * w, h * (0.62 + r() * 0.36), w * (0.05 + r() * 0.15), 1, 0.88);
-      rect(s, w * 0.6, h * 0.58, w * 0.04, h * 0.06, 0.15);
-      grain(s, w, h, r);
-    },
-    river(s, w, h, r) {
-      sky(s, w, h, 0.8, 0.9, 0.5);
-      poly(s, [0, h * 0.5, w * 0.2, h * 0.38, w * 0.45, h * 0.44, w * 0.7, h * 0.34, w, h * 0.42, w, h * 0.55, 0, h * 0.55], 0.4);
-      const gr = s.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, gray(0.55)); gr.addColorStop(1, gray(0.7)); s.fillStyle = gr; s.fillRect(0, h * 0.55, w, h * 0.45);
-      for (let i = 0; i < 22; i++) rect(s, r() * w, h * (0.58 + r() * 0.4), w * (0.04 + r() * 0.12), 1, 0.9);
-      rect(s, w * 0.12, h * 0.3, w * 0.012, h * 0.45, 0.15); ell(s, w * 0.126, h * 0.3, w * 0.025, h * 0.02, 0.15);
-      rect(s, w * 0.55, h * 0.45, w * 0.18, h * 0.06, 0.18); rect(s, w * 0.58, h * 0.4, w * 0.008, h * 0.06, 0.2);
-      grain(s, w, h, r);
-    },
-    car(s, w, h, r) {
-      sky(s, w, h, 0.85, 0.78, 0.4);
-      poly(s, [0, h * 0.45, w, h * 0.38, w, h * 0.5, 0, h * 0.56], 0.35);
-      for (let i = 0; i < 9; i++) blob(s, w * (0.05 + i * 0.11), h * 0.38, w * 0.06, h * 0.09, 0.2 + r() * 0.1);
-      const gr = s.createLinearGradient(0, h * 0.5, 0, h); gr.addColorStop(0, gray(0.52)); gr.addColorStop(1, gray(0.68)); s.fillStyle = gr; s.fillRect(0, h * 0.5, w, h * 0.5);
-      poly(s, [w * 0.3, h * 0.66, w * 0.36, h * 0.56, w * 0.58, h * 0.56, w * 0.66, h * 0.66], 0.12); rect(s, w * 0.38, h * 0.58, w * 0.08, h * 0.05, 0.55); rect(s, w * 0.48, h * 0.58, w * 0.08, h * 0.05, 0.55);
-      for (let i = 0; i < 5; i++) rect(s, w * (0.28 + i * 0.09), h * 0.67, w * 0.07, 1, 0.92);
-      person(s, w * 0.83, h * 0.5, h * 0.25, 0.1, r); person(s, w * 0.9, h * 0.49, h * 0.24, 0.18, r);
-      s.strokeStyle = gray(0.15); s.lineWidth = 1; s.beginPath(); s.moveTo(w * 0.66, h * 0.6); s.lineTo(w * 0.8, h * 0.45); s.stroke();
-      grain(s, w, h, r);
-    },
-    portrait(s, w, h, r) {
-      const gr = s.createRadialGradient(w * 0.5, h * 0.4, 0, w * 0.5, h * 0.4, w * 0.7); gr.addColorStop(0, gray(0.85)); gr.addColorStop(1, gray(0.55)); s.fillStyle = gr; s.fillRect(0, 0, w, h);
-      const cx = w * 0.5, hy = h * 0.4, hr = Math.min(w, h) * 0.2, coat = 0.12 + r() * 0.2, hair = r() < 0.4 ? 0.85 : 0.15 + r() * 0.25;
-      poly(s, [w * 0.1, h, w * 0.18, h * 0.78, cx - hr * 0.9, h * 0.68, cx + hr * 0.9, h * 0.68, w * 0.82, h * 0.78, w * 0.9, h], coat);
-      poly(s, [cx - hr * 0.35, h * 0.68, cx, h * 0.86, cx + hr * 0.35, h * 0.68], 0.92);
-      rect(s, cx - hr * 0.32, hy + hr * 0.6, hr * 0.64, hr * 0.7, 0.62);
-      ell(s, cx, hy, hr * 0.82, hr * 1.02, 0.72);
-      blob(s, cx + hr * 0.3, hy - hr * 0.1, hr * 0.5, hr * 0.7, 0.82, 0.2);
-      blob(s, cx - hr * 0.55, hy + hr * 0.1, hr * 0.35, hr * 0.7, 0.55, 0.2);
-      fillRGB(s, hair); s.beginPath(); s.ellipse(cx, hy - hr * 0.45, hr * 0.88, hr * 0.62, 0, Math.PI, 0); s.fill();
-      ell(s, cx - hr * 0.32, hy - hr * 0.05, hr * 0.12, hr * 0.06, 0.2); ell(s, cx + hr * 0.32, hy - hr * 0.05, hr * 0.12, hr * 0.06, 0.2);
-      if (r() < 0.5) { s.strokeStyle = gray(0.1); s.lineWidth = Math.max(1, hr * 0.06); s.beginPath(); s.arc(cx - hr * 0.32, hy - hr * 0.05, hr * 0.2, 0, 6.283); s.moveTo(cx + hr * 0.52, hy - hr * 0.05); s.arc(cx + hr * 0.32, hy - hr * 0.05, hr * 0.2, 0, 6.283); s.stroke(); }
-      rect(s, cx - hr * 0.25, hy + hr * 0.45, hr * 0.5, hr * 0.06, 0.35);
-      ell(s, cx, hy + hr * 0.2, hr * 0.08, hr * 0.14, 0.6);
-      grain(s, w, h, r, 18);
-    },
-    lab(s, w, h, r) {
-      sky(s, w, h, 0.9, 0.75);
-      for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) { const x = w * (0.08 + i * 0.2), y = h * (0.2 + k * 0.32); rect(s, x, y, w * 0.17, h * 0.26, 0.45); for (let b = 1; b < 6; b++) rect(s, x + b * w * 0.028, y, 1, h * 0.26, 0.85); ell(s, x + w * 0.07, y + h * 0.2, w * 0.03, h * 0.025, 0.95); }
-      person(s, w * 0.82, h, h * 0.9, 0.93, r); ell(s, w * 0.82, h * 0.18, w * 0.05, h * 0.07, 0.6);
-      rect(s, 0, h * 0.86, w, h * 0.14, 0.3);
-      grain(s, w, h, r);
-    },
-    court(s, w, h, r) {
-      sky(s, w, h, 0.88, 0.8);
-      poly(s, [w * 0.1, h * 0.28, w * 0.5, h * 0.08, w * 0.9, h * 0.28], 0.55); rect(s, w * 0.1, h * 0.28, w * 0.8, h * 0.06, 0.4);
-      for (let i = 0; i < 6; i++) { rect(s, w * (0.14 + i * 0.13), h * 0.34, w * 0.06, h * 0.42, 0.8); rect(s, w * (0.14 + i * 0.13) + w * 0.04, h * 0.34, w * 0.02, h * 0.42, 0.55); }
-      rect(s, w * 0.1, h * 0.34, w * 0.8, h * 0.42, 0.25); for (let i = 0; i < 6; i++) { rect(s, w * (0.14 + i * 0.13), h * 0.34, w * 0.06, h * 0.42, 0.82); rect(s, w * (0.18 + i * 0.13), h * 0.34, w * 0.02, h * 0.42, 0.6); }
-      for (let i = 0; i < 4; i++) rect(s, w * (0.06 - i * 0.02), h * (0.76 + i * 0.06), w * (0.88 + i * 0.04), h * 0.06, 0.7 - i * 0.08);
-      person(s, w * 0.36, h * 0.98, h * 0.3, 0.1, r); person(s, w * 0.44, h * 0.97, h * 0.29, 0.2, r);
-      grain(s, w, h, r);
-    },
-    podium(s, w, h, r) {
-      sky(s, w, h, 0.5, 0.35);
-      rect(s, w * 0.1, h * 0.08, w * 0.8, h * 0.3, 0.62);
-      person(s, w * 0.5, h * 0.8, h * 0.7, 0.12, r);
-      poly(s, [w * 0.32, h, w * 0.36, h * 0.6, w * 0.64, h * 0.6, w * 0.68, h], 0.4); rect(s, w * 0.34, h * 0.58, w * 0.32, h * 0.04, 0.55);
-      for (let i = 0; i < 5; i++) { s.strokeStyle = gray(0.05); s.lineWidth = 1.2; s.beginPath(); s.moveTo(w * (0.44 + i * 0.03), h * 0.58); s.lineTo(w * (0.46 + i * 0.02), h * 0.46); s.stroke(); ell(s, w * (0.46 + i * 0.02), h * 0.45, w * 0.012, h * 0.02, 0.08); }
-      for (let i = 0; i < 9; i++) ell(s, w * (0.05 + i * 0.11), h * 0.98, w * 0.05, h * 0.07, 0.05);
-      grain(s, w, h, r);
-    },
-    records(s, w, h, r) {
-      sky(s, w, h, 0.7, 0.85);
-      for (let i = 0; i < 6; i++) blob(s, w * (0.5 + i * 0.04), h * (0.2 - i * 0.03), w * (0.1 + i * 0.03), h * 0.1, 0.45 + i * 0.07);
-      rect(s, w * 0.15, h * 0.3, w * 0.7, h * 0.55, 0.42); poly(s, [w * 0.15, h * 0.3, w * 0.3, h * 0.22, w * 0.55, h * 0.3], 0.2);
-      for (let i = 0; i < 5; i++) rect(s, w * (0.2 + i * 0.13), h * 0.4, w * 0.07, h * 0.14, i === 2 ? 0.05 : 0.15);
-      for (let i = 0; i < 6; i++) rect(s, w * (0.05 + i * 0.07), h * (0.82 - (i % 2) * 0.06), w * 0.06, h * 0.06, 0.75);
-      rect(s, 0, h * 0.88, w, h * 0.12, 0.3);
-      grain(s, w, h, r);
-    },
-    flood(s, w, h, r) {
-      sky(s, w, h, 0.65, 0.85, 0.5);
-      for (let i = 0; i < 4; i++) rect(s, w * (0.05 + i * 0.24), h * (0.2 + (i % 2) * 0.06), w * 0.2, h * 0.4, 0.35 + i * 0.05);
-      for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) rect(s, w * (0.08 + i * 0.24), h * (0.28 + k * 0.12), w * 0.05, h * 0.06, 0.8);
-      const gr = s.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, gray(0.6)); gr.addColorStop(1, gray(0.48)); s.fillStyle = gr; s.fillRect(0, h * 0.55, w, h * 0.45);
-      for (let i = 0; i < 26; i++) rect(s, r() * w, h * (0.56 + r() * 0.42), w * (0.03 + r() * 0.1), 1, 0.85);
-      rect(s, w * 0.7, h * 0.36, w * 0.01, h * 0.3, 0.1); rect(s, w * 0.66, h * 0.36, w * 0.09, h * 0.05, 0.92); rect(s, w * 0.67, h * 0.375, w * 0.07, h * 0.02, 0.2);
-      grain(s, w, h, r);
-    },
-    map(s, w, h, r) {
-      rect(s, 0, 0, w, h, 0.92);
-      s.strokeStyle = gray(0.55); s.lineWidth = 0.6; for (let i = 0; i < 14; i++) { s.beginPath(); for (let x = 0; x <= w; x += 4) { const y = h * (0.1 + i * 0.07) + Math.sin(x / w * 5 + i) * h * 0.03; if (!x) s.moveTo(x, y); else s.lineTo(x, y); } s.stroke(); }
-      s.fillStyle = gray(0.62); s.beginPath(); s.moveTo(0, h * 0.62); s.bezierCurveTo(w * 0.3, h * 0.5, w * 0.5, h * 0.85, w, h * 0.7); s.lineTo(w, h * 0.84); s.bezierCurveTo(w * 0.5, h * 0.98, w * 0.3, h * 0.64, 0, h * 0.76); s.fill();
-      s.strokeStyle = gray(0.05); s.lineWidth = 1.6; s.setLineDash([4, 3]); s.beginPath(); s.arc(w * 0.72, h * 0.74, h * 0.24, 0, 6.283); s.stroke(); s.setLineDash([]);
-      rect(s, w * 0.71, h * 0.72, w * 0.03, w * 0.03, 0.05);
-      s.lineWidth = 2.2; s.beginPath(); s.moveTo(w * 0.25, h * 0.3); s.lineTo(w * 0.62, h * 0.7); s.stroke();
-      ell(s, w * 0.25, h * 0.3, w * 0.025, w * 0.025, 0.1);
-      s.lineWidth = 1; s.setLineDash([2, 2]); s.beginPath(); s.moveTo(w * 0.1, h * 0.2); s.lineTo(w * 0.52, h * 0.82); s.stroke(); s.setLineDash([]);
-    },
-    press(s, w, h, r) {
-      sky(s, w, h, 0.3, 0.5);
-      for (let i = 0; i < 3; i++) { ell(s, w * (0.2 + i * 0.3), h * 0.5, h * 0.22, h * 0.22, 0.25); ell(s, w * (0.2 + i * 0.3), h * 0.5, h * 0.08, h * 0.08, 0.6); }
-      rect(s, 0, h * 0.46, w, h * 0.07, 0.88);
-      person(s, w * 0.85, h, h * 0.6, 0.12, r);
-      grain(s, w, h, r);
-    }
-  };
 
-  // ---- the press hall: rollers turn, the web runs, papers fold out onto the stack
-  function drawPress(C, w, h, t, head) {
-    const g = C.g, k = Math.min(1, t / 0.4), out = Math.max(0, (t - 2.3) / 0.4), sp = Math.min(1, t / 0.8) * 9;
-    g.globalAlpha = 1 - out;
-    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#24211d'); bg.addColorStop(1, '#3a342c'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    const u = Math.min(w, h * 1.6) / 10, cx = w / 2, cy = h * 0.45;
-    g.fillStyle = 'rgba(255,220,150,.07)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(w * (0.15 + i * 0.25), 0); g.lineTo(w * (0.05 + i * 0.25), h); g.lineTo(w * (0.25 + i * 0.25), h); g.lineTo(w * (0.18 + i * 0.25), 0); g.fill(); }
-    // the paper web
-    const web = [[cx - u * 4.4, cy + u * 1.2], [cx - u * 2.2, cy - u * 0.9], [cx, cy + u * 0.9], [cx + u * 2.2, cy - u * 0.9], [cx + u * 3.6, cy + u * 1.6]];
-    g.strokeStyle = '#ede6d6'; g.lineWidth = u * 0.42; g.lineJoin = 'round'; g.beginPath(); web.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
-    g.strokeStyle = 'rgba(30,28,24,.35)'; g.lineWidth = 1; g.setLineDash([u * 0.3, u * 0.25]); g.lineDashOffset = -t * sp * u; g.beginPath(); web.forEach((p, i) => (i ? g.lineTo(p[0], p[1] - u * 0.08) : g.moveTo(p[0], p[1] - u * 0.08))); g.stroke(); g.beginPath(); web.forEach((p, i) => (i ? g.lineTo(p[0], p[1] + u * 0.08) : g.moveTo(p[0], p[1] + u * 0.08))); g.stroke(); g.setLineDash([]);
-    // the roll and the cylinders
-    const roller = (x, y, r, dir) => { g.fillStyle = '#5b544a'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.strokeStyle = '#1b1915'; g.lineWidth = 2; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + t * sp * dir * 0.6; g.beginPath(); g.moveTo(x + Math.cos(a) * r * 0.25, y + Math.sin(a) * r * 0.25); g.lineTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9); g.stroke(); } g.fillStyle = '#9c9284'; g.beginPath(); g.arc(x, y, r * 0.18, 0, 6.283); g.fill(); };
-    g.fillStyle = '#e7dfcd'; g.beginPath(); g.arc(cx - u * 4.4, cy + u * 1.2 - u * 0.1, u * 1.15, 0, 6.283); g.fill(); g.strokeStyle = '#b5ab98'; for (let i = 1; i < 6; i++) { g.beginPath(); g.arc(cx - u * 4.4, cy + u * 1.1, u * 0.2 * i, 0, 6.283); g.stroke(); }
-    roller(cx - u * 2.2, cy - u * 1.55, u * 0.62, 1); roller(cx - u * 2.2, cy - u * 0.25, u * 0.62, -1);
-    roller(cx, cy + u * 0.25, u * 0.62, -1); roller(cx, cy + u * 1.55, u * 0.62, 1);
-    roller(cx + u * 2.2, cy - u * 1.55, u * 0.62, 1); roller(cx + u * 2.2, cy - u * 0.25, u * 0.62, -1);
-    // the stack of folded papers
-    const n = Math.floor(Math.max(0, t - 0.6) * 6), sx = cx + u * 3.4, sy = h * 0.88;
-    for (let i = 0; i < Math.min(n, 10); i++) { g.fillStyle = i % 2 ? '#e9e2d1' : '#f2ecdf'; g.fillRect(sx - u * 0.2 + (i % 3) * 2, sy - i * u * 0.09, u * 1.8, u * 0.09); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(sx - u * 0.2 + (i % 3) * 2, sy - i * u * 0.09 + u * 0.085, u * 1.8, 1); }
-    const top = sy - Math.min(n, 10) * u * 0.09 - u * 1.2;
-    g.fillStyle = '#f3eee2'; g.fillRect(sx - u * 0.1, top, u * 1.7, u * 1.2); g.fillStyle = '#1b1a17'; g.fillRect(sx, top + u * 0.1, u * 1.5, u * 0.05);
-    g.font = '700 ' + Math.max(7, Math.round(u * 0.17)) + 'px Georgia, serif'; g.textBaseline = 'top'; g.fillText((head || '').slice(0, 24), sx, top + u * 0.22, u * 1.5);
-    g.fillStyle = 'rgba(27,26,23,.4)'; for (let i = 0; i < 5; i++) g.fillRect(sx, top + u * (0.5 + i * 0.13), u * 1.5 * (i === 4 ? 0.6 : 1), 1.5);
-    g.globalAlpha = k * (1 - out); g.fillStyle = '#f0e7d3'; g.font = 'italic ' + Math.round(Math.max(13, u * 0.3)) + 'px Georgia, serif'; g.textAlign = 'center'; g.fillText('The press is running', cx, h * 0.08); g.textAlign = 'left';
-    g.globalAlpha = 1;
+  const SKIN = ['#f1c9a5', '#d9a47c', '#b07a52', '#8a5a3b', '#5e3d29'], HAIR = ['#2b2118', '#6b4426', '#c9a25c', '#9a9a9a', '#a3412a', '#e6e2da'], SHIRT = ['#4f7cac', '#b5523b', '#5d8a5a', '#8a6bb0', '#c98f2a', '#3f4f63'];
+  function drawMorning(g, w, h, t, lie, seed, headline) {
+    const r = K.rng(seed), skin = r.pick(SKIN), hair = r.pick(HAIR), shirt = r.pick(SHIRT), bald = r() < 0.2, specs = r() < 0.6;
+    const ease = x => (x < 0 ? 0 : x > 1 ? 1 : 1 - Math.pow(1 - x, 3));
+    g.clearRect(0, 0, w, h);
+    // the kitchen: wall, window with the morning, table
+    g.fillStyle = '#f4e7cf'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ead9bb'; for (let x = 0; x < w; x += 22) g.fillRect(x, 0, 11, h * 0.72);
+    const wx = w * 0.62, wy = h * 0.08, ww = w * 0.3, wh = h * 0.36;
+    g.fillStyle = '#bfe0f2'; g.fillRect(wx, wy, ww, wh);
+    g.fillStyle = '#ffd866'; g.beginPath(); g.arc(wx + ww * 0.7, wy + wh * 0.62, wh * 0.2, 0, 6.283); g.fill();
+    g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(wx, wy, ww, wh); g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh); g.moveTo(wx, wy + wh / 2); g.lineTo(wx + ww, wy + wh / 2); g.stroke();
+    const ty = h * 0.72;
+    // the reader
+    const s = Math.min(w, h * 1.3) / 330, cx = w * 0.4, jolt = lie ? ease((t - 0.35) * 6) : 0, shake = lie && t > 0.35 && t < 0.75 ? Math.sin(t * 90) * 3 * s : 0;
+    const sip = lie ? 0 : ease((t - 0.3) * 2.2) * (1 - ease((t - 1.8) * 2));
+    g.save(); g.translate(shake, -jolt * 6 * s);
+    g.fillStyle = shirt; g.beginPath(); g.ellipse(cx, ty + 10 * s, 62 * s, 58 * s, 0, 3.14, 6.283); g.fill();
+    const hx = cx, hy = ty - 88 * s - sip * 4 * s;
+    g.fillStyle = skin; g.beginPath(); g.arc(hx, hy, 34 * s, 0, 6.283); g.fill();
+    if (!bald) { g.fillStyle = hair; g.beginPath(); g.arc(hx, hy - 4 * s, 35 * s, 3.3, 6.12); g.fill(); g.beginPath(); g.arc(hx - 25 * s, hy - 10 * s, 12 * s, 0, 6.283); g.fill(); g.beginPath(); g.arc(hx + 26 * s, hy - 12 * s, 11 * s, 0, 6.283); g.fill(); }
+    // eyes: content and closed while sipping, round and wide on a lie
+    g.strokeStyle = '#2a211b'; g.fillStyle = '#2a211b'; g.lineWidth = 2.4 * s; g.lineCap = 'round';
+    [-12, 12].forEach(dx => {
+      const ex = hx + dx * s, ey = hy + 2 * s;
+      if (lie && jolt > 0.2) { g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, 8 * s * jolt, 0, 6.283); g.fill(); g.stroke(); g.fillStyle = '#2a211b'; g.beginPath(); g.arc(ex, ey, 3 * s, 0, 6.283); g.fill(); }
+      else if (sip > 0.4) { g.beginPath(); g.arc(ex, ey, 5 * s, 3.4, 6.0); g.stroke(); }
+      else { g.beginPath(); g.arc(ex, ey, 2.6 * s, 0, 6.283); g.fill(); }
+      if (specs) { g.strokeStyle = '#3c3c3c'; g.lineWidth = 1.6 * s; g.beginPath(); g.arc(ex, ey, 9 * s, 0, 6.283); g.stroke(); g.strokeStyle = '#2a211b'; g.lineWidth = 2.4 * s; }
+    });
+    if (specs) { g.strokeStyle = '#3c3c3c'; g.lineWidth = 1.6 * s; g.beginPath(); g.moveTo(hx - 3 * s, hy + 2 * s); g.lineTo(hx + 3 * s, hy + 2 * s); g.stroke(); }
+    g.strokeStyle = '#2a211b'; g.lineWidth = 2.4 * s;
+    if (lie && jolt > 0.2) { g.fillStyle = '#5a2a22'; g.beginPath(); g.ellipse(hx, hy + 18 * s, 6 * s, 8 * s * jolt, 0, 0, 6.283); g.fill(); }
+    else if (!lie && t > 1.6) { g.beginPath(); g.arc(hx, hy + 12 * s, 8 * s, 0.3, 2.84); g.stroke(); }
+    else { g.beginPath(); g.moveTo(hx - 6 * s, hy + 18 * s); g.lineTo(hx + 6 * s, hy + 18 * s); g.stroke(); }
+    g.restore();
+    // the newspaper, held low, with the headline
+    const pw = 118 * s, ph = 74 * s, px = cx - pw - 6 * s, py = ty - 40 * s + (lie ? -jolt * 10 * s : 0);
+    g.save(); g.translate(px + pw / 2 + shake, py + ph / 2); g.rotate(-0.08 - jolt * 0.12);
+    g.fillStyle = '#f7f2e6'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.strokeStyle = '#c9bea8'; g.lineWidth = 1; g.strokeRect(-pw / 2, -ph / 2, pw, ph);
+    g.fillStyle = '#1d1b18'; g.font = 'bold ' + Math.max(8, 9 * s) + 'px ' + FONT; g.textAlign = 'center'; g.fillText('The Oriel Ledger', 0, -ph / 2 + 12 * s);
+    g.fillRect(-pw / 2 + 6 * s, -ph / 2 + 16 * s, pw - 12 * s, 1.2);
+    g.font = 'bold ' + Math.max(8, 10 * s) + 'px ' + FONT; wrapText(g, headline, 0, -ph / 2 + 29 * s, pw - 14 * s, 11 * s, 2);
+    g.fillStyle = '#8f877a'; for (let i = 0; i < 3; i++) g.fillRect(-pw / 2 + 8 * s, -ph / 2 + 48 * s + i * 7 * s, pw - 16 * s - (i === 2 ? 30 * s : 0), 2.2 * s);
+    g.restore();
+    // hands on the paper
+    g.fillStyle = skin; g.beginPath(); g.arc(px + 8 * s, py + ph * 0.6, 9 * s, 0, 6.283); g.fill();
+    // the table and the mug
+    g.fillStyle = '#9a6b43'; g.fillRect(0, ty, w, h - ty); g.fillStyle = '#7d5434'; g.fillRect(0, ty, w, 5 * s);
+    const mx0 = cx + 70 * s, my0 = ty - 2 * s, mx = mx0 + (hx + 22 * s - mx0) * sip, my = my0 + (hy + 30 * s - my0) * sip;
+    if (sip > 0.02) { g.strokeStyle = shirt; g.lineWidth = 16 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + 40 * s, ty - 10 * s); g.lineTo(mx - 6 * s, my - 6 * s); g.stroke(); }
+    g.fillStyle = '#fbfbf8'; g.strokeStyle = '#2a211b'; g.lineWidth = 1.6 * s;
+    g.beginPath(); g.rect(mx - 13 * s, my - 26 * s, 26 * s, 26 * s); g.fill(); g.stroke();
+    g.beginPath(); g.arc(mx + 15 * s, my - 13 * s, 6 * s, -1.4, 1.4); g.stroke();
+    g.fillStyle = '#c0392b'; g.fillRect(mx - 13 * s, my - 18 * s, 26 * s, 4 * s);
+    if (!lie) {
+      g.strokeStyle = 'rgba(120,110,100,.55)'; g.lineWidth = 2 * s;
+      for (let i = 0; i < 3; i++) { const o = (t * 0.8 + i / 3) % 1; g.globalAlpha = 1 - o; g.beginPath(); g.moveTo(mx - 6 * s + i * 6 * s, my - 30 * s - o * 20 * s); g.quadraticCurveTo(mx - 10 * s + i * 6 * s, my - 38 * s - o * 20 * s, mx - 6 * s + i * 6 * s, my - 44 * s - o * 20 * s); g.stroke(); }
+      g.globalAlpha = 1;
+    } else if (t > 0.35) {
+      // the coffee goes everywhere
+      const k = ease((t - 0.35) * 2.5);
+      g.fillStyle = '#6b3f1f';
+      for (let i = 0; i < 14; i++) { const a = -0.9 + i * 0.13, d = k * (60 + (i * 37) % 50) * s; g.beginPath(); g.arc(hx + 10 * s + Math.cos(a) * d, hy + 18 * s + Math.sin(a) * d * 0.6 + k * k * 30 * s, (2 + (i % 3)) * s, 0, 6.283); g.fill(); }
+    }
+  }
+  function wrapText(g, text, x, y, maxW, lh, maxLines) {
+    const words = String(text).split(' '); let line = '', n = 0;
+    for (let i = 0; i < words.length; i++) {
+      const tr = line ? line + ' ' + words[i] : words[i];
+      if (g.measureText(tr).width > maxW && line) { g.fillText(line, x, y + n * lh); n++; line = words[i]; if (n >= maxLines) return; } else line = tr;
+    }
+    if (line && n < maxLines) g.fillText(line, x, y + n * lh);
+  }
+
+  // what the reader now believes, drawn small: ink lines over a few flat colors
+  function drawProp(g, kind, x, y, R) {
+    g.clearRect(0, 0, 200, 200);
+    g.save(); g.translate(x, y); g.scale(R / 25, R / 25);
+    g.lineWidth = 1.8; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#1d1b18';
+    const fill = (c, f) => { g.fillStyle = c; g.beginPath(); f(); g.fill(); g.stroke(); };
+    const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+    const circ = (cx, cy, r) => g.arc(cx, cy, r, 0, 6.283);
+    const P = {
+      horse() { fill('#a8743f', () => g.ellipse(-2, 4, 14, 8, 0, 0, 6.283)); fill('#a8743f', () => { g.moveTo(8, 0); g.lineTo(16, -14); g.lineTo(22, -12); g.lineTo(13, 4); g.closePath(); }); line(-12, 10, -13, 20); line(-5, 11, -5, 20); line(4, 11, 4, 20); line(9, 10, 10, 20); g.fillStyle = '#4a2f18'; g.beginPath(); g.moveTo(15, -15); g.lineTo(9, -4); g.lineTo(12, -4); g.lineTo(17, -13); g.fill(); line(-16, 2, -21, 8); fill('#c0392b', () => g.rect(-6, -18, 10, 6)); fill('#c0392b', () => g.rect(-9, -12, 16, 2)); },
+      radio() { fill('#b5523b', () => g.rect(-17, -8, 34, 22)); fill('#efe7d6', () => circ(-7, 3, 6)); fill('#efe7d6', () => g.rect(4, -3, 9, 10)); line(-10, -8, -18, -20); line(-16, 3, -15, 3); [0, 1, 2].forEach(i => { g.beginPath(); g.arc(18, 0, 5 + i * 4, -0.6, 0.6); g.stroke(); }); },
+      pie() { fill('#e2b36b', () => { g.arc(0, 2, 19, 3.14, 6.283); g.closePath(); }); fill('#e2b36b', () => g.rect(-19, 2, 38, 7)); line(-12, -8, 12, -8); line(-16, -2, 16, -2); line(-6, -14, -8, 2); line(6, -14, 8, 2); fill('#c0392b', () => circ(0, -6, 3)); },
+      glasses() { fill('#cfe6f3', () => circ(-10, 0, 9)); fill('#cfe6f3', () => circ(10, 0, 9)); line(-2, -1, 2, -1); line(-19, -2, -24, -6); line(19, -2, 24, -6); },
+      maze() { g.strokeStyle = '#1d1b18'; [18, 12, 6].forEach((r, i) => { g.beginPath(); g.moveTo(-r + (i % 2 ? 4 : 0), -r); g.lineTo(r, -r); g.lineTo(r, r); g.lineTo(-r, r); g.lineTo(-r, -r + 5); g.stroke(); }); fill('#8a6b4a', () => g.ellipse(9, 14, 5, 3, 0, 0, 6.283)); fill('#fff', () => g.rect(-20, 13, 7, 8)); },
+      hotdog() { fill('#e8b46a', () => g.ellipse(0, 4, 21, 8, 0, 0, 6.283)); fill('#b3412a', () => g.ellipse(0, 0, 23, 5, 0, 0, 6.283)); g.strokeStyle = '#e6c22e'; g.beginPath(); for (let i = -16; i <= 16; i += 4) g.lineTo(i, i % 8 ? -2 : 1); g.stroke(); },
+      money() { fill('#b9a36a', () => { g.moveTo(-14, -6); g.quadraticCurveTo(-20, 20, 0, 20); g.quadraticCurveTo(20, 20, 14, -6); g.closePath(); }); fill('#b9a36a', () => { g.moveTo(-8, -6); g.lineTo(-12, -16); g.lineTo(12, -16); g.lineTo(8, -6); g.closePath(); }); g.fillStyle = '#2d5e2a'; g.font = 'bold 18px Georgia'; g.textAlign = 'center'; g.fillText('$', 0, 13); },
+      bridge() { fill('#8fb9d6', () => g.rect(-24, 8, 48, 12)); g.strokeStyle = '#1d1b18'; line(-24, -4, -6, -4, -2, 4); line(2, 10, 6, -4, 24, -4); line(-18, -4, -18, 8); line(18, -4, 18, 8); fill('#6aa84f', () => circ(-2, 13, 4)); fill('#6aa84f', () => circ(5, 15, 3.5)); },
+      whistle() { fill('#c9c9c9', () => { g.moveTo(-18, -6); g.lineTo(6, -6); g.arc(8, 4, 10, -1.6, 3.4); g.lineTo(-18, 2); g.closePath(); }); line(10, -16, 14, -22); line(16, -12, 22, -16); line(18, -6, 24, -6); },
+      ufo() { g.fillStyle = 'rgba(255,224,102,.6)'; g.beginPath(); g.moveTo(-8, 2); g.lineTo(8, 2); g.lineTo(16, 22); g.lineTo(-16, 22); g.fill(); fill('#9fd7c7', () => g.ellipse(0, -6, 9, 8, 0, 3.14, 6.283)); fill('#a5a5b5', () => g.ellipse(0, -2, 22, 6, 0, 0, 6.283)); [-12, 0, 12].forEach(dx => fill('#ffd866', () => circ(dx, -1, 1.8))); },
+      crown() { fill('#e6c22e', () => { g.moveTo(-18, 10); g.lineTo(-20, -10); g.lineTo(-9, 0); g.lineTo(0, -14); g.lineTo(9, 0); g.lineTo(20, -10); g.lineTo(18, 10); g.closePath(); }); fill('#c0392b', () => circ(0, 4, 3)); },
+      melt() { fill('#6b3f1f', () => { g.moveTo(-14, 16); g.quadraticCurveTo(-16, -12, 0, -16); g.quadraticCurveTo(16, -12, 14, 16); g.quadraticCurveTo(20, 22, 24, 20); g.lineTo(-24, 20); g.quadraticCurveTo(-18, 22, -14, 16); }); g.fillStyle = '#fff'; g.beginPath(); circ(-5, -4, 2.5); circ(5, -4, 2.5); g.fill(); g.strokeStyle = '#fff'; g.beginPath(); g.arc(0, 6, 5, 3.4, 6.0); g.stroke(); },
+      bear() { fill('#7a5232', () => circ(-12, -12, 6)); fill('#7a5232', () => circ(12, -12, 6)); fill('#7a5232', () => circ(0, 0, 16)); fill('#c69a6a', () => g.ellipse(0, 6, 7, 5, 0, 0, 6.283)); g.fillStyle = '#1d1b18'; g.beginPath(); circ(-6, -3, 2); circ(6, -3, 2); circ(0, 4, 2); g.fill(); },
+      fire() { fill('#e8742c', () => { g.moveTo(-14, 18); g.quadraticCurveTo(-20, -2, -6, -10); g.quadraticCurveTo(-6, 0, 0, -20); g.quadraticCurveTo(10, -6, 8, 0); g.quadraticCurveTo(16, -4, 14, 4); g.quadraticCurveTo(20, 14, 14, 18); g.closePath(); }); fill('#ffd866', () => { g.moveTo(-6, 18); g.quadraticCurveTo(-8, 6, 0, 0); g.quadraticCurveTo(8, 8, 6, 18); g.closePath(); }); },
+      tuba() { fill('#e6c22e', () => { g.moveTo(4, -18); g.lineTo(22, -22); g.lineTo(22, -8); g.lineTo(6, -10); g.closePath(); }); fill('#e6c22e', () => g.ellipse(-4, 6, 13, 14, 0, 0, 6.283)); fill('#fff7d6', () => g.ellipse(-4, 6, 6, 7, 0, 0, 6.283)); line(-18, -6, -24, -10); [-16, -20].forEach(yy => { g.beginPath(); g.arc(-22, yy, 2, 0, 6.283); g.stroke(); }); },
+      faucet() { fill('#b9c2c9', () => g.rect(-20, -14, 22, 8)); fill('#b9c2c9', () => g.rect(-4, -14, 8, 16)); fill('#b9c2c9', () => g.rect(-16, -20, 8, 6)); fill('#5aa0d8', () => g.ellipse(0, 12, 3, 5, 0, 0, 6.283)); g.fillStyle = '#2d5e2a'; g.font = 'bold 16px Georgia'; g.fillText('$', 9, 18); },
+      pumpkin() { fill('#e8892c', () => g.ellipse(0, 4, 21, 15, 0, 0, 6.283)); g.beginPath(); g.ellipse(0, 4, 8, 15, 0, 0, 6.283); g.stroke(); fill('#4f7a2c', () => g.rect(-2, -16, 5, 8)); },
+      goat() { fill('#e9e4da', () => g.ellipse(-4, 6, 14, 8, 0, 0, 6.283)); fill('#e9e4da', () => g.ellipse(13, -6, 6, 8, 0.4, 0, 6.283)); line(10, -13, 6, -20); line(14, -14, 16, -21); line(-12, 13, -12, 21); line(2, 13, 2, 21); fill('#f7f2e6', () => g.rect(16, -2, 9, 7)); g.fillStyle = '#1d1b18'; g.fillRect(17, 0, 6, 1); g.fillRect(17, 2, 5, 1); },
+      dog() { fill('#3b3028', () => g.ellipse(-2, 6, 15, 9, 0, 0, 6.283)); fill('#3b3028', () => circ(14, -6, 9)); fill('#3b3028', () => g.ellipse(9, -6, 4, 8, 0.3, 0, 6.283)); line(-12, 13, -12, 21); line(6, 13, 6, 21); g.fillStyle = '#fff'; g.beginPath(); circ(17, -8, 1.8); g.fill(); line(-16, 2, -22, -4); },
+      mill() { fill('#9a8a78', () => g.rect(-20, -2, 30, 20)); fill('#9a8a78', () => g.rect(4, -18, 6, 16)); g.fillStyle = '#c8c0b4'; g.beginPath(); circ(8, -22, 4); circ(13, -26, 5); g.fill(); fill('#e2574c', () => { g.moveTo(16, 4); g.bezierCurveTo(16, -2, 24, -2, 24, 4); g.bezierCurveTo(24, 8, 18, 12, 16, 16); g.bezierCurveTo(14, 12, 8, 8, 8, 4); g.bezierCurveTo(8, -2, 16, -2, 16, 4); }); },
+      duck() { fill('#f2d14b', () => g.ellipse(-2, 6, 15, 9, 0, 0, 6.283)); fill('#f2d14b', () => circ(10, -8, 7)); fill('#e8892c', () => { g.moveTo(16, -8); g.lineTo(24, -6); g.lineTo(16, -4); g.closePath(); }); g.fillStyle = '#1d1b18'; g.beginPath(); circ(12, -10, 1.5); g.fill(); line(-14, 14, 14, 14); line(-20, 10, -16, 8); g.strokeStyle = '#c0392b'; g.lineWidth = 3; line(-22, -20, 22, 20); },
+      fish() { fill('#7fa7c1', () => g.ellipse(-2, 0, 16, 9, 0, 0, 6.283)); fill('#7fa7c1', () => { g.moveTo(12, 0); g.lineTo(22, -9); g.lineTo(22, 9); g.closePath(); }); g.fillStyle = '#1d1b18'; g.beginPath(); circ(-11, -2, 1.8); g.fill(); fill('#fbfbf8', () => g.ellipse(-4, 20, 20, 3, 0, 0, 6.283)); line(-18, 12, -18, 20); line(18, 12, 18, 18); },
+      donut() { fill('#d79b5b', () => circ(0, 0, 19)); fill('#f19bb6', () => circ(0, 0, 15)); fill('#f4e7cf', () => circ(0, 0, 6)); g.lineWidth = 2.2; [['#fff', -9, -8], ['#7fa7c1', 8, -9], ['#e6c22e', 10, 6], ['#fff', -8, 9]].forEach(([c, a, b]) => { g.strokeStyle = c; line(a, b, a + 3, b + 2); }); g.strokeStyle = '#1d1b18'; g.fillStyle = '#1d1b18'; g.beginPath(); circ(-4, -10, 1.3); circ(4, -10, 1.3); g.fill(); },
+      robot() { fill('#b9c2c9', () => g.rect(-12, -16, 24, 16)); fill('#b9c2c9', () => g.rect(-16, 2, 32, 14)); g.fillStyle = '#5aa0d8'; g.fillRect(-7, -11, 4, 4); g.fillRect(3, -11, 4, 4); line(0, -16, 0, -22); fill('#c0392b', () => circ(0, -23, 2)); fill('#3a3a3a', () => circ(-10, 18, 5)); fill('#3a3a3a', () => circ(10, 18, 5)); g.strokeStyle = '#4f7a2c'; line(18, 18, 20, 10); line(22, 18, 24, 12); },
+      grid() { fill('#fbfbf8', () => g.rect(-18, -18, 36, 36)); g.fillStyle = '#1d1b18'; [[0, 1], [2, 0], [3, 2], [1, 3]].forEach(([a, b]) => g.fillRect(-18 + a * 9, -18 + b * 9, 9, 9)); g.lineWidth = 1; for (let i = 1; i < 4; i++) { line(-18 + i * 9, -18, -18 + i * 9, 18); line(-18, -18 + i * 9, 18, -18 + i * 9); } g.lineWidth = 2.5; g.strokeStyle = '#c0392b'; line(-20, -20, 20, 20); line(20, -20, -20, 20); },
+      snow() { fill('#fbfbf8', () => circ(0, 10, 12)); fill('#fbfbf8', () => circ(0, -10, 9)); fill('#e8892c', () => { g.moveTo(2, -10); g.lineTo(14, -8); g.lineTo(2, -7); g.closePath(); }); g.fillStyle = '#1d1b18'; g.beginPath(); circ(-3, -13, 1.4); circ(3, -13, 1.4); g.fill(); g.beginPath(); g.ellipse(-10, -16, 6, 3, -0.3, 0, 6.283); g.stroke(); g.beginPath(); g.ellipse(10, -16, 6, 3, 0.3, 0, 6.283); g.stroke(); },
+      light() { g.fillStyle = 'rgba(255,224,102,.7)'; g.beginPath(); g.moveTo(0, -14); g.lineTo(24, -22); g.lineTo(24, -6); g.fill(); g.beginPath(); g.moveTo(0, -14); g.lineTo(-24, -22); g.lineTo(-24, -6); g.fill(); fill('#fbfbf8', () => { g.moveTo(-8, 20); g.lineTo(-5, -10); g.lineTo(5, -10); g.lineTo(8, 20); g.closePath(); }); fill('#c0392b', () => g.rect(-6, 0, 12, 5)); fill('#ffd866', () => g.rect(-5, -17, 10, 7)); fill('#c0392b', () => { g.moveTo(-7, -17); g.lineTo(0, -23); g.lineTo(7, -17); g.closePath(); }); },
+      candy() { fill('#6b3f1f', () => g.rect(-16, -10, 32, 20)); g.strokeStyle = '#3d2210'; line(-5, -10, -5, 10); line(6, -10, 6, 10); line(-16, 0, 16, 0); g.strokeStyle = '#1d1b18'; fill('#fbfbf8', () => { g.moveTo(14, -22); g.lineTo(24, -18); g.lineTo(20, -8); g.lineTo(12, -12); g.closePath(); }); }
+    };
+    (P[kind] || P.crown)();
+    g.restore();
   }
 
   Cade.registerWidget({
     name: 'Last Edition',
-    description: 'Night editor of a small city paper: cut each breaking story to fit the front page without bending a fact, then read the morning’s corrections — a season of 45 stories and four endings',
+    description: 'Strike words with a blue pencil until the article fits the page, without making it say anything false',
     icon: '🗞️',
-    tags: 'game,words,news,editing,reading,story,newspaper,journalism,press,deadline,corrections,mystery',
-    open
+    tags: 'game,words,news,editing,newspaper,pencil,puzzle,deadline,daily',
+    open: start
   });
 })();

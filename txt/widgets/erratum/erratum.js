@@ -1,7 +1,5 @@
-/* The Erratum — the town of Draybridge never repeals a law; its Clerk of Errata may change one word a day,
- * and everybody reads the result literally. The ordinances are real sentences parsed into conditions over
- * the residents; whoever is stopped tries the tricks the wording allows. 60 cases in 6 chapters
- * (erratum-book.js), a daily and an endless archive made by the same rules.
+/* The Erratum: one sentence of town law on a sign over the bridge. Change one word and the residents try it at once;
+ * whoever is on the wrong bank gets a cross, and the next one to come finds the hole in the new word.
  * Rules, cases and solver need no page: node txt/widgets/erratum/erratum.test.js
  */
 (function () {
@@ -259,8 +257,10 @@
   // A day: every resident through every checkpoint. → { who: [{ id, out: 'pass' | 'trick' | 'stop', ev: [...] }], win, star, miss }
   // =========================================================================
   // texts: the ordinances as tokens; at: [{ place, w }]; who: [{ id, e (entity), tricks: [{ id, fx, need }], goal }]
+  const PCACHE = new Map();                            // the same sentence is read again and again while the solver looks
+  function parsed1(t) { const k = t.map(x => x.L || x.s).join(' '); let p = PCACHE.get(k); if (!p) { if (PCACHE.size > 400) PCACHE.clear(); p = parse(t); PCACHE.set(k, p); } return p; }
   function day(texts, at, who, star) {
-    const parsed = texts.map(t => parse(t));
+    const parsed = texts.map(parsed1);
     const laws = at.map(a => makeLaw(parsed, a.place, a.w));
     const out = who.map(r => {
       let e = r.e; const evs = [], used = {}; let res = 'pass';
@@ -285,172 +285,304 @@
     return { who: out, win: !miss.length, star: !miss.length && !starMiss.length, miss, starMiss };
   }
 
-  // Every word of the drawer in every slot of its part of speech: → [{ o, i, w, win, star, miss }]
-  function tries(texts, at, who, star, drawer, lock) {
-    const list = [];
-    texts.forEach((toks, o) => {
-      if (lock && lock[o]) return;
-      const s = parse(toks);
-      s.slots.forEach(i => {
-        drawer.forEach(w => {
-          const e = LEX[w]; if (!e || e.pos !== toks[i].pos || w === toks[i].L) return;
-          const t2 = texts.slice(); t2[o] = swap(toks, i, w);
-          const r = day(t2, at, who, star);
-          list.push({ o, i, w, win: r.win, star: r.star, miss: r.miss.length });
-        });
-      });
-    });
-    return list;
-  }
   function swap(toks, i, w) { const t = toks.slice(); t[i] = Object.assign({}, t[i], { L: w }); return t; }
 
   // =========================================================================
-  // The cases of the book, with the errata of the cases before them
+  // The town: who comes to the bridge, what they are, and the one trick each knows
   // =========================================================================
-  function flat(book) { const out = []; book.chapters.forEach((ch, c) => ch.cases.forEach((x, k) => out.push(Object.assign({ n: out.length + 1, ch: c, k }, x)))); return out; }
-  // The ordinance as it reads before case n: hist { caseNo: [ordId, token, word] }
-  function textOf(book, id, n, hist) {
-    let t = tokens(book.ords[id].text);
-    Object.keys(hist || {}).map(Number).filter(m => m < n).sort((a, b) => a - b).forEach(m => { const h = hist[m]; if (h && h[0] === id && t[h[1]] && t[h[1]].pos && LEX[h[2]] && LEX[h[2]].pos === t[h[1]].pos) t = swap(t, h[1], h[2]); });
-    return t;
+  const P2 = { leg: 2, head: 1 }, Q4 = { leg: 4, tail: 1, head: 1 };
+  const TRICKS = {
+    wheeloff: { say: 'Takes a wheel off. Limps across.', fx: { n: { wheel: -1 } }, need: { wheel: 2 } },
+    twooff: { say: 'Takes two wheels off. Balances.', fx: { n: { wheel: -2 } }, need: { wheel: 3 } },
+    backwards: { say: 'Walks backwards. Technically leaving.', fx: { dir: 'out' } },
+    early: { say: 'Crosses a minute before dawn.', fx: { time: 5.98 } },
+    late: { say: 'Crosses a minute before midnight.', fx: { time: 23.98 } },
+    waitdawn: { say: 'Sleeps on the bank until dawn.', fx: { time: 6.5 } },
+    hat: { say: 'It is not an elephant. It is a very wide hat.', fx: { is: ['hat'] } },
+    hop: { say: 'Hops across on three legs.', fx: { n: { leg: -1 } }, need: { leg: 2 } },
+    split: { say: 'Splits up. Crosses one at a time.', fx: { group: 1 } },
+    scrub: { say: 'Scrubs the paint off in the river.', fx: { set: { f: { painted: false, wet: true } } } },
+    hush: { say: 'Plays very, very softly.', fx: { set: { f: { loud: false } } } },
+    sleep: { say: 'Is sung to sleep and carried.', fx: { set: { f: { sleeping: true, loud: false } } } },
+    loaf: { say: 'Buys a loaf. Now carrying bread.', fx: { carry: ['+bread'] } },
+    lamp: { say: 'Borrows a lamp.', fx: { n: { lamp: 1 } } },
+    unhitch: { say: 'Unhitches the horse and pushes.', fx: { pull: 'person' } },
+    person: { say: 'Is declared, by counsel, a person.', fx: { is: ['person'] } },
+    stilts: { say: 'Takes the stilts off. Six feet now.', fx: { set: { m: { height: 6 } } } },
+    native: { say: 'Waves a Draybridge birth certificate.', fx: { from: 'draybridge' } },
+    aprons: { say: 'Puts on aprons. Bakers, all six.', fx: { isAdd: ['baker'] } },
+    dump: { say: 'Tips the whole load into the river.', fx: { carry: ['-coal', '-timber', '-fish', '-hay', '-apples', '-cheese', '-lions', '-drums', '-flowers', '-milk', '-mail'] } },
+    hide: { say: 'Hides the lions under loaves.', fx: { carry: ['-lions', '+bread'] } },
+    dry: { say: 'Stands in the sun until dry.', fx: { set: { f: { wet: false } } } },
+    paint: { say: 'Paints itself in a hurry.', fx: { set: { f: { painted: true } } } },
+    tame: { say: 'Puts on a collar that says TAME.', fx: { set: { f: { tame: true } } } },
+    hornsoff: { say: 'Saws the horns off. They grow back.', fx: { set: { n: { horn: 0 } } } },
+    bell: { say: 'Ties a bell on.', fx: { n: { bell: 1 } } },
+    bellsoff: { say: 'Stuffs the bells with socks.', fx: { set: { n: { bell: 0 } } } },
+    kneel: { say: 'Kneels. Very, very low.', fx: { set: { m: { height: 4 } } } },
+    lampsout: { say: 'Blows its lamps out.', fx: { set: { n: { lamp: 0 } } } },
+    tail: { say: 'Ties its tail up out of sight.', fx: { set: { n: { tail: 0 } } } },
+    deputize: { say: 'Is sworn in as a deputy. Briefly.', fx: { isAdd: ['official'] } },
+    marry: { say: 'Marries a local on the bank.', fx: { from: 'draybridge' } },
+    wake: { say: 'Is woken with a bucket of water.', fx: { set: { f: { sleeping: false, wet: true } } } },
+    music: { say: 'Hums. Claims to be a musician.', fx: { isAdd: ['musician'] } },
+    sitdown: { say: 'Sits in a cart and rides as cargo.', fx: { isAdd: ['cart'], n: { wheel: 2 } } }
+  };
+  // name, what it is, parts, features, measures (tons, feet), cargo, puller, home, hour, tricks, how it is drawn
+  const CAST = {
+    pell: { name: 'the bread cart', is: ['vehicle', 'cart'], n: { wheel: 2 }, f: { wooden: true }, m: { weight: 1, height: 4, width: 4, length: 6 }, carry: ['bread'], time: 5.5, tricks: ['wheeloff'], look: { kind: 'handcart', by: 'baker' } },
+    ruddock: { name: 'the coal dray', is: ['vehicle', 'cart'], n: { wheel: 4 }, f: { wooden: true }, m: { weight: 3, height: 6, width: 6, length: 12 }, carry: ['coal'], pull: 'horse', time: 10, tricks: ['dump'], look: { kind: 'dray', by: 'horse' } },
+    brill: { name: 'the fish barrow', is: ['vehicle', 'barrow'], n: { wheel: 1 }, f: { wet: true, wooden: true }, m: { weight: 1, height: 3, width: 2, length: 5 }, carry: ['fish'], time: 7, tricks: ['dry'], look: { kind: 'barrow', by: 'woman' } },
+    hollins: { name: 'the milk float', is: ['vehicle', 'cart'], n: { wheel: 4 }, f: { wooden: true }, m: { weight: 2, height: 5, width: 5, length: 8 }, carry: ['milk'], pull: 'pony', time: 6.5, tricks: ['unhitch'], look: { kind: 'float', by: 'pony' } },
+    mail: { name: 'the mail coach', is: ['vehicle', 'wagon'], n: { wheel: 4, lamp: 2 }, f: { painted: true }, m: { weight: 2, height: 9, width: 6, length: 12 }, carry: ['mail'], pull: 'horse', from: 'elsewhere', time: 11, tricks: ['lampsout'], look: { kind: 'coach', by: 'horse' } },
+    pike: { name: 'the doctor’s trap', is: ['vehicle', 'cart'], n: { wheel: 2, lamp: 1 }, f: { painted: true }, m: { weight: 1, height: 6, width: 5, length: 8 }, pull: 'pony', time: 14, tricks: ['lampsout'], look: { kind: 'trap', by: 'pony' } },
+    goats: { name: 'the goats', is: ['animal', 'goat'], n: { leg: 4, horn: 2, tail: 1, head: 1, bell: 1 }, m: { weight: 1, height: 3, width: 2, length: 4 }, group: 5, time: 8, tricks: ['hop'], look: { kind: 'goat' } },
+    band: { name: 'the silver band', is: ['person', 'musician', 'band'], n: P2, f: { loud: true }, m: { weight: 1, height: 6 }, carry: ['drums'], group: 7, time: 15, tricks: ['hush'], look: { kind: 'band' } },
+    school: { name: 'the school', is: ['person', 'child'], n: P2, f: { loud: true }, m: { weight: 1, height: 3 }, group: 11, time: 8.5, tricks: ['split'], look: { kind: 'children' } },
+    mayor: { name: 'the Mayor', is: ['person', 'official'], n: P2, m: { weight: 1, height: 5 }, time: 10.5, tricks: [], look: { kind: 'person', hat: 'tricorn', coat: 'chain' } },
+    vicar: { name: 'the vicar', is: ['person'], n: P2, m: { weight: 1, height: 6 }, time: 9.5, tricks: ['deputize'], look: { kind: 'person', hat: 'wide', coat: 'cassock' } },
+    grinder: { name: 'the knife grinder', is: ['person', 'machine'], n: { leg: 2, head: 1, wheel: 1, bell: 1 }, m: { weight: 1, height: 5 }, time: 12.5, tricks: ['bellsoff'], look: { kind: 'grinder' } },
+    cows: { name: 'the cows', is: ['animal', 'cow'], n: { leg: 4, horn: 2, tail: 1, head: 1, bell: 1 }, f: { tame: true }, m: { weight: 1, height: 5, width: 3, length: 7 }, group: 6, time: 17, tricks: ['split'], look: { kind: 'cow' } },
+    sheep: { name: 'the sheep', is: ['animal', 'sheep'], n: { leg: 4, tail: 1, head: 1 }, f: { tame: true }, m: { weight: 1, height: 3 }, group: 20, time: 7.5, tricks: ['split'], look: { kind: 'sheep' } },
+    hay: { name: 'the hay wain', is: ['vehicle', 'cart'], n: { wheel: 4 }, f: { wooden: true }, m: { weight: 2, height: 10, width: 7, length: 12 }, carry: ['hay'], pull: 'horse', time: 16, tricks: ['dump'], look: { kind: 'wain', by: 'horse' } },
+    apples: { name: 'the cider cart', is: ['vehicle', 'cart'], n: { wheel: 2 }, f: { wooden: true }, m: { weight: 1, height: 4 }, carry: ['apples'], pull: 'pony', time: 13, tricks: ['unhitch'], look: { kind: 'trap', by: 'pony', load: 'apples' } },
+    flower: { name: 'the flower barrow', is: ['vehicle', 'barrow'], n: { wheel: 1 }, f: { painted: true, wooden: true }, m: { weight: 1, height: 3 }, carry: ['flowers'], time: 8, tricks: ['dump'], look: { kind: 'barrow', by: 'woman', load: 'flowers' } },
+    baker: { name: 'the baker', is: ['person', 'baker'], n: P2, m: { weight: 1, height: 6 }, carry: ['bread'], time: 21, tricks: [], look: { kind: 'person', hat: 'cap', coat: 'apron' } },
+    clementine: { name: 'Clementine the goat', is: ['animal', 'goat'], n: { leg: 4, horn: 2, tail: 1, head: 1 }, f: { tame: true }, m: { weight: 1, height: 3 }, time: 9.6, tricks: ['hornsoff'], look: { kind: 'goat', small: true } },
+    ambrose: { name: 'Ambrose the bull', is: ['animal', 'cow'], n: { leg: 4, horn: 2, tail: 1, head: 1 }, f: { tame: true }, m: { weight: 4, height: 5, width: 3, length: 8 }, time: 11, tricks: ['kneel'], look: { kind: 'cow', bull: true } },
+    tull: { name: 'the schoolmistress’s tricycle', is: ['person'], n: { leg: 2, head: 1, wheel: 3 }, m: { weight: 1, height: 5 }, time: 8.4, tricks: ['wheeloff'], look: { kind: 'tricycle' } },
+    fitch: { name: 'Uncle Fitch the party clown', is: ['person', 'clown'], n: P2, f: { painted: true }, m: { weight: 1, height: 6 }, time: 17, tricks: ['scrub'], look: { kind: 'clowns' } },
+    dog: { name: 'Biscuit the Mayor’s dog', is: ['animal', 'dog'], n: { leg: 4, tail: 1, head: 1 }, f: { tame: true, loud: true }, m: { weight: 0, height: 1 }, time: 10.4, tricks: ['tail'], look: { kind: 'dog' } },
+    timber: { name: 'the timber wagon', is: ['vehicle', 'wagon'], n: { wheel: 6 }, f: { wooden: true }, m: { weight: 6, height: 7, width: 7, length: 20 }, carry: ['timber'], pull: 'horse', from: 'cobbe', time: 12, tricks: ['twooff'], look: { kind: 'longwagon', by: 'horse' } },
+    cheese: { name: 'the cheese cart', is: ['vehicle', 'cart'], n: { wheel: 2 }, f: { wooden: true }, m: { weight: 1, height: 4 }, carry: ['cheese'], pull: 'pony', from: 'cobbe', time: 21, tricks: ['loaf'], look: { kind: 'trap', by: 'pony', load: 'cheese' } },
+    engine: { name: 'the traction engine', is: ['vehicle', 'machine'], n: { wheel: 4, lamp: 2 }, f: { loud: true }, m: { weight: 8, height: 10, width: 7, length: 14 }, from: 'cobbe', time: 13, tricks: ['lampsout'], look: { kind: 'engine' } },
+    brewer: { name: 'the brewers’ dray', is: ['vehicle', 'cart'], n: { wheel: 4 }, f: { painted: true, loud: true }, m: { weight: 4, height: 7, width: 6, length: 12 }, carry: ['apples'], pull: 'horse', from: 'cobbe', time: 18, tricks: ['scrub'], look: { kind: 'dray', by: 'horse', load: 'barrels' } },
+    surveyor: { name: 'the surveyor from Cobbe', is: ['person', 'official'], n: P2, m: { weight: 1, height: 6 }, from: 'cobbe', time: 9, tricks: ['marry'], look: { kind: 'person', hat: 'bowler', coat: 'long', prop: 'chain' } },
+    wagon: { name: 'the circus wagon', is: ['vehicle', 'wagon', 'circus'], n: { wheel: 4, lamp: 2 }, f: { painted: true, striped: true, wooden: true }, m: { weight: 4, height: 11, width: 7, length: 16 }, pull: 'horse', from: 'elsewhere', time: 20, tricks: ['unhitch'], look: { kind: 'circuswagon', by: 'horse' }, say: { unhitch: 'Unhitches the horse. The clowns push.' } },
+    hortense: { name: 'Hortense the elephant', is: ['animal', 'elephant'], n: Object.assign({}, Q4), f: { tame: true }, m: { weight: 5, height: 10, width: 6, length: 11 }, from: 'elsewhere', time: 20.5, tricks: ['hat'], look: { kind: 'elephant' } },
+    clowns: { name: 'the six clowns', is: ['person', 'clown'], n: P2, f: { painted: true, loud: true }, m: { weight: 1, height: 6 }, group: 6, from: 'elsewhere', time: 19.5, tricks: ['aprons'], look: { kind: 'clowns' } },
+    calliope: { name: 'the steam organ', is: ['vehicle', 'machine'], n: { wheel: 4 }, f: { loud: true, painted: true }, m: { weight: 3, height: 9, width: 6, length: 10 }, from: 'elsewhere', time: 21, tricks: ['hush'], look: { kind: 'calliope' }, say: { hush: 'Plays one note. Very softly.' } },
+    lions: { name: 'the lion wagon', is: ['vehicle', 'wagon'], n: { wheel: 4 }, f: { loud: true, painted: true }, m: { weight: 3, height: 8, width: 6, length: 12 }, carry: ['lions'], pull: 'horse', from: 'elsewhere', time: 22, tricks: ['hide'], look: { kind: 'cage', by: 'horse' } },
+    tom: { name: 'Long Tom on stilts', is: ['person'], n: P2, m: { weight: 1, height: 14 }, from: 'elsewhere', time: 19, tricks: ['stilts'], look: { kind: 'stilts' } },
+    quist: { name: 'the circus lawyer', is: ['person', 'lawyer'], n: P2, m: { weight: 1, height: 6 }, from: 'elsewhere', time: 19.8, tricks: ['native'], look: { kind: 'person', hat: 'top', coat: 'tails', prop: 'case' } },
+    pony: { name: 'Nutmeg the circus pony', is: ['animal', 'pony', 'horse'], n: Object.assign({}, Q4), f: { tame: true, painted: true }, m: { weight: 1, height: 4 }, from: 'elsewhere', time: 19.2, tricks: ['scrub'], look: { kind: 'horse', plume: true } },
+    cannon: { name: 'the human cannonball', is: ['vehicle', 'machine'], n: { wheel: 2 }, f: { loud: true, painted: true }, m: { weight: 2, height: 5, width: 4, length: 9 }, from: 'elsewhere', time: 21.5, tricks: ['person'], look: { kind: 'cannon' }, say: { person: 'The cannonball is inside. It is a person.' } }
+  };
+  const CIRCUS = { wagon: 1, hortense: 1, clowns: 1, calliope: 1, lions: 1, tom: 1, quist: 1, pony: 1, cannon: 1 };
+
+  // =========================================================================
+  // A case: one sentence, a few words that may change, a crowd that must be sorted,
+  // and the residents who arrive next, each looking for the hole in the latest wording.
+  // =========================================================================
+  const AT = [{ place: 'bridge', w: {} }];
+  const ALL = { NOUN: 1, PART: 1, NUM: 1, COMP: 1, WITH: 1, ADJ: 1, ITEM: 1, TPREP: 1, TIME: 1, CONJ: 1, MEAS: 1, TOWN: 1, QUANT: 1, VERB: 1 };
+  function person(id, goal, over) {
+    const c = CAST[id], o = over || {}, tl = o.tricks || c.tricks || [];
+    return { id, goal, e: entity(c, o), tricks: tl.filter(t => TRICKS[t]).map(t => ({ id: t, fx: TRICKS[t].fx, need: TRICKS[t].need, say: (c.say && c.say[t]) || TRICKS[t].say })) };
   }
-  function residents(book, list) {
-    return list.filter(w => w && book.cast[w[0]]).map(([id, goal, over]) => {
-      const c = book.cast[id];
-      const o = over || {}, tl = o.tricks || c.tricks || [];
-      return { id, goal: goal || '', e: entity(c, o), tricks: tl.filter(t => book.tricks[t]).map(t => Object.assign({ id: t }, book.tricks[t], (c.say || {})[t] ? { say: c.say[t] } : {})) };
-    });
+  // 'pell+ goats- dog' → residents; + must get across, - must be kept out
+  function crowdOf(s, over) {
+    return (s || '').split(/\s+/).filter(Boolean).map(x => { const m = /^([a-z]+)([+-]?)$/.exec(x); if (!m || !CAST[m[1]]) throw new Error('who is ' + x); return person(m[1], m[2] === '-' ? 'no' : m[2] === '+' ? 'go' : '', (over || {})[m[1]]); });
   }
-  function build(book, c, hist, hard) {
-    const texts = c.ords.map(id => textOf(book, id, c.n, hist));
-    const at = c.at.map(a => ({ place: a[0], w: book.wardens[a[1]] || {}, warden: a[1] }));
-    const known = c.who.filter(w => w && book.cast[w[0]]), who = residents(book, known);
-    const star = (c.star || []).map(s => [known.findIndex(w => w[0] === s[0]), s[1]]).filter(s => s[0] >= 0);
-    const lock = c.ords.map(id => !!book.ords[id].sealed && !c.unseal);
-    let drawer = c.drawer.slice();
-    if (hard) drawer = drawer.concat(decoys(texts, at, who, star, drawer, 'erratum:' + c.n, lock));
-    return { c, texts, at, who, star, drawer, lock };
-  }
-  // Hard: three more words of the parts of speech on the page that solve nothing
-  function decoys(texts, at, who, star, drawer, seed, lock) {
-    const pos = {}; texts.forEach((t, o) => { if (!lock || !lock[o]) parse(t).slots.forEach(i => { pos[t[i].pos] = 1; }); });
-    const pool = K.rng(seed).shuffle(Object.keys(LEX).filter(w => pos[LEX[w].pos] && drawer.indexOf(w) < 0 && !texts.some(t => t.some(x => x.L === w))));
+  const KEYS = { stranger: 1, resident: 1, thing: 1 };          // words that sort everybody at once: only where a case asks for them
+  const wordsOf = pos => Object.keys(LEX).filter(w => LEX[w].pos === pos);
+  const ORDER = { NUM: (a, b) => LEX[a].v - LEX[b].v, TIME: (a, b) => LEX[a].v - LEX[b].v };
+  // The words that fan out from an open place: the authored ones, or those that change something for somebody here
+  function choices(texts, o, i, people, n, seed, given, keys) {
+    const t = texts[o][i], pos = t.pos;
+    if (given) return given.split(' ').filter(w => LEX[w] && LEX[w].pos === pos && w !== t.L).slice(0, n);
+    const r = K.rng(seed), sig = w => { const tt = texts.slice(); tt[o] = swap(texts[o], i, w); try { return day(tt, AT, people).who.map(x => x.out[0]).join(''); } catch (e) { return null; } };
+    const base = sig(t.L), seen = {}, groups = [];
+    r.shuffle(wordsOf(pos).filter(w => w !== t.L && (keys || !KEYS[w]))).forEach(w => { const s = sig(w); if (s == null) return; if (!seen[s]) { seen[s] = []; groups.push(s); } seen[s].push(w); });
     const out = [];
-    for (const w of pool) { if (out.length >= 3) break; if (!tries(texts, at, who, star, [w], lock).some(x => x.win)) out.push(w); }
+    groups.sort((a, b) => (a === base) - (b === base));
+    for (let round = 0; out.length < n && round < 12; round++) groups.forEach(s => { if (out.length < n && seen[s][round]) out.push(seen[s][round]); });
+    return out.sort(ORDER[pos] || (() => 0));
+  }
+  // spec: { s, open: 'cart two', who, pool, x: { id: over }, opts: { cart: 'goat cow' }, max }
+  function makeCase(spec, n, seed) {
+    const texts = [].concat(spec.s).map(tokens);
+    texts.forEach(t => parse(t));
+    const crowd = crowdOf(spec.who, spec.x), pool = crowdOf(spec.pool, spec.x), everyone = crowd.concat(pool);
+    const open = [];
+    (spec.open || '').split(' ').filter(Boolean).forEach(w => {
+      const [lem, k] = w.split('#'); let seen = 0;
+      texts.forEach((t, o) => t.forEach((x, i) => { if (x.L === lem && ++seen === (+k || 1) && parse(t).slots.indexOf(i) >= 0) open.push({ o, i }); }));
+    });
+    if (!open.length) throw new Error('nothing open in ' + spec.s);
+    open.forEach((p, q) => { p.orig = texts[p.o][p.i].L; p.opts = choices(texts, p.o, p.i, everyone, n || 6, (seed || 'c') + ':' + q, spec.opts && spec.opts[p.orig], spec.k); });
+    const C = { texts, open, crowd, pool, max: spec.max || 3 };
+    if (!fixes(C, texts, crowd).length) {                 // fewer words: one that sorts the first crowd must be there
+      const all = open.map((p, q) => choices(texts, p.o, p.i, everyone, 99, (seed || 'c') + ':' + q, null, spec.k));
+      for (let q = 0; q < open.length; q++) { const w = all[q].find(w => judgeAll(edit(texts, open[q], w), crowd).win); if (w) { open[q].opts[open[q].opts.length - 1] = w; open[q].opts.sort(ORDER[LEX[w].pos] || (() => 0)); break; } }
+    }
+    return C;
+  }
+  // the words one may put in an open place now: its options and its first word, not the one standing there
+  const menu = (C, texts, k) => { const p = C.open[k], now = texts[p.o][p.i].L; return [p.orig].concat(p.opts).filter((w, q, a) => w !== now && a.indexOf(w) === q); };
+  function edit(texts, p, w) { const t = texts.slice(); t[p.o] = swap(texts[p.o], p.i, w); return t; }
+  const judgeAll = (texts, people) => day(texts, AT, people);
+  // every one-word change that sorts these people
+  function fixes(C, texts, people) {
+    const out = [];
+    C.open.forEach((p, k) => menu(C, texts, k).forEach(w => { if (judgeAll(edit(texts, p, w), people).win) out.push({ k, w }); }));
     return out;
   }
-
-  const fmtTime = h => { const m = Math.round((h % 1) * 60), hh = Math.floor(h) % 24, ap = hh < 12 ? 'am' : 'pm', h12 = hh % 12 || 12; return m === 0 && hh === 0 ? 'midnight' : m === 0 && hh === 12 ? 'noon' : h12 + ':' + K.pad(m) + ' ' + ap; };
-
-  // =========================================================================
-  // Cases made by the rules, for the daily docket and the archive: random ordinances and residents, a chosen
-  // erratum that sorts them, kept only when one or two words of the drawer solve it and the rest nearly do.
-  // =========================================================================
-  const FORMS = [
-    ['No {NOUN} with more than {NUM} {PART} may cross the bridge.', 'A Matter of Parts'],
-    ['No {NOUN} may cross the bridge after {TIME}.', 'The Curfew'],
-    ['No {ADJ} {NOUN} may cross the bridge after {TIME}.', 'A Late Clause'],
-    ['No {NOUN} heavier than {NUM} tons may cross the bridge.', 'The Weight of the Law'],
-    ['No {NOUN} taller than {NUM} feet may cross the bridge before {TIME}.', 'Headroom'],
-    ['Only {NOUNS} may cross the bridge after {TIME}.', 'Only'],
-    ['No {NOUN} carrying {ITEM} may cross the bridge, unless it is {ADJ}.', 'Cargo'],
-    ['Every {NOUN} crossing the bridge must be {ADJ} after {TIME}.', 'Every One'],
-    ['No {NOUN} from {TOWN} may cross the bridge, unless carrying {ITEM}.', 'Neighbors'],
-    ['No {NOUN} in a group of more than {NUM} may cross the bridge.', 'Crowds'],
-    ['No {NOUN} without a {PART} may cross the bridge after {TIME}.', 'Lamps and Bells'],
-    ['No {NOUN} with {PART} or carrying {ITEM} may cross the bridge.', 'Either Or']
-  ];
-  const POOL = ['pell', 'ruddock', 'brill', 'hollins', 'mail', 'pike', 'goats', 'band', 'school', 'mayor', 'vicar', 'grinder', 'cows', 'sheep', 'hay', 'apples', 'flower', 'dog', 'timber', 'cheese', 'surveyor', 'brewer', 'engine', 'wagon', 'hortense', 'clowns', 'calliope', 'lions', 'tom', 'quist', 'pony', 'cannon', 'clementine', 'ambrose', 'clover'];
-  const KIND_TRICKS = { vehicle: ['wheeloff', 'backwards', 'late', 'early', 'unhitch', 'lamp', 'dump', 'scrub', 'lampsout'], person: ['split', 'backwards', 'late', 'loaf', 'flowers', 'hush', 'native', 'aprons', 'deputize'], animal: ['hop', 'backwards', 'tame', 'hornsoff', 'bell', 'sleep', 'tail'] };
-  const HOURS = [5.5, 6.5, 7.5, 9, 10.5, 12.5, 14, 15.5, 17, 18.5, 20, 21.5, 23];
-  function gen(book, seed, lvl) {
-    const r = K.rng(seed), at = [{ place: 'bridge', w: book.wardens.hobb, warden: 'hobb' }];
-    const of = pos => Object.keys(LEX).filter(w => LEX[w].pos === pos);
-    let best = null;
-    for (let tries0 = 0; tries0 < 70; tries0++) {
-      const n = 3 + Math.min(2, Math.floor(lvl / 2) + r.int(2)), ids = r.shuffle(POOL.filter(id => book.cast[id])).slice(0, n);
-      const list = ids.map(id => {
-        const c = book.cast[id], kind = c.is.indexOf('vehicle') >= 0 ? 'vehicle' : c.is.indexOf('animal') >= 0 ? 'animal' : 'person';
-        const tl = r.shuffle(KIND_TRICKS[kind].slice()).slice(0, r.int(Math.min(3, lvl + 1)));
-        if (id === 'hortense' && r() < 0.5) tl.push('hat');
-        return [id, '', { time: r.pick(HOURS), tricks: tl }];
-      });
-      const forms = [r.pick(FORMS)];
-      if (lvl >= 3 && r() < 0.5) forms.push(r.pick(FORMS));
-      let texts;
-      try {
-        texts = forms.map(f => tokens(f[0].replace(/\{(\w+)\}/g, (m, p) => (p === 'NOUNS' ? LEX[r.pick(of('NOUN'))].f[1] : r.pick(of(p))))));
-        texts.forEach(t => parse(t));
-      } catch (e) { continue; }
-      const who0 = residents(book, list);
-      // the erratum meant: one slot, one word
-      const slots = []; texts.forEach((t, o) => parse(t).slots.forEach(i => slots.push([o, i])));
-      const [o, i] = r.pick(slots), want = r.pick(of(texts[o][i].pos).filter(w => w !== texts[o][i].L));
-      if (!want) continue;
-      const t2 = texts.slice(); t2[o] = swap(texts[o], i, want);
-      const meant = day(t2, at, who0, []);
-      list.forEach((w, q) => { const out = meant.who[q].out; w[1] = out === 'stop' ? 'no' : out === 'pass' && r() < 0.35 ? 'calm' : 'go'; if (r() < 0.15 && out !== 'stop') w[1] = ''; });
-      if (!list.some(w => w[1] === 'no') || !list.some(w => w[1] === 'go' || w[1] === 'calm')) continue;
-      const who = residents(book, list);
-      if (day(texts, at, who, []).win) continue;
-      const kinds = {}; texts.forEach(t => parse(t).slots.forEach(q => { kinds[t[q].pos] = 1; }));
-      const others = r.shuffle(Object.keys(LEX).filter(w => kinds[LEX[w].pos] && w !== want && !texts.some(t => t.some(x => x.L === w)))).slice(0, 3 + Math.min(2, lvl));
-      const drawer = r.shuffle([want].concat(others));
-      const all = tries(texts, at, who, [], drawer), wins = all.filter(x => x.win);
-      if (!wins.length || wins.length > 2) continue;
-      let star = [];
-      if (wins.length === 2) {
-        const outs = wins.map(x => { const tt = texts.slice(); tt[x.o] = swap(texts[x.o], x.i, x.w); return day(tt, at, who, []).who; });
-        const q = who.findIndex((w, k) => w.goal === 'go' && outs[0][k].out !== outs[1][k].out);
-        if (q >= 0) star = [[q, 'calm']];
-      }
-      const near = all.filter(x => !x.win && x.miss === 1).length, trickUse = meant.who.filter(w => w.out === 'trick').length;
-      const score = near * 2 + trickUse * 3 + (star.length ? 3 : 0) + Object.keys(kinds).length + (wins.length === 1 ? 1 : 0) + r();
-      if (!best || score > best.score) best = { score, texts, list, who, drawer, star, form: forms[0][1] };
+  // who comes next: the first of the pool still to come whom the wording now lets down, and whom one word can sort
+  function nextComer(C, texts, crowd, gone) {
+    for (const r of C.pool) {
+      if (gone[r.id]) continue;
+      const all = crowd.concat([r]);
+      if (judgeAll(texts, all).win) continue;
+      if (fixes(C, texts, all).length) return r;
     }
-    if (!best) return gen(book, seed + '+', lvl);
-    const nm = id => book.cast[id].name, goals = g => best.list.filter(w => w[1] === g).map(w => nm(w[0]));
-    const go = goals('go').concat(goals('calm')), no = goals('no');
-    const nos = best.texts.map((t, k) => 300 + (K.hash(seed + k) % 600));
-    const c = {
-      title: best.form, nos,
-      intro: 'From the council’s drawer, an ordinance nobody has read in years, and the warden will read it to everybody today. ' + listOf(go) + (go.length > 1 ? ' need' : ' needs') + ' to get across; ' + listOf(no) + (no.length > 1 ? ' must not.' : ' must not.'),
-      head: r.pick(['ORDER AT THE BRIDGE', 'THE OLD LAW HOLDS', 'A QUIET DAY ON THE LUMM', 'ONE WORD, WELL CHOSEN', 'THE WARDEN SATISFIED']),
-      news: listOf(go) + (go.length > 1 ? ' crossed' : ' crossed') + ' and ' + listOf(no) + ' did not. Warden Hobb read the amended text twice, found nothing in it he could not count, and went home for his tea.',
-      starLine: 'Not a soul was kept waiting, either, which the Notice records with surprise.',
-      missLine: 'Somebody was kept waiting on the way, which a subtler word might have spared.'
-    };
-    return { c, texts: best.texts, at, who: best.who, star: best.star, drawer: best.drawer };
+    return null;
   }
-  const listOf = a => (a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  // anybody still to come who would get the better of this wording
+  const leaks = (C, texts, crowd, gone) => C.pool.filter(r => !gone[r.id] && !judgeAll(texts, crowd.concat([r])).win);
+
+  // The whole tree of good moves, for the tests and the par: → { rounds, best: fewest edits, tight: can end watertight }
+  function solve(C, limit) {
+    let nodes = 0;
+    function go(texts, crowd, gone, round) {
+      if (++nodes > (limit || 4000)) return { min: 9, max: 0, tight: false, loose: false, cut: true };
+      const fx = fixes(C, texts, crowd);
+      let best = { min: 9, max: 0, tight: false, loose: false };
+      for (const f of fx) {
+        const t2 = edit(texts, C.open[f.k], f.w);
+        const nx = round < C.max ? nextComer(C, t2, crowd, gone) : null;
+        let r;
+        if (nx) { const g2 = Object.assign({}, gone); g2[nx.id] = 1; const sub = go(t2, crowd.concat([nx]), g2, round + 1); r = { min: sub.min + 1, max: sub.max + 1, tight: sub.tight, loose: sub.loose, cut: sub.cut }; }
+        else { const lk = !!leaks(C, t2, crowd, gone).length; r = { min: 1, max: 1, tight: !lk, loose: lk }; }
+        best = { min: Math.min(best.min, r.min), max: Math.max(best.max, r.max), tight: best.tight || r.tight, loose: best.loose || r.loose, cut: best.cut || r.cut };
+      }
+      return best;
+    }
+    const r = go(C.texts, C.crowd, {}, 1);
+    r.nodes = nodes;
+    return r;
+  }
 
   // =========================================================================
-  // What is kept: the case reached, each solved case's erratum and star, tricks seen, endings, dailies, the archive
+  // The cases: the sentence, the words that may change, who stands at the bridge, who comes next.
+  // + must get across, - must be kept out. Found with a search over the town, then chosen and ordered by hand.
+  // =========================================================================
+  const CASES = [
+    { s: 'No cart may cross the bridge.', open: 'cart', who: 'pell+ goats-', pool: 'pony-', opts: { cart: 'goat sheep cow animal elephant hat' }, x: { goats: { tricks: [] } } },
+    { s: 'No painted vehicle may cross the bridge.', open: 'painted', who: 'flower+ calliope-', pool: 'wagon- goats+' },
+    { s: 'No cart may cross the bridge after dawn.', open: 'dawn', who: 'brewer+ hay+', pool: 'goats+ cheese-' },
+    { s: 'No vehicle with more than two wheels may cross the bridge.', open: 'two', who: 'pell+ ruddock+ timber-', pool: 'mail+', x: { timber: { tricks: ['wheeloff'] } } },
+    { s: 'Only carts may cross the bridge.', open: 'only cart', who: 'flower+ band+ ambrose+', pool: 'hollins+ dog+ quist-' },
+    { s: 'No cart may cross the bridge after dawn.', open: 'cart dawn', who: 'calliope- engine- fitch+', pool: 'brewer- vicar+ timber+' },
+    { s: 'No vehicle with more than two wheels may cross the bridge.', open: 'vehicle two', who: 'grinder+ engine+ wagon-', pool: 'lions- fitch+ ambrose+' },
+    { s: 'No loud person may cross the bridge.', open: 'loud person', who: 'apples+ brewer+ surveyor-', pool: 'clementine- clowns- baker+' },
+    { s: 'No animal heavier than three tons may cross the bridge.', open: 'animal three', who: 'hortense- vicar+ brewer-', pool: 'grinder+ mail+ lions-', k: 1 },
+    { s: 'No stranger may cross the bridge after dusk.', open: 'stranger dusk', who: 'engine+ tom- pony-', pool: 'band+ cheese+ quist-' },
+    { s: 'No wagon pulled by a horse may cross the bridge.', open: 'wagon horse', who: 'cheese- school+ grinder+', pool: 'hollins+ dog+ mail+' },
+    { s: 'No vehicle without a lamp may cross the bridge after dusk.', open: 'without dusk', who: 'timber+ pike+ brewer-', pool: 'surveyor+ hollins+ apples+' },
+    { s: 'No painted vehicle may cross the bridge after dusk.', open: 'painted vehicle dusk', who: 'wagon- grinder+ cheese-', pool: 'baker+ engine- ruddock+' },
+    { s: 'No vehicle with more than two wheels may cross the bridge after dusk.', open: 'vehicle two dusk', who: 'school+ flower+ timber-', pool: 'engine+ brill+ cows+' },
+    { s: 'No vehicle from Cobbe may cross the bridge, unless carrying bread.', open: 'vehicle Cobbe bread', who: 'calliope- wagon- brill+', pool: 'lions- baker+ cheese-' },
+    { s: 'No animal taller than eight feet may cross the bridge.', open: 'animal taller eight', who: 'hortense- cows+ dog+', pool: 'lions- engine+ fitch+', k: 1 },
+    { s: 'Only carts may cross the bridge before noon.', open: 'only cart noon', who: 'school- clementine- mail+', pool: 'tom- hollins+ hortense-' },
+    { s: 'No person in a group of more than two may cross the bridge.', open: 'person more two', who: 'hollins+ quist- band+', pool: 'goats- pony- sheep+', full: 1 },
+    { s: 'No loud machine may cross the bridge after teatime.', open: 'loud machine teatime', who: 'hay+ ambrose+ lions-', pool: 'brewer+ mayor+ wagon-' },
+    { s: 'Every vehicle crossing the bridge must have a lamp after dusk.', open: 'vehicle lamp dusk', who: 'hortense- timber+ dog+', pool: 'tom- brewer+ pony-', k: 1, full: 1 },
+    { s: 'No animal with horns may cross the bridge, unless it is tame.', open: 'animal horn tame', who: 'cheese+ goats+ ambrose-', pool: 'pony- vicar+ fitch+' },
+    { s: 'No wet vehicle may cross the bridge before noon.', open: 'wet vehicle noon', who: 'flower- goats+ ambrose+', pool: 'brill- timber- brewer+' },
+    { s: 'Every animal crossing the bridge must be tame.', open: 'animal tame', who: 'clowns- goats+ hay+', pool: 'sheep+ band+ tull-' },
+    { s: 'No clown may cross the bridge, unless carrying flowers.', open: 'clown flowers', who: 'pike+ quist- tom-', pool: 'dog- grinder- clowns-' },
+    { s: 'No stranger may cross the bridge before dawn, unless carrying mail.', open: 'stranger dawn mail', who: 'tom- pony- hay+', pool: 'school+ cheese+ calliope-' },
+    { s: 'No painted wagon may cross the bridge after dusk.', open: 'painted wagon after dusk', who: 'hay+ clowns- clementine+', pool: 'brewer+ mayor- quist- pike+', max: 4 },
+    { s: 'No animal heavier than three tons may cross the bridge after dusk.', open: 'animal heavier three dusk', who: 'wagon- pike+ hollins+', pool: 'tull+ cheese+ baker+ lions-', max: 4 },
+    { s: 'No vehicle with more than two wheels may cross the bridge after dusk, unless carrying bread.', open: 'vehicle two dusk bread', who: 'brewer- grinder+ hay+', pool: 'fitch+ brill+ flower+ lions-', max: 4 },
+    { s: ['No hat may cross the bridge.', 'A hat is anything wider than five feet.'], open: 'hat wider five', who: 'fitch- school+ tom-', pool: 'hortense- flower+ dog+ cows-', max: 4 },
+    { s: ['No circus may cross the bridge.', 'A circus is any wagon that is painted.'], open: 'wagon painted', who: 'baker+ timber- ambrose+', pool: 'vicar+ engine- fitch+ wagon-', max: 4 },
+    { s: 'Every person crossing the bridge must carry bread after dusk.', open: 'person bread dusk', who: 'hay+ clowns- cannon-', pool: 'vicar+ engine+ tom- lions-', max: 4, k: 1 },
+    { s: 'No creature with more than two legs may cross the bridge after dusk.', open: 'creature two leg dusk', who: 'ambrose+ quist- cheese+', pool: 'brill+ grinder+ tom- brewer+', max: 4 },
+    { s: 'Only carts with fewer than five wheels may cross the bridge after noon.', open: 'only fewer five noon', who: 'surveyor+ mayor- calliope-', pool: 'pike+ quist- vicar- brewer-', max: 4 },
+    { s: 'No wild animal may cross the bridge, unless pulled by a horse.', open: 'wild animal horse', who: 'school+ brill+ pony-', pool: 'surveyor+ goats+ hortense- cannon-', max: 4, k: 1 },
+    { s: 'No machine heavier than two tons may cross the bridge before dusk.', open: 'machine heavier two dusk', who: 'engine- baker+ calliope-', pool: 'lions- cannon- clowns- surveyor+', max: 4, k: 1 },
+    { s: 'No striped vehicle may cross the bridge, unless it is empty.', open: 'striped vehicle empty', who: 'brill+ wagon- fitch+', pool: 'mail- lions- cannon- ruddock+', max: 4, k: 1 },
+    { s: 'No person taller than seven feet may cross the bridge after teatime.', open: 'person taller seven teatime', who: 'tom- timber+ ruddock+', pool: 'pony- cows+ brill+ quist-', max: 4 },
+    { s: 'No vehicle may cross the bridge after dusk, unless it is lit.', open: 'vehicle dusk lit', who: 'cheese- wagon- ruddock+', pool: 'lions- apples+ clementine+ engine-', max: 4, k: 1 },
+    { s: 'No stranger in a group of more than three may cross the bridge.', open: 'stranger more three', who: 'wagon- flower+ engine-', pool: 'clowns- pike+ tull+ hortense-', max: 4 }
+  ];
+
+  // The daily: one of these a day, the same for everybody
+  const DAILY = [
+    { s: 'No cart may cross the bridge after dawn.', open: 'cart dawn', who: 'apples+ brewer+ cows-', pool: 'pony- surveyor+ vicar- ambrose-', max: 4 },
+    { s: 'No loud person may cross the bridge.', open: 'loud person', who: 'clowns- tom- engine+', pool: 'pell+ fitch+ goats- mayor-', max: 4 },
+    { s: 'No animal heavier than three tons may cross the bridge.', open: 'animal three', who: 'hortense- mayor+ timber-', pool: 'vicar+ hollins+ cannon- brill+', max: 4, k: 1 },
+    { s: 'No wagon pulled by a horse may cross the bridge.', open: 'wagon horse', who: 'ruddock+ pike+ wagon-', pool: 'goats+ cheese+ apples+ mail+', max: 4 },
+    { s: 'No vehicle with more than two wheels may cross the bridge after dusk.', open: 'vehicle two dusk', who: 'goats+ pell+ timber-', pool: 'flower+ brill+ ambrose+ hay+', max: 4 },
+    { s: 'No vehicle from Cobbe may cross the bridge, unless carrying bread.', open: 'vehicle Cobbe bread', who: 'dog+ calliope- ruddock+', pool: 'cheese- fitch+ apples+ mayor+', max: 4 },
+    { s: 'No animal taller than eight feet may cross the bridge.', open: 'animal taller eight', who: 'hortense- engine- vicar+', pool: 'dog+ band+ clowns- pony-', max: 4, k: 1 },
+    { s: 'Only carts may cross the bridge before noon.', open: 'only cart noon', who: 'vicar+ sheep- ambrose+', pool: 'brill- pike+ goats- hollins-', max: 4 },
+    { s: 'No person in a group of more than two may cross the bridge.', open: 'person more two', who: 'pell+ timber+ tull-', pool: 'cheese+ band- ruddock+ engine+', max: 4 },
+    { s: 'No loud machine may cross the bridge after teatime.', open: 'loud machine teatime', who: 'calliope- brill+ apples+', pool: 'wagon- engine+ fitch+ timber+', max: 4 },
+    { s: 'Every vehicle crossing the bridge must have a lamp after dusk.', open: 'vehicle lamp dusk', who: 'pony- baker+ calliope-', pool: 'cheese- tom- wagon- brill+', max: 4, k: 1 },
+    { s: 'Every animal crossing the bridge must be tame.', open: 'animal tame', who: 'goats+ school+ engine-', pool: 'mayor+ dog+ flower+ wagon-', max: 4 },
+    { s: 'No clown may cross the bridge, unless carrying flowers.', open: 'clown flowers', who: 'cheese- baker+ fitch+', pool: 'tull+ hollins+ grinder+ calliope-', max: 4 },
+    { s: 'No stranger may cross the bridge before dawn, unless carrying mail.', open: 'stranger dawn mail', who: 'brill+ pony- hay+', pool: 'pike+ surveyor+ cheese+ timber+', max: 4 },
+    { s: 'No vehicle with more than two wheels may cross the bridge after dusk, unless carrying bread.', open: 'vehicle two dusk bread', who: 'wagon- pike+ hollins-', pool: 'mail+ mayor+ flower+ cheese+', max: 4 },
+    { s: ['No hat may cross the bridge.', 'A hat is anything wider than five feet.'], open: 'hat wider five', who: 'cheese- pike+ mail+', pool: 'goats+ pony- quist- timber+', max: 4 },
+    { s: 'Every person crossing the bridge must carry bread after dusk.', open: 'person bread dusk', who: 'brill+ calliope- cannon-', pool: 'wagon- hortense- tom- lions-', max: 4, k: 1 },
+    { s: 'No creature with more than two legs may cross the bridge after dusk.', open: 'creature two leg dusk', who: 'vicar+ quist- apples+', pool: 'fitch- grinder+ pony- clowns-', max: 4 },
+    { s: 'Only carts with fewer than five wheels may cross the bridge after noon.', open: 'only fewer five noon', who: 'fitch+ wagon- pike+', pool: 'cheese- apples+ flower+ surveyor+', max: 4 },
+    { s: 'No wild animal may cross the bridge, unless pulled by a horse.', open: 'wild animal horse', who: 'fitch+ pell+ pony-', pool: 'hollins+ ambrose+ school+ dog+', max: 4, k: 1 },
+    { s: 'No machine heavier than two tons may cross the bridge before dusk.', open: 'machine heavier two dusk', who: 'brill+ calliope- hay+', pool: 'pike+ goats+ engine- lions-', max: 4, k: 1 },
+    { s: 'No striped vehicle may cross the bridge, unless it is empty.', open: 'striped vehicle empty', who: 'cheese- dog+ brill+', pool: 'ambrose+ wagon- engine- brewer+', max: 4, k: 1 },
+    { s: 'No person taller than seven feet may cross the bridge after teatime.', open: 'person taller seven teatime', who: 'calliope- mayor+ hollins+', pool: 'engine- brewer- apples+ band+', max: 4 },
+    { s: 'No vehicle may cross the bridge after dusk, unless it is lit.', open: 'vehicle dusk lit', who: 'brill+ ambrose+ cannon-', pool: 'cheese+ clementine+ tom- lions-', max: 4, k: 1 },
+    { s: 'No stranger in a group of more than three may cross the bridge.', open: 'stranger more three', who: 'vicar+ pony- hortense-', pool: 'calliope- clowns- cows+ clementine+', max: 4 },
+    { s: 'No cart may cross the bridge after dawn.', open: 'cart dawn', who: 'lions- dog+ engine+', pool: 'surveyor+ brewer+ calliope- timber+', max: 4 },
+    { s: 'No animal heavier than three tons may cross the bridge.', open: 'animal three', who: 'timber- ambrose+ brill+', pool: 'vicar+ wagon- brewer- cannon-', max: 4, k: 1 },
+    { s: 'No stranger may cross the bridge after dusk.', open: 'stranger dusk', who: 'hay+ pony- quist-', pool: 'school+ cows- sheep+ ambrose+', max: 4 },
+    { s: 'No wagon pulled by a horse may cross the bridge.', open: 'wagon horse', who: 'surveyor+ vicar+ wagon-', pool: 'pike+ mail+ mayor+ ambrose+', max: 4 },
+    { s: 'No vehicle from Cobbe may cross the bridge, unless carrying bread.', open: 'vehicle Cobbe bread', who: 'wagon- goats+ dog+', pool: 'pell+ timber- engine- brewer+', max: 4 },
+    { s: 'No animal taller than eight feet may cross the bridge.', open: 'animal taller eight', who: 'calliope- wagon- cows+', pool: 'tom- flower+ lions- ruddock+', max: 4, k: 1 },
+    { s: 'Only carts may cross the bridge before noon.', open: 'only cart noon', who: 'dog- mail+ brill+', pool: 'brewer+ clementine- clowns- pell+', max: 4 },
+    { s: 'No person in a group of more than two may cross the bridge.', open: 'person more two', who: 'tom- engine+ brill+', pool: 'clowns- pony- apples+ pike+', max: 4 },
+    { s: 'No loud machine may cross the bridge after teatime.', open: 'loud machine teatime', who: 'pike+ baker+ brewer-', pool: 'flower+ apples+ cheese- band+', max: 4 },
+    { s: 'Every vehicle crossing the bridge must have a lamp after dusk.', open: 'vehicle lamp dusk', who: 'pony- baker- brewer+', pool: 'hollins+ sheep- vicar- clementine+', max: 4, k: 1 },
+    { s: 'Every animal crossing the bridge must be tame.', open: 'animal tame', who: 'ruddock+ clowns- goats+', pool: 'band- tull+ apples+ cheese+', max: 4 },
+    { s: 'No clown may cross the bridge, unless carrying flowers.', open: 'clown flowers', who: 'hay- band+ engine-', pool: 'mail+ brewer- fitch+ timber-', max: 4 },
+    { s: 'No stranger may cross the bridge before dawn, unless carrying mail.', open: 'stranger dawn mail', who: 'calliope- band+ sheep+', pool: 'wagon- fitch+ cheese+ hollins+', max: 4 },
+    { s: 'No vehicle with more than two wheels may cross the bridge after dusk, unless carrying bread.', open: 'vehicle two dusk bread', who: 'sheep+ timber- ambrose+', pool: 'ruddock+ pike+ mail+ dog+', max: 4 },
+    { s: ['No hat may cross the bridge.', 'A hat is anything wider than five feet.'], open: 'hat wider five', who: 'timber+ pony- sheep-', pool: 'ambrose+ tom- dog- hollins+', max: 4 }
+  ];
+  function caseOf(spec, diff) {                          // easy: one newcomer fewer; hard: more words and one more newcomer
+    const C = makeCase(spec, diff === 'hard' ? 8 : 6, 'c');
+    if (diff === 'easy' && !spec.full) C.max = Math.max(1, C.max - 1);
+    if (diff === 'hard') C.max += 1;
+    return C;
+  }
+
+  // =========================================================================
+  // What is kept: stars of each case, tricks seen, dailies, the best roulette. Old saves (the case reached, errata) become stars.
   // =========================================================================
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   function clean(raw) {
     raw = isObj(raw) ? raw : {};
-    const o = { at: K.clamp(Math.floor(raw.at) || 1, 1, 999), res: {}, seen: {}, ends: {}, d: {}, arc: K.clamp(Math.floor(raw.arc) || 1, 1, 99999), as: {} };
-    if (isObj(raw.res)) Object.keys(raw.res).forEach(n => { const r = raw.res[n]; if (/^\d{1,3}$/.test(n) && isObj(r) && Array.isArray(r.w) && r.w.length === 3 && typeof r.w[0] === 'string' && r.w[0].length < 12 && Number.isInteger(r.w[1]) && r.w[1] >= 0 && r.w[1] < 80 && typeof r.w[2] === 'string' && LEX[r.w[2]]) o.res[n] = { w: r.w.slice(), s: r.s ? 1 : 0 }; });
-    ['seen', 'ends'].forEach(k => { if (isObj(raw[k])) Object.keys(raw[k]).forEach(x => { if (/^[a-z0-9]{1,16}$/.test(x) && raw[k][x]) o[k][x] = 1; }); });
-    if (isObj(raw.d)) Object.keys(raw.d).forEach(x => { if (/^\d{4}-\d\d-\d\d$/.test(x) && raw.d[x] > 0) o.d[x] = raw.d[x] > 1 ? 2 : 1; });
-    if (isObj(raw.as)) Object.keys(raw.as).forEach(x => { if (/^\d{1,5}$/.test(x) && raw.as[x] > 0) o.as[x] = raw.as[x] > 1 ? 2 : 1; });
+    const o = { v: 2, s: {}, seen: {}, d: {}, rb: 0 }, inCase = n => /^\d{1,3}$/.test(n) && +n >= 1 && +n <= CASES.length;
+    if (raw.v === 2 && isObj(raw.s)) Object.keys(raw.s).forEach(n => { const v = Math.floor(raw.s[n]); if (inCase(n) && v >= 1) o.s[n] = Math.min(3, v); });
+    else if (isObj(raw.res)) Object.keys(raw.res).forEach(n => { const r = raw.res[n]; if (inCase(n) && isObj(r)) o.s[n] = r.s ? 2 : 1; });
+    if (isObj(raw.seen)) Object.keys(raw.seen).forEach(t => { if (TRICKS[t] && raw.seen[t]) o.seen[t] = 1; });
+    if (isObj(raw.d)) Object.keys(raw.d).forEach(x => { const v = Math.floor(raw.d[x]); if (/^\d{4}-\d\d-\d\d$/.test(x) && v > 0) o.d[x] = Math.min(3, v); });
+    o.rb = K.clamp(Math.floor(raw.rb) || 0, 0, 9999);
     return o;
   }
   function merge(a, b) {
-    const o = { at: Math.max(a.at, b.at), res: {}, seen: Object.assign({}, a.seen, b.seen), ends: Object.assign({}, a.ends, b.ends), d: Object.assign({}, a.d), arc: Math.max(a.arc, b.arc), as: Object.assign({}, a.as) };
-    const keys = Object.keys(a.res).concat(Object.keys(b.res));
-    keys.forEach(n => { const x = a.res[n], y = b.res[n]; o.res[n] = !x ? y : !y ? x : x.s !== y.s ? (x.s > y.s ? x : y) : JSON.stringify(x) >= JSON.stringify(y) ? x : y; });
-    Object.keys(b.d).forEach(k => { o.d[k] = Math.max(o.d[k] || 0, b.d[k]); });
-    Object.keys(b.as).forEach(k => { o.as[k] = Math.max(o.as[k] || 0, b.as[k]); });
+    const o = { v: 2, s: Object.assign({}, a.s), seen: Object.assign({}, a.seen, b.seen), d: Object.assign({}, a.d), rb: Math.max(a.rb, b.rb) };
+    Object.keys(b.s).forEach(n => { o.s[n] = Math.max(o.s[n] || 0, b.s[n]); });
+    Object.keys(b.d).forEach(n => { o.d[n] = Math.max(o.d[n] || 0, b.d[n]); });
     return o;
   }
-  const hist = st => { const h = {}; Object.keys(st.res).forEach(n => { h[n] = st.res[n].w; }); return h; };
 
-  const Rules = { flat, textOf, residents, build, decoys, gen, clean, merge, hist, LEX, SURF, POS_NAME, words, tokens, surface, render, parse, makeLaw, judge, entity, apply, day, tries, swap, fmtTime, PULLERS, ADJ };
+  const Rules = { LEX, TRICKS, CAST, CIRCUS, CASES, DAILY, tokens, render, surface, parse, day, swap, entity, apply, person, crowdOf, choices, makeCase, caseOf, menu, edit, fixes, nextComer, leaks, solve, judgeAll, clean, merge };
   if (NODE) { module.exports = Rules; return; }
   if (typeof window.Cade === 'undefined') return;
-  const Gen = { make: (seed, lvl) => gen(BOOK, seed, lvl) };
 
   // =========================================================================
   // Wood engravings, drawn in code: cream paper, ink lines, hatching for shade, one vermilion.
@@ -810,789 +942,718 @@
   })();
 
   // =========================================================================
-  // The widget
+  // The street
   // =========================================================================
   Cade.loadCSS('erratum.css');
-  const ID = 'erratum', BOOK_URL = './txt/widgets/erratum/erratum-book.js';
-  let BOOK = null, CASES = null;
-  const MONTHS = ['March', 'April', 'May', 'June', 'July', 'August'];
-  const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  // the day of a case in the three hundredth year of the bridge: ten cases a month, a few days apart
-  function dateOf(n) { const m = Math.floor((n - 1) / 10), d = 2 + ((n - 1) % 10) * 3; return DAYS[(n * 3 + m) % 7] + ', ' + MONTHS[Math.min(5, m)] + ' ' + d; }
-  const GOAL = { go: 'Must get across', no: 'Must be stopped', calm: 'Must not be bothered' };
-  const GLYPH = { go: '→', no: '✕', calm: '◡' };
-  const ORN = '<svg class="er-orn" viewBox="0 0 120 14" aria-hidden="true"><path d="M4 7h44M72 7h44" stroke="currentColor" stroke-width="1"/><path d="M60 2l5 5-5 5-5-5z" fill="currentColor"/><circle cx="50" cy="7" r="1.6" fill="currentColor"/><circle cx="70" cy="7" r="1.6" fill="currentColor"/></svg>';
-  const esc = s => K.esc(String(s == null ? '' : s));
-  // a few words of story may carry *emphasis* and [Name] in small capitals
-  const prose = s => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/\[([^\]]+)\]/g, '<span class="er-who">$1</span>');
-  const paras = s => (s || '').split(/\n+/).filter(Boolean).map(p => '<p>' + prose(p) + '</p>').join('');
+  const ID = 'erratum';
+  const SPEED = { normal: 1, fast: 1.7 };
+  const fmtTime = h => { const m = Math.round((h % 1) * 60), hh = Math.floor(h) % 24, ap = hh < 12 ? 'am' : 'pm', h12 = hh % 12 || 12; return hh === 0 && m === 0 ? 'midnight' : hh === 12 && m === 0 ? 'noon' : h12 + (m ? ':' + K.pad(m) : '') + ' ' + ap; };
+  const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 
   function open() {
-    if (BOOK) return start();
-    K.load(BOOK_URL).then(() => { BOOK = window.__erratumBook; CASES = flat(BOOK); start(); }).catch(() => K.toast('The ordinance book would not open', 'error'));
-  }
-
-  function start() {
+    const today = K.dayKey();
     const F = K.panel({
-      id: ID, title: '🎪 The Erratum', game: true, sound: true, size: [1000, 720],
+      id: ID, title: '🎪 The Erratum', game: true, sound: true, size: [460, 780],
       html: `
-        <div class="er-left">
-          <div class="er-paper" aria-label="Today’s ordinances"></div>
-          <div class="er-drawer" role="group" aria-label="Words to choose from"></div>
+        <div class="ck-stats">
+          <div class="ck-stat"><span class="ck-k" data-k="a">Case</span><b class="ck-v" data-v="a"></b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="b">Round</span><b class="ck-v" data-v="b"></b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="c">Tries</span><b class="ck-v" data-v="c"></b></div>
         </div>
-        <div class="er-scene"><canvas class="ck-hold" role="img"></canvas></div>
-        <div class="er-side" aria-label="The docket"></div>
-        <div class="ck-bar">
-          <button class="ck-tool" data-act="docket">${K.icon('users')}Docket</button>
-          <button class="ck-tool" data-act="clear">${K.icon('undo')}Clear</button>
-          <button class="ck-tool go" data-act="publish">${K.icon('check')}<span>Publish</span></button>
-        </div>`,
-      head: [{ id: 'journal', icon: 'book', title: 'Journal', run: () => journal() }, { id: 'settings', icon: 'sliders', title: 'Settings', run: () => settings() }],
+        <div class="ck-stage er-street"><canvas class="ck-hold" role="img" aria-label="The bridge"></canvas><div class="er-sign" role="group" aria-label="The law"></div></div>
+        <div class="er-fan" role="group" aria-label="Words for this place" hidden></div>`,
+      head: [{ id: 'levels', icon: 'grid', title: 'Cases', run: () => levels() }, { id: 'settings', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
-        { label: 'Cases', icon: 'grid', run: () => casesSheet() },
-        G && G.mode === 'book' ? { label: D.state.d[today] ? 'Daily docket: done' : 'Daily docket', icon: 'calendar', run: () => startDaily() } : { label: 'Back to case ' + P.cur, icon: 'left', run: () => startCase(P.cur) },
-        G && G.mode !== 'arc' ? { label: 'The archive', icon: 'layers', off: D.state.at <= 10, run: () => startArc(D.state.arc) } : null],
-      help: `<p>Each day you may publish one <b>erratum</b>: one word of one ordinance, replaced by a word from the drawer.</p>
-        <p>Tap a dotted word, then the word that should be there (or drag it up). Words only fit where words of their kind stand.</p>
-        <p><b>Docket</b> says who must get across, who must be stopped and who must not be bothered. Tap anyone on the street to read about them.</p>
-        <p>Then <b>Publish</b>. Everybody reads the new text literally, and whoever is stopped tries a trick the wording allows.</p>
-        <p>A subtler word that also spares the one marked with a star earns the star.</p>
-        <p>Keys: <kbd>←</kbd> <kbd>→</kbd> pick a word, <kbd>1</kbd>–<kbd>9</kbd> a word of the drawer, <kbd>Enter</kbd> publish, <kbd>C</kbd> clear, <kbd>D</kbd> docket.</p>`,
-      layout, save, back: () => { if (G && (G.sel || G.pick)) { G.sel = G.pick = null; paint(); return true; } return false; },
+        { label: D.state.d[today] ? 'Daily case: done' : 'Daily case', icon: 'calendar', run: () => startDaily() },
+        { label: 'Ordinance roulette', icon: 'clock', run: () => startRoulette() },
+        G && G.mode !== 'case' ? { label: 'Back to case ' + P.cur, icon: 'left', run: () => startCase(P.cur) } : null
+      ],
+      help: `<p>Tap a dotted word on the sign and pick another. Everybody tries the new law at once.</p>
+        <p><b>→</b> must get across the bridge, <b>⊘</b> must be kept out. A filled red mark is wrong.</p>
+        <p>When all are right, somebody new arrives and looks for a hole in your wording.</p>
+        <p>Stars: solved · in few tries · watertight (nobody still to come could slip through).</p>
+        <p>Tap the street to hurry. Keys: <kbd>←</kbd> <kbd>→</kbd> a word, <kbd>1</kbd>–<kbd>9</kbd> pick, <kbd>Space</kbd> hurry.</p>`,
+      layout, save,
+      back: () => { if (fan) { closeFan(); return true; } return false; },
       keys(k) {
         if (!G) return false;
-        if (G.phase === 'play') { if (k === ' ' || k === 'Enter' || k === 's') { skip(); return true; } return false; }
-        const slots = allSlots();
-        if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowDown' || k === 'ArrowUp') {
-          const d = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1, at = G.sel ? slots.findIndex(s => s.o === G.sel.o && s.i === G.sel.i) : -1;
-          const s = slots[(at + d + slots.length) % slots.length]; if (s) { G.sel = { o: s.o, i: s.i }; G.pick = null; paint(); focusSlot(); } return true;
-        }
-        if (/^[1-9]$/.test(k)) { const w = G.b.drawer[+k - 1]; if (w) chip(w); return true; }
-        const act = { enter: 'publish', c: 'clear', backspace: 'clear', delete: 'clear', d: 'docket', j: 'journal', p: 'publish' }[k.toLowerCase()];
-        if (act === 'journal') { journal(); return true; }
-        if (act) { acts[act](); return true; }
+        if (k === ' ' || k === 'Enter') { if (RUN) { hurry(); return true; } if (fan && fan.sel >= 0) { choose(fan.words[fan.sel]); return true; } return false; }
+        if (k === 'ArrowRight' || k === 'ArrowLeft') { const n = G.C.open.length, at = fan ? fan.k : -1, rt = k === 'ArrowRight'; openFan(at < 0 ? (rt ? 0 : n - 1) : (at + (rt ? 1 : n - 1)) % n); return true; }
+        if (fan && (k === 'ArrowDown' || k === 'ArrowUp')) { fan.sel = (fan.sel + (k === 'ArrowDown' ? 1 : fan.words.length - 1)) % fan.words.length; paintFan(); return true; }
+        if (fan && /^[1-9]$/.test(k)) { const w = fan.words[+k - 1]; if (w) choose(w); return true; }
         return false;
       }
     });
     if (!F) return;
-    const today = K.dayKey();
-    const D = F.follow(K.data(ID, { clean, merge }), () => { if (G && G.phase !== 'play') { if (G.mode === 'book') { const c = G.c; G.b = build(BOOK, CASES[c.n - 1], hist(D.state), hard()); } paint(); } });
-    const P = K.prefs(ID, { diff: 'normal', speed: 1, big: 0, cur: 1, mode: 'book', draft: null, shut: 0, fails: {}, chap: -1, opened: 0 });
+    const D = F.follow(K.data(ID, { clean, merge }), () => hud());
+    const P = K.prefs(ID, { diff: 'normal', speed: 'normal', cur: 1, mode: 'case', rb: 0 });
     const C = F.canvas(F.q('canvas')), L = F.loop(step, false);
-    const paper = F.q('.er-paper'), drawerEl = F.q('.er-drawer');
-    let G = null;           // { mode, n | day | arc, c, b, err: { o, i, w } | null, sel, pick, phase: 'edit' | 'play', res }
-    let SC = null;          // the street while it plays
-    const hard = () => P.diff === 'hard', relaxed = () => P.diff === 'relaxed';
-    F.root.classList.toggle('er-big', !!P.big);
+    const signEl = F.q('.er-sign'), fanEl = F.q('.er-fan');
+    let G = null;          // the case at hand: { mode, n, spec, C, texts, crowd, gone, round, tries, res, done }
+    let RUN = null;        // the street while it moves
+    let fan = null;        // { k, words, sel }
+    let bg = null;         // the scenery, drawn once per size
+    let pose = {};         // where each resident stands now: id → { x, y, k, face, e, walk, back }
+    let lit = {};          // tokens on the sign that decided the last verdict
+    let fx = [];           // dust, paint, stamps, bubbles: { kind, x, y, t, d, … }
+    let streak = 0;        // good verdicts in a row: the pitch climbs
 
-    // ---- a case
-    function startCase(n, quiet) {
-      n = K.clamp(n | 0, 1, Math.min(CASES.length, D.state.at));
-      const c = CASES[n - 1];
-      G = { mode: 'book', n, c, b: build(BOOK, c, hist(D.state), hard()), err: null, sel: null, pick: null, phase: 'edit' };
-      P.set('cur', n); P.set('mode', 'book');
-      afterStart(quiet);
-      if (!quiet && c.k === 0 && P.chap < c.ch) { P.set('chap', c.ch); if (c.ch > 0) chapterSheet(c.ch); }
+    // ---- starting
+    const diffOf = () => (G && G.mode !== 'case' ? 'normal' : P.diff);
+    function begin(o) {
+      closeFan(); F.unsheet(); stopRun();
+      G = Object.assign({ gone: {}, round: 1, tries: 0, done: false }, o);
+      G.texts = G.C.texts; G.crowd = G.C.crowd.slice(); G.res = judgeAll(G.texts, G.crowd);
+      pose = {}; fx = []; lit = {}; streak = 0;
+      layout(); settle(true); paintSign(); hud(); draw();
+      if (G.mode === 'case' && G.n === 1 && !G.tries) F.coach('Tap a word on the sign', 'w', { at: 'top' });
     }
-    function startDaily() { const g = Gen.make('daily:' + today, 2 + K.rng('d:' + today).int(3)); G = { mode: 'daily', day: today, c: g.c, b: g, err: null, sel: null, pick: null, phase: 'edit' }; if (hard()) G.b.drawer = G.b.drawer.concat(decoys(g.texts, g.at, g.who, g.star, g.drawer, 'd' + today)); P.set('mode', 'daily'); afterStart(); }
-    function startArc(n) { const g = Gen.make('arc:' + n, 1 + Math.min(4, Math.floor(n / 6))); g.c.title = 'Archive No. ' + n; G = { mode: 'arc', arc: n, c: g.c, b: g, err: null, sel: null, pick: null, phase: 'edit' }; if (hard()) G.b.drawer = G.b.drawer.concat(decoys(g.texts, g.at, g.who, g.star, g.drawer, 'a' + n)); P.set('mode', 'arc'); afterStart(); }
-    function afterStart(quiet) {
-      F.unsheet(); stopScene();
-      const d = P.draft;
-      if (d && d.key === key() && G.b.texts[d.o] && fits(d.o, d.i, d.w)) G.err = { o: d.o, i: d.i, w: d.w };
-      paint(true); layout();
-      if (G.mode === 'book' && G.n === 1 && !G.err) F.coach('Tap the word that is wrong', 'a');
+    function startCase(n) {
+      n = K.clamp(n | 0, 1, CASES.length);
+      P.set('cur', n); P.set('mode', 'case');
+      begin({ mode: 'case', n, spec: CASES[n - 1], C: caseOf(CASES[n - 1], P.diff) });
     }
-    const key = () => (G.mode === 'book' ? 'b' + G.n : G.mode === 'daily' ? 'd' + G.day : 'a' + G.arc);
-    function save() { if (G && G.phase === 'edit') P.set('draft', G.err ? { key: key(), o: G.err.o, i: G.err.i, w: G.err.w } : null); }
+    function startDaily() {
+      const spec = DAILY[((K.dayNo(today) % DAILY.length) + DAILY.length) % DAILY.length];
+      P.set('mode', 'daily');
+      begin({ mode: 'daily', day: today, spec, C: caseOf(spec, 'normal') });
+    }
+    // Roulette: a random law, a random crowd, sixty seconds; every crowd sorted brings the next one who finds a hole
+    function startRoulette() {
+      const r = K.rng(Date.now() + ':' + Math.random());
+      for (let a = 0; a < 60; a++) {
+        const base = r.pick(CASES.slice(5)), ids = r.shuffle(Object.keys(CAST)).slice(0, 2);
+        const spec = { s: base.s, open: base.open, k: base.k, who: ids.map(id => id + goalFor(id, r)).join(' '), pool: '' };
+        let Cs; try { Cs = makeCase(spec, 6, 'c'); } catch (e) { continue; }
+        if (judgeAll(Cs.texts, Cs.crowd).win || !fixes(Cs, Cs.texts, Cs.crowd).length) continue;
+        P.set('mode', 'roulette');
+        begin({ mode: 'roulette', spec, C: Cs, r, score: 0, left: 60, t0: 0 });
+        return;
+      }
+      startCase(P.cur);
+    }
+    const goalFor = (id, r) => (CIRCUS[id] ? '-' : r() < (CAST[id].is.indexOf('vehicle') >= 0 && CAST[id].from !== 'cobbe' ? 0.9 : 0.6) ? '+' : '-');
+    function save() { }
 
-    // ---- the words
-    const fits = (o, i, w) => { const t = G.b.texts[o] && G.b.texts[o][i]; return !!(t && !(G.b.lock && G.b.lock[o]) && t.pos && LEX[w] && LEX[w].pos === t.pos && t.L !== w && parse(G.b.texts[o]).slots.indexOf(i) >= 0); };
-    function allSlots() { const out = []; G.b.texts.forEach((t, o) => { if (!(G.b.lock && G.b.lock[o])) parse(t).slots.forEach(i => out.push({ o, i })); }); return out; }
-    function textsNow() { const t = G.b.texts.slice(); if (G.err) t[G.err.o] = swap(t[G.err.o], G.err.i, G.err.w); return t; }
-    function place(o, i, w) {
-      G.err = { o, i, w }; G.sel = G.pick = null; G.fresh = true;
-      F.play('put'); F.buzz(8); save(); paint();
-      if (G.mode === 'book' && G.n === 1) { F.coach.done(); F.coach('Now publish it', 'c'); }
-      F.say('For ' + surface(G.b.texts[o], i) + ' read ' + w);
-    }
-    function slotTap(o, i) {
-      if (G.phase !== 'edit') return;
-      if (G.err && G.err.o === o && G.err.i === i) { G.err = null; G.sel = { o, i }; F.play('slide'); save(); paint(); return; }
-      if (G.pick && fits(o, i, G.pick)) { place(o, i, G.pick); return; }
-      G.sel = G.sel && G.sel.o === o && G.sel.i === i ? null : { o, i }; G.pick = null;
-      F.play('tap'); paint();
-      if (G.mode === 'book' && G.n === 1 && G.sel) { F.coach.done(); F.coach('Now tap the word that should be there', 'b'); }
-    }
-    function chip(w) {
-      if (G.phase !== 'edit') return;
-      if (G.sel && fits(G.sel.o, G.sel.i, w)) { place(G.sel.o, G.sel.i, w); return; }
-      G.pick = G.pick === w ? null : w; G.sel = null; F.play('pick'); paint();
-    }
-
-    // ---- the page: masthead, dispatch, ordinances; the drawer
-    function paint(first) {
+    // ---- the bar on top: three things
+    function hud() {
       if (!G) return;
-      const c = G.c, b = G.b, hst = G.mode === 'book' ? hist(D.state) : {};
-      const when = G.mode === 'book' ? dateOf(G.n) : G.mode === 'daily' ? new Date(today + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : 'From the archive';
-      const label = G.mode === 'book' ? 'Case ' + G.n : G.mode === 'daily' ? 'Daily' : 'Archive';
-      let h = `<div class="er-mast"><b>${esc(label)}</b><span class="er-title">${esc(c.title || '')}</span><span class="er-when">${esc(when)}</span></div>`;
-      if (c.intro) h += `<div class="er-dispatch${P.shut ? ' shut' : ''}${G.full ? ' full' : ''}"><span>${prose(c.intro)}</span><button type="button" data-shut aria-label="${P.shut ? 'Show' : 'Hide'} the dispatch">${K.icon(P.shut ? 'down' : 'up')}</button></div>`;
-      const lit = G.lit || {}, tN = textsNow();
-      b.texts.forEach((toks, o) => {
-        const id = G.mode === 'book' ? c.ords[o] : null, no = id ? BOOK.ords[id].no : (c.nos || [])[o] || o + 1;
-        const old = id ? oldWords(id, G.n, hst) : {};
-        const sealed = b.lock && b.lock[o], slots = sealed ? [] : parse(toks).slots, mine = G.err && G.err.o === o ? G.err : null, show = mine ? tN[o] : toks;
-        let p = '';
-        show.forEach((t, i) => {
-          const sp = /^[.,;:]$/.test(t.s) ? '' : (i ? ' ' : '');
-          const s = surface(show, i), isSlot = slots.indexOf(i) >= 0, L2 = lit[o + ':' + i] ? ' lit' : '';
-          if (mine && mine.i === i) { p += sp + `<button type="button" class="er-w er-fix${G.fresh ? ' fresh' : ''}${L2}" data-o="${o}" data-i="${i}" aria-label="${esc(surface(toks, i))} replaced by ${esc(s)}"><s>${esc(surface(toks, i))}</s><ins>${esc(s)}</ins></button>`; return; }
-          if (!isSlot) { p += sp + esc(s); return; }
-          const on = G.sel && G.sel.o === o && G.sel.i === i, fit = G.pick && fits(o, i, G.pick);
-          const inner = old[i] ? `<span class="er-fix old"><s>${esc(old[i])}</s><ins>${esc(s)}</ins></span>` : esc(s);
-          p += sp + `<button type="button" class="er-w${on ? ' on' : ''}${fit ? ' fits' : ''}${L2}" data-o="${o}" data-i="${i}"${on ? ' aria-pressed="true"' : ''}>${inner}</button>`;
-        });
-        const amended = Object.keys(old).length;
-        h += `<div class="er-ord${sealed ? ' sealed' : ''}" data-o="${o}"><span class="er-no">Ordinance No. ${esc(no)}${amended ? ' <em>· as amended</em>' : ''}${sealed ? ' <em>· sealed</em>' : ''}</span><p class="er-text">${p}</p>${sealed ? '<i class="er-seal" aria-hidden="true"></i>' : ''}</div>`;
-      });
-      const order = b.who.map((w, i) => i).sort((x, y) => b.who[x].e.time - b.who[y].e.time);
-      h += '<div class="er-today">' + order.map(i => { const w = b.who[i], st = b.star.find(x => x[0] === i), gl = w.goal || (st && st[1]); return gl ? `<button type="button" class="er-wh ${gl}" data-who="${i}"><i>${GLYPH[gl]}</i>${esc(shortOf(w.id))}${st ? ' <b class="er-st">★</b>' : ''}</button>` : ''; }).join('') + '</div>';
-      paper.innerHTML = h; G.fresh = false;
-      // the drawer
-      const used = G.err ? G.err.w : null;
-      drawerEl.innerHTML = b.drawer.map((w, k) => {
-        const off = G.phase !== 'edit' || (G.sel && !fits(G.sel.o, G.sel.i, w));
-        return `<button type="button" class="er-chip${G.pick === w ? ' on' : ''}${used === w ? ' used' : ''}" data-w="${esc(w)}"${off ? ' disabled' : ''} aria-label="${esc(w)}, a ${esc(POS_NAME[LEX[w].pos])}">${esc(LEX[w].f[LEX[w].pos === 'NOUN' && G.b.texts.some(t => t.some(x => x.pos === 'NOUN' && x.form === 1)) ? 0 : 0])}<small>${esc(POS_NAME[LEX[w].pos])}</small></button>`;
-      }).join('');
-      const pub = F.q('[data-act="publish"]');
-      pub.querySelector('span').textContent = G.phase === 'play' ? 'Skip' : 'Publish';
-      pub.disabled = G.phase === 'edit' && !G.err;
-      F.q('[data-act="clear"]').disabled = G.phase !== 'edit' || !G.err;
-      F.q('[data-act="docket"]').disabled = false;
-      if (first) paper.scrollTop = 0;
-      side();
-      drawStreet();
+      const set = (k, label, v) => { F.q(`[data-k="${k}"]`).textContent = label; F.q(`[data-v="${k}"]`).innerHTML = v; };
+      if (G.mode === 'roulette') {
+        set('a', 'Time', K.clock(Math.max(0, Math.ceil(G.left)) * 1000));
+        set('b', 'Sorted', String(G.score));
+        set('c', 'Best', String(Math.max(P.rb || 0, D.state.rb || 0)));
+        return;
+      }
+      set('a', G.mode === 'daily' ? 'Daily' : 'Case', G.mode === 'daily' ? '★'.repeat(D.state.d[today] || 0) || '·' : String(G.n));
+      const dots = []; for (let q = 1; q <= G.C.max; q++) dots.push(`<i class="${q < G.round || (q === G.round && G.done) ? 'on' : q === G.round ? 'now' : ''}"></i>`);
+      set('b', 'Round', `<span class="er-dots" aria-label="Round ${G.round} of at most ${G.C.max}">${dots.join('')}</span>`);
+      set('c', 'Tries', String(G.tries));
     }
-    // the words earlier errata replaced: { token: the word as it was }
-    function oldWords(id, n, hst) {
-      const out = {}; let t = tokens(BOOK.ords[id].text);
-      Object.keys(hst).map(Number).filter(m => m < n).sort((a, b) => a - b).forEach(m => { const h = hst[m]; if (h[0] === id && t[h[1]] && t[h[1]].pos && LEX[h[2]] && LEX[h[2]].pos === t[h[1]].pos) { if (out[h[1]] == null) out[h[1]] = surface(t, h[1]); t = swap(t, h[1], h[2]); } });
-      Object.keys(out).forEach(i => { if (out[i] === surface(t, +i)) delete out[i]; });
+
+    // ---- the sign: the law, its open words dotted
+    const openAt = (o, i) => G.C.open.findIndex(p => p.o === o && p.i === i);
+    function paintSign() {
+      if (!G) return;
+      signEl.innerHTML = G.texts.map((t, o) => '<p class="er-law' + (o ? ' er-def' : '') + '">' + t.map((x, i) => {
+        const sp = /^[.,;:]$/.test(x.s) ? '' : (i ? ' ' : ''), s = K.esc(surface(t, i)), k = openAt(o, i), L2 = lit[o + ':' + i] ? ' lit' : '';
+        if (k < 0) return sp + `<span data-t="${o}:${i}" class="${L2}">${s}</span>`;
+        const ch = x.L !== G.C.open[k].orig ? ' ch' : '', on = fan && fan.k === k ? ' on' : '';
+        return sp + `<button type="button" class="er-w${ch}${on}${L2}" data-k="${k}" data-t="${o}:${i}" aria-haspopup="true"${on ? ' aria-expanded="true"' : ''}>${s}</button>`;
+      }).join('') + '</p>').join('');
+    }
+    function light(t) {
+      lit = {}; (t || []).forEach(([o, i]) => { if (o >= 0) lit[o + ':' + i] = 1; });
+      F.qa('.er-sign [data-t]').forEach(el => el.classList.toggle('lit', !!lit[el.dataset.t]));
+    }
+    F.on(signEl, 'click', e => { const b = e.target.closest('.er-w'); if (!b) return; const k = +b.dataset.k; if (fan && fan.k === k) closeFan(); else openFan(k); });
+
+    // ---- the fan: the words that may stand in this place
+    function openFan(k) {
+      if (!G || G.done || G.C.open[k] == null) return;
+      if (RUN) finishRun();
+      const p = G.C.open[k], now = G.texts[p.o][p.i].L;
+      fan = { k, words: menu(G.C, G.texts, k), sel: -1, now };
+      F.play('pick'); F.coach.done();
+      paintSign(); paintFan();
+    }
+    function paintFan() {
+      if (!fan) { fanEl.hidden = true; return; }
+      const p = G.C.open[fan.k], t = G.texts[p.o];
+      fanEl.innerHTML = fan.words.map((w, q) => `<button type="button" class="er-opt${q === fan.sel ? ' sel' : ''}${w === p.orig ? ' orig' : ''}" data-w="${K.esc(w)}"><small>${q + 1}</small>${K.esc(surface(swap(t, p.i, w), p.i))}</button>`).join('');
+      fanEl.hidden = false;
+      // under the sign, its arrow at the word
+      const R = F.root.getBoundingClientRect(), b = signEl.querySelector(`.er-w[data-k="${fan.k}"]`), S = signEl.getBoundingClientRect();
+      if (!b) return;
+      const B = b.getBoundingClientRect(), wide = F.root.classList.contains('ck-wide');
+      const left = wide ? S.left - R.left : 10, width = wide ? S.width : R.width - 20;
+      fanEl.style.left = left + 'px'; fanEl.style.width = width + 'px';
+      fanEl.style.top = (B.bottom - R.top + 8) + 'px';
+      fanEl.style.setProperty('--ax', K.clamp(B.left + B.width / 2 - R.left - left, 16, width - 16) + 'px');
+    }
+    function closeFan() { if (!fan) return; fan = null; fanEl.hidden = true; paintSign(); }
+    F.on(fanEl, 'click', e => { const b = e.target.closest('.er-opt'); if (b) choose(b.dataset.w); });
+    F.on(F.root, 'pointerdown', e => { if (fan && !e.target.closest('.er-fan') && !e.target.closest('.er-w')) closeFan(); }, true);
+
+    // ---- a new word: the sign is repainted and they try it at once
+    function choose(w) {
+      if (!fan || !G || G.done) return;
+      const p = G.C.open[fan.k];
+      G.texts = edit(G.texts, p, w); G.tries++;
+      if (G.mode === 'roulette' && !G.t0) G.t0 = performance.now();
+      closeFan(); F.coach.done(); F.play('put'); F.buzz(8);
+      F.root.focus({ preventScroll: true });              // Space now hurries the street, not the last button pressed
+      F.say('The law now reads: ' + render(G.texts[0]));
+      fxSign();
+      paintSign(); hud();
+      run([]);
+    }
+    function fxSign() { const g = geo(); if (g) for (let q = 0; q < 9; q++) fx.push({ kind: 'drip', x: g.gate + (q - 4) * 3.2 * g.s * (g.tall ? 0.7 : 1), y: g.tall ? g.riverB + 2 - 50 * g.s * 0.7 : g.signY, vy: 20 + q * 7, t: 0, d: 600 }); }
+
+    // =========================================================================
+    // Where everybody stands: the near bank (held back), the far bank (across), in rows
+    // =========================================================================
+    const look = id => CAST[id].look;
+    // Two ways to stand the scene. Wide: near bank left, bridge, far bank right. Tall (a phone held upright):
+    // the near bank at the bottom, the river across the middle, the bridge going up it, the far bank above.
+    function geo() {
+      const W = C.w, H = C.h; if (!W || !H) return null;
+      const top0 = signEl.offsetTop + signEl.offsetHeight + 4;
+      if (H > W * 1.15) {
+        const hillY = Math.round(top0 + Math.min(64, (H - top0) * 0.12)), room = H - hillY;
+        const farY = Math.round(hillY + room * 0.40), riverB = Math.round(hillY + room * 0.55), nearY = Math.round(H - Math.max(14, room * 0.04));
+        const s = Math.min(room / 300, W / 200, 2.4), bw = Math.max(46, W * 0.17);
+        return { tall: true, W, H, top0, hillY, top: hillY + 6, farY, riverB, nearY, gy: nearY, bx: W / 2, bw, s, gate: W / 2 + bw / 2 + 16 * s, signY: riverB + 2 - 46 * s * 0.5 };
+      }
+      const gy = Math.round(H - Math.max(24, Math.min(H * 0.13, 60))), gate = W * 0.43, far = W * 0.57;
+      // a far road on the hill where the ones still to come wait; the street below it
+      const hillY = G && G.scale && G.scale.hillY ? G.scale.hillY : Math.round(top0 + 44), top = hillY + 6;
+      const s = Math.min((gy - top) / 110, W / 230, 2.6);
+      return { W, H, top, top0, hillY, gy, gate, far, s, signY: gy - 46 * s };
+    }
+    // where one stands to read the sign
+    const gateAt = (g, w, k) => (g.tall ? { x: g.bx, y: g.riverB + 4, k } : { x: g.gate - (w * 0.5 + 6) * k, y: g.gy, k });
+    // one scale for the whole crowd, as large as fits if everybody stood on one bank; back rows stand higher
+    const width = r => Art.widthOf(look(r.id), r.e) * 0.88 + 6;
+    function scaleFor(crowd) {
+      const g = geo(); if (!g) return { k: 1, rows: 1, step: 24 };
+      const tall = Math.max(40, ...crowd.map(r => -Art.topOf(look(r.id), r.e)));
+      const bank = g.tall ? g.W - 12 : g.gate - 12 * g.s;
+      const high = g.tall ? Math.min(g.nearY - g.riverB - 22, (g.farY - g.hillY - 26) / 0.85) : g.gy - g.top - 30;
+      let best = null;
+      for (let rows = 1; rows <= 4; rows++) {
+        const rw = []; for (let q = 0; q < rows; q++) rw.push(0);
+        crowd.forEach((r, q) => { rw[q % rows] += width(r); });
+        const kw = bank / Math.max(...rw), kh = high / (tall * (1 + (rows - 1) * 0.55));
+        const k = Math.min(kw, kh, 3.2);
+        if (!best || k > best.k * 1.3) best = { rows, k, step: tall * 0.55 };
+      }
+      if (!g.tall) {                                     // the far road comes down to just above the street: no empty sky
+        const need = tall * best.k * (1 + (best.rows - 1) * 0.55) + 40;
+        best.hillY = Math.round(K.clamp(g.gy - need, g.top0 + 40, g.top0 + (g.gy - g.top0) * 0.62));
+      }
+      return best;
+    }
+    function banks(left, right) {
+      const g = geo(); if (!g) return {};
+      const S = G.scale || (G.scale = scaleFor(G.crowd)), out = {};
+      const place = (list, x0, x1, toLeft, y0, k0) => {
+        const rw = []; for (let q = 0; q < S.rows; q++) rw.push([]);
+        list.forEach((r, q) => rw[q % S.rows].push(r));
+        rw.forEach((row, q) => {
+          const kk = k0 * (1 - q * 0.05), units = row.reduce((a, r) => a + width(r), 0);
+          const sh = q % 2 && row.length ? units * kk / row.length * 0.45 : 0;   // the row behind stands in the gaps
+          let x = toLeft ? x1 - sh - Math.max(0, (x1 - x0 - units * kk) / 2) * 0.3 : x0 + sh + Math.max(0, (x1 - x0 - units * kk) / 2) * 0.3;
+          row.forEach(r => { const w = width(r) * kk; out[r.id] = { x: toLeft ? x - w / 2 : x + w / 2, y: y0 - q * S.step * k0, k: kk, row: q }; x += toLeft ? -w : w; });
+        });
+      };
+      if (g.tall) {
+        place(left, 6, g.W - 6, false, g.nearY, S.k);   // held back: the bank in front
+        place(right, 6, g.W - 6, false, g.farY, S.k * 0.85);
+      } else {
+        place(left, 4, g.gate - 10 * g.s, true, g.gy, S.k);   // the near bank: the first in line nearest the gate
+        place(right, g.far + 8 * g.s, g.W - 4, false, g.gy, S.k);
+      }
       return out;
     }
-    function focusSlot() { const b = G.sel && paper.querySelector(`.er-w[data-o="${G.sel.o}"][data-i="${G.sel.i}"]`); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } }
-
-    F.on(paper, 'click', e => {
-      if (e.target.closest('[data-shut]')) { P.set('shut', P.shut ? 0 : 1); paint(); layout(); return; }
-      if (e.target.closest('.er-dispatch span') && F.root.classList.contains('er-short') && !P.shut) { G.full = !G.full; paint(); layout(); return; }
-      const w = e.target.closest('.er-w'); if (w) { slotTap(+w.dataset.o, +w.dataset.i); return; }
-      const wh = e.target.closest('[data-who]'); if (wh) docket(+wh.dataset.who);
-    });
-    // a word of the drawer: tap it, or drag it onto its place (it rides above the finger)
-    let drag = null;
-    F.on(drawerEl, 'pointerdown', e => {
-      const b = e.target.closest('.er-chip'); if (!b || b.disabled || G.phase !== 'edit') return;
-      drag = { b, w: b.dataset.w, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null, moved: false };
-      try { b.setPointerCapture(e.pointerId); } catch (x) {}
-    });
-    F.on(drawerEl, 'pointermove', e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) < 8) return;
-      if (!drag.moved) { drag.moved = true; drag.ghost = drag.b.cloneNode(true); drag.ghost.classList.add('ghost'); F.root.append(drag.ghost); G.pick = drag.w; G.sel = null; paint(); }
-      const lift = e.pointerType === 'mouse' ? 14 : 52, r = drag.ghost.getBoundingClientRect();
-      drag.ghost.style.left = e.clientX - r.width / 2 + 'px'; drag.ghost.style.top = e.clientY - lift - r.height / 2 + 'px';
-      drag.at = [e.clientX, e.clientY - lift];
-      const t = hitSlot(drag.at); paper.querySelectorAll('.er-w.on').forEach(x => x.classList.remove('on')); if (t && fits(+t.dataset.o, +t.dataset.i, drag.w)) t.classList.add('on');
-    });
-    const endDrag = e => {
-      if (!drag || (e && e.pointerId !== drag.id)) return;
-      const d = drag; drag = null;
-      if (d.ghost) d.ghost.remove();
-      if (!d.moved) { chip(d.w); return; }
-      const t = d.at && hitSlot(d.at);
-      if (t && fits(+t.dataset.o, +t.dataset.i, d.w)) place(+t.dataset.o, +t.dataset.i, d.w); else { G.pick = null; paint(); }
+    const outOf = (res, i) => (res && res.who[i] ? res.who[i].out : 'stop');
+    const sides = res => {
+      const order = G.crowd.map((r, i) => i).sort((a, b) => G.crowd[a].e.time - G.crowd[b].e.time);
+      return { left: order.filter(i => outOf(res, i) === 'stop').map(i => G.crowd[i]), right: order.filter(i => outOf(res, i) !== 'stop').map(i => G.crowd[i]).reverse() };
     };
-    F.on(drawerEl, 'pointerup', endDrag); F.on(drawerEl, 'pointercancel', () => { if (drag && drag.ghost) drag.ghost.remove(); drag = null; G.pick = null; paint(); });
-    F.on(drawerEl, 'click', e => { if (e.detail === 0) { const b = e.target.closest('.er-chip'); if (b && !b.disabled) chip(b.dataset.w); } });   // the keyboard
-    function hitSlot(p) { const el = document.elementFromPoint(p[0], p[1]); return el && el.closest ? el.closest('.er-w') : null; }
-
-    // ---- the bar
-    const acts = {
-      docket: () => docket(),
-      clear() { if (!G.err || G.phase !== 'edit') return; const was = G.err; G.err = null; F.play('slide'); save(); paint(); F.snack('Erratum withdrawn', 'Undo', () => { G.err = was; save(); paint(); }); },
-      publish() {
-        if (G.phase === 'play') { skip(); return; }
-        if (!G.err) { F.flash('Change one word first', 1400, 0.3); F.play('bad'); return; }
-        F.coach.done(); publish();
-      }
-    };
-    F.acts(acts);
-
-    // =========================================================================
-    // Publishing: the town wakes up and reads it
-    // =========================================================================
-    function publish() {
-      const t2 = textsNow(), b = G.b, r = day(t2, b.at, b.who, b.star);
-      G.phase = 'play'; G.res = r; G.sel = G.pick = null; save();
-      F.play('thud'); paint();
-      playScene(r);
-    }
-    function finish() {
-      const r = G.res, b = G.b, seenNew = [];
-      r.who.forEach(w => w.ev.forEach(x => { if (x.k === 'trick' && !D.state.seen[x.id]) { D.state.seen[x.id] = 1; seenNew.push(x.id); } }));
-      G.phase = 'edit'; G.lit = {};
-      let star = r.star && !!b.star.length;
-      if (G.mode === 'book') {
-        const fails = Object.assign({}, P.fails);
-        if (r.win) {
-          if (hard() && fails[G.n]) star = false;
-          const id = G.c.ords[G.err.o], was = D.state.res[G.n];
-          D.state.res[G.n] = { w: [id, G.err.i, G.err.w], s: star || (was && was.s && was.w[0] === id && was.w[1] === G.err.i && was.w[2] === G.err.w) ? 1 : 0 };
-          if (was && was.s && !D.state.res[G.n].s && !star) D.state.res[G.n].s = 0;
-          D.state.at = Math.max(D.state.at, Math.min(CASES.length, G.n + 1));
-          if (G.n === CASES.length) { const end = G.c.endings && G.c.endings[G.err.o]; if (end) D.state.ends[end] = 1; }
-          delete fails[G.n];
-        } else fails[G.n] = 1;
-        P.set('fails', fails);
-      } else if (G.mode === 'daily' && r.win) { D.state.d[G.day] = Math.max(D.state.d[G.day] || 0, star ? 2 : 1); K.daily(ID, star ? 'solved ★' : 'solved', { day: G.day }); }
-      else if (G.mode === 'arc' && r.win) { D.state.as[G.arc] = Math.max(D.state.as[G.arc] || 0, star ? 2 : 1); D.state.arc = Math.max(D.state.arc, G.arc + 1); }
-      D.save();
-      if (r.win) P.set('draft', null);
-      paint();
-      gazette({ win: r.win, star, r, fresh: true, seenNew });
-    }
-
-    // =========================================================================
-    // The gazette's front page
-    // =========================================================================
-    function erratumLine(o, i, w) {
-      const t = G.b.texts[o], no = G.mode === 'book' ? BOOK.ords[G.c.ords[o]].no : (G.c.nos || [])[o] || o + 1;
-      return `<b>Erratum.</b> In Ordinance No. ${esc(no)}, for <i>${esc(surface(t, i))}</i> read <i>${esc(surface(swap(t, i, w), i))}</i>.`;
-    }
-    function gazette(o) {
-      const c = G.c, b = G.b, r = o.r;
-      let head, sub = '', body;
-      if (o.win) { head = c.head || 'ORDER KEPT'; body = paras(c.news) + (b.star.length ? (o.star ? paras(c.starLine) : paras(c.missLine)) : ''); }
-      else { const f = failure(r); head = f.head; sub = f.sub; body = f.body; }
-      const tally = b.who.map((w, i) => { const out = r.who[i].out, nm = nameOf(w.id); return `<span>${out === 'stop' ? '✕' : out === 'trick' ? '↷' : '✓'} <b>${esc(nm)}</b> ${out === 'stop' ? 'stopped' : out === 'trick' ? 'got around it' : 'passed'}</span>`; }).join('');
-      const no = G.mode === 'book' ? 14200 + G.n : G.mode === 'daily' ? 'Daily' : 'Archive';
-      const html = `<div class="er-gaz${o.win ? '' : ' bad'}">
-        <div class="er-gmast"><div class="er-gname">The Draybridge Notice</div><div class="er-gline"><span>No. ${esc(no)}</span><span>${esc(G.mode === 'book' ? dateOf(G.n) : c.title || '')}</span><span>One penny</span></div></div>
-        ${o.win && o.star ? '<svg class="er-gseal" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#b8392a" stroke-width="2.5"/><circle cx="32" cy="32" r="24" fill="none" stroke="#b8392a" stroke-width="1"/><path d="M32 14l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#b8392a"/></svg>' : ''}
-        <div class="er-ghead">${esc(head)}</div>${sub ? `<div class="er-gsub">${prose(sub)}</div>` : ''}
-        <canvas width="600" height="190" aria-hidden="true"></canvas>
-        <div class="er-gbody">${body}</div>
-        <div class="er-gerr">${G.err ? erratumLine(G.err.o, G.err.i, G.err.w) : ''}</div>
-        <div class="er-gtally">${tally}</div></div>`;
-      const last = G.mode === 'book' && G.n === CASES.length, next = G.mode === 'book' ? G.n + 1 : G.mode === 'arc' ? G.arc + 1 : 0;
-      const buttons = o.win ? [{ label: 'Again', icon: 'restart', run: () => { again(); } }].concat(last ? [{ label: 'Epilogue', go: true, icon: 'book', run: () => { F.later(() => ending(G.c.endings && G.c.endings[G.err.o]), 60); } }] : next ? [{ label: G.mode === 'arc' ? 'Next file' : 'Next case', go: true, icon: 'next', run: () => { F.later(() => (G.mode === 'arc' ? startArc(next) : startCase(next)), 30); } }] : [{ label: 'Done', go: true }])
-        : [{ label: 'Try again', go: true, icon: 'restart', run: () => { again(); } }];
-      const s = F.sheet({ title: o.win ? (o.star ? 'Front page ★' : 'Front page') : 'Front page', cls: 'er-sheet', html, buttons, closed: () => { if (o.win && G.phase === 'edit') again(); } });
-      vignette(s.q('canvas'), r, o.win);
-      if (o.fresh) { if (o.win) { F.play(o.star ? 'combo' : 'win'); if (o.star) F.confetti(); } else F.play('lose'); }
-      if (o.seenNew && o.seenNew.length) F.later(() => F.flash('New trick in the journal', 1600, 0.2), 900);
-    }
-    function again() { stopScene(); G.phase = 'edit'; G.res = null; paint(); }
-    const nameOf = id => (BOOK.cast[id] || {}).name || id;
-    const shortOf = id => (BOOK.cast[id] || {}).short || nameOf(id).replace(/^the /i, '');
-    // what the paper says when it went wrong: the worst first
-    function failure(r) {
-      const b = G.b, order = { no: 0, go: 1, calm: 2 };
-      const misses = r.miss.map(i => ({ i, w: b.who[i], out: r.who[i] })).sort((x, y) => order[x.w.goal] - order[y.w.goal]);
-      const one = m => {
-        const nm = shortOf(m.w.id), tr = m.out.ev.filter(x => x.k === 'trick').map(x => (b.who[m.i].tricks.find(t => t.id === x.id) || {}).say).filter(Boolean);
-        if (m.w.goal === 'no') return { head: nm.toUpperCase() + ' GETS ACROSS', line: tr.length ? `${cap1(nm)} was stopped, and then: “${tr[0]}” ${pick(WARDEN_SIGH)}` : `${cap1(nm)} walked straight across. ${pick(NOTHING_SAID)}` };
-        if (m.w.goal === 'go') return { head: nm.toUpperCase() + ' TURNED BACK', line: `${cap1(nm)} was turned back at the ${b.at[m.out.ev.filter(x => x.k === 'read').pop().at].place}. ${pick(TURNED)}` };
-        return { head: nm.toUpperCase() + ' DETAINED', line: `${cap1(nm)} was stopped on the way, ${m.out.out === 'trick' ? 'and had to ' + lower1(tr[0] || 'find a way around it.') : 'and went home.'} ${pick(BOTHERED)}` };
-      };
-      const all = misses.map(one), f = all[0];
-      const seed = K.hash(key() + JSON.stringify(G.err || {}));
-      function pick(list) { return list[(seed + list.length) % list.length]; }
-      return { head: f.head, sub: misses.length > 1 ? 'and ' + K.plural(misses.length - 1, 'other upset') : '', body: '<p>' + all.map(x => prose(x.line)).join('</p><p>') + '</p><p>' + prose('The Clerk of Errata may try again tomorrow, which in Draybridge is the same day.') + '</p>' };
-    }
-    const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1), lower1 = s => s.charAt(0).toLowerCase() + s.slice(1);
-    const WARDEN_SIGH = ['“It says what it says,” said the warden.', '“I read it twice,” said the warden. “It was worse the second time.”', 'The council has asked for a report. The report will be late.', 'Mr. Quist was seen to bow to the ordinance.'];
-    const NOTHING_SAID = ['The ordinance said nothing against it.', '“Nothing in here about that,” said the warden, turning the page over.', 'Nobody had written a word to stop it.'];
-    const TURNED = ['The town waited for it until dark.', 'The warden apologized twice and did not budge.', 'The Mayor has been asked to comment and has declined to stop sighing.'];
-    const BOTHERED = ['A letter to the editor is expected.', 'Feelings were hurt in the matter.', 'The Notice regrets the inconvenience, and the ordinance does not.'];
-
-    // a small engraving for the front page: the one the story is about
-    function vignette(cv, r, win) {
-      if (!cv) return;
-      const g = cv.getContext('2d'), W = 600, H = 190, b = G.b;
-      g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
-      let i = win ? b.who.findIndex(w => w.goal === 'no') : r.miss[0];
-      if (i < 0 || i == null) i = 0;
-      const s0 = Math.min(H / 150, W / 270), gy = H - 20 * s0, sc = s0 * 1.5;
-      sceneryAt(g, W, H, s0, b.at.slice(0, 1), K.clamp(nightOf(r.who[i].e.time), 0, 1), true);
-      const tg = r.who[i], look = (BOOK.cast[tg.id] || {}).look || { kind: 'person' };
-      Art.setNight(nightOf(tg.e.time));
-      const out = tg.out, x = out === 'stop' ? W * 0.17 : W * 0.66;
-      Art.draw(g, look, tg.e, x, gy, sc, out === 'stop' ? -1 : 1, 0.4, false);
-      stamp(g, out === 'stop' ? 'STOPPED' : out === 'trick' ? 'GOT AROUND IT' : 'PASSED', W * 0.5, 34, 1.3, out === 'stop' ? 0.12 : -0.1);
-    }
-
-    // =========================================================================
-    // The street
-    // =========================================================================
-    let sceneCache = null;
-    const nightOf = h => (h < 5.5 ? 1 : h < 7 ? (7 - h) / 1.5 : h < 18.5 ? 0 : h < 20 ? (h - 18.5) / 1.5 : 1);
-    // where things stand: checkpoints and their places, in pixels
-    function geo(W, H, n, idle) {
-      if (idle) { const s = Math.min(H / 128, W / 230); return { s, gy: H - 18 * s, posts: [{ x: W * 0.84, a: W * 0.885, b: W * 1.4 }] }; }
-      const s = Math.min(H / 132, W / 250), gy = H - 20 * s;
-      const posts = n === 1 ? [{ x: W * 0.3, a: W * 0.34, b: W * 0.84 }] : [{ x: W * 0.2, a: W * 0.235, b: W * 0.54 }, { x: W * 0.66, a: W * 0.69, b: W * 0.9 }];
-      return { s, gy, posts };
-    }
-    function sceneryAt(g, W, H, s, at, night, mini, idle) {
-      const { gy, posts } = geo(W, H, at.length, idle), u = s;
-      Art.setS(u);
-      g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
-      // the sky: engraved lines, closer at night
-      const gap = (night > 0.5 ? 3 : 5.5) * u;
-      g.save(); g.globalAlpha = 0.14 + night * 0.4; g.strokeStyle = INK; g.lineWidth = Math.max(0.6, 0.55 * u);
-      g.beginPath(); for (let y = 2; y < gy - 30 * u; y += gap) { const wob = Math.sin(y * 0.3) * 6; g.moveTo(0, y); g.lineTo(W, y + wob * 0.05); } g.stroke(); g.restore();
-      if (night > 0.5) { g.fillStyle = PAPER; g.beginPath(); g.arc(W * 0.86, 22 * u, 9 * u, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); g.fillStyle = PAPER; [[0.12, 14], [0.44, 9], [0.62, 20], [0.74, 8], [0.25, 26]].forEach(p => { g.beginPath(); g.arc(W * p[0], p[1] * u, 1.3 * u, 0, 7); g.fill(); }); }
-      else { g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.arc(W * 0.86, 22 * u, 8 * u, 0, 7); g.stroke(); g.beginPath(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.moveTo(W * 0.86 + Math.cos(a) * 11 * u, 22 * u + Math.sin(a) * 11 * u); g.lineTo(W * 0.86 + Math.cos(a) * 15 * u, 22 * u + Math.sin(a) * 15 * u); } g.stroke(); }
-      // far hills
-      g.save(); g.beginPath(); g.moveTo(0, gy - 34 * u); for (let x = 0; x <= W; x += 8) g.lineTo(x, gy - 34 * u - Math.sin(x / W * 5 + 1) * 9 * u - Math.sin(x / W * 13) * 3 * u); g.lineTo(W, gy); g.lineTo(0, gy); g.closePath(); g.fillStyle = PAPER; g.fill(); g.clip();
-      g.strokeStyle = INK; g.globalAlpha = 0.35; g.lineWidth = 0.6; g.beginPath(); for (let y = gy - 50 * u; y < gy; y += 2.6 * u) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore();
-      g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(0, gy - 34 * u); for (let x = 0; x <= W; x += 8) g.lineTo(x, gy - 34 * u - Math.sin(x / W * 5 + 1) * 9 * u - Math.sin(x / W * 13) * 3 * u); g.stroke();
-      // the town beyond, on the right
-      town(g, W, gy, u, night, posts[posts.length - 1].b);
-      // a tree and a signpost on the near bank
-      if (!idle) { tree(g, 14 * u, gy, u); signpost(g, posts[0].x - 30 * u, gy, u); }
-      // the ground
-      g.fillStyle = PAPER; g.fillRect(0, gy, W, H - gy);
-      g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke();
-      g.save(); g.globalAlpha = 0.5; g.lineWidth = 0.6; g.beginPath(); for (let y = gy + 4 * u, k = 0; y < H; y += 3 * u, k++) for (let x = (k % 3) * 9 * u; x < W; x += 26 * u) { g.moveTo(x, y); g.lineTo(x + 12 * u, y); } g.stroke(); g.restore();
-      at.forEach((a, k) => place2(g, a.place, posts[k], gy, u, H, night));
-      at.forEach((a, k) => booth(g, posts[k].x, gy, u, a.warden, night));
-      if (!mini) { g.save(); g.globalAlpha = 0.25; g.strokeStyle = INK; g.strokeRect(0.5, 0.5, W - 1, H - 1); g.restore(); }
-    }
-    function town(g, W, gy, u, night, from) {
-      const x0 = Math.max(from - 8 * u, W - 120 * u);
-      const houses = [[0, 30, 22], [24, 40, 18], [44, 26, 26], [72, 46, 20], [94, 34, 24]];
-      houses.forEach(([dx, hh, ww], k) => {
-        const x = x0 + dx * u, y = gy, w = ww * u, h = hh * u;
-        if (x > W) return;
-        Art.setS(1);
-        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.lineTo(x + w / 2, y - h - 10 * u); g.lineTo(x + w, y - h); g.lineTo(x + w, y); g.closePath(); g.fillStyle = PAPER; g.fill();
-        g.save(); g.clip(); g.strokeStyle = INK; g.globalAlpha = 0.45; g.lineWidth = 0.6; g.beginPath(); for (let q = x - h; q < x + w; q += 3 * u) { g.moveTo(q, y - h - 10 * u); g.lineTo(q + h + 10 * u, y); } g.stroke(); g.restore();
-        g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.lineTo(x + w / 2, y - h - 10 * u); g.lineTo(x + w, y - h); g.lineTo(x + w, y); g.stroke();
-        for (let wy = y - h + 6 * u; wy < y - 8 * u; wy += 11 * u) { const lit = night > 0.5 && (k + Math.round(wy)) % 3 !== 0; g.fillStyle = lit ? '#fff3c9' : PAPER; g.fillRect(x + w * 0.3, wy, w * 0.4, 5 * u); g.strokeRect(x + w * 0.3, wy, w * 0.4, 5 * u); }
-        if (k === 3) { g.beginPath(); g.moveTo(x + w * 0.35, y - h - 6 * u); g.lineTo(x + w / 2, y - h - 34 * u); g.lineTo(x + w * 0.65, y - h - 6 * u); g.fillStyle = PAPER; g.fill(); g.stroke(); g.beginPath(); g.moveTo(x + w / 2, y - h - 34 * u); g.lineTo(x + w / 2, y - h - 40 * u); g.moveTo(x + w / 2 - 2.5 * u, y - h - 37.5 * u); g.lineTo(x + w / 2 + 2.5 * u, y - h - 37.5 * u); g.stroke(); }
+    function slots(res) { const s = sides(res); return banks(s.left, s.right); }
+    // everybody straight to where the law sends them
+    function settle(fresh) {
+      const at = slots(G.res);
+      G.crowd.forEach((r, i) => {
+        const p = at[r.id]; if (!p) return;
+        const o = G.res.who[i];
+        pose[r.id] = { x: p.x, y: p.y, k: p.k, row: p.row, face: 1, e: o ? o.e : r.e, walk: false, badge: fresh ? 1 : (pose[r.id] ? pose[r.id].badge : 1) };
       });
     }
-    function tree(g, x, gy, u) {
-      Art.setS(u); g.save(); g.translate(x, gy); g.scale(u, u);
-      Art.shape(g, Art.poly([-2, 0, -1.5, -24, 1.5, -24, 2, 0]), { h: [90, 1.4], box: [-2, -24, 2, 0] });
-      Art.shape(g, g2 => { for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; g2.moveTo(Math.cos(a) * 10 + 7, -34 + Math.sin(a) * 9); g2.arc(Math.cos(a) * 10, -34 + Math.sin(a) * 9, 7, 0, 7); } }, { h: [-50, 1.5], box: [-18, -50, 18, -18] });
-      g.restore();
+
+    // =========================================================================
+    // The run: those whose fate changed walk up, hear the law, try their trick, and go where it sends them
+    // =========================================================================
+    function run(newcomers) {
+      const prev = G.res, res = judgeAll(G.texts, G.crowd), g = geo();
+      G.res = res;
+      const to = slots(res), acts = [], glide = [];
+      const order = G.crowd.map((r, i) => i).sort((a, b) => G.crowd[a].e.time - G.crowd[b].e.time);
+      order.forEach(i => {
+        const r = G.crowd[i], was = prev && prev.who[i], now = res.who[i];
+        const fresh = newcomers.indexOf(r.id) >= 0 || !was || !pose[r.id];
+        const same = !fresh && was.out === now.out && trickOf(was) === trickOf(now);
+        if (same) glide.push(r.id); else acts.push(i);
+      });
+      if (!g || K.still()) { settle(); afterRun(res); return; }
+      const seq = [];
+      seq.push({ d: 260, ids: glide, glide: true });
+      acts.forEach(i => {
+        const r = G.crowd[i], o = res.who[i], reads = o.ev.filter(x => x.k === 'read'), tr = o.ev.find(x => x.k === 'trick');
+        if (!pose[r.id]) { const k0 = to[r.id] ? to[r.id].k : g.s; pose[r.id] = { x: -Art.widthOf(look(r.id), r.e) * k0, y: g.gy, k: k0, row: 0, face: 1, e: r.e, walk: false, badge: 0 }; }
+        pose[r.id].badge = 0;
+        const at = gateAt(g, Art.widthOf(look(r.id), r.e), to[r.id] ? to[r.id].k : g.s);
+        seq.push({ d: 220 + Math.min(200, Math.hypot(pose[r.id].x - at.x, pose[r.id].y - at.y) * 0.7), id: r.id, walkTo: at });
+        seq.push({ d: 280, id: r.id, stamp: reads[0].v, t: reads[0].t });
+        if (tr) {
+          const t = r.tricks.find(x => x.id === tr.id), e2 = reads[1] ? o.e : r.e;
+          seq.push({ d: 1250, id: r.id, trick: t, e2 });
+          seq.push({ d: 220, id: r.id, stamp: true, t: reads[1] ? reads[1].t : [] });
+        }
+        const dest = to[r.id];
+        seq.push({ d: 300 + (o.out === 'stop' ? 0 : 100), id: r.id, walkTo: dest, back: o.out === 'stop', end: i });
+      });
+      RUN = { seq, q: -1, t: 0, speed: (SPEED[P.speed] || 1) * (1 + 0.3 * Math.max(0, acts.length - 1)), to, res };   // more of them, quicker each
+      next();
+      L.start();
     }
-    function signpost(g, x, gy, u) {
-      Art.setS(u); g.save(); g.translate(x, gy); g.scale(u, u);
-      Art.shape(g, Art.rect(-1, -30, 2, 30), { fill: PAPER2 });
-      Art.shape(g, Art.poly([-11, -30, 9, -30, 13, -26.5, 9, -23, -11, -23]), {});
-      Art.txt(g, 'COBBE 3', -1, -26.4, 4.2);
-      g.restore();
-    }
-    function place2(g, kind, p, gy, u, H, night) {
-      Art.setS(u);
-      if (kind === 'bridge') {
-        // the river under it, then the stone bridge: a parapet and three arches
-        g.fillStyle = PAPER; g.fillRect(p.a, gy + 1, p.b - p.a, H - gy);
-        g.save(); g.strokeStyle = INK; g.lineWidth = 0.7; g.globalAlpha = 0.55; g.beginPath();
-        for (let y = gy + 10 * u, k = 0; y < H; y += 2.6 * u, k++) for (let x = p.a + (k % 2) * 7 * u; x < p.b; x += 15 * u) { g.moveTo(x, y); g.quadraticCurveTo(x + 3 * u, y - 1 * u, x + 7 * u, y); }
-        g.stroke(); g.restore();
-        const n = 3, w = (p.b - p.a) / n;
-        g.beginPath(); g.moveTo(p.a, gy); g.lineTo(p.b, gy); g.lineTo(p.b, gy + 6 * u);
-        for (let k = n - 1; k >= 0; k--) { const x0 = p.a + k * w, x1 = x0 + w; g.lineTo(x1 - w * 0.12, gy + 6 * u); g.lineTo(x1 - w * 0.12, H); g.lineTo(x1 - w * 0.12, gy + 14 * u); g.quadraticCurveTo((x0 + x1) / 2, gy + 2 * u, x0 + w * 0.12, gy + 14 * u); g.lineTo(x0 + w * 0.12, H); g.lineTo(x0 + w * 0.12, gy + 6 * u); }
-        g.lineTo(p.a, gy + 6 * u); g.closePath();
-        g.fillStyle = PAPER2; g.fill(); g.save(); g.clip(); g.strokeStyle = INK; g.lineWidth = 0.6; g.globalAlpha = 0.6; g.beginPath(); for (let y = gy + 2 * u; y < H; y += 4 * u) { g.moveTo(p.a, y); g.lineTo(p.b, y); } for (let y = gy + 2 * u, k = 0; y < H; y += 4 * u, k++) for (let x = p.a + (k % 2) * 4 * u; x < p.b; x += 8 * u) { g.moveTo(x, y); g.lineTo(x, y + 4 * u); } g.stroke(); g.restore();
-        g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
-        // parapet: a low wall with copings, behind the walkers
-        g.save(); g.globalAlpha = 0.9; g.fillStyle = PAPER2; g.fillRect(p.a, gy - 9 * u, p.b - p.a, 9 * u); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(p.a, gy - 9 * u, p.b - p.a, 9 * u);
-        g.lineWidth = 0.6; g.beginPath(); for (let x = p.a; x < p.b; x += 9 * u) { g.moveTo(x, gy - 9 * u); g.lineTo(x, gy); } g.moveTo(p.a, gy - 4.5 * u); g.lineTo(p.b, gy - 4.5 * u); g.stroke(); g.restore();
-      } else if (kind === 'market') {
-        for (let k = 0; k < 3; k++) { const x = p.a + 20 * u + k * 34 * u; if (x + 24 * u > p.b) break; g.save(); g.translate(x, gy); g.scale(u, u); Art.shape(g, Art.rect(0, -26, 2, 26), { fill: PAPER2 }); Art.shape(g, Art.rect(24, -26, 2, 26), { fill: PAPER2 }); Art.shape(g, Art.rect(-2, -12, 30, 3), { h: [0, 1.4], box: [-2, -12, 28, -9] }); Art.shape(g, g2 => { g2.moveTo(-4, -26); for (let q = 0; q <= 6; q++) g2.lineTo(-4 + q * 5.6, -26 - (q % 2 ? 0 : 0)); g2.lineTo(30, -34); g2.lineTo(-4, -34); g2.closePath(); }, { fill: PAPER }); for (let q = 0; q < 6; q += 2) Art.shape(g, Art.rect(-4 + q * 5.6, -34, 5.6, 8), { fill: PAPER, h: [90, 1.2], box: [-4 + q * 5.6, -34, 1.6 + q * 5.6, -26], line: false }); g.restore(); }
-        arch(g, p.a + 6 * u, gy, u, 'MARKET');
-      } else if (kind === 'gate' || kind === 'green' || kind === 'square' || kind === 'lane') {
-        arch(g, p.a + 6 * u, gy, u, kind.toUpperCase());
-        if (kind === 'green') { g.save(); g.translate(p.a + 60 * u, gy); g.scale(u, u); Art.shape(g, Art.rect(-1.2, -70, 2.4, 70), { fill: PAPER2 }); [-1, 1].forEach(s2 => Art.stroke(g, Art.seg([0, -68, s2 * 26, 0]), 0.7)); for (let q = 0; q < 6; q++) Art.shape(g, Art.poly([q * 4 - 12, -40 + Math.abs(q - 2.5) * 3, q * 4 - 10, -36 + Math.abs(q - 2.5) * 3, q * 4 - 8, -40 + Math.abs(q - 2.5) * 3]), { fill: q % 2 ? INK : PAPER }); g.restore(); }
+    const trickOf = o => (o.ev.find(x => x.k === 'trick') || {}).id || '';
+    function next() {
+      const R = RUN; R.q++; R.t = 0;
+      const a = R.seq[R.q]; if (!a) { finishRun(); return; }
+      const p = a.id && pose[a.id];
+      if (a.glide) { a.from = {}; a.ids.forEach(id => { if (pose[id]) a.from[id] = { x: pose[id].x, y: pose[id].y, k: pose[id].k }; }); }
+      if (a.walkTo && p) { a.from = { x: p.x, y: p.y, k: p.k }; p.walk = true; p.face = a.walkTo.x < p.x ? -1 : 1; p.row = a.walkTo.row || 0; }
+      if (a.stamp != null) {
+        light(a.t);
+        const g = geo();
+        if (a.stamp) { streak++; F.play('tick', { up: Math.min(12, streak) }); }
+        else { streak = 0; F.play('thud'); fx.push({ kind: 'dust', x: p.x, y: p.y, t: 0, d: 420 }); if (!K.still()) shake = 1; }
+        fx.push({ kind: 'stamp', ok: a.stamp, x: g.tall ? g.bx : g.gate, y: g.tall ? g.riverB - 40 * g.s : g.signY - 30 * g.s, t: 0, d: a.d + 120 });
       }
+      if (a.trick) { F.play('flip'); F.say(a.trick.say); fx.push({ kind: 'bubble', text: a.trick.say, id: a.id, t: 0, d: a.d }); }
     }
-    function arch(g, x, gy, u, word) {
-      g.save(); g.translate(x, gy); g.scale(u, u); Art.setS(u);
-      Art.shape(g, Art.rect(-4, -56, 8, 56), { h: [90, 1.3], box: [-4, -56, 4, 0] });
-      Art.shape(g, Art.rect(36, -56, 8, 56), { h: [90, 1.3], box: [36, -56, 44, 0] });
-      Art.shape(g, g2 => { g2.moveTo(-6, -56); g2.lineTo(46, -56); g2.lineTo(46, -66); g2.lineTo(-6, -66); g2.closePath(); }, { fill: PAPER });
-      Art.txt(g, word, 20, -61, 6);
-      g.restore();
-    }
-    function booth(g, x, gy, u, who, night) {
-      g.save(); g.translate(x, gy); g.scale(u, u); Art.setS(u);
-      if (who === 'auto') {
-        Art.shape(g, Art.rect(-11, -46, 22, 46), { fill: PAPER2, h: [0, 1.6], box: [-11, -46, 11, 0] });
-        Art.shape(g, Art.ell(0, -34, 7, 7), { fill: PAPER }); Art.shape(g, Art.ell(0, -34, 3, 3), { fill: night > 0.5 ? '#fff3c9' : INK });
-        Art.shape(g, Art.rect(-8, -20, 16, 5), { fill: PAPER }); Art.txt(g, 'AUTOMATIC', 0, -17.4, 2.8);
-        Art.stroke(g, Art.seg([0, -46, 0, -54]), 1); Art.shape(g, Art.ell(0, -55, 2.2, 2.2), { fill: RED });
-      } else {
-        Art.shape(g, Art.rect(-11, -44, 22, 44), { fill: PAPER, h: [90, 2.2], box: [-11, -44, 11, 0] });
-        Art.shape(g, Art.poly([-14, -44, 0, -56, 14, -44]), { fill: PAPER, h: [30, 1.6], box: [-14, -56, 14, -44] });
-        Art.shape(g, Art.rect(-7, -38, 14, 14), { fill: night > 0.5 ? '#fff3c9' : PAPER });
-        // the warden at the window
-        Art.shape(g, Art.ell(0, -29, 3.6, 4), {});
-        if (who === 'fane') Art.hat(g, 'bonnet', 0, -32); else if (who === 'sexton') Art.hat(g, 'wide', 0, -32.5); else { Art.hat(g, 'peaked', 0, -32.5); Art.stroke(g, Art.seg([0.6, -27.4, 3.6, -27.8]), 1.3); }
-        Art.shape(g, Art.rect(-7, -25, 14, 3), { fill: PAPER2 });
-        Art.txt(g, who === 'fane' ? 'CONSTABLE' : who === 'sexton' ? 'SEXTON' : 'WARDEN', 0, -14, 3.4);
+    let shake = 0;
+    function step(dt) {
+      if (shake) shake = Math.max(0, shake - dt * 5);
+      fx = fx.filter(f => (f.t += dt * 1000) < f.d);
+      if (!RUN) { draw(); if (!fx.length && !shake) L.stop(); return; }
+      const R = RUN, a = R.seq[R.q];
+      R.t += dt * 1000 * R.speed;
+      const k = Math.min(1, R.t / a.d), ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (a.glide) a.ids.forEach(id => { const f = a.from[id], t = R.to[id], p = pose[id]; if (!f || !t || !p) return; p.x = f.x + (t.x - f.x) * ease; p.y = f.y + (t.y - f.y) * ease; p.k = f.k + (t.k - f.k) * ease; });
+      if (a.walkTo) { const p = pose[a.id], f = a.from, t = a.walkTo; p.x = f.x + (t.x - f.x) * ease; p.y = f.y + (t.y - f.y) * ease; if (t.k) p.k = f.k + (t.k - f.k) * ease; }
+      if (a.trick && k >= 0.5 && pose[a.id].e !== a.e2) { pose[a.id].e = a.e2; fx.push({ kind: 'puff', x: pose[a.id].x, y: pose[a.id].y - 22 * pose[a.id].k, t: 0, d: 500 }); F.play('pop'); }
+      if (R.t >= a.d) {
+        if (a.walkTo) { const p = pose[a.id]; p.walk = false; p.face = 1; if (a.end != null) arrive(a.end); }
+        if (a.stamp != null) light([]);
+        next();
       }
-      g.restore();
+      if (RUN) draw();
     }
-    function stamp(g, word, x, y, k, rot) {
-      g.save(); g.translate(x, y); g.rotate(rot || 0); g.scale(k, k);
-      g.font = '700 15px Georgia, serif'; const w = g.measureText(word).width + 14;
-      g.strokeStyle = RED; g.lineWidth = 2; g.strokeRect(-w / 2, -11, w, 22); g.lineWidth = 0.8; g.strokeRect(-w / 2 + 3, -8, w - 6, 16);
-      g.fillStyle = RED; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, 0, 1);
-      g.restore();
+    // one has arrived where the law sent them: their mark pops
+    function arrive(i) {
+      const r = G.crowd[i], p = pose[r.id], o = RUN.res.who[i];
+      p.badge = 1; p.e = o.e;
+      const ok = !r.goal || (r.goal === 'go' ? o.out !== 'stop' : o.out === 'stop');
+      if (r.goal) { if (ok) F.play('pop', { up: Math.min(12, streak + 2) }); else { F.play('bad'); fx.push({ kind: 'cross', id: r.id, t: 0, d: 500 }); } }
     }
-    function bubble(g, text, x, y, maxW, W) {
-      g.save(); g.font = 'italic 600 13px Georgia, "Iowan Old Style", serif';
-      const words = text.split(' '), lines = []; let cur = '';
-      words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur);
-      const lh = 16, bw = Math.min(maxW, Math.max(...lines.map(l => g.measureText(l).width))) + 16, bh = lines.length * lh + 10;
-      let bx = K.clamp(x - bw / 2, 6, W - bw - 6), by = Math.max(4, y - bh - 10);
-      g.fillStyle = '#fbf4e2'; g.strokeStyle = INK; g.lineWidth = 1.1;
-      g.beginPath(); g.rect(bx, by, bw, bh); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(K.clamp(x, bx + 8, bx + bw - 8) - 5, by + bh); g.lineTo(K.clamp(x, bx + 8, bx + bw - 8), by + bh + 8); g.lineTo(K.clamp(x, bx + 8, bx + bw - 8) + 5, by + bh); g.fill(); g.stroke();
-      g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top'; lines.forEach((l, k) => g.fillText(l, bx + 8, by + 6 + k * lh));
-      g.restore();
+    function hurry() { if (!RUN) return; if (RUN.speed < 3) { RUN.speed = 4; } else finishRun(); }
+    function finishRun() {
+      if (!RUN) return;
+      const res = RUN.res; RUN = null; light([]);
+      settle(); fx = fx.filter(f => f.kind === 'drip' || f.kind === 'puff');
+      afterRun(res); draw();
     }
-    function clock(g, x, y, r, h) {
-      g.save(); g.fillStyle = '#fbf4e2'; g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke();
-      g.lineWidth = 0.8; g.beginPath(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; g.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); g.lineTo(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92); } g.stroke();
-      const hh = (h % 12) / 12 * Math.PI * 2 - Math.PI / 2, mm = (h % 1) * Math.PI * 2 - Math.PI / 2;
-      g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(hh) * r * 0.5, y + Math.sin(hh) * r * 0.5); g.stroke();
-      g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(mm) * r * 0.78, y + Math.sin(mm) * r * 0.78); g.stroke();
-      g.font = '600 11px Georgia, serif'; g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(fmtTime(h), x, y + r + 3);
-      g.restore();
+    function stopRun() { RUN = null; L.stop(); }
+
+    // ---- after the street has spoken
+    function afterRun(res) {
+      hud();
+      if (!res.win) {
+        const n = res.miss.length;
+        F.say(n === 1 ? 'One is on the wrong side' : n + ' are on the wrong side');
+        if (G.mode === 'case' && G.n <= 2 && G.tries === 1) F.coach('Red marks are wrong: try another word', 'r', { at: 'top' });
+        return;
+      }
+      streak = 0;
+      if (G.mode === 'roulette') { rouletteNext(); return; }
+      const nx = G.round < G.C.max ? nextComer(G.C, G.texts, G.crowd, G.gone) : null;
+      if (nx) {
+        G.round++; G.gone[nx.id] = 1; G.crowd = G.crowd.concat([nx]); G.scale = null;
+        F.play('goal'); hud();
+        F.later(() => { if (!G || RUN) return; F.flash(cap1(CAST[nx.id].name), 1300, 0.12); F.play('go'); run([nx.id]); }, K.still() ? 0 : 450);
+        return;
+      }
+      won();
     }
-    function goalMark(g, goal, x, y, starred) {
-      g.save(); g.translate(x, y);
-      g.fillStyle = '#fbf4e2'; g.strokeStyle = goal === 'no' ? RED : INK; g.lineWidth = 1.2;
-      g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); g.stroke();
-      g.lineWidth = 1.8; g.beginPath();
-      if (goal === 'go') { g.moveTo(-5, 0); g.lineTo(5, 0); g.moveTo(1.5, -3.5); g.lineTo(5, 0); g.lineTo(1.5, 3.5); }
-      else if (goal === 'no') { g.moveTo(-5, -5); g.lineTo(5, 5); g.moveTo(5, -5); g.lineTo(-5, 5); }
-      else if (goal === 'calm') { g.lineWidth = 1.3; g.moveTo(-4.5, 1); g.quadraticCurveTo(0, 6, 4.5, 1); g.moveTo(-2.6, -2.8); g.arc(-3, -2.8, 0.6, 0, 7); g.moveTo(3.4, -2.8); g.arc(3, -2.8, 0.6, 0, 7); }
-      g.stroke();
-      if (starred) { g.fillStyle = RED; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 2.4 : 5.4; g.lineTo(13 + Math.cos(a) * rr, -7 + Math.sin(a) * rr); } g.closePath(); g.fill(); }
-      g.restore();
-    }
-    function verdictMark(g, out, x, y) {
-      g.save(); g.translate(x, y); g.strokeStyle = out === 'stop' ? RED : INK; g.lineWidth = 2.2; g.lineCap = 'round'; g.beginPath();
-      if (out === 'pass') { g.moveTo(-5, 0); g.lineTo(-1.5, 4); g.lineTo(5.5, -4.5); }
-      else if (out === 'trick') { g.arc(0, 1, 5, Math.PI * 1.1, Math.PI * 2.1); g.moveTo(5, 1); g.lineTo(6.5, -3); g.moveTo(5, 1); g.lineTo(1.5, -1); }
-      else { g.moveTo(-4.5, -4.5); g.lineTo(4.5, 4.5); g.moveTo(4.5, -4.5); g.lineTo(-4.5, 4.5); }
-      g.stroke(); g.restore();
+    function won() {
+      G.done = true; hud();
+      const par = G.round + ({ easy: 2, normal: 1, hard: 0 })[diffOf()];
+      const leak = leaks(G.C, G.texts, G.crowd, G.gone);
+      const stars = 1 + (G.tries <= par ? 1 : 0) + (leak.length ? 0 : 1);
+      F.play('win');
+      const st = D.state;
+      G.crowd.forEach((r, i) => { const t = trickOf(G.res.who[i]); if (t) st.seen[t] = 1; });
+      if (G.mode === 'case') { const old = st.s[G.n] || 0; st.s[G.n] = Math.max(old, stars); }
+      if (G.mode === 'daily') { st.d[today] = Math.max(st.d[today] || 0, stars); K.daily(ID, '★'.repeat(stars) + '☆'.repeat(3 - stars)); }
+      D.save();
+      const rows = [['Tries', G.tries + ' (par ' + par + ')'], ['Watertight', leak.length ? cap1(CAST[leak[0].id].name) + ' would still slip by' : 'Yes']];
+      const next = G.mode === 'case' && G.n < CASES.length ? [{ label: 'Next', icon: 'right', go: true, run: () => startCase(G.n + 1) }] : G.mode === 'case' ? [] : [{ label: 'Cases', icon: 'grid', go: true, run: () => startCase(P.cur) }];
+      F.later(() => {
+        if (!G || !G.done) return;
+        F.result({ title: G.mode === 'daily' ? 'Daily case sorted' : 'Case ' + G.n + ' sorted', stars, rows, party: stars === 3,
+          buttons: [{ label: 'Again', icon: 'restart', run: () => { G.mode === 'daily' ? startDaily() : startCase(G.n); } }].concat(next) });
+      }, K.still() ? 0 : 650);
     }
 
-    // ---- the line-up before publishing: everybody, in the order they will come
-    let lineup = [];
-    function drawStreet() {
-      if (!G || !C.w) return;
-      if (G.phase === 'play' && SC) { drawPlay(); return; }
-      const W = C.w, H = C.h, g = C.clear(), b = G.b, { s, gy, posts } = geo(W, H, 1, true);
-      const first = b.who.slice().map((w, i) => ({ w, i })).sort((x, y) => x.w.e.time - y.w.e.time);
-      const tStart = first.length ? first[0].w.e.time : 9;
-      sceneryAt(g, W, H, s, b.at.slice(0, 1), nightOf(tStart), false, true);
-      const prev = relaxed() && G.err ? day(textsNow(), b.at, b.who, b.star) : null;
-      // the queue at the first gate: the earliest nearest the booth; two rows when one is too long
-      const R = posts[0].x - 20 * s - 8, ws = first.map(x => Art.widthOf(look(x.w.id), x.w.e) + 8);
-      const fit = list => Math.min(1.45, R / (list.reduce((a, c) => a + c, 0) * s));
-      let k = fit(ws), rows = 1;
-      if (k < 0.5 && first.length > 3) { rows = 2; k = Math.min(fit(ws.filter((x, q) => q % 2 === 0)), fit(ws.filter((x, q) => q % 2 === 1))); }
-      lineup = [];
-      for (let row = rows - 1; row >= 0; row--) {
-        const mine = first.filter((x, q) => q % rows === row), kk = k * (row ? 0.84 : 1);
-        let x = posts[0].x - 20 * s - (row ? 10 * s : 0);
-        const y = gy - (row ? 22 * s : 0);
-        mine.forEach(it => {
-          const w = ws[first.indexOf(it)] * s * kk, L = look(it.w.id), cx = x - w / 2;
-          Art.setNight(nightOf(it.w.e.time));
-          if (row) { g.save(); g.globalAlpha = 0.72; }
-          Art.draw(g, L, it.w.e, cx, y, s * kk, 1, 0.3 + it.i, false);
-          if (row) g.restore();
-          const top = y + Art.topOf(L, it.w.e) * s * kk;
-          const starred = b.star.some(st => st[0] === it.i), goal = starred && !it.w.goal ? b.star.find(st => st[0] === it.i)[1] : it.w.goal;
-          if (goal) goalMark(g, goal, cx, Math.max(12, top - 14), starred);
-          if (prev) verdictMark(g, prev.who[it.i].out, cx, Math.max(12, top - 14) + (goal ? 20 : 0));
-          lineup.push({ i: it.i, x0: x - w, x1: x, y0: top - 24, y1: y });
-          x -= w;
-        });
-      }
-      C.el.setAttribute('aria-label', 'The street: ' + first.map(x => nameOf(x.w.id) + (x.w.goal ? ', ' + GOAL[x.w.goal].toLowerCase() : '')).join('; '));
+    // ---- roulette: the oldest goes home, a new one comes looking for a hole
+    function rouletteNext() {
+      G.score++; F.play('goal', { up: Math.min(12, G.score) }); hud();
+      const r = G.r;
+      let crowd = G.crowd;
+      if (crowd.length >= 3) crowd = crowd.slice(1);
+      const ids = r.shuffle(Object.keys(CAST).filter(id => !crowd.some(c => c.id === id)));
+      const me = G, look = from => {                       // four candidates a frame, never a long stall
+        if (G !== me || G.done) return;
+        for (const id of ids.slice(from, from + 4)) {
+          const nx = person(id, goalFor(id, r) === '-' ? 'no' : 'go');
+          const all = crowd.concat([nx]);
+          if (judgeAll(G.texts, all).win || !fixes(G.C, G.texts, all).length) continue;
+          G.crowd = crowd; G.res = judgeAll(G.texts, G.crowd); G.scale = null; settle(); draw();
+          G.crowd = all; G.scale = null; F.later(() => { if (G === me && !G.done) run([nx.id]); }, 200);
+          return;
+        }
+        if (from + 4 < Math.min(24, ids.length)) { F.later(() => look(from + 4), 0); return; }
+        // nobody finds a hole: a new law
+        const left = G.left, score = G.score, t0 = G.t0;
+        startRoulette(); if (G && G.mode === 'roulette') { G.left = left; G.score = score; G.t0 = t0; hud(); F.flash('A new law', 1100, 0.12); }
+      };
+      look(0);
     }
-    const look = id => (BOOK.cast[id] || {}).look || { kind: 'person' };
+    F.every(() => {
+      if (!G || G.mode !== 'roulette' || G.done || !G.t0 || F.busy) return;
+      G.left = Math.max(0, 60 - (performance.now() - G.t0) / 1000);
+      hud();
+      if (G.left <= 0) {
+        G.done = true; closeFan(); finishRun();
+        const best = Math.max(P.rb || 0, D.state.rb || 0), nb = G.score > best;
+        if (nb) { P.set('rb', G.score); D.state.rb = G.score; D.save(); }
+        F.play(G.score ? 'win' : 'lose');
+        F.result({ title: 'Time', stars: null, rows: [['Sorted', String(G.score), nb && G.score > 0], ['Best', String(Math.max(best, G.score))]], party: nb && G.score > 0,
+          buttons: [{ label: 'Cases', icon: 'grid', run: () => startCase(P.cur) }, { label: 'Again', icon: 'restart', go: true, run: () => startRoulette() }] });
+      }
+    }, 250);
+
+    // =========================================================================
+    // Drawing
+    // =========================================================================
+    function scenery() {
+      const g0 = geo(); if (!g0) return null;
+      const cv = document.createElement('canvas'), k = Math.min(3, window.devicePixelRatio || 1);
+      cv.width = Math.round(g0.W * k); cv.height = Math.round(g0.H * k);
+      const g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
+      if (g0.tall) return sceneryTall(g0, cv, g);
+      const { W, H, gy, gate, far, s } = g0, u = s;
+      Art.setS(u);
+      g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+      // sky: engraved lines
+      g.save(); g.globalAlpha = 0.12; g.strokeStyle = INK; g.lineWidth = 0.7; g.beginPath();
+      for (let y = 4; y < gy - 40 * u; y += 5 * u) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore();
+      // the sun
+      g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.arc(W * 0.86, 24 * u, 8 * u, 0, 7); g.fillStyle = PAPER; g.fill(); g.stroke();
+      g.beginPath(); for (let q = 0; q < 12; q++) { const a = q * Math.PI / 6; g.moveTo(W * 0.86 + Math.cos(a) * 11 * u, 24 * u + Math.sin(a) * 11 * u); g.lineTo(W * 0.86 + Math.cos(a) * 15 * u, 24 * u + Math.sin(a) * 15 * u); } g.stroke();
+      // hills
+      const hill = x => gy - 30 * u - Math.sin(x / W * 5 + 1) * 8 * u - Math.sin(x / W * 13) * 3 * u;
+      g.save(); g.beginPath(); g.moveTo(0, hill(0)); for (let x = 0; x <= W; x += 8) g.lineTo(x, hill(x)); g.lineTo(W, gy); g.lineTo(0, gy); g.closePath(); g.fillStyle = PAPER; g.fill(); g.clip();
+      g.strokeStyle = INK; g.globalAlpha = 0.3; g.lineWidth = 0.6; g.beginPath(); for (let y = gy - 50 * u; y < gy; y += 2.6 * u) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(0, hill(0)); for (let x = 0; x <= W; x += 8) g.lineTo(x, hill(x)); g.stroke();
+      // the town beyond the bridge
+      const houses = [[0, 22, 18], [20, 30, 15], [37, 19, 20], [59, 34, 16], [77, 25, 19]];
+      houses.forEach(([dx, hh, ww], q) => {
+        const x = far + 8 * u + dx * u * 0.9, w = ww * u * 0.9, h = hh * u * 0.9, y = gy - 4 * u;
+        if (x + w > W) return;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.lineTo(x + w / 2, y - h - 8 * u); g.lineTo(x + w, y - h); g.lineTo(x + w, y); g.closePath();
+        g.fillStyle = PAPER2; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.9; g.stroke();
+        g.save(); g.globalAlpha = 0.5; g.fillStyle = PAPER; for (let wy = y - h + 5 * u; wy < y - 6 * u; wy += 9 * u) { g.fillRect(x + w * 0.32, wy, w * 0.36, 4 * u); g.strokeRect(x + w * 0.32, wy, w * 0.36, 4 * u); } g.restore();
+        if (q === 3) { g.beginPath(); g.moveTo(x + w * 0.35, y - h - 5 * u); g.lineTo(x + w / 2, y - h - 28 * u); g.lineTo(x + w * 0.65, y - h - 5 * u); g.fillStyle = PAPER; g.fill(); g.stroke(); }
+      });
+      // the far road on the hill
+      g.save(); g.strokeStyle = INK; g.globalAlpha = 0.5; g.lineWidth = 1; g.beginPath(); g.moveTo(0, g0.hillY + 1); g.lineTo(W * 0.66, g0.hillY + 1); g.quadraticCurveTo(W * 0.72, g0.hillY + 2, W * 0.78, g0.hillY + 8); g.stroke(); g.restore();
+      // ground on both banks
+      g.fillStyle = PAPER; g.fillRect(0, gy, W, H - gy);
+      g.save(); g.globalAlpha = 0.45; g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); for (let y = gy + 4 * u, q = 0; y < H; y += 3.2 * u, q++) for (let x = (q % 3) * 9 * u; x < W; x += 26 * u) { g.moveTo(x, y); g.lineTo(x + 12 * u, y); } g.stroke(); g.restore();
+      // the river and the bridge between the banks
+      const a = gate + 8 * u, b = far - 4 * u, rw = b - a;
+      g.fillStyle = PAPER; g.fillRect(a, gy + 1, rw, H - gy);
+      g.save(); g.strokeStyle = INK; g.lineWidth = 0.7; g.globalAlpha = 0.55; g.beginPath();
+      for (let y = gy + 10 * u, q = 0; y < H; y += 2.8 * u, q++) for (let x = a + (q % 2) * 6 * u; x < b; x += 14 * u) { g.moveTo(x, y); g.quadraticCurveTo(x + 3 * u, y - u, x + 7 * u, y); }
+      g.stroke(); g.restore();
+      g.beginPath(); g.moveTo(a, gy); g.lineTo(b, gy); g.lineTo(b, H); g.lineTo(b - rw * 0.1, H); g.lineTo(b - rw * 0.1, gy + 14 * u); g.quadraticCurveTo(a + rw / 2, gy + 2 * u, a + rw * 0.1, gy + 14 * u); g.lineTo(a + rw * 0.1, H); g.lineTo(a, H); g.closePath();
+      g.fillStyle = PAPER2; g.fill(); g.save(); g.clip(); g.strokeStyle = INK; g.lineWidth = 0.6; g.globalAlpha = 0.55; g.beginPath(); for (let y = gy + 2 * u; y < H; y += 4 * u) { g.moveTo(a, y); g.lineTo(b, y); } g.stroke(); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+      g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, gy); g.lineTo(W, gy); g.stroke();
+      // the post with the sign at the gate
+      g.save(); g.translate(gate, gy); g.scale(u, u); Art.setS(u);
+      Art.shape(g, Art.rect(-1.4, -44, 2.8, 44), { fill: PAPER2 });
+      Art.shape(g, Art.rect(-15, -58, 30, 16), { fill: PAPER });
+      for (let q = 0; q < 3; q++) Art.stroke(g, Art.seg([-11, -54 + q * 4, 11 - q * 5, -54 + q * 4]), 0.9);
+      g.restore();
+      return cv;
+    }
+    function sceneryTall(g0, cv, g) {
+      const { W, H, hillY, farY, riverB, nearY, bx, bw, s } = g0, u = s;
+      Art.setS(u);
+      g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+      g.save(); g.globalAlpha = 0.12; g.strokeStyle = INK; g.lineWidth = 0.7; g.beginPath();
+      for (let y = 4; y < farY - 30 * u; y += 5 * u) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore();
+      // the far road on the hill
+      g.save(); g.strokeStyle = INK; g.globalAlpha = 0.5; g.lineWidth = 1; g.beginPath(); g.moveTo(0, hillY + 1); g.lineTo(W * 0.7, hillY + 1); g.quadraticCurveTo(W * 0.78, hillY + 3, W * 0.84, hillY + 12); g.stroke(); g.restore();
+      // the town on the far bank, behind whoever gets there
+      [[0.62, 26, 18], [0.72, 36, 15], [0.8, 22, 20], [0.9, 30, 16]].forEach(([fx0, hh, ww], q) => {
+        const x = W * fx0, w = ww * u * 0.8, h = hh * u * 0.8, y = farY - 2;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.lineTo(x + w / 2, y - h - 7 * u); g.lineTo(x + w, y - h); g.lineTo(x + w, y); g.closePath();
+        g.fillStyle = PAPER2; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.9; g.stroke();
+        if (q === 1) { g.beginPath(); g.moveTo(x + w * 0.35, y - h - 4 * u); g.lineTo(x + w / 2, y - h - 24 * u); g.lineTo(x + w * 0.65, y - h - 4 * u); g.fillStyle = PAPER; g.fill(); g.stroke(); }
+      });
+      // far bank ground
+      g.save(); g.globalAlpha = 0.4; g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); for (let y = farY + 3 * u, q = 0; y < farY + 10 * u; y += 3 * u, q++) for (let x = (q % 3) * 9 * u; x < W; x += 26 * u) { g.moveTo(x, y); g.lineTo(x + 12 * u, y); } g.stroke(); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, farY); g.lineTo(W, farY); g.stroke();
+      // the river across
+      const r0 = farY + 12 * u, r1 = riverB - 6 * u;
+      g.beginPath(); g.moveTo(0, r0); for (let x = 0; x <= W; x += 10) g.lineTo(x, r0 + Math.sin(x / 23) * 1.5 * u); g.lineTo(W, r1); for (let x = W; x >= 0; x -= 10) g.lineTo(x, r1 + Math.sin(x / 19) * 1.5 * u); g.closePath();
+      g.fillStyle = PAPER2; g.fill(); g.save(); g.clip(); g.strokeStyle = INK; g.lineWidth = 0.7; g.globalAlpha = 0.55; g.beginPath();
+      for (let y = r0 + 3 * u, q = 0; y < r1; y += 3 * u, q++) for (let x = (q % 2) * 7 * u; x < W; x += 16 * u) { g.moveTo(x, y); g.quadraticCurveTo(x + 3 * u, y - u, x + 7 * u, y); }
+      g.stroke(); g.restore(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+      // the bridge going over it
+      const x0 = bx - bw / 2, x1 = bx + bw / 2;
+      g.beginPath(); g.moveTo(x0 + 6 * u, farY); g.lineTo(x1 - 6 * u, farY); g.lineTo(x1, riverB); g.lineTo(x0, riverB); g.closePath();
+      g.fillStyle = PAPER; g.fill(); g.save(); g.clip(); g.strokeStyle = INK; g.lineWidth = 0.7; g.globalAlpha = 0.6; g.beginPath();
+      for (let y = farY + 2; y < riverB; y += 4 * u) { g.moveTo(0, y); g.lineTo(W, y); } g.stroke(); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0 + 6 * u, farY); g.lineTo(x0, riverB); g.moveTo(x1 - 6 * u, farY); g.lineTo(x1, riverB); g.stroke();
+      // rails
+      g.lineWidth = 1; g.beginPath(); [[x0, x0 + 6 * u, -1], [x1, x1 - 6 * u, 1]].forEach(([a, b2, d]) => { g.moveTo(b2 + d * 3 * u, farY - 9 * u); g.lineTo(a + d * 3 * u, riverB - 9 * u); for (let q = 0; q <= 4; q++) { const t = q / 4, xx = b2 + (a - b2) * t + d * 3 * u, yy = farY + (riverB - farY) * t; g.moveTo(xx, yy - 9 * u); g.lineTo(xx, yy); } }); g.stroke();
+      // near bank ground
+      g.save(); g.globalAlpha = 0.45; g.strokeStyle = INK; g.lineWidth = 0.6; g.beginPath(); for (let y = riverB + 4 * u, q = 0; y < H; y += 3.4 * u, q++) for (let x = (q % 3) * 9 * u; x < W; x += 28 * u) { g.moveTo(x, y); g.lineTo(x + 12 * u, y); } g.stroke(); g.restore();
+      g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, riverB); g.lineTo(x0, riverB); g.moveTo(x1, riverB); g.lineTo(W, riverB); g.stroke();
+      // the post with the sign at the foot of the bridge
+      g.save(); g.translate(g0.gate, riverB + 2); g.scale(u * 0.7, u * 0.7);
+      Art.shape(g, Art.rect(-1.4, -44, 2.8, 44), { fill: PAPER2 });
+      Art.shape(g, Art.rect(-15, -58, 30, 16), { fill: PAPER });
+      for (let q = 0; q < 3; q++) Art.stroke(g, Art.seg([-11, -54 + q * 4, 11 - q * 5, -54 + q * 4]), 0.9);
+      g.restore();
+      return cv;
+    }
+    function draw() {
+      if (!G || !C.w) return;
+      const g = C.clear(), geo0 = geo(); if (!geo0) return;
+      const { W, H, gy, s } = geo0;
+      if (!bg || bg.w !== W || bg.h !== H || bg.hy !== geo0.hillY) { bg = scenery(); if (bg) { bg.w = W; bg.h = H; bg.hy = geo0.hillY; } }
+      g.save();
+      if (shake) g.translate(Math.sin(performance.now() / 18) * shake * 2.5, 0);
+      if (bg) g.drawImage(bg, 0, 0, W, H);
+      const tt = performance.now() / 1000;
+      // the law's words that measure things: the facts they read, under the marks
+      const facts = factsFor(G.texts);
+      waiting(g, geo0, tt);
+      const list = G.crowd.map((r, i) => ({ r, i, p: pose[r.id] })).filter(x => x.p).sort((a, b) => b.p.row - a.p.row || a.p.y - b.p.y);
+      list.forEach(({ r, p }) => {
+        const w = Art.widthOf(look(r.id), p.e) * p.k * 0.42;
+        g.save(); g.globalAlpha = 0.16; g.fillStyle = INK; g.beginPath(); g.ellipse(p.x, p.y + 1, w, Math.max(2, 3 * p.k), 0, 0, 7); g.fill(); g.restore();
+        Art.setNight(0);
+        Art.draw(g, look(r.id), p.e, p.x, p.y, p.k, p.face, tt + r.id.length, p.walk && !K.still());
+      });
+      // marks over the heads: what each must do, and whether it is done
+      const taken = [];                                  // labels never sit on each other: a later one moves up
+      g.font = '700 12px Georgia, "Times New Roman", serif';
+      list.slice().sort((a, b) => b.p.y - a.p.y).forEach(({ r, i, p }) => {
+        if (!p.badge && RUN) return;
+        const o = G.res.who[i]; if (!o) return;
+        const f = facts(r, p.e), fw = f ? g.measureText(f).width + 8 : 0;
+        const x0 = p.x - (r.goal ? 11 : fw / 2), x1 = r.goal ? p.x + 14 + fw : p.x + fw / 2;
+        let y = Math.max(14, p.y + Art.topOf(look(r.id), p.e) * p.k - 14);
+        for (let z = 0; z < 8 && taken.some(t => x0 < t[2] && x1 > t[0] && y - 11 < t[3] && y + 11 > t[1]); z++) y -= 20;
+        taken.push([x0, y - 11, x1, y + 11]);
+        const ok = !r.goal || (r.goal === 'go' ? o.out !== 'stop' : o.out === 'stop');
+        if (r.goal) mark(g, p.x, y, r.goal, ok, tt);
+        if (f) tag(g, f, p.x + (r.goal ? 14 : 0), y, r.goal ? 'left' : 'center');
+      });
+      // fx
+      fx.forEach(f => {
+        const k = f.t / f.d;
+        if (f.kind === 'stamp') stamp(g, f.ok ? 'PASS' : 'STOP', f.x, f.y, Math.min(1.1, s * 0.75) * (1 + (1 - Math.min(1, k * 4)) * 0.6), f.ok ? -0.08 : 0.1, Math.min(1, (1 - k) * 4));
+        else if (f.kind === 'dust') puffs(g, f.x, f.y, s, k, 0.6);
+        else if (f.kind === 'puff') puffs(g, f.x, f.y, s, k, 1);
+        else if (f.kind === 'drip') { g.save(); g.fillStyle = RED; g.globalAlpha = 1 - k; g.beginPath(); g.arc(f.x, f.y + f.vy * k, 1.6 * s * (1 - k * 0.5), 0, 7); g.fill(); g.restore(); }
+        else if (f.kind === 'bubble' && pose[f.id]) { const p = pose[f.id], r = G.crowd.find(x => x.id === f.id); bubble(g, f.text, p.x, p.y + Art.topOf(look(f.id), p.e) * p.k - 6, Math.min(250, W * 0.7), W, Math.min(1, k * 8)); }
+        else if (f.kind === 'cross' && pose[f.id]) { const p = pose[f.id]; g.save(); g.globalAlpha = 1 - k; g.strokeStyle = RED; g.lineWidth = 3; const y = p.y + Art.topOf(look(f.id), p.e) * p.k * 0.5, z = 12 + k * 18; g.beginPath(); g.moveTo(p.x - z, y - z); g.lineTo(p.x + z, y + z); g.moveTo(p.x + z, y - z); g.lineTo(p.x - z, y + z); g.stroke(); g.restore(); }
+      });
+      g.restore();
+      C.el.setAttribute('aria-label', 'The bridge: ' + G.crowd.filter((r, i) => G.res.who[i]).map((r, i) => CAST[r.id].name + (G.res.who[i].out === 'stop' ? ' held back' : ' across') + (r.goal ? (r.goal === 'go' ? ', must get across' : ', must be kept out') : '')).join('; '));
+    }
+    // the ones still to come, small on the far road; each with what it must do
+    function hill() { return G.mode === 'roulette' ? [] : G.C.pool.filter(r => !G.gone[r.id]); }
+    function hillSpots(g) {
+      const list = hill(); if (!list.length) return [];
+      const tall = Math.max(40, ...list.map(r => -Art.topOf(look(r.id), r.e)));
+      const S = G.scale || { k: 1 }, k = Math.min(S.k * 0.62, (g.hillY - g.top0 - 8) / tall, (g.W * 0.62) / list.reduce((a, r) => a + width(r), 0));
+      let x = 8; return list.map(r => { const w = width(r) * k, at = { r, x: x + w / 2, y: g.hillY, k }; x += w; return at; });
+    }
+    function waiting(g, geo0, tt) {
+      hillSpots(geo0).forEach(({ r, x, y, k }) => {
+        g.save(); g.globalAlpha = 0.6; Art.draw(g, look(r.id), r.e, x, y, k, 1, tt, false); g.restore();
+        if (r.goal) { g.save(); g.translate(x, Math.max(9, y + Art.topOf(look(r.id), r.e) * k - 8)); g.scale(0.7, 0.7); mark(g, 0, 0, r.goal, true, 0); g.restore(); }
+      });
+    }
+    // which facts the law reads, as short tags: the hour, the weight, the height, where from
+    function factsFor(texts) {
+      const has = pos => texts.some(t => t.some(x => x.pos === pos));
+      const meas = {}; texts.forEach(t => t.forEach(x => { if (x.pos === 'MEAS') meas[LEX[x.L].v[0]] = 1; }));
+      const town = has('TOWN') || texts.some(t => t.some(x => x.L === 'stranger' || x.L === 'resident'));
+      return (r, e) => {
+        const bits = [];
+        if (has('TIME')) bits.push(fmtTime(e.time));
+        if (meas.weight) bits.push(K.plural(e.m.weight || 0, 'ton'));
+        if (meas.height) bits.push((e.m.height || 0) + ' ft');
+        if (meas.width) bits.push((e.m.width || 0) + ' ft wide');
+        if (meas.length) bits.push((e.m.length || 0) + ' ft long');
+        if (town) bits.push(e.from === 'draybridge' ? 'local' : e.from === 'cobbe' ? 'Cobbe' : 'away');
+        return bits.slice(0, 2).join(' · ');
+      };
+    }
+    function mark(g, x, y, goal, ok, tt) {
+      g.save(); g.translate(x + (ok ? 0 : Math.sin(tt * 18) * 1.2), y);
+      const r = 10;
+      g.fillStyle = ok ? '#fbf4e2' : RED; g.strokeStyle = ok ? INK : RED; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.stroke();
+      g.strokeStyle = ok ? INK : '#fff'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath();
+      if (goal === 'go') { g.moveTo(-5, 0); g.lineTo(5, 0); g.moveTo(1.5, -4); g.lineTo(5.2, 0); g.lineTo(1.5, 4); }
+      else { g.arc(0, 0, 5.5, 0, 7); g.moveTo(-3.9, 3.9); g.lineTo(3.9, -3.9); }
+      g.stroke(); g.restore();
+    }
+    function tag(g, s, x, y, align) {
+      g.save(); g.font = '700 12px Georgia, "Times New Roman", serif';
+      const w = g.measureText(s).width + 8, x0 = K.clamp(align === 'left' ? x : x - w / 2, 2, C.w - w - 2);
+      g.fillStyle = 'rgba(251,244,226,.92)'; g.fillRect(x0, y - 8, w, 16);
+      g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(s, x0 + 4, y + 0.5); g.restore();
+    }
+    function stamp(g, word, x, y, k, rot, a) {
+      g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(rot); g.scale(k, k);
+      g.font = '700 16px Georgia, serif'; const w = g.measureText(word).width + 16;
+      g.fillStyle = 'rgba(251,244,226,.9)'; g.fillRect(-w / 2, -12, w, 24);
+      g.strokeStyle = word === 'STOP' ? RED : INK; g.lineWidth = 2.2; g.strokeRect(-w / 2, -12, w, 24);
+      g.fillStyle = word === 'STOP' ? RED : INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(word, 0, 1);
+      g.restore();
+    }
+    function puffs(g, x, y, s, k, big) {
+      g.save(); g.globalAlpha = 1 - k; g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1;
+      for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2, r = (6 + k * 18 * big) * s; g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.5, (3 + k * 4 * big) * s, 0, 7); g.fill(); g.stroke(); }
+      g.restore();
+    }
+    function bubble(g, text, x, y, maxW, W, a) {
+      g.save(); g.globalAlpha = a; g.font = 'italic 600 14px Georgia, "Iowan Old Style", serif';
+      const words = text.split(' '), lines = []; let cur = '';
+      words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW - 16 && cur) { lines.push(cur); cur = w; } else cur = t; }); if (cur) lines.push(cur);
+      const lh = 18, bw = Math.max(...lines.map(l => g.measureText(l).width)) + 16, bh = lines.length * lh + 10;
+      const bx = K.clamp(x - bw / 2, 6, W - bw - 6), by = Math.max(4, y - bh - 12), tx = K.clamp(x, bx + 10, bx + bw - 10);
+      g.fillStyle = '#fffaf0'; g.strokeStyle = INK; g.lineWidth = 1.2;
+      g.beginPath(); g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(tx - 6, by + bh); g.lineTo(tx, by + bh + 9); g.lineTo(tx + 6, by + bh); g.fill(); g.stroke();
+      g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top'; lines.forEach((l, q) => g.fillText(l, bx + 8, by + 6 + q * lh));
+      g.restore();
+    }
+
+    // ---- touches on the street: hurry, or who is that
     F.off(K.drag(C.el, {
       down: () => true,
       up(p) {
         if (p.moved || !G) return;
-        if (G.phase === 'play') { skip(); return; }
-        const hit = lineup.find(l => p.x >= l.x0 && p.x <= l.x1 && p.y >= l.y0 - 10 && p.y <= l.y1 + 10);
-        if (hit) docket(hit.i);
+        if (fan) { closeFan(); return; }
+        if (RUN) { hurry(); return; }
+        let hit = null, d = 1e9;
+        G.crowd.forEach(r => { const q = pose[r.id]; if (!q) return; const w = Art.widthOf(look(r.id), q.e) * q.k / 2, top = q.y + Art.topOf(look(r.id), q.e) * q.k; if (p.x > q.x - w && p.x < q.x + w && p.y > top - 20 && p.y < q.y + 8) { const dd = Math.abs(p.x - q.x); if (dd < d) { d = dd; hit = r; } } });
+        if (!hit) { const g = geo(); hillSpots(g).forEach(({ r, x, y, k }) => { const w = width(r) * k / 2; if (p.x > x - w && p.x < x + w && p.y > y + Art.topOf(look(r.id), r.e) * k - 16 && p.y < y + 6) hit = r; }); if (hit) { F.flash(cap1(CAST[hit.id].name) + ': still to come', 1400, 0.12); F.play('tap'); return; } }
+        if (hit) { F.flash(cap1(CAST[hit.id].name) + (hit.goal ? (hit.goal === 'go' ? ': must get across' : ': keep out') : ''), 1400, 0.12); F.play('tap'); }
       }
     }));
-
-    // ---- playing it out: one resident at a time walks up, is read to, and goes on or back
-    function playScene(r) {
-      const b = G.b, sp = 1 / (P.speed || 1), segs = [];
-      const order = b.who.map((w, i) => i).sort((x, y) => b.who[x].e.time - b.who[y].e.time);
-      order.forEach(i => {
-        const w = b.who[i], out = r.who[i], L = look(w.id), ev = out.ev;
-        let e = w.e, at = 0;
-        segs.push({ k: 'walk', i, L, e, from: -1, to: 0, d: 950 * sp });
-        ev.forEach((x, q) => {
-          if (x.k === 'read') {
-            at = x.at; segs.push({ k: 'read', i, L, e, at, v: x.v, t: x.t, d: (x.v ? 900 : 1100) * sp });
-            const n = ev[q + 1];
-            if (x.v && n && n.k === 'read' && n.at > at) segs.push({ k: 'walk', i, L, e, from: at, to: n.at, d: 1000 * sp });
-          } else if (x.k === 'trick') {
-            const tr = w.tricks.find(t => t.id === x.id), e2 = apply(e, tr.fx);
-            segs.push({ k: 'trick', i, L, e, e2, at, say: tr.say, id: tr.id, d: 2100 * sp }); e = e2;
-          } else if (x.k === 'pass') segs.push({ k: 'walk', i, L, e, from: at, to: b.at.length, d: 1050 * sp, end: true });
-          else if (x.k === 'turn') segs.push({ k: 'back', i, L, e, at, d: 950 * sp });
-        });
-      });
-      SC = { segs, q: 0, t: 0 };
-      if (K.still()) { skip(); return; }
-      enter(segs[0]); L.start();
-    }
-    function stopScene() { SC = null; L.stop(); if (G) G.lit = {}; }
-    function skip() { if (!SC) return; SC.segs.forEach(s => { if (s.k === 'trick') F.say(s.say); }); stopScene(); finish(); }
-    function step(dt) {
-      if (!SC) { L.stop(); return; }
-      SC.t += dt * 1000;
-      let s = SC.segs[SC.q];
-      while (s && SC.t >= s.d) { SC.t -= s.d; leave(s); SC.q++; s = SC.segs[SC.q]; if (s) enter(s); }
-      if (!s) { stopScene(); paint(); F.later(finish, 250); return; }
-      drawPlay();
-    }
-    function enter(s) {
-      if (s.k === 'read') { G.lit = {}; s.t.forEach(([o, i]) => { if (o >= 0) G.lit[o + ':' + i] = 1; }); paint(); F.play(s.v ? 'tick' : 'hit'); const el = paper.querySelector('.er-w.lit'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); F.say(nameOf(G.b.who[s.i].id) + (s.v ? ' may pass' : ' is stopped')); }
-      if (s.k === 'trick') { F.play('flip'); F.say(s.say); }
-      if (s.k === 'back') F.play('bad');
-      if (s.k === 'walk' && s.end) F.play('move');
-    }
-    function leave(s) { if (s.k === 'read') { G.lit = {}; paint(); } }
-    function postX(k, W, n) { const { posts } = geo(W, C.h, n); return k < 0 ? -60 : k >= posts.length ? W + 80 : posts[k].x; }
-    function drawPlay() {
-      const W = C.w, H = C.h, g = C.clear(), b = G.b, { s, gy } = geo(W, H, b.at.length), seg2 = SC.segs[SC.q];
-      if (!seg2) return;
-      const e = seg2.k === 'trick' && SC.t > seg2.d * 0.55 ? seg2.e2 : seg2.e, night = nightOf(e.time);
-      sceneryAt(g, W, H, s, b.at, night);
-      const L = seg2.L, wd = Art.widthOf(L, e) * s, k = SC.t / seg2.d, ease = x => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
-      const wait = kk => (kk < 0 ? -wd : postX(kk, W, b.at.length) - 18 * s - wd * 0.5);
-      let x, face = 1, walking = false;
-      if (seg2.k === 'walk') { const a = seg2.from < 0 ? -wd * 0.7 : wait(seg2.from), z = seg2.to >= b.at.length ? W + wd * 0.8 : wait(seg2.to); x = a + (z - a) * ease(k); walking = true; }
-      else if (seg2.k === 'back') { const a = wait(seg2.at), z = -wd * 0.9; x = a + (z - a) * ease(k); face = -1; walking = true; }
-      else x = wait(seg2.at);
-      if (seg2.k === 'trick' && seg2.id === 'backwards' && SC.t > seg2.d * 0.55) face = 1;
-      Art.setNight(night); SC.x = x; SC.gy = gy; SC.wd = wd;
-      const tt = performance.now() / 1000;
-      Art.draw(g, L, e, x, gy, s, face, tt, walking && !K.still());
-      const top = gy + Art.topOf(L, e) * s;
-      // the clock over the warden: the hour this one comes
-      const px = postX(Math.max(0, seg2.at || 0), W, b.at.length);
-      clock(g, W * 0.64, 14 + 3 * s, 8 + 3 * s, e.time);
-      if (seg2.k === 'read') stamp(g, seg2.v ? 'PASS' : 'STOP', px, Math.max(20, gy - 70 * s), Math.min(1.2, s * 0.8), seg2.v ? -0.08 : 0.1);
-      if (seg2.k === 'trick') {
-        bubble(g, seg2.say, x, top - 6, Math.min(240, W * 0.6), W);
-        const pk = (SC.t / seg2.d - 0.42) / 0.26;
-        if (pk > 0 && pk < 1 && !K.still()) puff(g, x, gy - 30 * s, s, pk);
-        if (seg2.id === 'wheeloff' || seg2.id === 'twooff') { const rk = K.clamp((SC.t / seg2.d - 0.5) * 2, 0, 1); if (rk > 0) { Art.setS(s); g.save(); g.translate(x - wd * 0.3 - rk * W * 0.25, gy); g.scale(s, s); Art.wheel(g, 0, -8, 8, false, { rot: -rk * 12 }); g.restore(); } }
-      }
-      const nm = nameOf(b.who[seg2.i].id);
-      g.save(); g.font = 'italic 600 13px Georgia, serif'; g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(nm, 8, 8); g.restore();
-      const left = SC.segs.slice(SC.q).filter((x, q, a) => x.i !== seg2.i && a.findIndex(y => y.i === x.i) === q).length;
-      if (left) { g.save(); g.font = '600 12px Georgia, serif'; g.fillStyle = FAINT; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(left + ' more waiting', 8, 26); g.restore(); }
-    }
-    function puff(g, x, y, s, k) {
-      g.save(); g.globalAlpha = 1 - k; g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1;
-      for (let q = 0; q < 7; q++) { const a = q / 7 * Math.PI * 2, r = (10 + k * 22) * s; g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.6, (6 + k * 6) * s, 0, 7); g.fill(); g.stroke(); }
-      g.restore();
-    }
 
     // ---- sizes
     function layout() {
       if (!G) return;
-      const st = F.q('.er-scene');
-      F.root.classList.toggle('er-short', F.root.clientHeight < (F.root.classList.contains('ck-wide') ? 480 : 640));
-      if (F.root.classList.contains('ck-wide')) st.style.height = '';
-      else { const rw = F.root.clientWidth, rh = F.root.clientHeight; st.style.height = Math.round(rh < 640 ? K.clamp(Math.min(rw * 0.5, rh * 0.32), 120, 200) : K.clamp(Math.min(rw * 0.62, rh * 0.42), 140, 340)) + 'px'; }
-      const w = st.clientWidth, h = st.clientHeight;
+      const st = F.q('.er-street'), w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
-      C.size(w, h); side(); drawStreet();
+      C.size(w, h); bg = null; if (G) G.scale = null;
+      F.root.style.setProperty('--er-ct', (st.offsetTop + signEl.offsetTop + signEl.offsetHeight + 10) + 'px');
+      if (!RUN) settle();
+      if (fan) paintFan();
+      draw();
     }
-    F.onTheme(() => drawStreet());
+    F.onTheme(() => draw());
 
     // =========================================================================
-    // Sheets: the docket, the journal, cases, settings, chapters, the ending
+    // Sheets: cases, settings
     // =========================================================================
-    function facts(w) {
-      const e = w.e, bits = [];
-      const kinds = e.is.filter(x => x !== 'circus' || true).map(x => (LEX[x] ? x : x));
-      bits.push(kinds.join(', '));
-      Object.keys(e.n).filter(p => e.n[p] > 0).forEach(p => bits.push(e.n[p] + ' ' + (e.n[p] === 1 ? p : LEX[p] ? LEX[p].f[1] : p + 's')));
-      Object.keys(e.f).filter(f => e.f[f]).forEach(f => bits.push(f));
-      if (e.is.indexOf('animal') >= 0 && !e.f.tame) bits.push('not tame');
-      if ((e.group || 1) > 1) bits.push('a group of ' + e.group);
-      const m = e.m || {};
-      if (m.height) bits.push(m.height + ' ft tall'); if (m.weight) bits.push(m.weight + (m.weight === 1 ? ' ton' : ' tons')); if (m.width) bits.push(m.width + ' ft wide'); if (m.length) bits.push(m.length + ' ft long');
-      bits.push(e.carry.length ? 'carrying ' + e.carry.join(' and ') : 'carrying nothing');
-      if (e.pull) bits.push('pulled by a ' + e.pull.is[0]);
-      bits.push('from ' + (e.from === 'draybridge' ? 'Draybridge' : e.from === 'cobbe' ? 'Cobbe' : 'elsewhere'));
-      bits.push((e.dir === 'out' ? 'leaving town' : 'coming into town') + ' at ' + fmtTime(e.time));
-      return bits.join(' · ');
-    }
-    function card(w, i) {
-      const b = G.b, starred = b.star.find(st => st[0] === i), seen = w.tricks.filter(t => D.state.seen[t.id]), unseen = w.tricks.length - seen.length;
-      const goal = w.goal ? `<span class="er-cgoal ${w.goal}">${esc(GOAL[w.goal])}</span> ` : '';
-      const st = starred ? `<span class="er-cgoal star">★ ${esc(GOAL[starred[1]].toLowerCase())}, for a star</span>` : '';
-      const tr = w.tricks.length ? `<div class="er-ctricks">${seen.length ? '<b>Known to:</b> ' + seen.map(t => esc(t.say.replace(/\.$/, '').toLowerCase())).join('; ') + '.' : ''}${unseen ? ' ' + (seen.length ? 'And ' : '') + K.plural(unseen, 'trick') + ' not yet seen.' : ''}</div>` : '';
-      return `<div class="er-card" data-i="${i}"><canvas width="152" height="128"></canvas><div class="er-cmain"><div class="er-cname">${esc(nameOf(w.id))}</div><div class="er-cwho">${esc((BOOK.cast[w.id] || {}).who || '')}</div>${goal}${st}<div class="er-cfacts">${esc(facts(w))}</div>${tr}</div></div>`;
-    }
-    function miniDraw(cv, w) {
-      const g = cv.getContext('2d'), L = look(w.id), e = w.e, wd = Art.widthOf(L, e), tp = -Art.topOf(L, e) + 8;
-      const s = Math.min(128 / tp, 144 / wd, 2.4);
-      g.fillStyle = PAPER; g.fillRect(0, 0, 152, 128);
-      g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(4, 120); g.lineTo(148, 120); g.stroke();
-      Art.setNight(0); Art.draw(g, L, e, 76, 120, s, 1, 0.5, false);
-    }
-    // on a wide panel the docket stands under the street
-    let sideKey = '';
-    function side() {
-      const el = F.q('.er-side'); if (!F.root.classList.contains('ck-wide')) { sideKey = ''; return; }
-      const b = G.b, k = key() + JSON.stringify(D.state.seen) + b.who.length;
-      if (k === sideKey) return; sideKey = k;
-      const order = b.who.map((w, i) => i).sort((x, y) => b.who[x].e.time - b.who[y].e.time);
-      el.innerHTML = order.map(i => card(b.who[i], i)).join('');
-      el.querySelectorAll('.er-card').forEach(c => miniDraw(c.querySelector('canvas'), b.who[+c.dataset.i]));
-    }
-    function docket(only) {
-      const b = G.b, order = b.who.map((w, i) => i).sort((x, y) => b.who[x].e.time - b.who[y].e.time).filter(i => only == null || i === only);
-      const s = F.sheet({ title: only == null ? 'The docket' : nameOf(b.who[only].id), cls: 'er-sheet', html: `<div class="er-docket">${order.map(i => card(b.who[i], i)).join('')}</div>` });
-      s.qa('.er-card').forEach(el => miniDraw(el.querySelector('canvas'), b.who[+el.dataset.i]));
-    }
-
-    function journal(tab) {
-      const st = D.state;
-      const box = K.el('div', { class: 'er-list' }), body = K.el('div', {});
-      const tabs = K.seg({ options: [['news', 'Gazettes'], ['book', 'The book'], ['tricks', 'Tricks'], ['people', 'People']], value: tab || 'news', onChange: v => fill(v) });
-      tabs.classList.add('tabs'); box.append(tabs, body);
-      function fill(v) {
-        if (v === 'news') {
-          const rows = Object.keys(st.res).map(Number).filter(n => CASES[n - 1]).sort((a, b) => b - a);
-          let h = '';
-          if (Object.keys(st.ends).length) h += '<div class="er-head">Endings</div>' + Object.keys(st.ends).map(id => (BOOK.endings || {})[id] ? `<button type="button" class="ck-row" data-end="${esc(id)}"><span class="main"><b>${esc(BOOK.endings[id].title)}</b><span class="sub">The epilogue</span></span>${K.icon('next')}</button>` : '').join('');
-          h += '<div class="er-head">Front pages</div>' + (rows.length ? rows.map(n => `<button type="button" class="ck-row" data-n="${n}"><span class="main"><b>${esc(CASES[n - 1].head || CASES[n - 1].title)}</b><span class="sub">Case ${n} · ${esc(CASES[n - 1].title)}${st.res[n].s ? ' · ★' : ''}</span></span>${K.icon('next')}</button>`).join('') : '<p class="ck-empty">Nothing printed yet.</p>');
-          const chs = BOOK.chapters.map((ch, c) => c).filter(c => CASES.some(x => x.ch === c && x.n <= st.at));
-          h += '<div class="er-head">Chapters</div>' + chs.map(c => `<button type="button" class="ck-row" data-ch="${c}"><span class="main"><b>${esc(BOOK.chapters[c].title)}</b><span class="sub">Chapter ${c + 1}</span></span>${K.icon('next')}</button>`).join('');
-          body.innerHTML = h;
-        } else if (v === 'book') {
-          const seenIds = []; CASES.forEach(c => { if (c.n <= st.at) c.ords.forEach(id => { if (seenIds.indexOf(id) < 0) seenIds.push(id); }); });
-          const hst = hist(st);
-          body.innerHTML = '<div class="er-book">' + seenIds.sort((a, b) => BOOK.ords[a].no - BOOK.ords[b].no).map(id => {
-            const t = textOf(BOOK, id, 1e9, hst), old = oldWords(id, 1e9, hst);
-            const txt = t.map((x, i) => (/^[.,;:]$/.test(x.s) ? '' : (i ? ' ' : '')) + (old[i] ? `<span class="er-fix"><s>${esc(old[i])}</s> <ins>${esc(surface(t, i))}</ins></span>` : esc(surface(t, i)))).join('');
-            const by = Object.keys(hst).filter(n => hst[n][0] === id).map(n => 'case ' + n);
-            return `<div class="er-bord"><small>Ordinance No. ${BOOK.ords[id].no}${by.length ? ' · amended in ' + by.join(', ') : ''}</small>${txt}</div>`;
-          }).join('') + '</div>';
-        } else if (v === 'tricks') {
-          const ids = Object.keys(BOOK.tricks).filter(t => st.seen[t]);
-          body.innerHTML = ids.length ? '<div class="ck-list">' + ids.map(t => `<div class="ck-row"><span class="main"><b>${esc(BOOK.tricks[t].say)}</b><span class="sub">${esc(trickUsers(t))}</span></span></div>`).join('') + '</div>' + `<p class="ck-p" style="margin-top:8px">${K.plural(Object.keys(BOOK.tricks).length - ids.length, 'trick')} not yet seen.</p>` : '<p class="ck-empty">No tricks seen yet. They will come.</p>';
-        } else {
-          const met = {}; CASES.forEach(c => { if (c.n <= st.at) c.who.forEach(w => { met[w[0]] = 1; }); });
-          body.innerHTML = '<div class="ck-list">' + Object.keys(BOOK.cast).filter(id => met[id]).map(id => { const c = BOOK.cast[id]; return `<div class="ck-row"><span class="main"><b>${esc(c.name)}</b><span class="sub">${esc(c.bio || c.who || '')}</span></span></div>`; }).join('') + '</div>';
-        }
-      }
-      fill(tab || 'news');
-      const s = F.sheet({ title: 'Journal', cls: 'er-sheet', node: box, full: true });
-      body.addEventListener('click', e => {
-        const r = e.target.closest('[data-n]'), ch = e.target.closest('[data-ch]'), en = e.target.closest('[data-end]');
-        if (r) { const n = +r.dataset.n; reread(n); }
-        else if (ch) chapterSheet(+ch.dataset.ch);
-        else if (en) ending(en.dataset.end);
-      });
-      return s;
-    }
-    function trickUsers(t) { const who = Object.keys(BOOK.cast).filter(id => CASES.some(c => c.n <= D.state.at && c.who.some(w => w[0] === id && ((w[2] && w[2].tricks) || BOOK.cast[id].tricks || []).indexOf(t) >= 0))); return who.map(nameOf).join(', ') || 'somebody'; }
-    // an old front page, with the dispatch of that day
-    function reread(n) {
-      const c = CASES[n - 1], r = D.state.res[n];
-      const html = `<div class="er-story"><p><i>${prose(c.intro || '')}</i></p></div><div class="er-gaz"><div class="er-gmast"><div class="er-gname">The Draybridge Notice</div><div class="er-gline"><span>No. ${14200 + n}</span><span>${esc(dateOf(n))}</span><span>One penny</span></div></div>
-        <div class="er-ghead">${esc(c.head || c.title)}</div><div class="er-gbody">${paras(c.news)}${c.starLine || c.missLine ? (r.s ? paras(c.starLine) : paras(c.missLine)) : ''}</div>
-        <div class="er-gerr"><b>Erratum.</b> In Ordinance No. ${esc(BOOK.ords[r.w[0]].no)}, for <i>${esc(surface(textOf(BOOK, r.w[0], n, hist(D.state)), r.w[1]))}</i> read <i>${esc(r.w[2])}</i>.</div></div>`;
-      F.sheet({ title: 'Case ' + n + ' · ' + c.title, cls: 'er-sheet', html, buttons: [{ label: 'Play it again', icon: 'restart', run: () => { F.unsheet(); startCase(n, true); } }, { label: 'Close', go: true }] });
-    }
-    function chapterSheet(c) {
-      const ch = BOOK.chapters[c];
-      F.sheet({ title: 'Chapter ' + (c + 1), cls: 'er-sheet', html: `<div class="er-story"><div class="er-ch"><small>Chapter ${['one', 'two', 'three', 'four', 'five', 'six'][c] || c + 1}</small><b>${esc(ch.title)}</b></div>${paras(ch.open)}${ORN}</div>`, buttons: [{ label: 'To work', go: true }] });
-    }
-    function ending(id) {
-      const e = (BOOK.endings || {})[id];
-      if (!e) { casesSheet(); return; }
-      F.sheet({ title: 'Epilogue', cls: 'er-sheet', html: `<div class="er-story"><div class="er-ch"><small>Bridge Day</small><b>${esc(e.title)}</b></div>${paras(e.text)}${ORN}</div>`, buttons: [{ label: 'The end', go: true }] });
-      F.confetti(); F.play('win');
-    }
-    function casesSheet() {
-      const st = D.state;
-      const html = BOOK.chapters.map((ch, c) => {
-        const cs = CASES.filter(x => x.ch === c), stars = cs.filter(x => x.star && x.star.length && st.res[x.n] && st.res[x.n].s).length, withStar = cs.filter(x => x.star && x.star.length).length;
-        return `<div class="er-head" style="margin:10px 0 6px;font:700 12px/1.3 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)">${c + 1}. ${esc(ch.title)} <span style="float:right">★ ${stars}/${withStar}</span></div><div class="ck-cells er-cells">` + cs.map(x => {
-          const r = st.res[x.n], locked = x.n > st.at;
-          return `<button class="ck-cell${r ? ' done' : ''}" data-n="${x.n}"${G.mode === 'book' && x.n === G.n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Case ${x.n}${r ? ', solved' : ''}${r && r.s ? ', with its star' : ''}">${x.n}${r ? `<span class="er-mk">${r.s && x.star && x.star.length ? '★' : '✓'}</span>` : locked ? K.icon('lock') : ''}</button>`;
-        }).join('') + '</div>';
+    function levels() {
+      const st = D.state, top = Math.max(0, ...Object.keys(st.s).map(Number));
+      const seen = Object.keys(st.seen).length, all = Object.keys(TRICKS).filter(t => Object.values(CAST).some(c => c.tricks.indexOf(t) >= 0)).length;
+      const cells = CASES.map((c, q) => {
+        const n = q + 1, s = st.s[n] || 0, open = n <= top + 3;
+        return `<button type="button" class="ck-cell${s ? ' done' : ''}" data-n="${n}"${G && G.mode === 'case' && G.n === n ? ' aria-current="true"' : ''}${open ? '' : ' disabled'} aria-label="Case ${n}${s ? ', ' + s + ' stars' : ''}"><b>${n}</b><span class="er-st">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span></button>`;
       }).join('');
-      const s = F.sheet({ title: 'Cases', cls: 'er-sheet', html, full: true });
-      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && !b.disabled) { F.unsheet(); startCase(+b.dataset.n, true); } });
+      const total = Object.values(st.s).reduce((a, b) => a + b, 0);
+      const s = F.sheet({ title: 'Cases', full: true, html: `
+        <div class="ck-btns er-modes"><button type="button" class="ck-b go" data-m="daily">${K.icon('calendar')}<span>Daily${st.d[today] ? ' ' + '★'.repeat(st.d[today]) : ''}</span></button><button type="button" class="ck-b" data-m="roulette">${K.icon('clock')}<span>Roulette · best ${Math.max(P.rb || 0, st.rb || 0)}</span></button></div>
+        <p class="er-sum">${total} of ${CASES.length * 3} stars · ${seen} of ${all} tricks seen</p>
+        <div class="ck-cells er-cells">${cells}</div>` });
+      s.body.addEventListener('click', e => {
+        const m = e.target.closest('[data-m]'); if (m) { F.unsheet(); m.dataset.m === 'daily' ? startDaily() : startRoulette(); return; }
+        const b = e.target.closest('[data-n]'); if (b && !b.disabled) { F.unsheet(); startCase(+b.dataset.n); }
+      });
       const here = s.q('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' });
     }
     function settings() {
       const box = K.el('div', { class: 'er-set' });
+      const lab = (t, n) => { const d = K.el('div', { class: 'er-row' }); d.append(K.el('span', { class: 'ck-k' }, t), n); return d; };
       const sound = K.toggle({ label: 'Sound', value: F.soundOn, onChange: on => F.setSound(on) });
-      const diff = K.seg({ options: [['relaxed', 'Relaxed'], ['normal', 'Normal'], ['hard', 'Hard']], value: P.diff, onChange: v => { P.set('diff', v); if (G && G.phase === 'edit') { const err = G.err; if (G.mode === 'book') startCase(G.n, true); else if (G.mode === 'daily') startDaily(); else startArc(G.arc); if (err && fits(err.o, err.i, err.w)) { G.err = err; paint(); } settings(); } } });
-      const speed = K.seg({ options: [[0.6, 'Slow'], [1, 'Normal'], [1.8, 'Fast']], value: P.speed, onChange: v => P.set('speed', v) });
-      const big = K.toggle({ label: 'Larger text', value: !!P.big, onChange: on => { P.set('big', on ? 1 : 0); F.root.classList.toggle('er-big', on); layout(); } });
-      const lab = (t, n) => { const d = K.el('div', {}); d.append(K.el('span', { class: 'ck-k' }, t), n); return d; };
-      const what = { relaxed: 'shows who would pass before you publish', normal: '', hard: 'more words; a second try earns no star' };
-      const note = K.el('p', { class: 'ck-p' }, what[P.diff] || '');
-      diff.addEventListener('click', () => { note.textContent = what[P.diff] || ''; });
+      const what = { easy: 'One newcomer fewer, a lenient par', normal: '', hard: 'More words to choose from, one more newcomer, a strict par' };
+      const note = K.el('p', { class: 'ck-p' }, what[P.diff]);
+      const diff = K.seg({ options: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']], value: P.diff, onChange: v => { P.set('diff', v); note.textContent = what[v]; if (G && G.mode === 'case') startCase(G.n); } });
+      const speed = K.seg({ options: [['normal', 'Normal'], ['fast', 'Fast']], value: P.speed, onChange: v => P.set('speed', v) });
       const reset = K.el('button', { type: 'button', class: 'ck-b no full', html: K.icon('trash') + '<span>Start over</span>', onclick: () => {
-        F.confirm({ title: 'Start over?', text: 'Every erratum, star and front page goes. The ordinances return to how the council passed them.', ok: 'Start over', no: true }).then(yes => {
-          if (!yes) return;
-          D.state = clean({}); D.save(); P.set('draft', null); P.set('fails', {}); P.set('chap', -1); F.unsheet(); startCase(1);
+        F.confirm({ title: 'Start over?', text: 'Every star and every trick seen goes.', ok: 'Start over', no: true }).then(yes => {
+          if (!yes) return; D.state = clean({}); D.save(); P.set('rb', 0); F.unsheet(); startCase(1);
         });
       } });
-      box.append(sound, lab('Difficulty', diff), note, lab('Speed of the street', speed), big, reset);
-      F.sheet({ title: 'Settings', cls: 'er-sheet', node: box });
+      box.append(sound, lab('Difficulty', diff), note, lab('Street', speed), reset);
+      F.sheet({ title: 'Settings', node: box });
     }
 
-    F.peek = () => ({ G, SC, P: { diff: P.diff, speed: P.speed }, D: D.state, slot: (o, i) => { const b = paper.querySelector(`.er-w[data-o="${o}"][data-i="${i}"]`); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, solve: () => tries(G.b.texts, G.b.at, G.b.who, G.b.star, G.b.drawer).filter(x => x.win) });
+    F.peek = () => ({ G, RUN: !!RUN, fan, pose, D: D.state, P: { diff: P.diff, cur: P.cur },
+      word: k => { const b = signEl.querySelector(`.er-w[data-k="${k}"]`); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; },
+      fixes: () => fixes(G.C, G.texts, G.crowd),
+      best: () => { const fx = fixes(G.C, G.texts, G.crowd); return fx.find(f => !leaks(G.C, edit(G.texts, G.C.open[f.k], f.w), G.crowd, G.gone).length) || fx[0]; }, menu: k => menu(G.C, G.texts, k) });
 
-    // ---- go on where it was left
-    if (P.mode === 'daily' && P.draft && P.draft.key === 'd' + today) startDaily();
-    else if (P.mode === 'arc' && D.state.at > 10) startArc(D.state.arc);
-    else startCase(Math.min(P.cur || D.state.at, D.state.at));
+    // ---- go on where it was left (an unfinished case starts again)
+    if (P.mode === 'daily') startDaily();
+    else startCase(Math.min(P.cur || 1, CASES.length));
   }
 
   Cade.registerWidget({
     name: 'The Erratum',
-    description: 'Change one word of a town ordinance a day and watch the residents read it literally: keep the carts moving, keep the circus out',
+    description: 'Change one word of the town law and watch the residents slip through the new loophole: keep the carts moving, keep the circus out',
     icon: '🎪',
-    tags: 'game,puzzle,words,law,town,story,ordinance,circus,logic,loophole,gazette,daily',
+    tags: 'game,puzzle,words,law,town,ordinance,circus,logic,loophole,daily',
     open
   });
 })();

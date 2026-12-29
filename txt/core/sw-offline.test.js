@@ -125,6 +125,7 @@ var MANIFEST = { version: '2026.01.01-1', modules: [
 ] };
 var NOW = Date.now();
 var META = { v: 1, since: NOW - 400 * DAY, pins: { pinned: true, flagoff: false }, used: { recent: NOW - 5 * DAY, stale: NOW - 120 * DAY, eagerused: NOW - DAY } };
+var ALL = Object.assign({}, META, { all: true });
 var PREV = ['widgets/recent/recent.js', 'widgets/stale/stale.js', 'widgets/storage/storage.js', 'widgets/eagerused/boot.js', 'widgets/eagerused/core.js', 'widgets/eagerw/eagerw.js'];
 var EAGER_CORE = ORIGIN + '/txt/widgets/eagerw/eagerw-core.js', EAGER_BOOT = ORIGIN + '/txt/widgets/eagerw/eagerw.js';
 
@@ -142,6 +143,8 @@ test('keepClass', function () {
   assert.strictEqual(k('flagoff', META), null, 'a flagged widget the user opted out of');
   assert.strictEqual(k('pinned', META), 'pinned');
   assert.strictEqual(k('never', META), null);
+  assert.deepStrictEqual(['pack', 'storage', 'flagoff', 'pinned', 'stale', 'never', 'eagerw'].map(function (id) { return k(id, ALL); }), ['app', 'always', null, 'pinned', 'all', 'all', 'all'], 'every widget is kept, less the ones switched off');
+  assert.strictEqual(k('never', Object.assign({}, ALL, { all: 1 })), null);
 });
 
 test('recentlyUsed', function () {
@@ -215,7 +218,7 @@ test('force: only what is kept', async function () {
 function update(o) {
   o = o || {};
   var site = Object.assign({ 'txt.html': 'page 2', 'txt/scripts/pack/pack.js': 'pack 2' }, o.site);
-  var e = makeEnv(MANIFEST, META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn, busy: o.busy, local: o.local });
+  var e = makeEnv(MANIFEST, o.meta || META, [], { site: site, down: o.down, chrome: o.chrome, cdn: o.cdn, busy: o.busy, local: o.local });
   var files = {};
   e.t.PRECACHE.forEach(function (u) { files[u] = hash(site[u.slice(2)] || u.slice(2)); });
   MANIFEST.modules.forEach(function (m) { [m.entry, m.css].concat(m.precache || []).filter(Boolean).forEach(function (f) { files['./txt/' + f] = hash(site['txt/' + f] || 'txt/' + f); }); });
@@ -246,6 +249,32 @@ test('an update downloads what changed and takes the rest over', async function 
   assert.strictEqual((await c.match('./txt.html')).headers.get('content-encoding'), null, 'the bytes are unpacked: no word of the packing');
   assert.deepStrictEqual(e.did, ['skipWaiting']);
   assert.ok(e.waits.some(function (ms) { return ms > 4000 && ms <= 5000; }), 'it lets the page that is starting go first');
+});
+
+test('every widget is kept: an update takes them all along and brings the ones that weren\'t here', async function () {
+  var gone = '';
+  var e = update({ meta: ALL, down: function (u) { return !!gone && u.includes(gone); } });
+  await e.send('install', {});
+  var c = e.own(), has = function (f) { return c.match('./txt/widgets/' + f); };
+  assert.ok(await has('stale/stale.js') && await has('eagerw/eagerw-core.js') && await has('recent/recent-ui.js'), 'also those not opened for months');
+  assert.ok(await has('never/never.js'), 'one this version adds');
+  assert.ok(!await has('flagoff/flagoff.js'), 'not the one that is switched off');
+  assert.ok(!e.fetched.some(function (u) { return /stale|eagerw|recent/.test(u); }), 'nothing twice: ' + e.fetched);
+  assert.deepStrictEqual(e.did, ['skipWaiting']);
+  // one that wasn't here can't be had now: the update isn't put off for it, and it comes later
+  e = update({ meta: ALL, down: function (u) { return !!gone && u.includes(gone); } }); gone = 'never.js';
+  await e.send('install', {});
+  assert.deepStrictEqual(e.did, ['skipWaiting']);
+  assert.ok(!await e.own().match('./txt/widgets/never/never.js'));
+  gone = ''; e.fetched.length = 0;
+  await e.send('message', { data: 'REFRESH_CACHE' });
+  assert.ok(await e.own().match('./txt/widgets/never/never.js'));
+  assert.deepStrictEqual(modulesFetched(e), ['never']);
+  // the user's force reload brings all of them back
+  e.fetched.length = 0;
+  await e.send('message', { data: { type: 'CADE_REFRESH' }, ports: [] });
+  assert.deepStrictEqual(modulesFetched(e).filter(function (id) { return MANIFEST.modules.some(function (m) { return m.id === id; }); }),
+    ['eagerused', 'eagerw', 'never', 'pack', 'pinned', 'plug', 'recent', 'stale', 'storage']);
 });
 
 test('an update: libraries with a version in their address are taken over, unless they must be readable', async function () {
@@ -836,6 +865,22 @@ test('in the page: a widget opened once gets the rest of what it lists, for the 
 });
 
 // ---- The list by which an update knows what changed ----
+test('a folder full of pictures: every one the manifest names is kept in the cache updates leave alone', async function () {
+  var real = JSON.parse(fs.readFileSync(path.join(__dirname, '../manifest.json'), 'utf8')).modules.filter(function (m) { return m.pictures; });
+  assert.ok(real.length >= 2);
+  for (const m of real) {
+    var list = JSON.parse(fs.readFileSync(path.join(__dirname, '..', m.pictures, 'list.json'), 'utf8')), names = Object.keys(list.files);
+    assert.ok(names.length > 100 && list.bytes > 1e6, m.id);
+    var e = makeEnv(MANIFEST, null, null), url = './txt/' + m.pictures + names[0], down = false;
+    e.opts.down = function () { return down; };
+    names.forEach(function (n) { assert.ok(/^[a-z0-9_-]+\.webp$/.test(n), m.id + ': ' + n); });
+    assert.strictEqual(await body(await e.get(url)), url.slice(2), m.id);
+    assert.ok(await e.open('cade-pictures-v1').match(url), m.id + ': its folder is not in PICTURES_PATH (sw.js)');
+    assert.ok(!await e.own().match(url));
+    down = true;
+    assert.strictEqual(await body(await e.get(url)), url.slice(2), m.id + ', no connection');
+  }
+});
 test('txt/files.json is right for the files as they are (else: node tools/release.js)', function () {
   var now = release.build();
   assert.deepStrictEqual(now.missing, [], 'listed in sw.js or txt/manifest.json, but not there');

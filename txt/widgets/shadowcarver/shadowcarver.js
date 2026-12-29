@@ -1,9 +1,9 @@
-/* Shadow Carver — chisel a block of stone until the three lamps throw the three pictures.
- * The block is N³ cubes (x right, y up, z to the front); the top lamp throws onto the floor, the front
- * lamp onto the back wall, the side lamp onto the side wall. A level is three drawn pictures; the
- * largest body that throws no shadow outside them (and is held by the plinth or its hook) gives the
- * real targets, so every level can be carved. A greedy planner sets the par and the stroke limits.
- * Rules, levels and planner need no page: node txt/widgets/shadowcarver/shadowcarver.test.js
+/* Shadow Carver — carve a block of stone until the three lamps throw the three chalk pictures.
+ * The block is N³ cubes (x right, y up, z to the front). The top lamp throws onto the floor, the front lamp onto the
+ * back wall, the side lamp onto the side wall. A stroke is a straight run of squares on one face: under each square
+ * the chisel runs into the stone until it breaks out into air (a hard vein stops it). Whatever no longer hangs on the
+ * foot falls. A stroke that would leave a hole in a wanted shadow, or cut or drop the gold, cracks: nothing changes.
+ * Rules, levels and the solver need no page: node txt/widgets/shadowcarver/shadowcarver.test.js
  */
 (function () {
   'use strict';
@@ -13,63 +13,48 @@
   // =========================================================================
   // Materials. STOPS: which lamps a cube stops (1 top, 2 front, 4 side).
   // =========================================================================
-  const STONE = 1, MARBLE = 2, GOLD = 3, GLASS = 4, BLUE = 5, GREEN = 6, AMBER = 7, EYE = 8;
-  const STOPS = [0, 7, 7, 7, 0, 5, 3, 6, 7];
-  const WEIGHT = [0, 1, 1.2, 5, 0.6, 1, 1, 1, 1];
-  const MATNAME = ['', 'stone', 'marble', 'gold', 'glass', 'blue stone', 'green stone', 'amber stone', 'iron eye'];
-  const CODE = { S: STONE, M: MARBLE, A: GOLD, G: GLASS, b: BLUE, g: GREEN, y: AMBER };
-  const FIXED = t => t === GOLD || t === EYE;
+  const STONE = 1, BRITTLE = 2, GOLD = 3, GLASS = 4, BLUE = 5, GREEN = 6, AMBER = 7, EYE = 8, HARD = 9;
+  const STOPS = [0, 7, 7, 7, 0, 5, 3, 6, 7, 7];
+  const CODE = { S: STONE, B: BRITTLE, A: GOLD, G: GLASS, b: BLUE, g: GREEN, y: AMBER, H: HARD };
   // faces: 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  const TOOLS = { c: 'chisel', d: 'drill', s: 'saw' };
 
-  // A picture: rows from the top, '#' filled, joined by '/'. → { w, h, at(c, r) }
+  // A picture: rows from the top, '#' filled, joined by '/'
   function pic(s, n) {
     const rows = String(s).split('/');
     if (rows.length !== n || rows.some(r => r.length !== n)) throw new Error('picture is not ' + n + '×' + n + ': ' + s);
     return rows.map(r => [...r].map(ch => (ch === '#' ? 1 : 0)));
   }
-  // Pictures → target cells. top: x + N·z (row r is z = r); front: x + N·y; side: z + N·y (column c is z = N−1−c).
-  function toCells(kind, rows, n) {
-    const a = new Uint8Array(n * n);
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      if (!rows[r][c]) continue;
-      if (kind === 0) a[c + n * r] = 1;
-      else if (kind === 1) a[c + n * (n - 1 - r)] = 1;
-      else a[(n - 1 - c) + n * (n - 1 - r)] = 1;
-    }
-    return a;
-  }
-  // and back, for drawing: → rows of 0/1
-  function toRows(kind, a, n) {
-    const rows = [];
-    for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(a[kind === 0 ? c + n * r : kind === 1 ? c + n * (n - 1 - r) : (n - 1 - c) + n * (n - 1 - r)] ? 1 : 0); rows.push(row); }
-    return rows;
-  }
+  // Pictures → cells. top: x + N·z (row r is z = r); front: x + N·y; side: z + N·y (column c is z = N−1−c)
+  const at = (kind, n, c, r) => (kind === 0 ? c + n * r : kind === 1 ? c + n * (n - 1 - r) : (n - 1 - c) + n * (n - 1 - r));
+  function toCells(kind, rows, n) { const a = new Uint8Array(n * n); for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (rows[r][c]) a[at(kind, n, c, r)] = 1; return a; }
+  function toRows(kind, a, n) { const rows = []; for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(a[at(kind, n, c, r)] ? 1 : 0); rows.push(row); } return rows; }
   const rowsText = rows => rows.map(r => r.map(v => (v ? '#' : '.')).join('')).join('/');
-
-  // Cube i → its cell for lamp p
   function cellOf(n, i, p) { const x = i % n, y = ((i / n) | 0) % n, z = (i / (n * n)) | 0; return p === 0 ? x + n * z : p === 1 ? x + n * y : z + n * y; }
   const xyz = (n, i) => [i % n, ((i / n) | 0) % n, (i / (n * n)) | 0];
   const idx = (n, x, y, z) => x + n * (y + n * z);
 
   // =========================================================================
-  // A level from its spec: { n, front, side, top (null: free), base: 'S'|'M', layers (y from the bottom), cells, gold,
-  // vein: 'x'|'y'|'z', hang, balance, limit, tools } → everything the game needs
+  // A level from its spec: { n, front, side, top (null: free), base, layers (by height from the bottom), cells
+  // { 'x,y,z': code }, boxes [[code, x0, y0, z0, x1, y1, z1]], hang } → everything the game needs. The real targets
+  // are the shadows of the largest held body that throws nothing outside the drawn pictures.
   // =========================================================================
-  function make(spec, seed) {
-    // broken data (an old save, a hand-edited link) never stops the game: a bad size is 5, a bad picture is free
-    const n = Math.floor(spec.n) >= 4 && Math.floor(spec.n) <= 12 ? Math.floor(spec.n) : 5, n3 = n * n * n, kinds = [spec.top, spec.front, spec.side];
+  function make(spec) {
+    spec = spec && typeof spec === 'object' ? spec : {};
+    const n = Math.floor(spec.n) >= 3 && Math.floor(spec.n) <= 9 ? Math.floor(spec.n) : 4, n3 = n * n * n, kinds = [spec.top, spec.front, spec.side];
     const safePic = s => { try { return pic(s, n); } catch (e) { return null; } };
     const drawn = kinds.map((s, p) => { const r = s == null || s === '*' ? null : safePic(s); return r ? toCells(p, r, n) : null; });
-    const types = new Uint8Array(n3).fill(CODE[spec.base || 'S'] || STONE);
-    if (spec.layers) for (let i = 0; i < n3; i++) { const y = xyz(n, i)[1], ch = spec.layers[y]; if (ch && CODE[ch]) types[i] = CODE[ch]; }
-    if (spec.cells) Object.keys(spec.cells).forEach(k => { const v = k.split(',').map(Number); types[idx(n, v[0], v[1], v[2])] = CODE[spec.cells[k]] || STONE; });
-    // M: every cube that throws no shadow where none is wanted
+    const types = new Uint8Array(n3).fill(CODE[spec.base] || STONE);
+    if (typeof spec.layers === 'string') for (let i = 0; i < n3; i++) { const ch = spec.layers[xyz(n, i)[1]]; if (ch && CODE[ch]) types[i] = CODE[ch]; }
+    if (Array.isArray(spec.boxes)) spec.boxes.forEach(b => {
+      if (!Array.isArray(b) || !CODE[b[0]]) return;
+      for (let x = Math.max(0, b[1]); x <= Math.min(n - 1, b[4]); x++) for (let y = Math.max(0, b[2]); y <= Math.min(n - 1, b[5]); y++) for (let z = Math.max(0, b[3]); z <= Math.min(n - 1, b[6]); z++) types[idx(n, x, y, z)] = CODE[b[0]];
+    });
+    if (spec.cells && typeof spec.cells === 'object') Object.keys(spec.cells).forEach(k => { const v = k.split(',').map(Number); if (v.length === 3 && v.every(q => q >= 0 && q < n)) types[idx(n, v[0], v[1], v[2])] = CODE[spec.cells[k]] || STONE; });
     const allowed = i => { for (let p = 0; p < 3; p++) if (STOPS[types[i]] & (1 << p) && drawn[p] && !drawn[p][cellOf(n, i, p)]) return false; return true; };
     const M = new Uint8Array(n3);
     for (let i = 0; i < n3; i++) M[i] = allowed(i) ? 1 : 0;
-    // a hanging piece hangs from an iron eye: the highest cube of M nearest the middle that stops every lamp
+    // a hanging block hangs from an iron eye: the highest cube of M nearest the middle
     let anchor = -1;
     if (spec.hang) {
       let best = 1e9;
@@ -77,51 +62,26 @@
       if (anchor >= 0) types[anchor] = EYE;
     }
     const F = held(n, M, anchor);
-    // gold that must stay: given, or picked from the inside of F
-    if (spec.gold > 0) {
-      const r = K.rng('shadowcarver-gold:' + (seed || '') + ':' + n), inner = [];
-      for (let i = 0; i < n3; i++) if (F[i] && (types[i] === STONE || types[i] === MARBLE) && i !== anchor) { const v = xyz(n, i); if (v[0] > 0 && v[0] < n - 1 && v[2] > 0 && v[2] < n - 1 && v[1] < n - 1) inner.push(i); }
-      r.shuffle(inner).slice(0, spec.gold).forEach(i => { types[i] = GOLD; });
-    }
     const tgt = [0, 1, 2].map(p => shadow(n, types, F, p));
     let loss = 0;
     drawn.forEach((d, p) => { if (d) for (let c = 0; c < n * n; c++) if (d[c] && !tgt[p][c]) loss++; });
-    let badGold = 0;
-    for (let i = 0; i < n3; i++) if (FIXED(types[i]) && !F[i]) badGold++;
-    const L = { n, n3, types, tgt, drawn, F, M, anchor, hang: !!spec.hang, balance: !!spec.balance, vein: { x: 0, y: 1, z: 2 }[spec.vein] == null ? 1 : { x: 0, y: 1, z: 2 }[spec.vein],
-      tools: spec.tools || 'cds', limited: !!spec.limit, loss, badGold, spec };
-    L.parts = parts(n, F);
-    return L;
+    let lostGold = 0;
+    for (let i = 0; i < n3; i++) if (types[i] === GOLD && !F[i]) lostGold++;
+    return { n, n3, types, tgt, drawn, F, M, anchor, hang: anchor >= 0, loss, lostGold, spec };
   }
   // what is held: tied to the eye (hanging) or resting on the plinth (y = 0), within the cubes of `on`
   function held(n, on, anchor) {
-    const n3 = n * n * n, out = new Uint8Array(n3), q = [];
+    const n3 = n * n * n, nn = n * n, out = new Uint8Array(n3), q = [];
     if (anchor >= 0) { if (on[anchor]) { out[anchor] = 1; q.push(anchor); } }
     else for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) { const i = idx(n, x, 0, z); if (on[i]) { out[i] = 1; q.push(i); } }
     while (q.length) {
-      const i = q.pop(), x = i % n, y = ((i / n) | 0) % n, z = (i / (n * n)) | 0;
+      const i = q.pop(), x = i % n, y = ((i / n) | 0) % n, z = (i / nn) | 0;
       if (x > 0 && on[i - 1] && !out[i - 1]) { out[i - 1] = 1; q.push(i - 1); }
       if (x < n - 1 && on[i + 1] && !out[i + 1]) { out[i + 1] = 1; q.push(i + 1); }
       if (y > 0 && on[i - n] && !out[i - n]) { out[i - n] = 1; q.push(i - n); }
       if (y < n - 1 && on[i + n] && !out[i + n]) { out[i + n] = 1; q.push(i + n); }
-      const nn = n * n;
       if (z > 0 && on[i - nn] && !out[i - nn]) { out[i - nn] = 1; q.push(i - nn); }
       if (z < n - 1 && on[i + nn] && !out[i + nn]) { out[i + nn] = 1; q.push(i + nn); }
-    }
-    return out;
-  }
-  // the separate pieces of a body (faces touching) → list of index lists
-  function parts(n, on) {
-    const n3 = n * n * n, seen = new Uint8Array(n3), out = [], nn = n * n;
-    for (let s = 0; s < n3; s++) {
-      if (!on[s] || seen[s]) continue;
-      const list = [s], q = [s]; seen[s] = 1;
-      while (q.length) {
-        const i = q.pop(), x = i % n, y = ((i / n) | 0) % n, z = (i / nn) | 0;
-        const nb = [x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, y > 0 ? i - n : -1, y < n - 1 ? i + n : -1, z > 0 ? i - nn : -1, z < n - 1 ? i + nn : -1];
-        for (const j of nb) if (j >= 0 && on[j] && !seen[j]) { seen[j] = 1; q.push(j); list.push(j); }
-      }
-      out.push(list);
     }
     return out;
   }
@@ -133,352 +93,267 @@
   }
 
   // =========================================================================
-  // A game in progress: the cubes there are, the shadows as counts, the strokes
+  // A block in the hands: the cubes there are, the shadows as counts, the strokes
   // =========================================================================
   function start(L) {
-    const n = L.n, st = { L, n, t: L.types.slice(), cnt: [new Uint16Array(n * n), new Uint16Array(n * n), new Uint16Array(n * n)], strokes: 0, past: [], lostGold: 0 };
+    const n = L.n, st = { L, n, t: L.types.slice(), cnt: [new Uint16Array(n * n), new Uint16Array(n * n), new Uint16Array(n * n)], past: [], cracks: 0 };
     for (let i = 0; i < L.n3; i++) addCube(st, i, st.t[i], 1);
     return st;
   }
   function addCube(st, i, t, k) { for (let p = 0; p < 3; p++) if (STOPS[t] & (1 << p)) st.cnt[p][cellOf(st.n, i, p)] += k; }
-  const inGrid = (n, x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < n && y < n && z < n;
-  // the face f of cube i lies open (nothing beside it)
-  function isOpen(st, i, f) { const n = st.n, v = xyz(n, i), d = DIRS[f], x = v[0] + d[0], y = v[1] + d[1], z = v[2] + d[2]; return !inGrid(n, x, y, z) || !st.t[idx(n, x, y, z)]; }
-  function exposed(st, i) { for (let f = 0; f < 6; f++) if (isOpen(st, i, f)) return true; return false; }
-  // the run of marble along the vein through cube i
-  function vein(st, i) {
-    const n = st.n, a = st.L.vein, v = xyz(n, i), out = [i];
-    for (const s of [1, -1]) { const w = v.slice(); for (;;) { w[a] += s; if (w[a] < 0 || w[a] >= n) break; const j = idx(n, w[0], w[1], w[2]); if (st.t[j] !== MARBLE) break; out.push(j); } }
+  const strokes = st => st.past.length + st.cracks;
+  // the face square (u, v) of face d: its two axes are (a+1)%3 and (a+2)%3
+  const faceAxes = d => { const a = d >> 1; return [a, (a + 1) % 3, (a + 2) % 3]; };
+  // the cubes the chisel takes entering face d at square (u, v): from outside inward, past the air, through stone, out at the next air
+  function line(t, n, d, u, v, out) {
+    const ax = faceAxes(d), p = [0, 0, 0], step = d & 1 ? 1 : -1;
+    p[ax[1]] = u; p[ax[2]] = v;
+    let k = d & 1 ? 0 : n - 1, hit = 0;
+    for (; k >= 0 && k < n; k += step) { p[ax[0]] = k; if (t[p[0] + n * (p[1] + n * p[2])]) break; }
+    for (; k >= 0 && k < n; k += step) {
+      p[ax[0]] = k; const i = p[0] + n * (p[1] + n * p[2]), m = t[i];
+      if (!m) break;
+      if (m === HARD || m === EYE) { hit = 1; break; }
+      out.push(i);
+    }
+    return hit;
+  }
+  // the squares of a stroke { d, u0, v0, u1, v1 }: a straight run (the longer way wins)
+  function squares(s, n) {
+    const out = [], du = Math.abs(s.u1 - s.u0), dv = Math.abs(s.v1 - s.v0);
+    if (du >= dv) { const a = Math.min(s.u0, s.u1), b = Math.max(s.u0, s.u1); for (let u = a; u <= b; u++) if (u >= 0 && u < n && s.v0 >= 0 && s.v0 < n) out.push([u, s.v0]); }
+    else { const a = Math.min(s.v0, s.v1), b = Math.max(s.v0, s.v1); for (let v = a; v <= b; v++) if (v >= 0 && v < n && s.u0 >= 0 && s.u0 < n) out.push([s.u0, v]); }
     return out;
   }
-  const chip = (st, i) => (st.t[i] === MARBLE ? vein(st, i) : [i]);
-  // What a stroke would take → { take: [cube …], why } (why: a word when it can't be struck). A stroke:
-  // { k: 'c'|'d'|'s', i: cube, f: face, j: last cube of a chisel row }
+  const okStroke = s => s && typeof s === 'object' && [s.d, s.u0, s.v0, s.u1, s.v1].every(x => Number.isInteger(x)) && s.d >= 0 && s.d < 6;
+  // what a stroke would take: { take (cut), lines: [[cubes of each square] …], hard: a vein stopped it }
   function reach(st, s) {
-    const n = st.n, t = st.t, i = s.i;
-    if (!(i >= 0 && i < st.L.n3) || !t[i] || !(s.f >= 0 && s.f < 6)) return { take: [], why: 'none' };
-    if (st.L.tools.indexOf(s.k) < 0) return { take: [], why: 'tool' };
-    if (!isOpen(st, i, s.f)) return { take: [], why: 'closed' };
-    const d = DIRS[s.f], v = xyz(n, i), set = new Set();
-    if (s.k === 'c') {
-      if (FIXED(t[i])) return { take: [], why: t[i] === GOLD ? 'gold' : 'eye' };
-      const row = [i];
-      if (s.j != null && s.j !== i && s.j >= 0 && s.j < st.L.n3) {
-        const w = xyz(n, s.j), diff = [0, 1, 2].filter(a => w[a] !== v[a]);
-        if (diff.length === 1 && d[diff[0]] === 0) {
-          const a = diff[0], step = w[a] > v[a] ? 1 : -1, u = v.slice();
-          while (u[a] !== w[a]) { u[a] += step; const j = idx(n, u[0], u[1], u[2]); if (!t[j] || FIXED(t[j]) || !isOpen(st, j, s.f)) break; row.push(j); }
-        }
-      }
-      row.forEach(j => chip(st, j).forEach(c => set.add(c)));
-    } else if (s.k === 'd') {
-      if (FIXED(t[i])) return { take: [], why: t[i] === GOLD ? 'gold' : 'eye' };
-      const u = v.slice();
-      while (inGrid(n, u[0], u[1], u[2])) { const j = idx(n, u[0], u[1], u[2]); if (FIXED(t[j])) break; if (t[j]) set.add(j); u[0] -= d[0]; u[1] -= d[1]; u[2] -= d[2]; }
-    } else if (s.k === 's') {
-      const a = d[0] ? 0 : d[1] ? 1 : 2;
-      for (let j = 0; j < st.L.n3; j++) if (t[j] && xyz(n, j)[a] === v[a]) { if (FIXED(t[j])) return { take: [], why: t[j] === GOLD ? 'gold' : 'eye', plane: true }; set.add(j); }
-    } else return { take: [], why: 'tool' };
-    return { take: [...set], why: '' };
+    const n = st.n, t = st.t, lines = [], seen = new Uint8Array(st.L.n3), take = [];
+    let hard = 0;
+    if (!okStroke(s)) return { take, lines, hard };
+    squares(s, n).forEach(q => {
+      const one = [];
+      hard |= line(t, n, s.d, q[0], q[1], one);
+      const mine = one.filter(i => !seen[i]); mine.forEach(i => { seen[i] = 1; take.push(i); });
+      lines.push(mine);
+    });
+    // brittle stone: one cut and the whole brittle piece it belongs to breaks out
+    const q = take.filter(i => t[i] === BRITTLE), nn = n * n;
+    while (q.length) {
+      const i = q.pop(), x = i % n, y = ((i / n) | 0) % n, z = (i / nn) | 0;
+      const nb = [x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, y > 0 ? i - n : -1, y < n - 1 ? i + n : -1, z > 0 ? i - nn : -1, z < n - 1 ? i + nn : -1];
+      for (const j of nb) if (j >= 0 && t[j] === BRITTLE && !seen[j]) { seen[j] = 1; take.push(j); q.push(j); if (lines.length) lines[lines.length - 1].push(j); }
+    }
+    return { take, lines, hard };
   }
-  // What would fall after taking these: what is no longer held → cubes
+  // what falls after taking these: whatever is no longer held
   function falls(st, take) {
-    const n = st.n, on = new Uint8Array(st.L.n3);
-    for (let i = 0; i < st.L.n3; i++) on[i] = st.t[i] ? 1 : 0;
+    const n3 = st.L.n3, on = new Uint8Array(n3);
+    for (let i = 0; i < n3; i++) on[i] = st.t[i] ? 1 : 0;
     take.forEach(i => { on[i] = 0; });
-    const h = held(n, on, st.L.anchor), out = [];
-    for (let i = 0; i < st.L.n3; i++) if (on[i] && !h[i]) out.push(i);
+    const h = held(st.n, on, st.L.anchor), out = [];
+    for (let i = 0; i < n3; i++) if (on[i] && !h[i]) out.push(i);
     return out;
   }
-  // Strike: → { take, fell } or { why } and nothing changes
-  function strike(st, s) {
-    const r = reach(st, s);
-    if (r.why) return { why: r.why };
-    if (!r.take.length) return { why: 'none' };
-    const fell = falls(st, r.take), gone = r.take.concat(fell).map(i => [i, st.t[i]]);
-    gone.forEach(g => { addCube(st, g[0], g[1], -1); st.t[g[0]] = 0; if (g[1] === GOLD) st.lostGold++; });
-    st.strokes++;
-    st.past.push({ s: { k: s.k, i: s.i, f: s.f, j: s.j }, gone });
-    return { take: r.take, fell };
+  // what a stroke does: { take, fell, crack: '' | 'hole' | 'gold', holes: [[lamp, cell] …] } — nothing is changed
+  function preview(st, s) {
+    const r = reach(st, s), fell = r.take.length ? falls(st, r.take) : [], gone = r.take.concat(fell), n = st.n, holes = [];
+    let crack = '';
+    if (gone.some(i => st.t[i] === GOLD)) crack = 'gold';
+    const minus = [new Map(), new Map(), new Map()];
+    gone.forEach(i => { const m = st.t[i]; for (let p = 0; p < 3; p++) if (STOPS[m] & (1 << p)) { const c = cellOf(n, i, p); minus[p].set(c, (minus[p].get(c) || 0) + 1); } });
+    minus.forEach((mp, p) => mp.forEach((k, c) => { if (st.L.tgt[p][c] && st.cnt[p][c] <= k) holes.push([p, c]); }));
+    if (!crack && holes.length) crack = 'hole';
+    return { take: r.take, lines: r.lines, fell, crack, holes, hard: r.hard };
+  }
+  // strike: → the preview; it changes the block when it does not crack (a crack costs a stroke unless o.free)
+  function strike(st, s, o) {
+    const r = preview(st, s);
+    if (!r.take.length) return r;
+    if (r.crack) { if (!(o && o.free)) st.cracks++; return r; }
+    const gone = r.take.concat(r.fell).map(i => [i, st.t[i]]);
+    gone.forEach(g => { addCube(st, g[0], g[1], -1); st.t[g[0]] = 0; });
+    st.past.push({ s: { d: s.d, u0: s.u0, v0: s.v0, u1: s.u1, v1: s.v1 }, gone });
+    return r;
   }
   function undo(st) {
     const m = st.past.pop();
     if (!m) return null;
-    m.gone.forEach(g => { st.t[g[0]] = g[1]; addCube(st, g[0], g[1], 1); if (g[1] === GOLD) st.lostGold--; });
-    st.strokes--;
+    m.gone.forEach(g => { st.t[g[0]] = g[1]; addCube(st, g[0], g[1], 1); });
     return m;
   }
-  // How it stands: extra (shadow where none is wanted), missing (wanted, no shadow), per lamp and all
+  // how it stands: extra (shadow where none is wanted), missing (wanted, none), per lamp
   function judge(st) {
     const L = st.L, n = st.n, o = { extra: 0, missing: 0, per: [0, 0, 0].map(() => ({ extra: 0, missing: 0 })), cubes: 0 };
     for (let p = 0; p < 3; p++) for (let c = 0; c < n * n; c++) { const has = st.cnt[p][c] > 0, want = L.tgt[p][c]; if (has && !want) { o.extra++; o.per[p].extra++; } else if (!has && want) { o.missing++; o.per[p].missing++; } }
     for (let i = 0; i < L.n3; i++) if (st.t[i]) o.cubes++;
-    o.match = !o.extra && !o.missing;
-    o.tilt = L.balance ? tilt(st) : [0, 0];
-    o.balanced = !L.balance || (Math.abs(o.tilt[0]) <= BAL && Math.abs(o.tilt[1]) <= BAL);
-    o.gold = !st.lostGold;
-    o.ok = o.match && o.balanced && o.gold;
+    o.ok = !o.extra && !o.missing;
     return o;
   }
-  const BAL = 0.5;
-  // how far the center of mass lies beside the eye, in cubes, along x and z
-  function tilt(st, on) {
-    const n = st.n, L = st.L, t = on || st.t, a = xyz(n, Math.max(0, L.anchor));
-    let w = 0, x = 0, z = 0;
-    for (let i = 0; i < L.n3; i++) { const ty = on ? (on[i] ? L.types[i] : 0) : t[i]; if (!ty) continue; const v = xyz(n, i), k = WEIGHT[ty]; w += k; x += v[0] * k; z += v[2] * k; }
-    return w ? [x / w - a[0], z / w - a[2]] : [0, 0];
-  }
-  const onePiece = st => { const on = new Uint8Array(st.L.n3); let any = 0; for (let i = 0; i < st.L.n3; i++) if (st.t[i]) { on[i] = 1; any = 1; } return any && parts(st.n, on).length === 1; };
   const count = st => { let c = 0; for (let i = 0; i < st.L.n3; i++) if (st.t[i]) c++; return c; };
 
   // =========================================================================
-  // The planner: greedy, the stroke that takes most of what must go and none of what stays.
-  // A generator (yields now and then) so that a page can run it in slices; run() drains it.
+  // The solver: every stroke there is (each run on each face), a beam of the best blocks, depth by depth
   // =========================================================================
-  function* planner(L, keep, tools) {
-    const st = start(L), n = L.n, n3 = L.n3, plan = [], tl = tools || L.tools;
-    const left = () => { for (let i = 0; i < n3; i++) if (st.t[i] && !keep[i]) return true; return false; };
-    let guard = 0;
-    while (left()) {
-      if (++guard > n3) return null;
-      let best = null, bestN = 0;
-      const consider = (s, take) => {
-        if (!take.length) return;
-        for (const j of take) if (keep[j]) return;
-        if (take.length > bestN || (take.length === bestN && best && s.k > best.k)) { best = s; bestN = take.length; }
-      };
-      const sawn = [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)];
-      for (let i = 0; i < n3; i++) {
-        if (!st.t[i]) continue;
-        for (let f = 0; f < 6; f++) {
-          if (!isOpen(st, i, f)) continue;
-          if (tl.indexOf('d') >= 0 && !keep[i]) { const r = reach(st, { k: 'd', i, f }); if (!r.why) consider({ k: 'd', i, f }, r.take); }
-          if (tl.indexOf('s') >= 0) { const a = f >> 1, c = xyz(n, i)[a]; if (!sawn[a][c]) { sawn[a][c] = 1; const r = reach(st, { k: 's', i, f }); if (!r.why) consider({ k: 's', i, f }, r.take); } }
-          if (tl.indexOf('c') >= 0 && !keep[i] && !FIXED(st.t[i])) {
-            const one = reach(st, { k: 'c', i, f });
-            if (!one.why && !one.take.some(j => keep[j])) {
-              consider({ k: 'c', i, f }, one.take);
-              // the longest clean row from here, along each of the two axes in the face (each row once: from its first cube)
-              const v = xyz(n, i);
-              for (let a = 0; a < 3; a++) {
-                if (a === (f >> 1)) continue;
-                const back = v.slice(); back[a]--;
-                if (back[a] >= 0) { const b = idx(n, back[0], back[1], back[2]); if (st.t[b] && !keep[b] && !FIXED(st.t[b]) && isOpen(st, b, f)) continue; }
-                const u = v.slice(); let j = i;
-                for (;;) { u[a]++; if (u[a] >= n) break; const k = idx(n, u[0], u[1], u[2]); if (!st.t[k] || keep[k] || FIXED(st.t[k]) || !isOpen(st, k, f)) break; if (chip(st, k).some(c => keep[c])) break; j = k; }
-                if (j !== i) { const r = reach(st, { k: 'c', i, f, j }); if (!r.why) consider({ k: 'c', i, f, j }, r.take); }
-              }
-            }
-          }
+  // all strokes worth trying on this block, each with what it would take → [{ s, take }]
+  function moves(st) {
+    const n = st.n, out = [];
+    for (let d = 0; d < 6; d++) {
+      const has = [];
+      for (let u = 0; u < n; u++) { has.push([]); for (let v = 0; v < n; v++) { const one = []; line(st.t, n, d, u, v, one); has[u].push(one.length > 0); } }
+      for (let o = 0; o < 2; o++) for (let r = 0; r < n; r++) for (let a = 0; a < n; a++) {
+        if (!(o ? has[r][a] : has[a][r])) continue;
+        for (let b = a; b < n; b++) {
+          if (!(o ? has[r][b] : has[b][r])) continue;    // a run ends on stone
+          if (b === a && o === 1) continue;              // a single square once
+          out.push(o ? { d, u0: r, v0: a, u1: r, v1: b } : { d, u0: a, v0: r, u1: b, v1: r });
         }
       }
-      if (!best) return null;
-      strike(st, best); plan.push(best);
-      yield plan.length;
     }
-    return plan;
+    return out;
   }
-  function run(gen) { for (;;) { const r = gen.next(); if (r.done) return r.value; } }
-
-  // The lightest body: cubes taken one by one from the outside while the shadows hold (seeded orders, the best of a few)
-  function* lighten(L, from, tries) {
-    const n = L.n, n3 = L.n3; let best = null;
-    for (let k = 0; k < (tries || 3); k++) {
-      const r = K.rng('shadowcarver-light:' + k), st = start(L), seq = [];
-      // first: down to `from` with the planner's own idea (from is a body the planner reaches)
-      for (let i = 0; i < n3; i++) if (st.t[i] && !from[i]) { addCube(st, i, st.t[i], -1); st.t[i] = 0; }
-      let again = true;
-      while (again) {
-        again = false;
-        const order = r.shuffle(Array.from({ length: n3 }, (x, i) => i).filter(i => st.t[i] && !FIXED(st.t[i])));
-        let ops = 0;
-        for (const i of order) {
-          if ((++ops & 31) === 0) yield 0;
-          if (!st.t[i]) continue;
-          let f = -1; for (let q = 0; q < 6; q++) if (isOpen(st, i, q)) { f = q; break; }
-          if (f < 0) continue;
-          const take = chip(st, i), fell = falls(st, take), gone = take.concat(fell);
-          if (gone.some(j => FIXED(st.t[j]))) continue;
-          gone.forEach(j => addCube(st, j, st.t[j], -1));
-          let ok = true;
-          for (let p = 0; p < 3 && ok; p++) for (let c = 0; c < n * n; c++) if (L.tgt[p][c] && !st.cnt[p][c]) { ok = false; break; }
-          if (ok && L.balance) { const keepT = st.t.slice(); gone.forEach(j => { keepT[j] = 0; }); const tl = tilt(st, keepT); if (Math.abs(tl[0]) > BAL || Math.abs(tl[1]) > BAL) ok = false; }
-          if (!ok) { gone.forEach(j => addCube(st, j, st.t[j], 1)); continue; }
-          gone.forEach(j => { st.t[j] = 0; });
-          seq.push({ k: 'c', i, f }); again = true;
+  const hashOf = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t[i] ? i + 1 : 0; h = Math.imul(h, 16777619); } return h >>> 0; };
+  function clone(st) { return { L: st.L, n: st.n, t: st.t.slice(), cnt: st.cnt.map(a => a.slice()), past: st.past.slice(), cracks: 0 }; }
+  // beam search → { par, sol: [strokes], end: [blocks that fit] } or null (a generator: it yields now and then)
+  function* solve(L, o) {
+    o = o || {};
+    const B = o.beam || 24, max = o.max || 40;
+    let beam = [start(L)];
+    if (judge(beam[0]).ok) return { par: 0, sol: [], ends: [beam[0]] };
+    for (let depth = 1; depth <= max; depth++) {
+      const next = new Map(), wins = [];
+      for (const st of beam) {
+        const all = moves(st);
+        for (const s of all) {
+          const r = preview(st, s);
+          if (!r.take.length || r.crack) continue;
+          const c = clone(st); strike(c, s);
+          const h = hashOf(c.t); if (next.has(h)) continue;
+          const j = judge(c); let bad = 0; for (let i = 0; i < L.n3; i++) if (c.t[i] && !L.M[i]) bad++; c.score = j.extra * 20 + bad * 4 + j.cubes * 0.01;
+          next.set(h, c);
+          if (j.ok) wins.push(c);
         }
-        yield seq.length;
+        yield depth;
+      }
+      if (wins.length) { wins.sort((a, b) => count(a) - count(b)); return { par: depth, sol: wins[0].past.map(m => m.s), ends: wins }; }
+      beam = [...next.values()].sort((a, b) => a.score - b.score).slice(0, B);
+      if (!beam.length) return null;
+    }
+    return null;
+  }
+  // the lightest body the strokes can reach while the shadows hold: greedy runs with a little chance → { light, sol }
+  function* lighten(L, ends, o) {
+    o = o || {};
+    let best = null;
+    const tries = o.tries || 4;
+    for (const e of ends.slice(0, o.ends || 3)) for (let k = 0; k < tries; k++) {
+      const r = K.rng('shadowcarver-light:' + k), st = clone(e);
+      st.past = e.past.slice();
+      for (let guard = 0; guard < L.n3; guard++) {
+        const opts = [];
+        for (const s of moves(st)) { const p = preview(st, s); if (p.take.length && !p.crack) opts.push([s, p.take.length + p.fell.length]); }
+        yield 0;
+        if (!opts.length) break;
+        opts.sort((a, b) => b[1] - a[1]);
+        const pick = k === 0 ? opts[0] : opts[Math.min(opts.length - 1, r.int(Math.min(3, opts.length)))];
+        strike(st, pick[0]);
       }
       const c = count(st);
-      if (!best || c < best.count) best = { count: c, seq, body: Uint8Array.from(st.t, v => (v ? 1 : 0)) };
+      if (!best || c < best.light) best = { light: c, sol: st.past.map(m => m.s) };
     }
     return best;
   }
-
-  // A hanging piece in balance: from F take cubes (from the outside, shadows holding) that bring the weight under the eye
-  function* balanceBody(L) {
-    const st = start(L), n = L.n, n3 = L.n3;
-    for (let i = 0; i < n3; i++) if (st.t[i] && !L.F[i]) { addCube(st, i, st.t[i], -1); st.t[i] = 0; }
-    const off = () => { const t = tilt(st); return Math.max(Math.abs(t[0]), Math.abs(t[1])); };
-    for (let guard = 0; guard < n3 && off() > BAL * 0.8; guard++) {
-      let best = -1, bestOff = off(), bestGone = null;
-      for (let i = 0; i < n3; i++) {
-        if ((i & 63) === 0) yield 0;
-        if (!st.t[i] || FIXED(st.t[i]) || !exposed(st, i)) continue;
-        const take = chip(st, i), gone = take.concat(falls(st, take));
-        if (gone.some(j => FIXED(st.t[j]))) continue;
-        gone.forEach(j => addCube(st, j, st.t[j], -1));
-        let ok = true;
-        for (let p = 0; p < 3 && ok; p++) for (let c = 0; c < n * n; c++) if (L.tgt[p][c] && !st.cnt[p][c]) { ok = false; break; }
-        if (ok) { const keepT = st.t.slice(); gone.forEach(j => { keepT[j] = 0; }); const t = tilt(st, keepT), o = Math.max(Math.abs(t[0]), Math.abs(t[1])); if (o < bestOff - 1e-9) { bestOff = o; best = i; bestGone = gone; } }
-        gone.forEach(j => addCube(st, j, st.t[j], 1));
-      }
-      if (best < 0) break;
-      bestGone.forEach(j => { addCube(st, j, st.t[j], -1); st.t[j] = 0; });
-    }
-    return off() <= BAL ? Uint8Array.from(st.t, v => (v ? 1 : 0)) : null;
-  }
-
-  // Everything a level needs beyond its shape: the body to aim at, the par, the second star → generator of { keep, plan, par, two, light }
-  function* study(L) {
-    let keep = L.F;
-    if (L.balance) { keep = yield* balanceBody(L); if (!keep) return null; }
-    const plan = yield* planner(L, keep);
-    if (!plan) return null;
-    let two = 'light', piece = null, light = null;
-    if (!L.balance && L.parts.length > 1) {
-      // one piece alone that throws all three shadows?
-      for (const part of L.parts) { const on = new Uint8Array(L.n3); part.forEach(i => { on[i] = 1; }); let ok = true; for (let i = 0; i < L.n3 && ok; i++) if (L.F[i] && !on[i] && FIXED(L.types[i])) ok = false; for (let p = 0; p < 3 && ok; p++) { const s = shadow(L.n, L.types, on, p); for (let c = 0; c < L.n * L.n; c++) if (s[c] !== L.tgt[p][c]) { ok = false; break; } } if (ok) { piece = on; break; } }
-      if (piece) two = 'piece';
-    }
-    if (two === 'light') light = yield* lighten(L, keep, L.n3 > 800 ? 2 : 3);
-    return { keep, plan, par: plan.length, two, piece, light: light ? light.count : 0, lightSeq: light ? light.seq : null };
-  }
-  // the par and the limit, by difficulty (0 relaxed, 1 normal, 2 hard)
+  function run(gen) { for (;;) { const r = gen.next(); if (r.done) return r.value; } }
+  // the stroke a star needs, by difficulty (0 relaxed, 1 normal, 2 hard)
   const parOf = (par, diff) => par + [2, 1, 0][diff == null ? 1 : diff];
-  const limitOf = (par, diff) => par + [3, 1, 0][diff == null ? 1 : diff];
-  // stars: [shadows true, one piece | lightest, within the par]
-  function starsOf(st, info, diff) {
-    const j = judge(st);
-    if (!j.ok) return 0;
+  // stars as bits: 1 the shadows fit, 2 within the strokes, 4 as light as it gets
+  function starsOf(st, lv, diff) {
+    if (!judge(st).ok) return 0;
     let s = 1;
-    if (info.two === 'piece' ? onePiece(st) : count(st) <= info.light) s |= 2;
-    if (st.strokes <= parOf(info.par, diff)) s |= 4;
+    if (strokes(st) <= parOf(lv.par, diff)) s |= 2;
+    if (count(st) <= lv.light) s |= 4;
     return s;
   }
   const starCount = b => (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1);
 
   // =========================================================================
-  // Made by a program: the daily, the quarry. Three pictures from the library, turned until they fit.
+  // Blocks made by a program: the quarry (endless) and the daily. Pictures from the library, turned until they fit.
   // =========================================================================
   function flipRows(rows) { return rows.map(r => r.slice().reverse()); }
   function turnRows(rows) { const n = rows.length; return rows.map((r, i) => r.map((v, j) => rows[n - 1 - j][i])); }
-  // a picture drawn at size m, at size n >= m (nearest cell: stays in one piece)
-  function scaleRows(rows, n) { const m = rows.length; return Array.from({ length: n }, (x, r) => Array.from({ length: n }, (y, c) => rows[Math.floor(r * m / n)][Math.floor(c * m / n)])); }
+  // → a block with its par and its lightest body worked out (a generator: it yields now and then), or null
   function* invent(lib, seed, n, extra) {
-    const r = K.rng('shadowcarver-invent:' + seed), pool = lib.filter(p => p.n <= n && p.n >= n - 3);
+    const r = K.rng('shadowcarver-invent:' + seed), pool = lib.filter(p => p.n === n), found = [];
     if (pool.length < 3) return null;
-    const get = p => (p.n === n ? pic(p.p, n) : scaleRows(pic(p.p, p.n), n));
-    let best = null;
-    for (let k = 0; k < 60; k++) {
+    for (let k = 0; k < 60 && found.length < 8; k++) {
       const a = r.pick(pool), b = r.pick(pool), c = r.pick(pool);
       if (a === b || b === c || a === c) continue;
-      let f = get(a), s = get(b), t = get(c);
-      if (!a.word && r() < 0.5) f = flipRows(f);
-      if (!b.word && r() < 0.5) s = flipRows(s);
+      let s = pic(b.p, n), t = pic(c.p, n);
+      if (r() < 0.5) s = flipRows(s);
       { const q = r.int(4); for (let m = 0; m < q; m++) t = turnRows(t); }
-      // three pictures if they agree; else the floor is left free
-      for (const top of [rowsText(t), null]) {
-        const spec = Object.assign({ n, front: rowsText(f), side: rowsText(s), top }, extra || {});
-        let L;
-        try { L = make(spec, seed); } catch (e) { continue; }
-        yield;
-        const kept = L.tgt.reduce((x, a2) => x + a2.reduce((y, v) => y + v, 0), 0);
-        const score = L.loss * 3 - kept * 0.05 + (L.badGold ? 99 : 0) + (top ? 0 : 6) + (L.anchor < 0 && spec.hang ? 99 : 0);
-        if (!best || score < best.score) best = { score, spec, names: top ? [c.name, a.name, b.name] : [a.name, b.name], loss: L.loss };
-        if (L.loss === 0) break;
+      for (const top of r() < 0.5 ? [rowsText(t), null] : [null]) {
+        const spec = Object.assign({ n, name: (top ? c.name + ', ' : '') + a.name + ' and ' + b.name, front: a.p, side: rowsText(s), top }, extra || {});
+        const L = make(spec);
+        yield 0;
+        if (L.loss || L.lostGold || L.F.reduce((x, v) => x + v, 0) === L.n3) continue;
+        found.push(spec); break;
       }
-      if (best && best.loss === 0 && best.spec.top && k > 8) break;
     }
-    return best;
+    for (const spec of found.slice(0, 3)) { const d = yield* finish(spec, { max: 18 }); if (d) return d; }
+    return extra && Object.keys(extra).length ? yield* invent(lib, seed + '+', n, null) : null;
   }
-  // the quarry: endless, larger and stranger as it goes
-  function quarrySpec(lib, k) {
-    const sizes = [6, 6, 7, 7, 8, 8, 9, 9, 10, 10], n = sizes[Math.min(sizes.length - 1, Math.floor((k - 1) / 3))];
-    const r = K.rng('shadowcarver-q:' + k), ex = {};
-    const roll = r.int(6);
-    if (k > 3 && roll === 1) { ex.base = 'M'; ex.vein = r.pick(['x', 'y', 'z']); }
-    if (k > 5 && roll === 2) ex.gold = 1 + r.int(3);
-    if (k > 8 && roll === 3) ex.limit = 1;
-    if (k > 10 && roll === 4) ex.hang = 1;
-    return invent(lib, 'q' + k, n, ex);
+  // a made block with its par and lightest body worked out → spec with par, light (a generator)
+  function* finish(spec, o) {
+    const L = make(spec), S = yield* solve(L, Object.assign({ beam: 8, max: 24 }, o));
+    if (!S) return null;
+    const lt = yield* lighten(L, S.ends, { tries: 2, ends: 1 });
+    return Object.assign({}, spec, { par: S.par, sol: S.sol, light: lt ? lt.light : count(S.ends[0]) });
   }
-  // generators: drain with run() in node, in slices on the page
-  const dailySpec = (lib, day) => invent(lib, 'day:' + day, 8, K.rng('shadowcarver-dex:' + day).int(3) === 0 ? { base: 'M', vein: 'y' } : {});
+  // the quarry: a block after a block, larger and stranger as it goes
+  function quarrySpec(lib, k, seed) {
+    const n = k <= 3 ? 4 : k <= 10 ? 5 : 6, r = K.rng('shadowcarver-q:' + seed + ':' + k), ex = {};
+    const roll = r.int(7);
+    if (k > 2 && roll === 1) ex.cells = { [[1 + r.int(n - 2), 1 + r.int(n - 2), 1 + r.int(n - 2)].join(',')]: 'A' };
+    if (k > 4 && roll === 2) ex.layers = '.'.repeat(2 + r.int(n - 3)) + 'B';
+    if (k > 6 && roll === 3) ex.hang = 1;
+    return invent(lib, 'q' + seed + ':' + k, n, ex);
+  }
+  const dailySpec = (lib, day) => invent(lib, 'day:' + day, 5, K.rng('shadowcarver-dex:' + day).int(3) === 0 ? { layers: '..B' } : {});
 
   // =========================================================================
-  // The workshop: three pictures drawn by the player, shared as a code
-  // =========================================================================
-  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  function bitsOut(bits) { let s = ''; for (let i = 0; i < bits.length; i += 6) { let v = 0; for (let k = 0; k < 6; k++) v = (v << 1) | (bits[i + k] ? 1 : 0); s += B64[v]; } return s; }
-  function bitsIn(s, len) { const out = new Uint8Array(len); for (let i = 0; i < s.length; i++) { const v = B64.indexOf(s[i]); if (v < 0) return null; for (let k = 0; k < 6; k++) { const at = i * 6 + k; if (at < len) out[at] = (v >> (5 - k)) & 1; } } return out; }
-  // rows of 0/1 for top, front, side → 'n.code'
-  function encodeDesign(n, three) { const bits = []; three.forEach(rows => rows.forEach(r => r.forEach(v => bits.push(v ? 1 : 0)))); return n + '.' + bitsOut(bits); }
-  function decodeDesign(code) {
-    const m = /^(\d{1,2})\.([A-Za-z0-9_-]+)$/.exec(String(code || '').trim());
-    if (!m) return null;
-    const n = +m[1];
-    if (n < 4 || n > 10 || m[2].length !== Math.ceil(3 * n * n / 6)) return null;
-    const bits = bitsIn(m[2], 3 * n * n);
-    if (!bits) return null;
-    const three = [0, 1, 2].map(p => Array.from({ length: n }, (x, r) => Array.from({ length: n }, (y, c) => bits[p * n * n + r * n + c])));
-    return { n, three };
-  }
-  // a body as a short text, for the gallery: a bit per cube
-  const bodyOut = (t) => bitsOut(Array.from(t, v => (v ? 1 : 0)));
-  const bodyIn = (s, n3) => bitsIn(s, n3);
-
-  // =========================================================================
-  // What is kept, on all devices: { at: levels reached, st: { n: star bits }, sk: { n: fewest strokes }, w: { n: body },
-  //   seen: { key: 1 } (letters read), d: { day: star bits }, q: quarry reached, end: '' | 'signed' | 'plain' }
+  // What is kept, on all devices: { at: levels open, s: { no: star bits }, k: { no: fewest strokes },
+  //   d: { day: star bits }, qb: most blocks in one quarry run }. Older saves: what still means something stays.
   // =========================================================================
   const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
-  function clean(raw) {
+  function clean(raw, count) {
     raw = isObj(raw) ? raw : {};
-    const o = { at: K.clamp(Math.floor(raw.at) || 1, 1, 999), st: {}, sk: {}, w: {}, seen: {}, d: {}, q: K.clamp(Math.floor(raw.q) || 1, 1, 99999), end: raw.end === 'signed' || raw.end === 'plain' ? raw.end : '' };
-    if (isObj(raw.st)) Object.keys(raw.st).forEach(k => { if (/^\d{1,3}$/.test(k)) { const v = raw.st[k] | 0; if (v > 0) o.st[k] = (v & 7) | 1; } });
-    if (isObj(raw.sk)) Object.keys(raw.sk).forEach(k => { if (/^\d{1,3}$/.test(k) && raw.sk[k] > 0) o.sk[k] = Math.min(9999, raw.sk[k] | 0); });
-    if (isObj(raw.w)) Object.keys(raw.w).forEach(k => { if (/^\d{1,3}$/.test(k) && typeof raw.w[k] === 'string' && /^[A-Za-z0-9_-]{1,300}$/.test(raw.w[k])) o.w[k] = raw.w[k]; });
-    if (isObj(raw.seen)) Object.keys(raw.seen).forEach(k => { if (/^[a-z0-9:-]{1,24}$/.test(k) && raw.seen[k]) o.seen[k] = 1; });
+    const max = count || 999, o = { at: K.clamp(Math.floor(raw.at) || 1, 1, max), s: {}, k: {}, d: {}, qb: K.clamp(Math.floor(raw.qb) || 0, 0, 99999) };
+    if (isObj(raw.s)) Object.keys(raw.s).forEach(k => { if (/^\d{1,3}$/.test(k) && +k >= 1 && +k <= max) { const v = raw.s[k] | 0; if (v > 0) o.s[k] = (v & 7) | 1; } });
+    if (isObj(raw.k)) Object.keys(raw.k).forEach(k => { if (/^\d{1,3}$/.test(k) && +k >= 1 && +k <= max && raw.k[k] > 0) o.k[k] = Math.min(999, raw.k[k] | 0); });
     if (isObj(raw.d)) Object.keys(raw.d).forEach(k => { if (/^\d{4}-\d\d-\d\d$/.test(k)) { const v = raw.d[k] | 0; if (v > 0) o.d[k] = (v & 7) | 1; } });
+    Object.keys(o.s).forEach(k => { if (+k >= o.at && +k < max) o.at = +k + 1; });
     return o;
   }
-  function merge(a, b) {
-    const o = clean(a), x = clean(b);
-    o.at = Math.max(o.at, x.at); o.q = Math.max(o.q, x.q);
-    Object.keys(x.st).forEach(k => { o.st[k] = (o.st[k] || 0) | x.st[k]; });
-    Object.keys(x.sk).forEach(k => { o.sk[k] = Math.min(o.sk[k] || 1e9, x.sk[k]); });
-    Object.keys(x.w).forEach(k => { if (!o.w[k] || x.w[k] < o.w[k]) o.w[k] = x.w[k]; });   // the same on both sides, whoever is first
-    Object.keys(x.seen).forEach(k => { o.seen[k] = 1; });
+  function merge(a, b, count) {
+    const o = clean(a, count), x = clean(b, count);
+    o.at = Math.max(o.at, x.at); o.qb = Math.max(o.qb, x.qb);
+    Object.keys(x.s).forEach(k => { o.s[k] = (o.s[k] || 0) | x.s[k]; });
+    Object.keys(x.k).forEach(k => { o.k[k] = Math.min(o.k[k] || 1e9, x.k[k]); });
     Object.keys(x.d).forEach(k => { o.d[k] = (o.d[k] || 0) | x.d[k]; });
-    if (!o.end || (x.end && x.end < o.end)) o.end = x.end || o.end;
     return o;
   }
 
-  const Game = { STONE, MARBLE, GOLD, GLASS, BLUE, GREEN, AMBER, EYE, STOPS, WEIGHT, MATNAME, DIRS, TOOLS, BAL, FIXED,
-    pic, toCells, toRows, rowsText, cellOf, xyz, idx, make, held, parts, shadow, start, isOpen, exposed, reach, falls, strike, undo, judge, tilt,
-    onePiece, count, planner, lighten, balanceBody, study, run, parOf, limitOf, starsOf, starCount, invent, quarrySpec, dailySpec,
-    encodeDesign, decodeDesign, bodyOut, bodyIn, clean, merge };
+  const Game = { STONE, BRITTLE, GOLD, GLASS, BLUE, GREEN, AMBER, EYE, HARD, STOPS, CODE, DIRS,
+    pic, toCells, toRows, rowsText, cellOf, xyz, idx, make, held, shadow, start, strokes, faceAxes, line, squares, reach, falls, preview, strike, undo, judge, count,
+    moves, solve, lighten, run, parOf, starsOf, starCount, flipRows, turnRows, invent, finish, quarrySpec, dailySpec, clean, merge, clone };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
-  window.__shadowcarverRules = Game;
   // =========================================================================
   // The page
   // =========================================================================
   Cade.loadCSS('shadowcarver.css');
   const ID = 'shadowcarver', LEVELS_URL = './txt/widgets/shadowcarver/shadowcarver-levels.js';
   const LAMPS = ['Top', 'Front', 'Side'];
-
   // ---- small 3D math: column-major 4×4 like GL
   const M4 = {
     mul(a, b) { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
@@ -507,9 +382,9 @@
 
   // ---- the look of the world (its own colors in both themes)
   const MAT = {   // r, g, b of each material in the 2D picture and the chips
-    1: [184, 171, 152], 2: [232, 228, 220], 3: [217, 168, 62], 4: [180, 220, 232], 5: [112, 142, 186], 6: [124, 162, 104], 7: [214, 154, 76], 8: [64, 64, 72]
+    1: [184, 171, 152], 2: [226, 214, 190], 3: [217, 168, 62], 4: [180, 220, 232], 5: [112, 142, 186], 6: [124, 162, 104], 7: [214, 154, 76], 8: [64, 64, 72], 9: [62, 64, 72]
   };
-  const INK = { shadow: 'rgba(24,17,13,0.84)', chalk: 'rgba(250,240,218,0.95)', extra: 'rgba(255,120,80,0.95)', wall: '#c9b99f', lamp: ['#ffd9a0', '#ffe6bf', '#ffe1b0'] };
+  const INK = { shadow: 'rgba(24,17,13,0.84)', chalk: 'rgba(250,240,218,0.95)', gold: 'rgba(255,206,110,1)', extra: 'rgba(255,120,80,0.95)', wall: '#c9b99f', lamp: ['#ffd9a0', '#ffe6bf', '#ffe1b0'] };
   const COLORED = ['#ffbf66', '#8fb8ff', '#9fdc8a'];   // the lamps of the colored stone: amber top, blue front, green side
 
   // =========================================================================
@@ -538,16 +413,15 @@ void main(){
   col += vec3(0.03, 0.02, 0.0) * sin(p.y * 4.2 + n3(p * 1.3) * 3.0);
   col *= 1.0 - 0.1 * step(0.93, h3(floor(p * 17.0)));
   float spec = 0.0;
-  if (m > 1.5 && m < 2.5) { vec2 q = uVein < 0.5 ? p.yz : (uVein < 1.5 ? p.xz : p.xy);
-    float v = abs(sin((q.x * 1.31 + q.y * 0.77) * 2.1 + n3(p * 1.6) * 4.5));
-    col = vec3(0.91, 0.89, 0.85) * (0.94 + 0.08 * g); col = mix(col, vec3(0.36, 0.37, 0.42), smoothstep(0.11, 0.0, v)); spec = 0.25; }
+  if (m > 1.5 && m < 2.5) { float v = abs(sin((p.x * 1.7 + p.z * 1.1) * 3.1 + n3(p * 2.3) * 6.0)) * abs(sin((p.z * 1.9 - p.x * 0.7) * 2.6 + n3(p * 3.1) * 5.0));
+    col = vec3(0.90, 0.85, 0.74) * (0.92 + 0.1 * g); col = mix(col, vec3(0.42, 0.33, 0.24), smoothstep(0.05, 0.0, v)); }
   else if (m > 2.5 && m < 3.5) { col = vec3(0.86, 0.64, 0.2) * (0.85 + 0.25 * g); spec = 1.0; }
   else if (m > 3.5 && m < 4.5) { col = vec3(0.72, 0.88, 0.94); spec = 0.8; }
   else if (m > 4.5 && m < 5.5) { col = vec3(0.40, 0.53, 0.74) * (0.85 + 0.25 * g); col *= 1.0 - 0.28 * step(0.72, fract(p.y * 3.0)); }
   else if (m > 5.5 && m < 6.5) { col = vec3(0.45, 0.62, 0.38) * (0.85 + 0.25 * g); col *= 1.0 - 0.28 * step(0.72, fract((p.x + p.z) * 3.0)); }
   else if (m > 6.5 && m < 7.5) { col = vec3(0.84, 0.58, 0.26) * (0.85 + 0.25 * g); vec2 c = fract(vUV * 3.0) - 0.5; col *= 1.0 - 0.3 * step(length(c), 0.17); }
   else if (m > 7.5 && m < 8.5) { col = vec3(0.23, 0.23, 0.26) * (0.9 + 0.2 * g); spec = 0.7; }
-  else if (m > 8.5) { col = vec3(0.55, 0.50, 0.44) * (0.9 + 0.2 * g); }
+  else if (m > 8.5) { col = vec3(0.2, 0.21, 0.25) * (0.8 + 0.4 * g); col += vec3(0.5, 0.52, 0.6) * step(0.9, h3(floor(p * 23.0))); spec = 0.45; }
   vec3 v = normalize(uEye - vW);
   vec3 li = uAmb + uC0 * max(dot(n, uL0), 0.0) + uC1 * max(dot(n, uL1), 0.0) + uC2 * max(dot(n, uL2), 0.0);
   float ao = mix(0.42, 1.0, vI.x);
@@ -555,8 +429,10 @@ void main(){
   if (spec > 0.0) { float s = pow(max(dot(n, normalize(uL1 + v)), 0.0), 40.0) + pow(max(dot(n, normalize(uL2 + v)), 0.0), 40.0) + pow(max(dot(n, normalize(uL0 + v)), 0.0), 40.0); c += spec * s * vec3(1.0, 0.92, 0.75) * 0.6; }
   float e = min(min(vUV.x, 1.0 - vUV.x), min(vUV.y, 1.0 - vUV.y));
   c *= mix(uGrid > 0.5 ? 0.62 : 0.84, 1.0, smoothstep(0.0, uGrid > 0.5 ? 0.07 : 0.045, e));
-  if (fl > 0.5 && fl < 1.5 || fl > 2.5) { c = mix(c, vec3(1.0, 0.47, 0.2), 0.5 + 0.1 * sin(uTime * 7.0)); c *= 1.0 - 0.3 * step(0.62, fract((vUV.x + vUV.y) * 2.5)); if (fl > 2.5) c *= mix(0.4, 1.0, smoothstep(0.0, 0.1, e)); }
-  else if (fl > 1.5 && fl < 2.5) { float d = min(abs(vUV.x - vUV.y), abs(vUV.x + vUV.y - 1.0)); float inn = step(abs(vUV.x - 0.5), 0.22) * step(abs(vUV.y - 0.5), 0.22); c = mix(c, vec3(0.98, 0.94, 0.84), 0.85 * inn * smoothstep(0.06, 0.025, d)); }
+  if (fl > 0.5 && fl < 1.5) { c = mix(c, vec3(1.0, 0.62, 0.25), 0.55 + 0.1 * sin(uTime * 9.0)); c *= mix(0.55, 1.0, smoothstep(0.0, 0.1, e)); }
+  else if (fl > 2.5 && fl < 3.5) { c = mix(c, vec3(1.0, 0.8, 0.45), 0.35); c *= 1.0 - 0.25 * step(0.6, fract((vUV.x + vUV.y) * 2.5)); }
+  else if (fl > 3.5) { c = mix(c, vec3(1.0, 0.12, 0.08), 0.62 + 0.12 * sin(uTime * 14.0)); c *= mix(0.45, 1.0, smoothstep(0.0, 0.1, e)); }
+  else if (fl > 1.5 && fl < 2.5) { c = mix(c, vec3(0.95, 0.32, 0.2), 0.32); c *= 1.0 - 0.22 * step(0.66, fract((vUV.x - vUV.y) * 3.0)); }
   float a = uAlpha;
   if (m > 3.5 && m < 4.5) { float fr = pow(1.0 - abs(dot(n, v)), 2.0); a = 0.2 + 0.45 * fr + 0.35 * (1.0 - smoothstep(0.0, 0.06, e)); c = mix(c, vec3(1.0), 0.25 * fr); }
   gl_FragColor = vec4(c, a);
@@ -842,14 +718,13 @@ void main(){
       items.sort((u, v) => v.d - u.d);
       items.forEach(it => {
         const x = it.a.x, d = DIRS[x.f], lit = 0.3 + 0.55 * Math.max(0, dot(d, L[0])) + 0.6 * Math.max(0, dot(d, L[1])) + 0.5 * Math.max(0, dot(d, L[2]));
-        const base = MAT[x.t] || MAT[1], ao = 0.55 + 0.45 * x.ao, hot = x.fl === 1 || x.fl === 3;
+        const base = MAT[x.t] || MAT[1], ao = 0.55 + 0.45 * x.ao, hot = [0, [255, 158, 64], [242, 82, 51], [255, 204, 115], [255, 31, 20]][x.fl] || 0;
         let col = base.map(v => Math.round(Math.min(255, v * lit * ao)));
-        if (hot) col = col.map((v, i) => Math.round(v * 0.5 + [255, 120, 50][i] * 0.5));
+        if (hot) col = col.map((v, i) => Math.round(v * 0.45 + hot[i] * 0.55));
         const q = it.q.map(P); if (q.some(z => !z)) return;
         g.beginPath(); q.forEach((z, i) => (i ? g.lineTo(z[0], z[1]) : g.moveTo(z[0], z[1]))); g.closePath();
         g.fillStyle = it.a.glass ? 'rgba(190,225,235,0.28)' : 'rgb(' + col.join(',') + ')'; g.fill();
         g.strokeStyle = it.a.glass ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,' + (o.grid ? 0.4 : 0.16) + ')'; g.lineWidth = 1; g.stroke();
-        if (x.fl === 2) { const m = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; g.strokeStyle = 'rgba(250,240,218,0.9)'; g.lineWidth = 1.5; g.beginPath(); const p1 = m(q[0], q[2], 0.3), p2 = m(q[0], q[2], 0.7), p3 = m(q[1], q[3], 0.3), p4 = m(q[1], q[3], 0.7); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.moveTo(p3[0], p3[1]); g.lineTo(p4[0], p4[1]); g.stroke(); }
       });
     }
     return V;
@@ -919,110 +794,71 @@ void main(){
     g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(o.v, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + o.d);
     s.connect(g); g.connect(a.destination); s.start(at); s.stop(at + o.d + 0.05);
   }
-  function sfx(kind, mat, count) {
+  // kind: 'cut' (one line, its pitch climbs with a run of good strokes), 'fall', 'crack', 'gold', 'ring' (the walls light up)
+  function sfx(kind, mat, up) {
     const a = K.audio(); if (!a) return;
-    const t = a.currentTime + 0.005, r = 0.92 + Math.random() * 0.16;
+    const t = a.currentTime + 0.005, r = 0.94 + Math.random() * 0.12, k = Math.pow(2, (up || 0) / 12);
     try {
-      if (kind === 'chisel') {
-        const many = Math.min(4, count || 1);
-        for (let k = 0; k < many; k++) {
-          const at = t + k * 0.055;
-          if (mat === MARBLE) { knock(a, at, { f: 2400 * r, d: 0.05, v: 0.16, q: 2 }); ring(a, at, { f: 1850 * r, d: 0.22, v: 0.03 }); ring(a, at, { f: 2770 * r, d: 0.12, v: 0.015 }); }
-          else if (mat === GLASS) { ring(a, at, { f: 3100 * r, d: 0.35, v: 0.05 }); ring(a, at + 0.02, { f: 4650 * r, d: 0.25, v: 0.03 }); knock(a, at, { f: 5000, d: 0.04, v: 0.06, q: 3 }); }
-          else if (mat >= BLUE && mat <= AMBER) { knock(a, at, { f: 1500 * r, d: 0.07, v: 0.2, q: 1.4 }); ring(a, at, { f: 620 * r, d: 0.08, v: 0.04, w: 'triangle' }); }
-          else { knock(a, at, { f: 1150 * r, d: 0.07, v: 0.24, q: 1.1 }); knock(a, at, { f: 320, d: 0.09, v: 0.12, type: 'lowpass' }); ring(a, at, { f: 210 * r, f2: 120, d: 0.08, v: 0.06 }); }
-        }
-        knock(a, t + 0.08, { f: 3200, f2: 1400, d: 0.45, v: 0.025, q: 0.7 });            // dust
-      } else if (kind === 'drill') {
-        const s = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
-        s.type = 'sawtooth'; s.frequency.setValueAtTime(170 * r, t); s.frequency.linearRampToValueAtTime(240 * r, t + 0.3); f.type = 'lowpass'; f.frequency.value = 1400;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.02); g.gain.setValueAtTime(0.05, t + 0.28); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
-        s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + 0.42);
-        knock(a, t, { f: 1800, d: 0.36, v: 0.09, q: 0.8 });
-        knock(a, t + 0.3, { f: 900, d: 0.1, v: 0.18 });
-      } else if (kind === 'saw') {
-        for (let k = 0; k < 4; k++) knock(a, t + k * 0.11, { f: 2300 * r + (k % 2) * 500, f2: 900, d: 0.1, v: 0.14, q: 0.9, a: 0.03 });
-        knock(a, t + 0.45, { f: 300, d: 0.16, v: 0.2, type: 'lowpass' });
+      if (kind === 'cut') {
+        if (mat === GLASS) { ring(a, t, { f: 3100 * r, d: 0.3, v: 0.05 }); knock(a, t, { f: 5000, d: 0.04, v: 0.06, q: 3 }); }
+        else if (mat === BRITTLE) { knock(a, t, { f: 2600 * r, d: 0.12, v: 0.2, q: 0.8 }); knock(a, t + 0.03, { f: 1700 * r, d: 0.1, v: 0.12, q: 0.8 }); }
+        else { knock(a, t, { f: 1150 * r, d: 0.07, v: 0.22, q: 1.1 }); knock(a, t, { f: 320, d: 0.08, v: 0.1, type: 'lowpass' }); }
+        ring(a, t, { f: 523.25 * k, d: 0.16, v: 0.05, w: 'triangle' });
+        knock(a, t + 0.05, { f: 3200, f2: 1400, d: 0.3, v: 0.018, q: 0.7 });
       } else if (kind === 'fall') {
-        knock(a, t, { f: 180, d: 0.3, v: 0.4, type: 'lowpass' }); ring(a, t, { f: 90, f2: 45, d: 0.25, v: 0.15 });
-        for (let k = 0; k < 5; k++) knock(a, t + 0.06 + k * 0.045 + Math.random() * 0.03, { f: 900 + Math.random() * 1600, d: 0.05, v: 0.08 });
+        knock(a, t, { f: 180, d: 0.3, v: 0.45, type: 'lowpass' }); ring(a, t, { f: 90, f2: 45, d: 0.25, v: 0.16 });
+        for (let q = 0; q < 5; q++) knock(a, t + 0.06 + q * 0.045 + Math.random() * 0.03, { f: 900 + Math.random() * 1600, d: 0.05, v: 0.08 });
+      } else if (kind === 'crack') {
+        knock(a, t, { f: 2400, f2: 600, d: 0.18, v: 0.3, q: 0.6 }); ring(a, t, { f: 140, f2: 70, d: 0.22, v: 0.12, w: 'square' });
       } else if (kind === 'gold') {
-        ring(a, t, { f: 1320, d: 0.5, v: 0.05, w: 'triangle' }); ring(a, t, { f: 1980 * 1.004, d: 0.35, v: 0.03 }); ring(a, t, { f: 2710, d: 0.25, v: 0.02 }); knock(a, t, { f: 3000, d: 0.03, v: 0.08 });
+        ring(a, t, { f: 1320, d: 0.5, v: 0.05, w: 'triangle' }); ring(a, t, { f: 1980 * 1.004, d: 0.35, v: 0.03 }); knock(a, t, { f: 3000, d: 0.03, v: 0.08 });
+      } else if (kind === 'ring') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, q) => ring(a, t + q * 0.07, { f, d: 0.9, v: 0.05, w: 'sine' }));
+      } else if (kind === 'hard') {
+        ring(a, t, { f: 1760 * r, d: 0.25, v: 0.05, w: 'triangle' }); knock(a, t, { f: 4000, d: 0.03, v: 0.1, q: 2 });
       }
     } catch (e) {}
   }
-  // the studio at night: a low room tone and slow soft chords, only while the sound is on
-  function Ambience() {
-    let nodes = null, timer = 0;
-    const A = {
-      get on() { return !!nodes; },
-      start() {
-        const a = K.audio(); if (!a || nodes) return;
-        const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), master = a.createGain();
-        s.buffer = voice(a); s.loop = true; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0.05; master.gain.setValueAtTime(0.0001, a.currentTime); master.gain.exponentialRampToValueAtTime(1, a.currentTime + 1.5);
-        s.connect(f); f.connect(g); g.connect(master); master.connect(a.destination); s.start();
-        nodes = { s, master };
-        const CH = [[220, 277.2, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [196, 261.6, 329.6]];
-        let k = 0;
-        const chord = () => {
-          if (!nodes) return;
-          const t = a.currentTime;
-          CH[k++ % CH.length].forEach((hz, i) => { const o = a.createOscillator(), gg = a.createGain(); o.type = 'sine'; o.frequency.value = hz * (1 + (i - 1) * 0.0015); gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.012, t + 2.5); gg.gain.exponentialRampToValueAtTime(0.0001, t + 7.5); o.connect(gg); gg.connect(master); o.start(t); o.stop(t + 7.6); });
-          timer = setTimeout(chord, 6500);
-        };
-        timer = setTimeout(chord, 800);
-      },
-      stop() { if (!nodes) return; clearTimeout(timer); const a = K.audio(), m = nodes; nodes = null; try { m.master.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.4); m.s.stop(a.currentTime + 0.45); } catch (e) {} }
-    };
-    return A;
-  }
-
   // =========================================================================
   // The widget
   // =========================================================================
+  const LINE_MS = 55;
   function open() {
     const today = K.dayKey();
     const F = K.panel({
-      id: ID, title: '🗿 Shadow Carver', game: true, sound: true, size: [1000, 740],
+      id: ID, title: '🗿 Shadow Carver', game: true, sound: true, size: [940, 720],
       html: `
         <div class="ck-stats sc-head">
-          <div class="ck-stat sc-what"><span class="ck-k" data-k="what">Commission</span><b class="ck-v ck-cut" data-v="what"></b></div>
-          <div class="ck-stat"><span class="ck-k" data-k="strokes">Strokes</span><b class="ck-v" data-v="strokes">0</b></div>
+          <div class="ck-stat sc-what"><span class="ck-k" data-k="what">Level</span><b class="ck-v ck-cut" data-v="what"></b></div>
+          <div class="ck-stat sc-strokes"><span class="ck-k" data-k="strokes">Strokes</span><b class="ck-v" data-v="strokes">0</b></div>
         </div>
         <div class="sc-minis">
-          ${LAMPS.map((x, p) => `<button type="button" class="sc-mini" data-lamp="${p}" aria-label="${x} lamp"><canvas></canvas><span class="sc-mtext"><span class="sc-lamp"><i></i>${x}</span><span class="sc-state"></span></span></button>`).join('')}
+          ${LAMPS.map((x, p) => `<button type="button" class="sc-mini" data-lamp="${p}" aria-label="${x} lamp"><canvas></canvas></button>`).join('')}
         </div>
         <div class="ck-stage sc-stage">
           <canvas class="sc-gl ck-hold" role="img" aria-label="The block"></canvas>
           <canvas class="sc-fx" aria-hidden="true"></canvas>
-          <button type="button" class="sc-note" hidden></button>
+          <div class="sc-end" hidden></div>
         </div>
         <div class="ck-bar sc-bar">
           <button class="ck-tool" data-act="undo">${K.icon('undo')}Undo</button>
-          <button class="ck-tool sc-t" data-tool="c" aria-pressed="true">${toolIcon('c')}Chisel</button>
-          <button class="ck-tool sc-t" data-tool="d">${toolIcon('d')}Drill</button>
-          <button class="ck-tool sc-t" data-tool="s">${toolIcon('s')}Saw</button>
-          <button class="ck-tool go sc-act" data-act="act">${K.icon('check')}<span>Sign</span></button>
+          <button class="ck-tool" data-act="again">${K.icon('restart')}<span>Restart</span></button>
+          <button class="ck-tool go sc-next" data-act="next" hidden>${K.icon('next')}<span>Next</span></button>
         </div>`,
-      head: [{ id: 'levels', icon: 'grid', title: 'Commissions', run: () => levels() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
+      head: [{ id: 'levels', icon: 'grid', title: 'Levels', run: () => levels() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
-        G && G.kind !== 'story' ? { label: 'Back to the commissions', icon: 'left', run: () => startStory(D.state.at) } : null,
-        { label: D.state.d[today] ? 'Daily block: done' : 'Daily block', icon: 'calendar', run: () => startDaily() },
+        { label: D && D.state.d[today] ? 'Daily block: done' : 'Daily block', icon: 'calendar', run: () => startDaily() },
         { label: 'Quarry', icon: 'layers', run: () => startQuarry() },
-        { label: 'Workshop', icon: 'edit', run: () => workshop() },
-        { label: 'Gallery', icon: 'image', run: () => gallery() },
-        { label: 'Journal', icon: 'book', run: () => journal() },
+        G && G.kind !== 'level' ? { label: 'Back to the levels', icon: 'left', run: () => startLevel(D.state.at) } : null,
         '-',
-        { label: 'Start this block again', icon: 'restart', off: !G || !G.st.past.length, run: () => again() },
-        { label: 'Turn back to the start', icon: 'rotate', run: () => { G.cam = freshCam(); look(-1); drawSoon(); } }],
-      help: `<p><b>Make the three shadows match the chalk lines</b>: on the floor (top lamp), the back wall (front lamp) and the side wall (side lamp).</p>
-        <p><b>Chisel</b> takes one cube; drag along a face for a row. <b>Drill</b> goes straight through. <b>Saw</b> takes a whole layer.</p>
-        <p>Hatched: shadow where none is wanted. A ring: you cut too far. Undo has no limit.</p>
-        <p>Drag beside the block to turn it, two fingers to zoom. Tap a shadow to look from its lamp.</p>
-        <p>What nothing holds falls and breaks. Gold must stay. Glass throws no shadow. Marble breaks along its veins.</p>
-        <p>When all three match, <b>Sign</b> it. Stars: true shadows, one piece (or the lightest), within the strokes.</p>`,
-      layout, save, pause: () => { amb.stop(); }, resume: () => { ambUpdate(); }, close: () => { amb.stop(); },
-      back: () => { if (G && G.sel) { choose(null); return true; } if (G && G.cam.look) { look(-1); return true; } return false; },
+        { label: 'Turn back to the start', icon: 'rotate', run: () => { if (G) { G.cam = freshCam(); look(-1); drawSoon(); } } }],
+      help: `<p><b>Swipe across the block</b>: the chisel cuts every line under your finger until it breaks out into air. A tap cuts one line.</p>
+        <p>Make the three shadows fit the chalk: floor, back wall, side wall. Red is still too much.</p>
+        <p>What nothing holds falls. A cut that would leave a hole in a shadow, or lose the gold, cracks and costs a stroke.</p>
+        <p>Dark iron stops the chisel. Pale chalk stone breaks out all at once. Glass throws no shadow.</p>
+        <p>Stars: the shadows fit · few strokes · a light sculpture (keep carving after it fits). Drag beside the block to turn it.</p>`,
+      layout, save, close: () => { studyToken++; inventToken++; },
+      back: () => { if (G && G.cam.look) { look(-1); return true; } return false; },
       keys(k) {
         if (!G) return false;
         const c = G.cam;
@@ -1032,212 +868,263 @@ void main(){
         if (k === 'ArrowDown') { c.pitch = K.clamp(c.pitch - 0.12, 0.05, 1.5); look(-1, true); drawSoon(); return true; }
         if (k === '+' || k === '=') { c.zoom = K.clamp(c.zoom * 1.15, 0.6, 4); drawSoon(); return true; }
         if (k === '-') { c.zoom = K.clamp(c.zoom / 1.15, 0.6, 4); drawSoon(); return true; }
-        if (k === '1' || k === 'c') { tool('c'); return true; }
-        if (k === '2' || k === 'd') { tool('d'); return true; }
-        if (k === '3' || k === 's') { tool('s'); return true; }
         if (k === 'u' || k === 'undo') { acts.undo(); return true; }
-        if (k === 't' || k === 'f' || k === 'v') { look({ t: 0, f: 1, v: 2 }[k] === G.cam.lamp && G.cam.look ? -1 : { t: 0, f: 1, v: 2 }[k]); return true; }
-        if (k === 'Enter' || k === ' ') { acts.act(); return true; }
+        if (k === 'r') { acts.again(); return true; }
+        if ((k === 'Enter' || k === 'n') && G.won) { acts.next(); return true; }
+        if (k === 't' || k === 'f' || k === 's') { const p = { t: 0, f: 1, s: 2 }[k]; look(G.cam.look && G.cam.lamp === p ? -1 : p); return true; }
         return false;
       }
     });
     if (!F) return;
-    F.root.classList.add('sc-dark');
 
-    const D = F.follow(K.data(ID, { clean, merge }), () => { hud(); });
-    const P = K.prefs(ID, { diff: 1, mode: K.coarse() ? 'aim' : 'tap', left: 0, grid: 0, amb: 0, chips: 1, game: null, tool: 'c', shop: null });
-    const stage = F.q('.sc-stage'), glc = F.q('.sc-gl'), fxc = F.q('.sc-fx'), fx = fxc.getContext('2d');
+    let D = null;
+    const P = K.prefs(ID, { diff: 1, grid: 0, game: null });
+    const stage = F.q('.sc-stage'), glc = F.q('.sc-gl'), fxc = F.q('.sc-fx'), fx = fxc.getContext('2d'), endEl = F.q('.sc-end');
     const V = View(glc);
     V.again = () => { if (G) { meshUp(); shadowsUp(); drawSoon(); } };
-    const amb = Ambience();
     const minis = F.qa('.sc-mini').map(b => ({ b, c: b.querySelector('canvas') }));
     const wallCanvas = [0, 1, 2].map(() => document.createElement('canvas'));
-    const L = F.loop(step, false);
-    let DATA = null, LEVELS = [], LIB = [], G = null, hover = null, chips = [], dust = [], drop = null, busyTill = 0, shake = 0, studyToken = 0, wasOk = false;
+    const Lp = F.loop(step, false);
+    let LEVELS = [], LIB = [], G = null, hover = null, chips = [], dust = [], drop = null, shake = 0, freeze = 0, ghost = null, crackT = 0, crackSet = null, holes = null, glow = 0, combo = 0;
+    let studyToken = 0, inventToken = 0, nextBlock = null, coachFor = '';
+    const diff = () => (P.diff === 0 || P.diff === 2 ? P.diff : 1);
 
-    // ---- levels: every commission in order, numbered from 1
+    // ---- the levels: from their file; the game in hand comes back as it was
     function boot(data) {
-      DATA = data; LIB = data.lib || [];
-      LEVELS = [];
-      data.chapters.forEach((ch, c) => ch.levels.forEach((lv, k) => LEVELS.push(Object.assign({ no: LEVELS.length + 1, ch: c, k }, lv))));
-      const shared = /[#&]sc=([0-9]{1,2}\.[A-Za-z0-9_-]+)/.exec(String(location.hash || ''));
-      if (shared) { try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {} const d = decodeDesign(shared[1]); if (d) { P.set('shop', shared[1]); startShop(shared[1]); return; } }
-      const was = P.game;
-      if (was && was.kind === 'daily' && was.day === today) startDaily(was.past);
-      else if (was && was.kind === 'quarry' && was.k === D.state.q) startQuarry(was.past);
-      else if (was && was.kind === 'shop' && was.code) startShop(was.code, was.past);
-      else if (was && was.kind === 'story' && was.n >= 1 && was.n <= Math.min(D.state.at, LEVELS.length)) startStory(was.n, was.past, true);
-      else startStory(Math.min(D.state.at, LEVELS.length), null, true);
+      LEVELS = (data.levels || []).map((lv, k) => Object.assign({ no: k + 1 }, lv));
+      LIB = data.lib || [];
+      const count = LEVELS.length;
+      D = F.follow(K.data(ID, { clean: raw => clean(raw, count), merge: (a, b) => merge(a, b, count) }), () => hud());
+      const was = P.game && typeof P.game === 'object' ? P.game : null, past = was && Array.isArray(was.past) ? was.past : null;
+      try {
+        if (was && was.kind === 'daily' && was.day === today) return startDaily(past, was.cr);
+        if (was && was.kind === 'quarry' && was.seed && was.k >= 1 && was.hand > 0) return startQuarry({ seed: String(was.seed), k: was.k | 0, hand: was.hand | 0, blocks: was.blocks | 0 }, past, was.cr);
+        if (was && was.kind === 'level' && was.no >= 1 && was.no <= Math.min(D.state.at, count)) return startLevel(was.no, past, was.cr);
+      } catch (e) { /* an old or broken game in hand is dropped */ }
+      startLevel(Math.min(D.state.at, count));
     }
-    const toolsAt = no => (no >= 6 ? 'cds' : no >= 3 ? 'cd' : 'c');
+    // the daily block is worked out quietly in the background, so that it is there at once when asked for
+    let daily = null;
+    function warmDaily() { if (daily) return; daily = { spec: null }; const d = daily; inSlices(dailySpec(LIB, today), 0, () => 0, spec => { d.spec = spec; }, 24); }
 
-    // ---- a game: { kind, n (story), day, k (quarry), code (shop), spec, L, st, info, sel, cam }
-    function setUp(o, past) {
-      const spec = o.spec, L0 = make(spec, o.seed);
-      if (!spec.tools) L0.tools = o.kind === 'story' ? toolsAt(o.n) : 'cds';
-      G = Object.assign({ L: L0, st: start(L0), info: null, sel: null, cam: G && G.cam && G.L.n === spec.n ? Object.assign(G.cam, { look: 0 }) : freshCam(), signed: false }, o);
-      wasOk = false; chips = []; dust = []; drop = null; hover = null;
-      if (Array.isArray(past)) past.forEach(s => { if (s && s.k) strike(G.st, s); });
-      if (L0.tools.indexOf(P.tool) < 0) P.set('tool', 'c');
+    // ---- a block in the hands: { kind, no, lv (spec, par, light), L, st, cam, won, stars, q (quarry) }
+    function setUp(o, past, cracks) {
+      const L0 = make(o.lv);
+      G = Object.assign({ L: L0, st: start(L0), cam: G && G.cam && G.L.n === L0.n ? Object.assign(G.cam, { look: 0, lamp: -1 }) : freshCam(), won: false, stars: 0 }, o);
+      chips = []; dust = []; drop = null; hover = null; ghost = null; crackSet = null; holes = null; glow = 0; combo = 0; V.debrisModel = null;
+      if (Array.isArray(past)) past.forEach(a => { if (Array.isArray(a) && a.length === 5) { const s = { d: a[0], u0: a[1], v0: a[2], u1: a[3], v1: a[4] }; const r = preview(G.st, s); if (r.take.length && !r.crack) strike(G.st, s); } });
+      G.st.cracks = K.clamp(cracks | 0, 0, 99);
+      if (judge(G.st).ok) { G.won = true; glow = 1; G.stars = G.lv.par ? starsOf(G.st, G.lv, diff()) : 1; }
       V.scene(L0.n, L0.hang);
-      V.rod(L0.hang && L0.anchor >= 0 ? (() => { const v = xyz(L0.n, L0.anchor); return [v[0] + 0.5 - L0.n / 2, v[1] + 1 + V.H, v[2] + 0.5 - L0.n / 2]; })() : null);
+      V.rod(L0.hang ? (() => { const v = xyz(L0.n, L0.anchor); return [v[0] + 0.5 - L0.n / 2, v[1] + 1 + V.H, v[2] + 0.5 - L0.n / 2]; })() : null);
       F.unsheet();
-      tools(); meshUp(); shadowsUp(); hud(); layout(); save();
-      wasOk = judge(G.st).ok;
-      // the par, the stars: worked out in slices
-      const token = ++studyToken, gen = study(L0);
-      const slice = () => {
-        if (token !== studyToken || !F.open) return;
-        const t0 = performance.now(); let r;
-        do { r = gen.next(); } while (!r.done && performance.now() - t0 < 8);
-        if (!r.done) { F.later(slice, 0); return; }
-        if (token !== studyToken) return;
-        G.info = r.value || { par: 99, two: 'light', light: 0, plan: [] };
-        hud();
-      };
-      F.later(slice, 0);
-      if (o.kind === 'story' && o.n === 1 && !G.st.past.length) F.coach(F.touch ? 'Tap a cube that sticks out of the chalk lines' : 'Click a cube that sticks out of the chalk lines', 'carve');
+      meshUp(); shadowsUp(); hud(); layout(); save();
+      if (!G.lv.par) study();
+      if (!daily) F.later(warmDaily, 2500);
+      // a line of help belongs to its block: gone when one goes elsewhere
+      if (F.q('.ck-coach') && coachFor !== G.kind + G.no) F.coach.done();
+      coachFor = G.kind + G.no;
+      if (G.kind === 'level' && G.no === 1 && !G.st.past.length) F.coach(F.touch ? 'Swipe across the marked row to cut it' : 'Drag across the marked row to cut it', 'swipe');
+      else if (G.kind === 'level' && G.no === 3 && !G.st.past.length) F.coach('What nothing holds falls off', 'fall');
+      else if (G.kind === 'level' && G.no === 4 && !G.st.past.length) F.coach(F.touch ? 'Drag beside the block to turn it' : 'Drag beside the block, or use the arrows, to turn it', 'turn');
     }
-    let inventToken = 0;
-    function freshCam() { return { yaw: 0.68, pitch: 0.42, zoom: 1, look: 0, lamp: -1 }; }
-    function storySpec(no) { const lv = LEVELS[no - 1]; return lv; }
-    function startStory(no, past, quiet) {
-      inventToken++;
-      no = K.clamp(no, 1, LEVELS.length);
-      setUp({ kind: 'story', n: no, spec: storySpec(no), seed: 'L' + no }, past);
-      const lv = LEVELS[no - 1];
-      note(lv);
-      if (!quiet) { const first = !lv.k && DATA.chapters[lv.ch].intro && !D.state.seen['c' + lv.ch]; if (first) chapterPages(lv.ch, 'intro', () => letter(lv)); else if (!D.state.seen['l' + no]) letter(lv); }
+    // the par and the lightest body of a made block, worked out in slices
+    function study() {
+      const token = ++studyToken, lv = G.lv, gen = finish(lv);
+      inSlices(gen, token, () => studyToken, d => { if (d && G && G.lv === lv) { lv.par = d.par; lv.light = d.light; if (G.won) record(); else hud(); } });
     }
-    // the daily and the quarry are worked out in slices, so the page never stalls
-    function inSlices(gen, done) {
-      const token = ++inventToken;
+    function inSlices(gen, token, live, done, gap) {
       const slice = () => {
-        if (token !== inventToken || !F.open) return;
+        if (token !== live() || !F.open) return;
         const t0 = performance.now(); let r;
-        do { r = gen.next(); } while (!r.done && performance.now() - t0 < 8);
-        if (!r.done) { F.later(slice, 0); return; }
+        try { do { r = gen.next(); } while (!r.done && performance.now() - t0 < 7); } catch (e) { done(null); return; }
+        if (!r.done) { F.later(slice, gap || 0); return; }
         done(r.value);
       };
       F.later(slice, 0);
     }
-    function startDaily(past) { inSlices(dailySpec(LIB, today), d => { if (!d) return; setUp({ kind: 'daily', day: today, spec: d.spec, seed: today, names: d.names }, past); note(null); }); }
-    function startQuarry(past) { const k = D.state.q; inSlices(quarrySpec(LIB, k), d => { if (!d) return; setUp({ kind: 'quarry', k, spec: d.spec, seed: 'q' + k, names: d.names }, past); note(null); }); }
-    function startShop(code, past) {
+    function freshCam() { return { yaw: 0.62, pitch: 0.46, zoom: 1, look: 0, lamp: -1 }; }
+    function startLevel(no, past, cracks) {
       inventToken++;
-      const d = decodeDesign(code); if (!d) { K.toast('That code is not a block', 'error'); return; }
-      const spec = { n: d.n, top: rowsText(d.three[0]), front: rowsText(d.three[1]), side: rowsText(d.three[2]) };
-      setUp({ kind: 'shop', code, spec, seed: code }, past); note(null);
+      no = K.clamp(no | 0, 1, LEVELS.length);
+      setUp({ kind: 'level', no, lv: LEVELS[no - 1] }, past, cracks);
     }
-    function again() {
-      if (!G || !G.st.past.length) return;
-      const past = G.st.past.map(m => m.s), o = { kind: G.kind, n: G.n, day: G.day, k: G.k, code: G.code, spec: G.spec, seed: G.seed, names: G.names };
-      setUp(o, null);
-      F.snack('Fresh block', 'Undo', () => { setUp(o, past); });
+    function startDaily(past, cracks) {
+      const token = ++inventToken;
+      const use = spec => { if (!spec || token !== inventToken) return; setUp({ kind: 'daily', day: today, lv: Object.assign({}, spec) }, past, cracks); };
+      if (daily && daily.spec) { use(daily.spec); return; }
+      F.flash('A fresh block…', 1200, 0.45);
+      inSlices(dailySpec(LIB, today), token, () => inventToken, spec => { if (daily && !daily.spec) daily.spec = spec; use(spec); });
+    }
+    // the quarry: one block after the other; strokes are paid from the hand, a block done fills it again
+    function startQuarry(q, past, cracks) {
+      q = q || { seed: K.uid().slice(0, 6), k: 1, hand: [14, 10, 8][diff()], blocks: 0 };
+      const token = ++inventToken;
+      const use = spec => { if (!spec) return; setUp({ kind: 'quarry', q, lv: Object.assign({}, spec), no: q.k }, past, cracks); prefetch(); };
+      if (nextBlock && nextBlock.seed === q.seed && nextBlock.k === q.k && nextBlock.spec) { use(nextBlock.spec); return; }
+      inSlices(quarrySpec(LIB, q.k, q.seed), token, () => inventToken, use);
+    }
+    function prefetch() {
+      if (!G || G.kind !== 'quarry') return;
+      const q = G.q, want = { seed: q.seed, k: q.k + 1, spec: null }, token = inventToken;
+      nextBlock = want;
+      inSlices(quarrySpec(LIB, want.k, want.seed), token, () => inventToken, spec => { want.spec = spec; }, 12);
     }
     function save() {
       if (!G) return;
-      P.set('game', { kind: G.kind, n: G.n, day: G.day, k: G.k, code: G.code, past: G.st.past.map(m => { const s = m.s; return s.j == null ? { k: s.k, i: s.i, f: s.f } : { k: s.k, i: s.i, f: s.f, j: s.j }; }) });
+      const past = G.st.past.map(m => [m.s.d, m.s.u0, m.s.v0, m.s.u1, m.s.v1]);
+      if (G.kind === 'level') P.set('game', { kind: 'level', no: G.no, past, cr: G.st.cracks });
+      else if (G.kind === 'daily') P.set('game', { kind: 'daily', day: G.day, past, cr: G.st.cracks });
+      else P.set('game', { kind: 'quarry', seed: G.q.seed, k: G.q.k, hand: G.q.hand, blocks: G.q.blocks, past, cr: G.st.cracks });
     }
 
-    // ---- what the player does
-    function tool(k) {
-      if (!G || G.L.tools.indexOf(k) < 0) return;
-      P.set('tool', k); F.play('tap'); choose(null); tools();
-    }
-    function tools() {
-      F.qa('.sc-t').forEach(b => { const k = b.dataset.tool; b.hidden = !G || G.L.tools.indexOf(k) < 0; b.setAttribute('aria-pressed', P.tool === k ? 'true' : 'false'); });
-      F.root.classList.toggle('sc-left', !!P.left);
-    }
-    // the stroke the finger or mouse means, from a hit (and the start of a row)
-    function strokeAt(hit, from) {
-      if (!hit) return null;
-      const k = P.tool;
-      if (k === 'c' && from && from.i !== hit.i) {
-        const n = G.L.n, a = xyz(n, from.i), b = xyz(n, hit.i), ax = from.f >> 1, diff = [0, 1, 2].filter(x => x !== ax).map(x => [x, Math.abs(b[x] - a[x])]).sort((p, q) => q[1] - p[1])[0];
-        if (diff[1] === 0) return { k, i: from.i, f: from.f };
-        const end = a.slice(); end[diff[0]] = b[diff[0]];
-        return { k, i: from.i, f: from.f, j: idx(n, end[0], end[1], end[2]) };
-      }
-      return { k, i: hit.i, f: hit.f };
-    }
-    function choose(s) { if (G) { G.sel = s; meshUp(); shadowsUp(); hud(); drawSoon(); } }
-    function doStrike(s) {
-      if (!G || !s || G.signed) return;
-      const lim = G.L.limited && G.info ? limitOf(G.info.par, P.diff) : 0;
-      if (lim && G.st.strokes >= lim) { F.flash('No strokes left — undo one', 1600, 0.2); F.play('bad'); return; }
-      const mat0 = G.st.t[s.i], r = strike(G.st, s);
-      if (r.why) {
-        if (r.why === 'gold') { F.flash(r.plane ? 'The saw would hit gold' : 'Gold stays', 1300, 0.2); if (F.soundOn) sfx('gold'); shake = 0.25; L.start(); }
-        else if (r.why === 'eye') { F.flash('The eye holds the piece', 1300, 0.2); F.play('bad'); }
-        else F.play('bad');
+    // ---- a stroke
+    function commit(s) {
+      if (!G || !s) return;
+      if (G.kind === 'quarry' && G.q.hand <= 0) return;
+      finishGhost();
+      const mat0 = G.st.t[faceCube(s)], r = strike(G.st, s, { free: diff() === 0 && G.kind !== 'quarry' });
+      hover = null;
+      if (!r.take.length) { if (r.hard) { if (F.soundOn) sfx('hard'); shake = 0.12; Lp.start(); } meshUp(); drawSoon(); return; }
+      F.coach.done();
+      if (G.kind === 'quarry') G.q.hand--;
+      if (r.crack) {
+        combo = 0;
+        crackSet = r.take.concat(r.fell); crackT = 0.42; holes = r.holes; shake = 0.3;
+        if (F.soundOn) { sfx(r.crack === 'gold' ? 'gold' : 'crack'); F.play('bad'); }
+        F.flash(r.crack === 'gold' ? 'Not the gold' : 'Crack', 900, 0.34);
+        bump();
+        meshUp(); shadowsUp(); hud(); save(); Lp.start();
+        if (G.kind === 'quarry' && G.q.hand <= 0) F.later(quarryOver, 700);
         return;
       }
-      F.coach.done();
-      G.sel = null; hover = null;
-      if (F.soundOn) sfx(s.k === 'c' ? 'chisel' : s.k === 'd' ? 'drill' : 'saw', mat0, r.take.length);
-      burst(r.take, G.st.past[G.st.past.length - 1].gone, s);
-      if (r.fell.length) fall(r.fell, G.st.past[G.st.past.length - 1].gone);
-      F.buzz(8);
+      combo++;
+      const m = G.st.past[G.st.past.length - 1], types = {};
+      m.gone.forEach(g => { types[g[0]] = g[1]; });
+      if (K.still()) { if (F.soundOn) sfx('cut', mat0, Math.min(12, combo * 2)); if (r.fell.length) fall(r.fell, types); }
+      else { ghost = { lines: r.lines.filter(l => l.length), fell: r.fell, types, t: 0, k: 0, d: s.d }; Lp.start(); }
+      bump();
       meshUp(); shadowsUp(); hud(); save();
+      F.say(K.plural(r.take.length + r.fell.length, 'cube') + ' off');
       const j = judge(G.st);
-      if (G.st.lostGold) F.flash('The gold fell — undo', 1800, 0.2);
-      else if (j.ok && !wasOk) { F.flash('The shadows are true', 1500, 0.55); F.play('star'); F.coach('All three match. Sign it, or keep carving for a lighter piece', 'sign'); }
-      else if (j.match && !j.balanced) F.flash('It hangs crooked', 1400, 0.55);
-      wasOk = j.ok;
-      F.say(r.take.length + r.fell.length + ' cubes off');
+      if (j.ok) win();
+      else if (G.kind === 'quarry' && G.q.hand <= 0) F.later(quarryOver, 900);
+    }
+    const faceCube = s => { const one = []; line(G.st.t, G.L.n, s.d, s.u0, s.v0, one); return one.length ? one[0] : 0; };
+    // the lines vanish one after the other, chips fly, the note climbs; then what hangs on nothing falls
+    function ghostStep(dt) {
+      if (!ghost) return false;
+      ghost.t += dt;
+      const k = Math.min(ghost.lines.length, Math.floor(ghost.t * 1000 / LINE_MS) + 1);
+      while (ghost.k < k) {
+        const ln = ghost.lines[ghost.k++];
+        burst(ln, ghost.types, ghost.d);
+        if (F.soundOn) sfx('cut', ghost.types[ln[0]], Math.min(14, combo * 2 + ghost.k - 1));
+        meshUp();
+      }
+      if (ghost.k >= ghost.lines.length && ghost.t * 1000 >= ghost.lines.length * LINE_MS) { const g = ghost; ghost = null; if (g.fell.length) fall(g.fell, g.types); meshUp(); }
+      return true;
+    }
+    function finishGhost() { if (!ghost) return; const g = ghost; ghost = null; if (g.fell.length) fall(g.fell, g.types); drop = null; V.debrisModel = null; }
+    function bump() { const b = F.q('[data-v="strokes"]'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+
+    // ---- the end of a block: the walls light up, the stars, Next
+    function win() {
+      if (!G) return;
+      const first = !G.won;
+      G.won = true;
+      if (first) { if (F.soundOn) { F.later(() => sfx('ring'), 180); } F.play('win'); if (!K.still()) { const g0 = glow; F.tween(700, k => { glow = g0 + (1 - g0) * k; drawSoon(); }); } else glow = 1; }
+      if (G.kind === 'quarry') {
+        if (!first) return;
+        const lv = G.lv, gain = (lv.par || 6) + (diff() === 0 ? 2 : 1);
+        G.q.hand += gain; G.q.blocks++;
+        if (G.q.blocks > D.state.qb) { D.state.qb = G.q.blocks; D.save(); }
+        F.flash('+' + gain, 900, 0.34); hud();
+        const q = { seed: G.q.seed, k: G.q.k + 1, hand: G.q.hand, blocks: G.q.blocks };
+        P.set('game', { kind: 'quarry', seed: q.seed, k: q.k, hand: q.hand, blocks: q.blocks, past: [] });
+        F.later(() => { if (G && G.kind === 'quarry' && G.won) startQuarry(q); }, K.still() ? 500 : 1300);
+        return;
+      }
+      if (!G.lv.par) { hud(); return; }
+      record();
+    }
+    function record() {
+      const s = starsOf(G.st, G.lv, diff()), n = strokes(G.st);
+      G.stars = (G.stars || 0) | s;
+      if (G.kind === 'level') {
+        const no = G.no;
+        D.state.s[no] = (D.state.s[no] || 0) | s;
+        if (!D.state.k[no] || n < D.state.k[no]) D.state.k[no] = n;
+        if (no + 1 > D.state.at) D.state.at = Math.min(LEVELS.length, no + 1);
+        D.save();
+      } else if (G.kind === 'daily') {
+        const was = D.state.d[today] || 0;
+        D.state.d[today] = was | s; D.save();
+        const c = starCount(D.state.d[today]);
+        K.daily(ID, '★'.repeat(c) + '☆'.repeat(3 - c) + ' ' + K.plural(n, 'stroke'));
+      }
+      hud();
+    }
+    function quarryOver() {
+      if (!G || G.kind !== 'quarry' || G.won || G.q.hand > 0) return;
+      const blocks = G.q.blocks, best = D.state.qb;
+      P.set('game', null);
+      F.play('lose');
+      F.result({ title: 'Out of strokes', rows: [['Blocks', String(blocks), blocks > 0 && blocks >= best], ['Best', String(best)]],
+        buttons: [{ label: 'Levels', run: () => startLevel(D.state.at) }, { label: 'Again', go: true, icon: 'restart', run: () => startQuarry() }] });
     }
     const acts = {
       undo() {
-        if (!G || !G.st.past.length || G.signed) return;
-        const m = undo(G.st); G.sel = null; drop = null; V.debrisModel = null;
-        F.play('slide'); meshUp(); shadowsUp(); hud(); save(); wasOk = judge(G.st).ok; drawSoon();
-        if (m) { const v = xyz(G.L.n, m.s.i); F.say('Undone'); void v; }
+        if (!G || !G.st.past.length || G.kind === 'quarry') return;
+        finishGhost(); drop = null; V.debrisModel = null;
+        undo(G.st); combo = 0;
+        if (G.won && !judge(G.st).ok) { G.won = false; glow = 0; }
+        F.play('slide'); meshUp(); shadowsUp(); hud(); save(); drawSoon();
       },
-      act() {
+      again() {
         if (!G) return;
-        if (G.sel) { doStrike(G.sel); return; }
-        const j = judge(G.st);
-        if (j.ok) sign();
-        else if (j.match && !j.balanced) F.flash('It must hang straight', 1400, 0.18);
-        else F.flash(j.missing && !j.extra ? 'Cut too far — undo' : 'Not yet: ' + K.plural(j.extra, 'cell') + ' too dark', 1400, 0.18);
+        if (G.kind === 'quarry') { if (G.won) return; F.confirm({ title: 'New quarry run?', text: 'This run ends here.', ok: 'New run', no: true }).then(y => { if (y) startQuarry(); }); return; }
+        const past = G.st.past.map(m => [m.s.d, m.s.u0, m.s.v0, m.s.u1, m.s.v1]), cr = G.st.cracks, o = { kind: G.kind, no: G.no, day: G.day, lv: G.lv };
+        if (!past.length && !cr) return;
+        setUp(o, null, 0); F.play('slide');
+        F.snack('Fresh block', 'Undo', () => setUp(o, past, cr));
+      },
+      next() {
+        if (!G) return;
+        if (G.kind === 'level') startLevel(Math.min(LEVELS.length, G.no + 1));
+        else startLevel(D.state.at);
       }
     };
     F.acts(acts);
-    F.on(F.q('.sc-bar'), 'click', e => { const b = e.target.closest('[data-tool]'); if (b && !b.disabled) tool(b.dataset.tool); });
     minis.forEach((m, p) => F.on(m.b, 'click', () => look(G && G.cam.look && G.cam.lamp === p ? -1 : p)));
-    F.on(F.q('.sc-note'), 'click', () => { if (G && G.kind === 'story') letter(LEVELS[G.n - 1]); });
 
-    // ---- the finger on the block: a tap strikes or chooses; a drag on a face is a row (chisel); beside the block it turns
-    let touchMode = null, from = null, pinch = null;
+    // ---- the finger: on the block a stroke (a tap: one line; a swipe: a row), beside it the block turns, two fingers zoom
+    let mode = null, from = null, pinch = null;
     const pts = new Map();
     F.off(K.drag(glc, {
       many: true,
       down(p) {
-        if (!G || G.signed) return false;
+        if (!G) return false;
         pts.set(p.id, p);
-        if (pts.size === 2) { const a = [...pts.values()]; pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), z: G.cam.zoom, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; touchMode = 'pinch'; preview(null); return true; }
+        if (pts.size === 2) { const a = [...pts.values()]; pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), z: G.cam.zoom, mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; mode = 'pinch'; show(null); return true; }
         if (pts.size > 2) return true;
-        const hit = V.pick(p.x, p.y, G.st.t);
+        const hit = G.kind === 'quarry' && G.won ? null : V.pick(p.x, p.y, G.st.t);
         p.yaw = G.cam.yaw; p.pitch = G.cam.pitch;
-        if (hit) { touchMode = 'cube'; from = hit; preview(strokeAt(hit)); }
-        else { touchMode = 'turn'; from = null; }
+        if (hit) { const ax = faceAxes(hit.f), v = xyz(G.L.n, hit.i); from = { d: hit.f, u: v[ax[1]], v: v[ax[2]], lvl: v[ax[0]] + (hit.f & 1 ? 0 : 1) }; mode = 'cut'; show(runTo(null)); }
+        else { mode = 'turn'; from = null; }
         return true;
       },
       move(p) {
         if (!G) return;
-        if (touchMode === 'pinch' && pts.size >= 2) {
+        if (mode === 'pinch' && pts.size >= 2) {
           const a = [...pts.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), mx = (a[0].x + a[1].x) / 2, my = (a[0].y + a[1].y) / 2;
           G.cam.zoom = K.clamp(pinch.z * d / Math.max(20, pinch.d), 0.6, 4);
           G.cam.yaw -= (mx - pinch.mx) * 0.008; G.cam.pitch = K.clamp(G.cam.pitch + (my - pinch.my) * 0.006, 0.05, 1.5); pinch.mx = mx; pinch.my = my;
           if (G.cam.look) look(-1, true);
           drawSoon(); return;
         }
-        if (touchMode === 'cube' && p.moved) {
-          if (P.tool !== 'c') { touchMode = 'turn'; preview(null); }
-          else { const hit = V.pick(p.x, p.y, G.st.t); const s = strokeAt(hit && hit.f === from.f ? hit : planeHit(p) || null, from) || strokeAt(from); preview(s); return; }
-        }
-        if (touchMode === 'turn') {
+        if (mode === 'cut') { show(runTo(p)); return; }
+        if (mode === 'turn') {
           G.cam.yaw = p.yaw - p.dx * 0.009; G.cam.pitch = K.clamp(p.pitch + p.dy * 0.007, 0.05, 1.5);
           if (G.cam.look && (Math.abs(p.dx) > 8 || Math.abs(p.dy) > 8)) look(-1, true);
           drawSoon();
@@ -1246,36 +1133,53 @@ void main(){
       up(p) {
         pts.delete(p.id);
         if (!G) return;
-        if (touchMode === 'pinch') { if (!pts.size) touchMode = null; return; }
-        const mode = touchMode; touchMode = null;
-        if (mode === 'cube') {
-          const s = hover; preview(null);
-          if (!s) return;
-          if (P.mode === 'aim') { if (G.sel && same(G.sel, s)) doStrike(s); else { choose(s); F.play('pick'); if (!F.touch) {} F.coach(F.touch ? 'Tap Strike, or the same cube again' : 'Click Strike, or the same cube again', 'aim'); } }
-          else doStrike(s);
-        } else if (mode === 'turn' && !p.moved && G.sel) choose(null);
+        if (mode === 'pinch') { if (!pts.size) mode = null; return; }
+        const m = mode; mode = null;
+        if (m === 'cut') { const s = hover; show(null); if (s) commit(s); }
       },
-      cancel(p) { pts.delete(p.id); touchMode = null; preview(null); }
+      cancel(p) { pts.delete(p.id); mode = null; show(null); }
     }));
-    // a drag that left the block: the point on the plane of the face where the row began
-    function planeHit(p) {
+    // the run from where the finger came down to where it is (null: where it came down): a straight row on that face
+    function runTo(p) {
       if (!from) return null;
-      const n = G.L.n, v = xyz(n, from.i), ax = from.f >> 1, s = from.f & 1 ? 0 : 1, level = v[ax] + s;
+      const n = G.L.n, s = { d: from.d, u0: from.u, v0: from.v, u1: from.u, v1: from.v };
+      if (!p) return s;
+      const q = onFace(p);
+      if (!q) return s;
+      if (q[0] < -1.6 || q[1] < -1.6 || q[0] > n + 0.6 || q[1] > n + 0.6) return null;   // far off the block: no stroke
+      const u = K.clamp(Math.floor(q[0]), 0, n - 1), v = K.clamp(Math.floor(q[1]), 0, n - 1);
+      if (Math.abs(u - from.u) >= Math.abs(v - from.v)) s.u1 = u; else s.v1 = v;
+      return s;
+    }
+    // the finger's point on the plane of the face where the stroke began → [u, v] in squares
+    function onFace(p) {
+      const n = G.L.n, ax = faceAxes(from.d);
       const nx = p.x / V.w * 2 - 1, ny = 1 - p.y / V.h * 2, a = M4.apply(V.ivp, [nx, ny, -1]), b = M4.apply(V.ivp, [nx, ny, 1]);
       let o = M4.apply(V.imodel, [a[0] / a[3], a[1] / a[3], a[2] / a[3]]), e = M4.apply(V.imodel, [b[0] / b[3], b[1] / b[3], b[2] / b[3]]);
       o = [o[0] + n / 2, o[1] - V.H, o[2] + n / 2]; e = [e[0] + n / 2, e[1] - V.H, e[2] + n / 2];
-      const d = e[ax] - o[ax]; if (Math.abs(d) < 1e-9) return null;
-      const t = (level - o[ax]) / d, q = [0, 1, 2].map(k => K.clamp(Math.floor(o[k] + (e[k] - o[k]) * t), 0, n - 1)); q[ax] = v[ax];
-      return { i: idx(n, q[0], q[1], q[2]), f: from.f };
+      const d = e[ax[0]] - o[ax[0]]; if (Math.abs(d) < 1e-9) return null;
+      const t = (from.lvl - o[ax[0]]) / d, w = [0, 1, 2].map(k => o[k] + (e[k] - o[k]) * t);
+      return [w[ax[1]], w[ax[2]]];
     }
-    const same = (a, b) => a && b && a.k === b.k && a.i === b.i && a.f === b.f && (a.j == null ? b.j == null : a.j === b.j);
-    // the mouse over the block: what would go
-    F.on(glc, 'pointermove', e => { if (!G || e.pointerType !== 'mouse' || e.buttons || touchMode) return; const r = glc.getBoundingClientRect(), hit = V.pick(e.clientX - r.left, e.clientY - r.top, G.st.t); const s = strokeAt(hit); if (!same(s, hover)) preview(s); });
-    F.on(glc, 'pointerleave', e => { if (e.pointerType === 'mouse' && !touchMode) preview(null); });
+    const same = (a, b) => (!a && !b) || (a && b && a.d === b.d && a.u0 === b.u0 && a.v0 === b.v0 && a.u1 === b.u1 && a.v1 === b.v1);
+    // the mouse over the block: the line it would cut
+    F.on(glc, 'pointermove', e => {
+      if (!G || e.pointerType !== 'mouse' || e.buttons || mode || (G.kind === 'quarry' && G.won)) return;
+      const r = glc.getBoundingClientRect(), hit = V.pick(e.clientX - r.left, e.clientY - r.top, G.st.t);
+      if (!hit) { show(null); return; }
+      const ax = faceAxes(hit.f), v = xyz(G.L.n, hit.i);
+      show({ d: hit.f, u0: v[ax[1]], v0: v[ax[2]], u1: v[ax[1]], v1: v[ax[2]] });
+    });
+    F.on(glc, 'pointerleave', e => { if (e.pointerType === 'mouse' && !mode) show(null); });
     F.on(glc, 'wheel', e => { if (!G) return; e.preventDefault(); G.cam.zoom = K.clamp(G.cam.zoom * Math.exp(-e.deltaY * 0.0015), 0.6, 4); drawSoon(); }, { passive: false });
-    function preview(s) { if (same(s, hover)) return; hover = s; meshUp(); shadowsUp(); drawSoon(); }
+    function show(s) {
+      if (same(s, hover)) return;
+      hover = s;
+      if (s && F.soundOn && mode === 'cut') F.play('tick', { up: Math.abs(s.u1 - s.u0) + Math.abs(s.v1 - s.v0) });
+      meshUp(); shadowsUp(); drawSoon();
+    }
 
-    // ---- looking from a lamp: the dolly to a straight, flat view
+    // ---- looking from a lamp: a short dolly to a straight, flat view
     let camTween = null;
     function look(p, quick) {
       if (!G) return;
@@ -1284,151 +1188,163 @@ void main(){
       if (p < 0) {
         if (!c.look) return;
         if (quick) { c.look = 0; c.lamp = -1; minisUp(); return; }
-        const l0 = c.look; camTween = F.tween(260, k => { c.look = l0 * (1 - k); drawNow(); }, () => { c.look = 0; c.lamp = -1; minisUp(); drawNow(); });
+        const l0 = c.look; camTween = F.tween(220, k => { c.look = l0 * (1 - k); drawNow(); }, () => { c.look = 0; c.lamp = -1; minisUp(); drawNow(); });
         return;
       }
-      const goal = [[c.yaw, 1.5], [0, 0], [Math.PI / 2, 0]][p];
       const twoPi = Math.PI * 2;
-      // the shortest way round; from behind, the lamp's other side
-      let gy = goal[0];
+      let gy = [c.yaw, 0, Math.PI / 2][p];
       if (p === 1 && Math.cos(c.yaw) < 0) gy = Math.PI;
       if (p === 2 && Math.sin(c.yaw) < 0) gy = -Math.PI / 2;
       if (p === 0) gy = Math.round(c.yaw / (Math.PI / 2)) * (Math.PI / 2);
       while (gy - c.yaw > Math.PI) gy -= twoPi;
       while (c.yaw - gy > Math.PI) gy += twoPi;
-      const y0 = c.yaw, p0 = c.pitch, l0 = c.look || 0;
+      const y0 = c.yaw, p0 = c.pitch, l0 = c.look || 0, gp = p === 0 ? 1.5 : 0;
       c.lamp = p; minisUp(); F.play('tap');
-      camTween = F.tween(320, k => { c.yaw = y0 + (gy - y0) * k; c.pitch = p0 + (goal[1] - p0) * k; c.look = l0 + (1 - l0) * k; drawNow(); }, () => { drawNow(); });
+      camTween = F.tween(280, k => { c.yaw = y0 + (gy - y0) * k; c.pitch = p0 + (gp - p0) * k; c.look = l0 + (1 - l0) * k; drawNow(); }, () => drawNow());
     }
 
     // ---- what is drawn
+    const marked = () => G && (diff() === 0 || (G.kind === 'level' && G.no <= 3));
     function flags() {
       if (!G) return null;
       const n3 = G.L.n3, fl = new Uint8Array(n3);
-      if (P.diff === 0) for (let i = 0; i < n3; i++) if (G.st.t[i] && !G.L.M[i] && G.st.t[i] !== GLASS) fl[i] = 2;
-      const s = hover || G.sel;
-      if (s) { const r = reach(G.st, s); if (!r.why) { const all = r.take.concat(falls(G.st, r.take)); all.forEach(i => { fl[i] = G.sel && !hover ? 3 : 1; }); } }
+      if (marked()) for (let i = 0; i < n3; i++) if (G.st.t[i] && !G.L.M[i] && STOPS[G.st.t[i]]) fl[i] = 2;
+      if (crackSet && crackT > 0) crackSet.forEach(i => { fl[i] = 4; });
+      else if (hover) {
+        const r = preview(G.st, hover), bad = r.crack && diff() < 2;
+        r.take.forEach(i => { fl[i] = bad ? 4 : 1; }); r.fell.forEach(i => { fl[i] = bad ? 4 : 3; });
+      }
       return fl;
     }
-    function meshUp() { if (G) V.body(G.st.t, flags()); }
-    // the cells that would go dark→light with the stroke in hand: a warning on the shadows
+    function meshUp() {
+      if (!G) return;
+      let t = G.st.t, fl = flags();
+      if (ghost) {   // the lines not yet cut, and what is about to fall, are still there
+        t = t.slice();
+        ghost.lines.forEach((ln, k) => { if (k >= ghost.k) ln.forEach(i => { t[i] = ghost.types[i]; }); });
+        ghost.fell.forEach(i => { t[i] = ghost.types[i]; });
+      }
+      V.body(t, fl);
+    }
+    // the shadow cells a stroke in hand would empty (a warning) or that a crack would have emptied
     function warned() {
-      const s = hover || G.sel;
-      if (!s || P.diff === 2) return null;
-      const r = reach(G.st, s); if (r.why) return null;
-      const gone = r.take.concat(falls(G.st, r.take)), n = G.L.n, cnt = G.st.cnt.map(a => a.slice());
-      gone.forEach(i => { const t = G.st.t[i]; for (let p = 0; p < 3; p++) if (STOPS[t] & (1 << p)) cnt[p][cellOf(n, i, p)]--; });
-      return cnt.map((a, p) => { const w = new Uint8Array(n * n); let any = 0; for (let c = 0; c < n * n; c++) if (G.L.tgt[p][c] && G.st.cnt[p][c] && !a[c]) { w[c] = 1; any = 1; } return any ? w : null; });
+      if (crackT > 0 && holes) { const w = [0, 1, 2].map(() => new Uint8Array(G.L.n * G.L.n)); holes.forEach(h => { w[h[0]][h[1]] = 1; }); return w; }
+      if (!hover || diff() === 2) return null;
+      const r = preview(G.st, hover);
+      if (!r.holes.length) return null;
+      const w = [0, 1, 2].map(() => new Uint8Array(G.L.n * G.L.n)); r.holes.forEach(h => { w[h[0]][h[1]] = 1; });
+      return w;
     }
     function shadowsUp() {
       if (!G) return;
       const n = G.L.n, w = warned();
       const has = [0, 1, 2].map(p => Uint8Array.from(G.st.cnt[p], v => (v > 0 ? 1 : 0)));
-      wallCanvas.forEach((c, p) => paintShadow(c, n, has[p], G.L.tgt[p], { kind: p, cell: 32, soft: true, warn: w && w[p] }));
+      wallCanvas.forEach((c, p) => paintShadow(c, n, has[p], G.L.tgt[p], { kind: p, cell: 32, soft: true, warn: w && w[p], chalk: G.won ? INK.gold : null }));
       V.shadows(wallCanvas);
       G.has = has; G.warn = w;
       minisUp();
     }
     function minisUp() {
       if (!G) return;
-      const n = G.L.n, colored = /[bgy]/.test(G.spec.layers || '');
+      const n = G.L.n;
       minis.forEach((m, p) => {
-        const size = m.size || 90, k = Math.min(3, window.devicePixelRatio || 1), cell = Math.max(2, Math.floor(size * k / n));
-        paintShadow(m.c, n, G.has ? G.has[p] : new Uint8Array(n * n), G.L.tgt[p], { kind: p, cell, bg: colored ? K.mix('#3a332c', COLORED[p], 0.18) : '#3a332c', shadow: '#0f0b09', grid: P.grid, warn: G.warn && G.warn[p], line: 0.13 });
+        const size = m.size || 70, k = Math.min(3, window.devicePixelRatio || 1), cell = Math.max(2, Math.floor(size * k / n));
+        const j = G.has ? (() => { let e = 0; for (let c = 0; c < n * n; c++) if (G.has[p][c] && !G.L.tgt[p][c]) e++; return e; })() : 1;
+        paintShadow(m.c, n, G.has ? G.has[p] : new Uint8Array(n * n), G.L.tgt[p], { kind: p, cell, bg: j ? '#3a332c' : '#5a4a2c', shadow: '#0f0b09', grid: P.grid, warn: G.warn && G.warn[p], line: 0.13, chalk: !j ? INK.gold : null });
         m.c.style.width = m.c.style.height = (cell * n / k) + 'px';
-        const j = G.st ? judge(G.st).per[p] : { extra: 0, missing: 0 };
-        m.b.classList.toggle('ok', !j.extra && !j.missing);
-        m.b.querySelector('.sc-state').textContent = !j.extra && !j.missing ? 'Matches' : [j.extra ? K.plural(j.extra, 'cell') + ' too dark' : '', j.missing ? j.missing + ' cut too far' : ''].filter(Boolean).join(' · ');
+        m.b.classList.toggle('ok', !j);
         m.b.setAttribute('aria-pressed', G.cam.look && G.cam.lamp === p ? 'true' : 'false');
-        m.b.setAttribute('aria-label', LAMPS[p] + ' lamp: ' + (!j.extra && !j.missing ? 'matches' : (j.extra ? j.extra + ' too dark' : '') + (j.extra && j.missing ? ', ' : '') + (j.missing ? j.missing + ' cut too far' : '')));
-        m.b.querySelector('i').style.background = colored ? COLORED[p] : '';
+        m.b.setAttribute('aria-label', LAMPS[p] + ' lamp: ' + (j ? K.plural(j, 'square') + ' too much' : 'fits'));
       });
     }
     function hud() {
-      if (!G) return;
-      const what = F.q('[data-v="what"]'), k = F.q('[data-k="what"]');
-      if (G.kind === 'story') { const lv = LEVELS[G.n - 1], done = D.state.st[G.n]; k.textContent = 'No. ' + G.n + ' · ' + DATA.chapters[lv.ch].title; what.textContent = done ? lv.name : whoShort(lv.who); }
-      else if (G.kind === 'daily') { k.textContent = 'Daily block'; what.textContent = new Date(today + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
-      else if (G.kind === 'quarry') { k.textContent = 'Quarry'; what.textContent = 'Block ' + G.k; }
-      else { k.textContent = 'Workshop'; what.textContent = 'Your design'; }
-      const lim = G.L.limited && G.info ? limitOf(G.info.par, P.diff) : 0;
-      F.q('[data-k="strokes"]').textContent = lim ? 'Strokes left' : 'Strokes';
-      F.q('[data-v="strokes"]').textContent = lim ? Math.max(0, lim - G.st.strokes) : G.st.strokes + (G.info ? ' / ' + parOf(G.info.par, P.diff) : '');
-      F.q('[data-act="undo"]').disabled = !G.st.past.length || G.signed;
-      const j = judge(G.st), act = F.q('.sc-act');
-      act.innerHTML = G.sel ? toolIcon(G.sel.k) + '<span>Strike</span>' : K.icon('check') + '<span>Sign</span>';
-      act.classList.toggle('ready', !G.sel && j.ok);
-      act.classList.toggle('go', !!G.sel || j.ok);
-      act.disabled = !G.sel && !j.ok && P.mode !== 'aim' && !G.st.past.length;
-      glc.setAttribute('aria-label', 'Block of ' + j.cubes + ' cubes. ' + LAMPS.map((x, p) => x + ': ' + (j.per[p].extra || j.per[p].missing ? j.per[p].extra + ' too dark, ' + j.per[p].missing + ' cut too far' : 'matches')).join('. '));
+      if (!G || !D) return;
+      const what = F.q('[data-v="what"]'), kw = F.q('[data-k="what"]'), ks = F.q('[data-k="strokes"]'), vs = F.q('[data-v="strokes"]'), n = strokes(G.st), lv = G.lv;
+      const par = lv.par ? parOf(lv.par, diff()) : 0;
+      if (G.kind === 'level') { kw.textContent = 'Level ' + G.no; what.textContent = lv.name; }
+      else if (G.kind === 'daily') { kw.textContent = 'Daily'; what.textContent = new Date(today + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+      else { kw.textContent = 'Quarry'; what.textContent = 'Block ' + G.q.k; }
+      if (G.kind === 'quarry') { ks.textContent = 'Strokes left'; vs.textContent = G.q.hand; vs.classList.toggle('low', G.q.hand <= 3); }
+      else { ks.textContent = 'Strokes'; vs.innerHTML = n + (par ? '<small> / ' + par + '</small>' : ''); vs.classList.toggle('low', !!par && n > par); }
+      F.q('[data-act="undo"]').disabled = !G.st.past.length || G.kind === 'quarry';
+      F.q('[data-act="undo"]').hidden = G.kind === 'quarry';
+      F.q('[data-act="again"]').disabled = G.kind !== 'quarry' && !G.st.past.length && !G.st.cracks;
+      F.q('[data-act="again"] span').textContent = G.kind === 'quarry' ? 'New run' : G.won ? 'Again' : 'Restart';
+      const nx = F.q('.sc-next'); nx.hidden = !G.won || G.kind === 'quarry';
+      nx.querySelector('span').textContent = G.kind === 'level' && G.no < LEVELS.length ? 'Next' : 'Levels';
+      // the stars of a block that fits: the shadows · few strokes · light (it can still get lighter)
+      if (G.won && G.kind !== 'quarry' && lv.par) {
+        const s = starsOf(G.st, lv, diff()) | (G.stars || 0), c = count(G.st);
+        endEl.hidden = false;
+        endEl.innerHTML = `<span class="sc-st on">${K.icon('starred')}Fits</span><span class="sc-st${s & 2 ? ' on' : ''}">${K.icon(s & 2 ? 'starred' : 'star')}${K.plural(n, 'stroke')}${s & 2 ? '' : ' <i>(' + par + ')</i>'}</span><span class="sc-st${s & 4 ? ' on' : ''}">${K.icon(s & 4 ? 'starred' : 'star')}${K.plural(c, 'cube')}${s & 4 ? '' : ' <i>(' + lv.light + ')</i>'}</span>`;
+        if (s !== G.stars) { G.stars = s; record(); return; }
+      } else endEl.hidden = true;
+      const j = judge(G.st);
+      glc.setAttribute('aria-label', 'Block of ' + j.cubes + ' cubes. ' + LAMPS.map((x, p) => x + ': ' + (j.per[p].extra ? j.per[p].extra + ' too much' : 'fits')).join('. '));
       drawSoon();
     }
-    const whoShort = key => { const w = (DATA.people[key] || key || '').split(',')[0]; return w.charAt(0).toUpperCase() + w.slice(1); };
 
     // ---- moving things: chips, dust, a piece that falls
-    function burst(take, gone, s) {
-      if (K.still() || !P.chips) return;
-      const n = G.L.n, d = DIRS[s.f], mat = {};
-      gone.forEach(g => { mat[g[0]] = g[1]; });
-      take.slice(0, 60).forEach((i, k) => {
-        const v = xyz(n, i), c = MAT[mat[i]] || MAT[1], base = [v[0] + 0.5 - n / 2, v[1] + 0.5 + V.H, v[2] + 0.5 - n / 2];
-        const m = k < 14 ? 5 : 2;
-        for (let q = 0; q < m; q++) chips.push({ p: base.slice(), v: [d[0] * 3 + (Math.random() - 0.5) * 5, d[1] * 3 + Math.random() * 4 + 1, d[2] * 3 + (Math.random() - 0.5) * 5], r: 0.08 + Math.random() * 0.14, a: Math.random() * 6, w: (Math.random() - 0.5) * 16, t: 0.9 + Math.random() * 0.6, c, glass: mat[i] === GLASS });
-        if (k < 24) for (let q = 0; q < 3; q++) dust.push({ p: [base[0] + (Math.random() - 0.5), base[1] + (Math.random() - 0.5), base[2] + (Math.random() - 0.5)], v: [(Math.random() - 0.5) * 0.6 + d[0], Math.random() * 0.3, (Math.random() - 0.5) * 0.6 + d[2]], s: 0.3 + Math.random() * 0.5, t: 1.6 + Math.random() * 1.2, T: 2.8 });
-      });
-      L.start();
-    }
-    function fall(fell, gone) {
-      const n = G.L.n, types = new Uint8Array(G.L.n3), only = new Uint8Array(G.L.n3);
-      gone.forEach(g => { types[g[0]] = g[1]; }); fell.forEach(i => { only[i] = 1; });
-      if (F.soundOn) F.later(() => sfx('fall'), 260);
+    function burst(take, types, d0) {
       if (K.still()) return;
-      let low = n; fell.forEach(i => { low = Math.min(low, xyz(n, i)[1]); });
-      V.debris(types, only);
-      drop = { t: 0, y: 0, vy: 0, spin: (Math.random() - 0.5) * 1.4, low: low + V.H, fell, types, broke: false };
-      L.start();
+      const n = G.L.n, d = DIRS[d0];
+      take.slice(0, 24).forEach((i, k) => {
+        const v = xyz(n, i), c = MAT[types[i]] || MAT[1], base = [v[0] + 0.5 - n / 2, v[1] + 0.5 + V.H, v[2] + 0.5 - n / 2];
+        const m = k < 10 ? 4 : 2;
+        for (let q = 0; q < m; q++) chips.push({ p: base.slice(), v: [d[0] * 4 + (Math.random() - 0.5) * 5, d[1] * 3 + Math.random() * 4 + 1, d[2] * 4 + (Math.random() - 0.5) * 5], r: 0.08 + Math.random() * 0.14, a: Math.random() * 6, w: (Math.random() - 0.5) * 16, t: 0.8 + Math.random() * 0.5, c, glass: types[i] === GLASS });
+        if (k < 10) for (let q = 0; q < 2; q++) dust.push({ p: [base[0] + (Math.random() - 0.5), base[1] + (Math.random() - 0.5), base[2] + (Math.random() - 0.5)], v: [(Math.random() - 0.5) * 0.6 + d[0], Math.random() * 0.3, (Math.random() - 0.5) * 0.6 + d[2]], s: 0.3 + Math.random() * 0.5, t: 1.2 + Math.random() * 0.8, T: 2 });
+      });
+      Lp.start();
+    }
+    function fall(fell, types) {
+      const n = G.L.n, tt = new Uint8Array(G.L.n3), only = new Uint8Array(G.L.n3);
+      fell.forEach(i => { tt[i] = types[i]; only[i] = 1; });
+      if (K.still()) { if (F.soundOn) sfx('fall'); return; }
+      let low = n, cx = 0, cz = 0; fell.forEach(i => { const v = xyz(n, i); low = Math.min(low, v[1]); cx += v[0] + 0.5 - n / 2; cz += v[2] + 0.5 - n / 2; });
+      cx /= fell.length; cz /= fell.length;
+      V.debris(tt, only);
+      // it tips over the edge toward the side it hangs out on (or toward the viewer) and drops
+      let dx = cx, dz = cz; const l = Math.hypot(dx, dz);
+      if (l < 0.3) { dx = Math.sin(G.cam.yaw); dz = Math.cos(G.cam.yaw); } else { dx /= l; dz /= l; }
+      drop = { t: 0, y: 0, vy: 1.5, low: low + V.H, cx, cz, dx, dz, fell, types: tt };
+      Lp.start();
     }
     function step(dt, t) {
-      let busy = false;
+      if (freeze > 0) { freeze -= dt; return; }
+      let busy = ghostStep(dt);
       if (drop) {
-        drop.t += dt; drop.vy -= 24 * dt; drop.y += drop.vy * dt;
-        if (!drop.broke && drop.low + drop.y <= 0.15) {
-          drop.broke = true;
+        drop.t += dt; drop.vy -= 26 * dt; drop.y += drop.vy * dt;
+        if (drop.low + drop.y <= 0.15) {
           const n = G.L.n;
-          drop.fell.slice(0, 80).forEach(i => { const v = xyz(n, i), c = MAT[drop.types[i]] || MAT[1]; for (let q = 0; q < 3; q++) chips.push({ p: [v[0] + 0.5 - n / 2 + (Math.random() - 0.5), 0.3, v[2] + 0.5 - n / 2 + (Math.random() - 0.5)], v: [(Math.random() - 0.5) * 7, 2 + Math.random() * 5, (Math.random() - 0.5) * 7], r: 0.1 + Math.random() * 0.18, a: Math.random() * 6, w: (Math.random() - 0.5) * 14, t: 1 + Math.random() * 0.8, c }); dust.push({ p: [v[0] - n / 2, 0.4, v[2] - n / 2], v: [(Math.random() - 0.5) * 2, 0.5, (Math.random() - 0.5) * 2], s: 0.6, t: 2, T: 2 }); });
-          V.debrisModel = null; drop = null;
+          drop.fell.slice(0, 70).forEach(i => { const v = xyz(n, i), c = MAT[drop.types[i]] || MAT[1]; for (let q = 0; q < 2; q++) chips.push({ p: [v[0] + 0.5 - n / 2 + (Math.random() - 0.5), 0.3, v[2] + 0.5 - n / 2 + (Math.random() - 0.5)], v: [(Math.random() - 0.5) * 7, 2 + Math.random() * 5, (Math.random() - 0.5) * 7], r: 0.1 + Math.random() * 0.18, a: Math.random() * 6, w: (Math.random() - 0.5) * 14, t: 0.9 + Math.random() * 0.6, c }); dust.push({ p: [v[0] - n / 2, 0.4, v[2] - n / 2], v: [(Math.random() - 0.5) * 2, 0.3, (Math.random() - 0.5) * 2], s: 0.6 + Math.random() * 0.6, t: 1.4 + Math.random(), T: 2.4 }); });
+          V.debrisModel = null; drop = null; shake = 0.22; freeze = 0.06;
+          if (F.soundOn) sfx('fall');
         } else {
-          const c = [0, drop.low, 0];
-          V.debrisModel = M4.mul(M4.trans(0, drop.y, 0), M4.mul(M4.trans(c[0], c[1], c[2]), M4.mul(M4.rotZ(drop.spin * drop.t * 0.3), M4.trans(-c[0], -c[1], -c[2]))));
+          const tip = Math.min(1.3, drop.t * drop.t * 5), sx = drop.dx * drop.t * 3.2, sz = drop.dz * drop.t * 3.2, c = [drop.cx, drop.low, drop.cz];
+          const rot = M4.mul(M4.rotX(drop.dz * tip), M4.rotZ(-drop.dx * tip));
+          V.debrisModel = M4.mul(M4.trans(sx + c[0], drop.y + c[1], sz + c[2]), M4.mul(rot, M4.trans(-c[0], -c[1], -c[2])));
           busy = true;
         }
       }
       chips = chips.filter(c => { c.t -= dt; c.v[1] -= 18 * dt; c.p[0] += c.v[0] * dt; c.p[1] += c.v[1] * dt; c.p[2] += c.v[2] * dt; c.a += c.w * dt; if (c.p[1] < 0.05) { c.p[1] = 0.05; c.v[1] *= -0.3; c.v[0] *= 0.6; c.v[2] *= 0.6; c.w *= 0.5; } return c.t > 0; });
       dust = dust.filter(d => { d.t -= dt; d.p[0] += d.v[0] * dt; d.p[1] += (d.v[1] - 0.25) * dt; d.p[2] += d.v[2] * dt; d.v[0] *= 0.97; d.v[2] *= 0.97; return d.t > 0; });
       if (shake > 0) { shake -= dt; busy = true; }
+      if (crackT > 0) { crackT -= dt; busy = true; if (crackT <= 0) { crackSet = null; holes = null; meshUp(); shadowsUp(); } }
       if (chips.length || dust.length) busy = true;
-      if (hover || G && G.sel) busy = busy || !K.still();
+      if (hover && mode === 'cut' && !K.still()) busy = true;
       drawNow(t);
-      if (!busy) L.stop();
+      if (!busy) Lp.stop();
     }
     let soon = 0;
     function drawSoon() { if (!soon) soon = requestAnimationFrame(() => { soon = 0; if (F.open) drawNow(); }); }
     function drawNow(t) {
       if (!G || !V.w) return;
-      const L0 = G.L;
-      // a hanging piece leans when its weight is not under the eye
       let model = M4.id();
-      if (L0.balance) {
-        const tl = tilt(G.st), a = xyz(L0.n, L0.anchor), piv = [a[0] + 0.5 - L0.n / 2, a[1] + 1 + V.H, a[2] + 0.5 - L0.n / 2];
-        const ax = K.clamp(Math.atan2(tl[0], L0.n * 0.5) * 0.6, -0.3, 0.3), az = K.clamp(Math.atan2(tl[1], L0.n * 0.5) * 0.6, -0.3, 0.3);
-        model = M4.mul(M4.trans(piv[0], piv[1], piv[2]), M4.mul(M4.rotZ(ax), M4.mul(M4.rotX(-az), M4.trans(-piv[0], -piv[1], -piv[2]))));
-      }
-      if (shake > 0) model = M4.mul(M4.trans(Math.sin(shake * 80) * 0.05, 0, 0), model);
+      if (shake > 0) model = M4.mul(M4.trans(Math.sin(shake * 90) * 0.07 * Math.min(1, shake * 5), 0, 0), model);
       V.setModel(model);
       V.camera(G.cam);
-      const colored = /[bgy]/.test(G.spec.layers || '');
-      V.draw({ grid: !!P.grid, vein: L0.vein, time: (t || performance.now()) / 1000, lampColors: colored ? COLORED.map(hex2v) : null });
-      // what floats over it: chips, dust, the chalk of a lamp's view
+      const lit = 1 + glow * 0.55, lc = [[1, 0.86, 0.66], [1, 0.9, 0.74], [1, 0.88, 0.7]].map(c => c.map(v => v * lit));
+      V.draw({ grid: !!P.grid, time: (t || performance.now()) / 1000, lampColors: lc });
       const k = Math.min(3, window.devicePixelRatio || 1);
       if (fxc.width !== Math.round(V.w * k)) { fxc.width = Math.round(V.w * k); fxc.height = Math.round(V.h * k); fxc.style.width = V.w + 'px'; fxc.style.height = V.h + 'px'; }
       fx.setTransform(k, 0, 0, k, 0, 0); fx.clearRect(0, 0, V.w, V.h);
@@ -1438,22 +1354,17 @@ void main(){
       chips.forEach(c => { const q = V.project(c.p); if (!q) return; const s = Math.max(1.6, c.r * 520 / Math.max(4, V.dist) * Math.min(V.w, V.h) / 400); fx.save(); fx.translate(q[0], q[1]); fx.rotate(c.a); fx.globalAlpha = Math.min(1, c.t * 2); fx.fillStyle = c.glass ? 'rgba(210,240,250,0.8)' : 'rgb(' + c.c.map((v, i) => Math.round(v * (0.7 + 0.1 * i))).join(',') + ')'; fx.beginPath(); fx.moveTo(-s, -s * 0.4); fx.lineTo(s * 0.8, -s * 0.7); fx.lineTo(s * 0.3, s * 0.9); fx.closePath(); fx.fill(); fx.restore(); });
       fx.globalAlpha = 1;
     }
-    function hex2v(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
     // the wanted picture, in chalk, on the face of the block that looks at the lamp
     function chalkOver(p, a) {
       const n = G.L.n, tg = G.L.tgt[p], c = G.cam, front = Math.cos(c.yaw) >= 0, right = Math.sin(c.yaw) >= 0;
-      const pt = (u, v) => { // u, v in cells of the picture → a point on the near face
-        if (p === 0) return V.projectLocal([u, n, v]);
-        if (p === 1) return V.projectLocal([u, n - v, front ? n : 0]);
-        return V.projectLocal([right ? n : 0, n - v, n - u]);
-      };
-      const at = (cc, r) => tg[p === 0 ? cc + n * r : p === 1 ? cc + n * (n - 1 - r) : (n - 1 - cc) + n * (n - 1 - r)];
+      const pt = (u, v) => (p === 0 ? V.projectLocal([u, n, v]) : p === 1 ? V.projectLocal([u, n - v, front ? n : 0]) : V.projectLocal([right ? n : 0, n - v, n - u]));
+      const at2 = (cc, r) => tg[p === 0 ? cc + n * r : p === 1 ? cc + n * (n - 1 - r) : (n - 1 - cc) + n * (n - 1 - r)];
       fx.save(); fx.globalAlpha = a; fx.strokeStyle = INK.chalk; fx.lineWidth = 2.5; fx.lineCap = 'round'; fx.setLineDash([6, 5]);
       fx.beginPath();
       const seg = (u0, v0, u1, v1) => { const A = pt(u0, v0), B = pt(u1, v1); if (A && B) { fx.moveTo(A[0], A[1]); fx.lineTo(B[0], B[1]); } };
       for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) {
-        if (!at(cc, r)) continue;
-        const w = (x, y) => x >= 0 && y >= 0 && x < n && y < n && at(x, y);
+        if (!at2(cc, r)) continue;
+        const w = (x, y) => x >= 0 && y >= 0 && x < n && y < n && at2(x, y);
         if (!w(cc, r - 1)) seg(cc, r, cc + 1, r); if (!w(cc, r + 1)) seg(cc, r + 1, cc + 1, r + 1);
         if (!w(cc - 1, r)) seg(cc, r, cc, r + 1); if (!w(cc + 1, r)) seg(cc + 1, r, cc + 1, r + 1);
       }
@@ -1465,315 +1376,65 @@ void main(){
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
       V.size(w, h);
-      const row = F.q('.sc-minis'), wide = F.root.classList.contains('ck-wide'), stack = wide && F.h > 560;
-      F.root.classList.toggle('sc-stack', stack);
-      const each = stack ? Math.floor(Math.min(row.clientWidth * 0.5, (F.h - 300) / 3 - 16, 150)) : Math.floor(Math.min((row.clientWidth - 20) / 3, F.h < 460 ? 64 : 104) - 22);
-      minis.forEach(m => { m.size = Math.max(40, each); });
+      const row = F.q('.sc-minis'), wide = F.root.classList.contains('ck-wide');
+      const each = wide ? Math.floor(Math.min(row.clientWidth - 8, (F.h - 230) / 3 - 10, 120)) : Math.floor(Math.min((row.clientWidth - 24) / 3, F.h < 600 ? 52 : 74));
+      minis.forEach(m => { m.size = Math.max(36, each); });
       minisUp(); drawSoon();
     }
-    F.onTheme(() => { minisUp(); drawSoon(); });
 
-    // ---- the end of a block
-    function sign() {
-      const j = judge(G.st);
-      if (!j.ok || G.signed) return;
-      if (!G.info) { F.flash('One moment…', 800, 0.2); F.later(() => { if (G.info) sign(); }, 300); return; }
-      G.signed = true;
-      const s = starsOf(G.st, G.info, P.diff), n = starCount(s), info = G.info;
-      const rows = [['Strokes', G.st.strokes + ' / ' + parOf(info.par, P.diff)], ['Cubes', K.num(count(G.st)) + (info.two === 'light' ? ' / ' + info.light : '')]];
-      const starRows = `<ul class="sc-starlist">
-        <li class="on">${K.icon('starred')}The shadows are true</li>
-        <li class="${s & 2 ? 'on' : ''}">${K.icon(s & 2 ? 'starred' : 'star')}${info.two === 'piece' ? 'In one piece' : 'Light: ' + info.light + ' cubes or fewer'}</li>
-        <li class="${s & 4 ? 'on' : ''}">${K.icon(s & 4 ? 'starred' : 'star')}Within ${parOf(info.par, P.diff)} strokes</li></ul>`;
-      F.play('win'); if (F.soundOn) sfx('chisel', GOLD, 1);
-      if (G.kind === 'story') {
-        const no = G.n, lv = LEVELS[no - 1], best = D.state.sk[no];
-        D.state.st[no] = (D.state.st[no] || 0) | s;
-        if (!best || G.st.strokes < best) D.state.sk[no] = G.st.strokes;
-        D.state.w[no] = bodyOut(G.st.t);
-        if (no + 1 > D.state.at) D.state.at = Math.min(LEVELS.length + 1, no + 1);
-        D.save(); P.set('game', null);
-        const last = no === LEVELS.length, chEnd = last || LEVELS[no].ch !== lv.ch;
-        const after = lv.after ? `<div class="sc-paper sm"><p>${K.esc(lv.after)}</p><div class="sc-sign">— ${K.esc(whoShort(lv.who))}</div></div>` : '';
-        F.result({ title: lv.name, stars: n, html: starRows + after, rows, party: n === 3,
-          buttons: [{ label: 'Again', icon: 'restart', run: () => { startStory(no, null, true); return false; } }, { label: last ? 'The end' : 'Next', go: true, icon: 'next', run: () => { next(no, chEnd); return false; } }] });
-      } else if (G.kind === 'daily') {
-        D.state.d[today] = (D.state.d[today] || 0) | s; D.save(); P.set('game', null);
-        K.daily(ID, '★'.repeat(n) + '☆'.repeat(3 - n) + ' ' + G.st.strokes + ' strokes');
-        F.result({ title: 'Daily block', stars: n, html: '<p class="ck-p sc-names">' + K.esc(G.names.join(' · ')) + '</p>' + starRows, rows: rows.concat([['Streak', K.plural(K.streak(D.state.d, today).cur, 'day')]]), party: n === 3,
-          buttons: [{ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Shadow Carver ' + today + ': ' + '★'.repeat(n) + '☆'.repeat(3 - n) + ' in ' + G.st.strokes + ' strokes' }); return false; } }, { label: 'Commissions', go: true, run: () => startStory(D.state.at) }] });
-      } else if (G.kind === 'quarry') {
-        D.state.q = G.k + 1; D.save(); P.set('game', null);
-        F.result({ title: 'Block ' + G.k, stars: n, html: '<p class="ck-p sc-names">' + K.esc(G.names.join(' · ')) + '</p>' + starRows, rows, party: n === 3, buttons: [{ label: 'Commissions', run: () => startStory(D.state.at) }, { label: 'Next block', go: true, icon: 'next', run: () => { startQuarry(); return false; } }] });
-      } else {
-        P.set('game', null);
-        F.result({ title: 'Carved', stars: n, html: starRows, rows, party: n === 3, buttons: [{ label: 'Workshop', run: () => workshop() }, { label: 'Share', icon: 'share', go: true, run: () => { shareDesign(G.code); return false; } }] });
-      }
-    }
-    function next(no, chEnd) {
-      F.unsheet();
-      const lv = LEVELS[no - 1];
-      if (no === LEVELS.length) { chapterPages(lv.ch, 'outro', () => ending()); return; }
-      if (chEnd) chapterPages(lv.ch, 'outro', () => startStory(no + 1));
-      else startStory(no + 1);
-    }
-
-    // ---- words: letters (one page, under 60 words), chapter pages, the journal
-    function note(lv) {
-      const b = F.q('.sc-note');
-      if (!lv || !lv.letter) { b.hidden = true; return; }
-      b.hidden = false; b.innerHTML = K.icon('file') + '<span>' + K.esc(lv.patron ? 'A letter, sealed with a lamp' : 'From ' + whoShort(lv.who)) + '</span>';
-    }
-    function letter(lv, done) {
-      if (!lv || !lv.letter) { if (done) done(); return; }
-      D.state.seen['l' + lv.no] = 1; D.save();
-      F.sheet({ title: lv.patron ? 'Sealed with a lamp' : 'From ' + whoShort(lv.who), cls: 'sc-lettersheet', html: paper(lv.letter, lv.patron ? 'the Lamp' : DATA.people[lv.who] || lv.who, lv.n), buttons: [{ label: 'Carve', go: true, icon: 'next' }], closed: done });
-    }
-    function paper(text, who, n) {
-      return `<div class="sc-paper">${String(text).split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}${who ? '<div class="sc-sign">— ' + K.esc(who) + '</div>' : ''}${n ? '<div class="sc-size">' + n + ' × ' + n + ' × ' + n + '</div>' : ''}</div>`;
-    }
-    function chapterPages(c, part, done) {
-      const ch = DATA.chapters[c], pages = (ch && ch[part]) || [];
-      D.state.seen['c' + c + (part === 'outro' ? 'o' : '')] = 1; D.save();
-      if (!pages.length) { if (done) done(); return; }
-      let k = 0, s = null, finished = false;
-      const show = () => {
-        const pg = pages[k];
-        s.body.innerHTML = (k === 0 && part === 'intro' ? `<div class="sc-chapter"><span>Series ${c + 1}</span><b>${K.esc(ch.title)}</b></div>` : '') + scene(pg) + `<div class="sc-dots">${pages.map((x, i) => '<i' + (i === k ? ' class="on"' : '') + '></i>').join('')}</div>`;
-        s.q('.ck-sheet-foot .go span').textContent = k < pages.length - 1 ? 'Next' : part === 'intro' ? 'To the yard' : 'Go on';
-      };
-      s = F.sheet({ title: part === 'intro' ? 'Series ' + (c + 1) : ch.title, cls: 'sc-lettersheet', html: '', buttons: [{ label: 'Skip', run: () => { finished = true; } }, { label: 'Next', go: true, run: () => { if (k < pages.length - 1) { k++; show(); return false; } finished = true; } }], closed: () => { if (done) done(); } });
-      show(); void finished;
-    }
-    function scene(pg) {
-      if (pg.who === 'letter' || pg.letter) return paper(pg.text, pg.sign || '', 0);
-      if (pg.wall) { F.later(walls, 30); return `<div class="sc-scene"><canvas class="sc-wall" width="10" height="10" role="img" aria-label="${K.esc(LEVELS.filter(l => l.patron).map(l => l.name.replace(/, for the Lamp$/, '')).join(', '))}"></canvas>${String(pg.text).split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div>`; }
-      const who = pg.who && DATA.people[pg.who] ? whoShort(pg.who) : '';
-      return `<div class="sc-scene">${who ? '<b class="sc-who">' + K.esc(who) + '</b>' : ''}${String(pg.text).split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div>`;
-    }
-    // the end: the patron's stones in a row on the plinth, their back-wall shadows side by side
-    const r0w = rows => rows[0].length;
-    function walls() {
-      F.qa('.sc-wall').forEach(cv => {
-        if (cv.dataset.done) return;
-        const w = cv.clientWidth || 300; if (w < 20) return;
-        // each stone's shadow cropped to its drawing (a plinth's full rows left out) and set to one height
-        const pieces = LEVELS.filter(l => l.patron).map(l => {
-          let rows = pic(l.front, l.n);
-          while (rows.length > 1 && rows[rows.length - 1].every(v => v)) rows = rows.slice(0, -1);
-          while (rows.length > 1 && !rows[rows.length - 1].some(v => v)) rows = rows.slice(0, -1);
-          while (rows.length > 1 && !rows[0].some(v => v)) rows = rows.slice(1);
-          let c0 = 0, c1 = l.n - 1;
-          while (c0 < c1 && rows.every(r => !r[c0])) c0++;
-          while (c1 > c0 && rows.every(r => !r[c1])) c1--;
-          return rows.map(r => r.slice(c0, c1 + 1));
-        });
-        const dpr = Math.min(2, window.devicePixelRatio || 1), units = pieces.reduce((a, r) => a + r[0].length / r.length, 0);
-        const gapU = 0.22, H = Math.min(64, w * 0.94 / (units + gapU * (pieces.length + 1))), h = Math.round(H * 1.7), gap = H * gapU;
-        cv.dataset.done = 1; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
-        const c = cv.getContext('2d'); c.scale(dpr, dpr);
-        const g = c.createRadialGradient(w / 2, h * 0.2, 10, w / 2, h * 0.4, w * 0.7);
-        g.addColorStop(0, '#efe4cc'); g.addColorStop(1, '#a99a7e');
-        c.fillStyle = g; c.fillRect(0, 0, w, h);
-        let x = (w - (units * H + gap * (pieces.length - 1))) / 2;
-        const y0 = h * 0.82 - H - H * 0.12;
-        pieces.forEach((rows, k) => {
-          const cell = H / rows.length;
-          if (k === pieces.length - 1) x += gap * 0.8;
-          c.fillStyle = 'rgba(28,22,16,.86)';
-          rows.forEach((r, i) => r.forEach((v, j) => { if (v) c.fillRect(x + j * cell, y0 + i * cell, cell + 0.4, cell + 0.4); }));
-          x += r0w(rows) * cell + gap;
-        });
-        c.fillStyle = 'rgba(60,48,34,.45)'; c.fillRect(0, h * 0.82, w, h * 0.18);
-      });
-    }
-    function journal() {
-      const parts = [];
-      DATA.chapters.forEach((ch, c) => {
-        if (!D.state.seen['c' + c] && !LEVELS.some(l => l.ch === c && D.state.seen['l' + l.no])) return;
-        const items = [];
-        (ch.intro || []).forEach(pg => items.push(scene(pg)));
-        LEVELS.filter(l => l.ch === c && (D.state.seen['l' + l.no] || D.state.st[l.no])).forEach(l => {
-          items.push(`<div class="sc-jl"><div class="sc-jh"><b>${K.esc(D.state.st[l.no] ? l.name : 'No. ' + l.no)}</b><span>${K.esc(l.patron ? 'the Lamp' : whoShort(l.who))}</span></div>${paper(l.letter, '', 0)}${D.state.st[l.no] && l.after ? '<p class="sc-after">' + K.esc(l.after) + '</p>' : ''}</div>`);
-        });
-        if (D.state.seen['c' + c + 'o']) (ch.outro || []).forEach(pg => items.push(scene(pg)));
-        parts.push(`<details class="sc-jc"${c === (G && G.kind === 'story' ? LEVELS[G.n - 1].ch : 0) ? ' open' : ''}><summary>Series ${c + 1} · ${K.esc(ch.title)}</summary>${items.join('')}</details>`);
-      });
-      if (D.state.end) parts.push(`<details class="sc-jc"><summary>Afterward</summary>${(DATA.ending[D.state.end] || []).map(scene).join('')}</details>`);
-      F.sheet({ title: 'Journal', full: true, html: parts.join('') || '<p class="ck-empty">Letters you read are kept here.</p>' });
-    }
-    function ending() {
-      const e = DATA.ending;
-      F.sheet({ title: 'The square, midnight', cls: 'sc-lettersheet', stay: true, html: (e.ask || []).map(scene).join(''), buttons: [{ label: e.plainLabel || 'Leave it bare', run: () => end('plain') }, { label: e.signLabel || 'Cut the name', go: true, run: () => end('signed') }] });
-      function end(how) {
-        D.state.end = D.state.end || how; D.save();
-        let k = 0; const pages = e[how] || [];
-        F.later(() => {
-          const s = F.sheet({ title: 'Afterward', cls: 'sc-lettersheet', html: '', buttons: [{ label: 'Next', go: true, run: () => { if (k < pages.length - 1) { k++; s.body.innerHTML = scene(pages[k]); if (k === pages.length - 1) s.q('.ck-sheet-foot .go span').textContent = 'To the gallery'; return false; } } }], closed: () => { F.confetti(); gallery(true); } });
-          s.body.innerHTML = scene(pages[0]);
-        }, 50);
-      }
-    }
-
-    // ---- the commissions
+    // ---- the levels, the daily and the quarry, one tap away
     function levels() {
-      const at = D.state.at, html = DATA.chapters.map((ch, c) => {
-        const ls = LEVELS.filter(l => l.ch === c), open2 = ls[0].no <= at, stars = ls.reduce((s, l) => s + starCount(D.state.st[l.no] || 0), 0);
-        return `<section class="sc-ch${open2 ? '' : ' locked'}"><h3><span>${c + 1}</span>${K.esc(ch.title)}<em>${stars} / ${ls.length * 3}</em></h3><div class="ck-cells">${ls.map(l => {
-          const st = D.state.st[l.no], locked = l.no > at;
-          return `<button class="ck-cell${st ? ' done' : ''}${l.patron ? ' sc-patron' : ''}" data-n="${l.no}"${G && G.kind === 'story' && l.no === G.n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="No. ${l.no}${st ? ', ' + K.esc(l.name) : ''}">${l.no}${st ? K.stars(starCount(st)) : locked ? K.icon('lock') : ''}</button>`;
-        }).join('')}</div></section>`;
-      }).join('');
-      const s = F.sheet({ title: 'Commissions', full: true, html });
-      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) startStory(+b.dataset.n); });
+      if (!D) return;
+      const at = D.state.at, done = D.state.d[today];
+      const html = `<div class="sc-modes">
+          <button type="button" class="ck-b sc-mode" data-mode="daily">${K.icon('calendar')}<span><b>Daily block</b><small>${done ? K.stars(starCount(done)) : 'Today'}</small></span></button>
+          <button type="button" class="ck-b sc-mode" data-mode="quarry">${K.icon('layers')}<span><b>Quarry</b><small>${D.state.qb ? 'Best ' + D.state.qb : 'Endless'}</small></span></button>
+        </div>
+        <div class="ck-cells sc-cells">${LEVELS.map(l => {
+          const st = D.state.s[l.no], locked = l.no > at;
+          return `<button class="ck-cell${st ? ' done' : ''}" data-n="${l.no}"${G && G.kind === 'level' && l.no === G.no ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Level ${l.no}${st ? ', ' + starCount(st) + ' stars' : ''}">${l.no}${st ? K.stars(starCount(st)) : locked ? K.icon('lock') : ''}</button>`;
+        }).join('')}</div>`;
+      const s = F.sheet({ title: 'Levels', full: true, html });
+      s.body.addEventListener('click', e => {
+        const b = e.target.closest('[data-n]'), m = e.target.closest('[data-mode]');
+        if (b) startLevel(+b.dataset.n);
+        else if (m) { F.unsheet(); if (m.dataset.mode === 'daily') startDaily(); else startQuarry(); }
+      });
       const here = s.q('[aria-current]') || s.q('[data-n="' + Math.min(at, LEVELS.length) + '"]');
       if (here) here.scrollIntoView({ block: 'center' });
     }
-
-    // ---- settings
     function settings() {
       const box = K.el('div', { class: 'sc-set' });
-      const row = (label, node) => { const r = K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), node]); box.append(r); };
-      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: on => { F.setSound(on); ambUpdate(); } }));
-      box.append(K.toggle({ label: 'Night ambience', value: !!P.amb, onChange: on => { P.set('amb', on ? 1 : 0); if (on && !F.soundOn) F.setSound(true); ambUpdate(); } }));
-      row('Difficulty', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', v); meshUp(); shadowsUp(); hud(); } }));
-      box.append(K.el('p', { class: 'ck-p sc-small' }, 'Relaxed marks the cubes no shadow needs. Hard gives no warnings and fewer strokes.'));
-      row('A tap', K.seg({ options: [['tap', 'Strikes'], ['aim', 'Aims, then Strike']], value: P.mode, onChange: v => { P.set('mode', v); choose(null); } }));
-      box.append(K.toggle({ label: 'Tools for the left hand', value: !!P.left, onChange: on => { P.set('left', on ? 1 : 0); tools(); } }));
+      box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: on => F.setSound(on) }));
+      box.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, 'Difficulty'), K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: diff(), onChange: v => { P.set('diff', v); meshUp(); shadowsUp(); hud(); } })]));
       box.append(K.toggle({ label: 'Grid lines', value: !!P.grid, onChange: on => { P.set('grid', on ? 1 : 0); minisUp(); drawSoon(); } }));
-      box.append(K.toggle({ label: 'Chips and dust', value: !!P.chips, onChange: on => { P.set('chips', on ? 1 : 0); } }));
       const reset = K.el('button', { type: 'button', class: 'ck-b no full', html: K.icon('trash') + '<span>Start over</span>' });
-      reset.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'Every commission, star and letter goes back to the beginning.', ok: 'Start over', no: true }).then(yes => { if (!yes) return; D.state = clean({}); D.save(); P.set('game', null); F.unsheet(); startStory(1, null, true); }); });
+      reset.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'Every level and star goes back to the beginning.', ok: 'Start over', no: true }).then(yes => { if (!yes) return; D.state = clean({}, LEVELS.length); D.save(); P.set('game', null); F.unsheet(); startLevel(1); }); });
       box.append(reset);
       F.sheet({ title: 'Settings', node: box });
     }
-    function ambUpdate() { if (P.amb && F.soundOn && F.open && !F.min) amb.start(); else amb.stop(); }
+    F.onTheme(() => { minisUp(); drawSoon(); });
 
-    // ---- the gallery: finished works on plinths, walked along and turned
-    function gallery(finale) {
-      const works = LEVELS.filter(l => D.state.st[l.no]).map(l => ({ l, body: D.state.w[l.no] }));
-      if (!works.length) { F.sheet({ title: 'Gallery', html: '<p class="ck-empty">Signed work stands here.</p>' }); return; }
-      const box = K.el('div', { class: 'sc-gal' });
-      box.innerHTML = `<div class="sc-galstage ck-hold"><canvas></canvas><button type="button" class="ck-b sq bare sc-prev" aria-label="Previous">${K.icon('left')}</button><button type="button" class="ck-b sq bare sc-next" aria-label="Next">${K.icon('right')}</button></div><div class="sc-galcap"><b></b><span></span></div><div class="ck-chips line sc-galrow"></div>`;
-      const s = F.sheet({ title: 'Gallery', full: true, node: box });
-      const cv = box.querySelector('canvas'), GV = View(cv), cam = { yaw: 0.7, pitch: 0.32, zoom: 1, look: 0 };
-      let at = finale ? works.length - 1 : works.length - 1, slide = 0;
-      if (G && G.kind === 'story') { const k = works.findIndex(w => w.l.no === G.n); if (k >= 0) at = k; }
-      const row = box.querySelector('.sc-galrow');
-      row.innerHTML = works.map((w, k) => `<button type="button" class="ck-chip" data-k="${k}">${K.esc(w.l.name)}</button>`).join('');
-      function put() {
-        const w = works[at], L1 = make(w.l, 'L' + w.l.no), types = L1.types.slice();
-        const body = w.body ? bodyIn(w.body, L1.n3) : null;
-        for (let i = 0; i < L1.n3; i++) if (!(body ? body[i] : L1.F[i])) types[i] = 0;
-        GV.scene(L1.n, L1.hang); GV.rod(L1.hang && L1.anchor >= 0 ? (() => { const v = xyz(L1.n, L1.anchor); return [v[0] + 0.5 - L1.n / 2, v[1] + 1 + GV.H, v[2] + 0.5 - L1.n / 2]; })() : null);
-        GV.body(types, null);
-        const cs = [0, 1, 2].map(p => { const c = document.createElement('canvas'), sh = shadow(L1.n, types, null, p); paintShadow(c, L1.n, sh, sh, { kind: p, cell: 24, soft: true, chalk: 'rgba(0,0,0,0)' }); return c; });
-        GV.shadows(cs);
-        box.querySelector('.sc-galcap b').textContent = w.l.name;
-        box.querySelector('.sc-galcap span').textContent = 'No. ' + w.l.no + ' · ' + (w.l.patron ? 'for the Lamp' : 'for ' + whoShort(w.l.who)) + ' · ' + '★'.repeat(starCount(D.state.st[w.l.no]));
-        row.querySelectorAll('.ck-chip').forEach((b, k) => b.setAttribute('aria-pressed', k === at ? 'true' : 'false'));
-        const cur = row.querySelector('[aria-pressed="true"]'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
-        gdraw();
-      }
-      function gsize() { const st = box.querySelector('.sc-galstage'); GV.size(st.clientWidth, st.clientHeight); }
-      function gdraw() { if (!GV.w) gsize(); const c2 = Object.assign({}, cam, { yaw: cam.yaw + slide * 0.9 }); GV.camera(c2); GV.draw({ bg: [0.09, 0.075, 0.065] }); }
-      const go = d => { at = (at + d + works.length) % works.length; F.play('slide'); const t0 = d; slide = t0; F.tween(260, k => { slide = t0 * (1 - k); gdraw(); }); put(); };
-      box.querySelector('.sc-prev').addEventListener('click', () => go(-1));
-      box.querySelector('.sc-next').addEventListener('click', () => go(1));
-      row.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { at = +b.dataset.k; put(); } });
-      const off = K.drag(box.querySelector('.sc-galstage'), {
-        down(p, e) { if (e && e.target && e.target.closest && e.target.closest('button')) return false; p.yaw = cam.yaw; p.pitch = cam.pitch; return true; },
-        move(p) { cam.yaw = p.yaw - p.dx * 0.01; cam.pitch = K.clamp(p.pitch + p.dy * 0.006, 0.05, 1.3); gdraw(); },
-        up(p) { if (p.moved && Math.abs(p.vx) > 900 && Math.abs(p.dx) > 60 && Math.abs(p.dy) < 50) { cam.yaw = p.yaw; go(p.vx < 0 ? 1 : -1); } }
-      });
-      F.later(() => { gsize(); put(); }, 30);
-      const ro = new ResizeObserver(() => { gsize(); gdraw(); }); ro.observe(box.querySelector('.sc-galstage'));
-      const end = () => { off(); ro.disconnect(); };
-      const was = s.close; s.close = how => { end(); was(how); };
-    }
+    F.peek = () => ({
+      kind: G && G.kind, no: G && G.no, n: G && G.L.n, won: !!(G && G.won), strokes: G ? strokes(G.st) : 0, cubes: G ? count(G.st) : 0, stars: G ? G.stars : 0,
+      par: G && G.lv.par, light: G && G.lv.light, hand: G && G.q ? G.q.hand : null, blocks: G && G.q ? G.q.blocks : null, at: D && D.state.at, levels: LEVELS.length, busy: !!(ghost || drop),
+      sol: G && G.lv.sol ? G.lv.sol : null, extra: G ? judge(G.st).extra : 0,
+      // where on the screen a face square lies: [x, y] (for tests that use real touches)
+      where(d, u, v) { const n = G.L.n, ax = faceAxes(d), p = [0, 0, 0]; p[ax[0]] = d & 1 ? 0 : n; p[ax[1]] = u + 0.5; p[ax[2]] = v + 0.5; const q = V.projectLocal(p); return q ? [q[0], q[1]] : null; },
+      go(no) { D.state.at = Math.max(D.state.at, no); startLevel(no); },
+      // the first k strokes of the stored solution, as if cut by hand
+      play(k) { const sol = Array.isArray(G.lv.sol) ? G.lv.sol : String(G.lv.sol || '').split(' ').filter(Boolean).map(w => ({ d: +w[0], u0: +w[1], v0: +w[2], u1: +w[3], v1: +w[4] })); sol.slice(0, k).forEach(s => commit(Object.assign({}, s))); },
+      openLevels() { levels(); }, openSettings() { settings(); }
+    });
 
-    // ---- the workshop: three pictures drawn by the player
-    function workshop() {
-      let d = P.shop ? decodeDesign(P.shop) : null;
-      if (!d) d = { n: 7, three: [0, 1, 2].map(() => Array.from({ length: 7 }, () => Array(7).fill(1))) };
-      let lamp = 1, paint = null;
-      const box = K.el('div', { class: 'sc-shop' });
-      box.innerHTML = `<div class="sc-shoptop"></div><div class="sc-shopgrid ck-hold"><canvas></canvas></div><p class="sc-shopsay" aria-live="polite"></p>
-        <div class="ck-btns"><button type="button" class="ck-b" data-w="clear">${K.icon('trash')}<span>Clear</span></button><button type="button" class="ck-b" data-w="fill">${K.icon('grid')}<span>Fill</span></button><button type="button" class="ck-b" data-w="code">${K.icon('copy')}<span>Code</span></button></div>`;
-      const seg = K.seg({ cls: 'tabs', options: [[0, 'Top'], [1, 'Front'], [2, 'Side']], value: lamp, onChange: v => { lamp = v; drawGrid(); } });
-      const size = K.stepper({ value: d.n, min: 5, max: 10, label: 'Size', show: v => v + ' × ' + v, onChange: v => { d = resize(d, v); keep(); drawGrid(); } });
-      box.querySelector('.sc-shoptop').append(seg, size);
-      const s = F.sheet({ title: 'Workshop', full: true, node: box, buttons: [{ label: 'Share', icon: 'share', run: () => { shareDesign(code()); return false; } }, { label: 'Carve it', icon: 'next', go: true, run: () => { const c = code(); if (!check().ok) { F.flash('Not every line can be carved', 1400); return false; } startShop(c); } }] });
-      const cv = box.querySelector('canvas'), g = cv.getContext('2d');
-      const code = () => encodeDesign(d.n, d.three);
-      const keep = () => P.set('shop', code());
-      function resize(o, n) { return { n, three: o.three.map(rows => Array.from({ length: n }, (x, r) => Array.from({ length: n }, (y, c) => (rows[r] && rows[r][c]) || 0))) }; }
-      function check() {
-        try { const L1 = make({ n: d.n, top: rowsText(d.three[0]), front: rowsText(d.three[1]), side: rowsText(d.three[2]) }); const lost = [0, 1, 2].map(p => { const want = toCells(p, d.three[p], d.n); return toRows(p, Uint8Array.from(want, (v, c) => (v && !L1.tgt[p][c] ? 1 : 0)), d.n); }); return { ok: !L1.loss && L1.tgt.every(a => a.some(v => v)), lost, loss: L1.loss }; } catch (e) { return { ok: false, lost: null, loss: 99 }; }
-      }
-      function drawGrid() {
-        const holder = box.querySelector('.sc-shopgrid'), side = Math.max(120, Math.min(holder.clientWidth, holder.clientHeight || 300)), k = Math.min(3, window.devicePixelRatio || 1);
-        cv.width = Math.round(side * k); cv.height = Math.round(side * k); cv.style.width = cv.style.height = side + 'px';
-        g.setTransform(k, 0, 0, k, 0, 0);
-        const n = d.n, cs = side / n, rows = d.three[lamp], ch = check();
-        g.fillStyle = '#3a332c'; g.fillRect(0, 0, side, side);
-        for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-          if (rows[r][c]) { g.fillStyle = '#16100c'; g.fillRect(c * cs + 1, r * cs + 1, cs - 2, cs - 2); }
-          if (ch.lost && ch.lost[lamp][r][c]) { g.strokeStyle = INK.extra; g.lineWidth = 2; g.beginPath(); g.arc(c * cs + cs / 2, r * cs + cs / 2, cs * 0.26, 0, 7); g.stroke(); }
-        }
-        g.strokeStyle = 'rgba(250,240,218,0.18)'; g.lineWidth = 1; g.beginPath(); for (let q = 1; q < n; q++) { g.moveTo(q * cs, 0); g.lineTo(q * cs, side); g.moveTo(0, q * cs); g.lineTo(side, q * cs); } g.stroke();
-        box.querySelector('.sc-shopsay').textContent = ch.ok ? 'This can be carved.' : ch.loss ? K.plural(ch.loss, 'cell') + ' can’t be carved — the other two pictures leave no stone there' : 'Every picture needs a shadow';
-        box.querySelector('.sc-shopsay').classList.toggle('bad', !ch.ok);
-      }
-      const cellAt = p => { const side = parseFloat(cv.style.width), cs = side / d.n; return [Math.floor(p.y / cs), Math.floor(p.x / cs)]; };
-      const off = K.drag(cv, {
-        down(p) { const [r, c] = cellAt(p); if (r < 0 || c < 0 || r >= d.n || c >= d.n) return false; paint = d.three[lamp][r][c] ? 0 : 1; d.three[lamp][r][c] = paint; F.play('tap'); drawGrid(); return true; },
-        move(p) { const [r, c] = cellAt(p); if (r < 0 || c < 0 || r >= d.n || c >= d.n || d.three[lamp][r][c] === paint) return; d.three[lamp][r][c] = paint; drawGrid(); },
-        up() { keep(); }
-      });
-      box.addEventListener('click', e => {
-        const b = e.target.closest('[data-w]'); if (!b) return;
-        const w = b.dataset.w;
-        if (w === 'clear') { const was = d.three[lamp].map(r => r.slice()); d.three[lamp] = d.three[lamp].map(r => r.map(() => 0)); keep(); drawGrid(); F.snack('Cleared', 'Undo', () => { d.three[lamp] = was; keep(); drawGrid(); }); }
-        if (w === 'fill') { d.three[lamp] = d.three[lamp].map(r => r.map(() => 1)); keep(); drawGrid(); }
-        if (w === 'code') codeSheet(code());
-      });
-      F.later(drawGrid, 30);
-      const was = s.close; s.close = how => { off(); was(how); };
-    }
-    function codeSheet(c) {
-      const box = K.el('div', { class: 'sc-codebox' });
-      box.innerHTML = `<p class="ck-p">This block’s code:</p><div class="sc-code">${K.esc(c)}</div><label class="ck-field"><span class="ck-k">Open a code</span><input class="ck-in" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="7.AbC…"></label>`;
-      F.sheet({ title: 'Codes', node: box, buttons: [{ label: 'Copy', icon: 'copy', run: () => { K.copy(c); return false; } }, { label: 'Open', go: true, run: s => { const v = s.q('input').value.trim(); if (!decodeDesign(v)) { K.toast('That code is not a block', 'error'); return false; } P.set('shop', v); F.unsheet(); startShop(v); } }] });
-    }
-    function shareDesign(c) {
-      const url = location.origin + location.pathname + '?widget=' + ID + '#sc=' + c;
-      K.share({ title: 'Shadow Carver', text: 'Carve this block: three shadows, one stone.', url });
-    }
-
-    F.peek = () => ({ G, DATA, LEVELS, hover, loopOn: L.on, sel: G && G.sel, V, judge: G ? judge(G.st) : null, info: G && G.info,
-      // the point on the screen of a cube's face, for tests
-      at(i, f) { const n = G.L.n, v = xyz(n, i), d = DIRS[f], c = [v[0] + 0.5 + d[0] * 0.5, v[1] + 0.5 + d[1] * 0.5, v[2] + 0.5 + d[2] * 0.5]; const q = V.projectLocal(c), r = glc.getBoundingClientRect(); return q ? [r.left + q[0], r.top + q[1]] : null; },
-      pick(x, y) { const r = glc.getBoundingClientRect(); return V.pick(x - r.left, y - r.top, G.st.t); },
-      view(yaw, pitch) { G.cam.yaw = yaw; G.cam.pitch = pitch; G.cam.look = 0; drawNow(); },
-      // for pictures: open a commission (k strokes of its plan done), its letter, the ending
-      go(no, k) { D.state.at = Math.max(D.state.at, no); startStory(no, null, true); if (k) { const L1 = G.L, info = run(study(L1)); info.plan.slice(0, k).forEach(s1 => doStrike(s1)); } },
-      letter(no) { letter(LEVELS[no - 1]); }, pages(c, part) { chapterPages(c, part); }, end() { ending(); }, signNow() { sign(); } });
-
-    K.load(LEVELS_URL).then(() => { if (F.open) boot(window.__shadowcarverLevels); }, () => K.toast('Could not load the commissions', 'error'));
-  }
-  function toolIcon(k) {
-    const P = d => '<svg class="ck-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
-    if (k === 'c') return P('M14.5 3.5l6 6-3 3-6-6zM11.5 6.5L4 14l-1 6 6-1 7.5-7.5M3 21l3.5-3.5');
-    if (k === 'd') return P('M3 8h9v8H3zM12 10h3l6 2-6 2h-3M5 16v4h5v-4M6 11h3');
-    return P('M3 15l12-12 2 2-3 3 2 2-3 3 2 2-3 3 2 2-2 2zM3 15l6 6');
+    K.load(LEVELS_URL).then(() => { if (F.open) boot(window.__shadowcarverLevels); }, () => K.toast('Could not load the levels', 'error'));
   }
 
   Cade.registerWidget({
     name: 'Shadow Carver',
-    description: 'Chisel a block of stone until three lamps throw three pictures — 121 commissions in a canal town, a daily, a workshop and a gallery',
+    description: 'Swipe a chisel through a block of stone until three lamps throw the three chalk shapes',
     icon: '🗿',
-    tags: 'game,puzzle,3d,voxel,sculpture,shadow,daily,story,levels,carve,stone,silhouette,workshop',
+    tags: 'game,puzzle,3d,voxel,sculpture,shadow,daily,levels,carve,stone,silhouette,endless',
     open
   });
 })();

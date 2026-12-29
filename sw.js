@@ -23,6 +23,8 @@
 //     Code Runner's Python 'cade-py-<version>'): bypass, so nothing is stored twice
 //   - The Keepers' pictures (txt/widgets/keepers/img/*?<hash>): cache-first in
 //     their own 'cade-keepers-img-v1' bucket, which updates don't purge
+//   - The pictures of widgets that have a folder full of them (Birding, Crystals):
+//     the same, in 'cade-pictures-v1'
 //   - ./playlists/ (music): answered from the Music Player's own bucket
 //     'cade-music-v1' when the track is saved there (byte ranges included,
 //     which media elements ask for), else the network; never stored here
@@ -33,7 +35,7 @@
 // checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 337;
+const CACHE_VERSION = 338;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -324,7 +326,9 @@ async function carryFonts(cache, rel) {
 //   'always'  a widget the manifest marks "offline": "always" (an important
 //             widget that must work offline even if never opened), unless the
 //             user switched that off;
-//   'pinned'  a widget the user chose to keep offline (Storage Insights).
+//   'pinned'  a widget the user chose to keep offline (Storage Insights);
+//   'all'     the user keeps every widget offline: those a later version adds
+//             come with that update, and one they switched off stays out.
 // Any other widget is cached the first time it's opened (cachedFirst below). A
 // widget marked "eager" (Reminders, Meds, Plants, Time Tracker…) runs a small
 // boot file at every start, so that one file is always downloaded; the rest of
@@ -355,7 +359,7 @@ function keepClass(m, meta) {
   const pin = meta && meta.pins ? meta.pins[m.id] : undefined;
   if (m.offline === 'always' && pin !== false) return 'always';
   if (pin === true) return 'pinned';
-  return null;
+  return meta && meta.all === true && pin !== false ? 'all' : null;
 }
 // Opened within CARRY_DAYS? With no record yet (the first update to this
 // scheme, or a widget not opened since) it counts from when the page started
@@ -385,7 +389,7 @@ async function precacheModules(cache, mode, rel) {
     const now = Date.now();
     const here = mode === 'force' ? null : await urlsIn(mode === 'install' ? rel.old : [cache]);
     const has = (f) => here.has(new URL(f, self.location.href).href);
-    const files = new Set();
+    const files = new Set(), extra = new Set();
     for (const m of rel.manifest.modules || []) {
       if (!m || !m.id) continue;
       const list = moduleFiles(m);
@@ -393,12 +397,17 @@ async function precacheModules(cache, mode, rel) {
       // Was it cached? An eager widget's boot file always is: look past it.
       const boot = m.eager && typeof m.entry === 'string' ? './txt/' + m.entry : '';
       const probe = list.find(f => f !== boot) || list[0];
-      let take = !!keepClass(m, meta);
+      const why = keepClass(m, meta);
+      let take = !!why;
       if (!take && mode === 'install') take = recentlyUsed(m.id, meta, now) && has(probe);
-      if (take) list.forEach(f => files.add(f));
+      if (take) list.forEach(f => (why === 'all' && mode === 'install' && !has(probe) ? extra : files).add(f));
       else if (boot) files.add(boot);   // its boot file runs at every start
     }
     await each(mode === 'refresh' ? [...files].filter(f => !has(f)) : files, 6, (f) => bring(cache, f, rel));
+    // (Kept because all are, but not here before: an update isn't put off for them.
+    // What doesn't come now is brought at the next start.)
+    const side = Object.assign({}, rel);
+    await each([...extra].filter(f => !files.has(f)), 6, (f) => bring(cache, f, side));
   } catch {}
 }
 
@@ -474,6 +483,13 @@ self.addEventListener('fetch', (e) => {
   // cache, which updates don't purge: each address names one version of a picture.
   if (url.origin === self.location.origin && url.search && KEEPERS_IMG_PATH.test(url.pathname)) {
     e.respondWith(keepersImage(request));
+    return;
+  }
+
+  // The same for a widget with a folder full of pictures ("pictures" in the manifest): a
+  // name stands for one picture; txt.html brings all of them when the widget is kept.
+  if (url.origin === self.location.origin && PICTURES_PATH.test(url.pathname)) {
+    e.respondWith(picture(request));
     return;
   }
 
@@ -958,9 +974,15 @@ async function playlistHandler(request) {
 // connection; its name must match KEEPERS_IMG there.
 const KEEPERS_IMG = 'cade-keepers-img-v1';
 const KEEPERS_IMG_PATH = /\/txt\/widgets\/keepers\/img\/[a-z0-9_\/-]+\.(webp|png|jpg)$/;
-async function keepersImage(request) {
+const keepersImage = (request) => keptPicture(KEEPERS_IMG, request);
+// (The folders are named here too: this is asked for every request, before anything is read.
+// txt.html fills the cache; the name must match OFF_PICS there.)
+const PICTURES = 'cade-pictures-v1';
+const PICTURES_PATH = /\/txt\/widgets\/(birding|crystals)\/img\/[a-z0-9_-]+\.webp$/;
+const picture = (request) => keptPicture(PICTURES, request);
+async function keptPicture(name, request) {
   let cache = null;
-  try { cache = await caches.open(KEEPERS_IMG); const hit = await cache.match(request); if (hit) return hit; } catch {}
+  try { cache = await caches.open(name); const hit = await cache.match(request); if (hit) return hit; } catch {}
   try {
     const r = await fetch(request);
     if (cache && r && r.ok) cache.put(request, r.clone()).catch(() => {});

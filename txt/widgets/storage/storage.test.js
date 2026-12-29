@@ -218,12 +218,14 @@ test('groupRooms: by workspace, multi-membership counts in each, sorted by size'
 test('offline widgets: badges, keep switch argument, list, summary', function () {
   function M(o) { return Object.assign({ id: 'x', name: 'X', type: 'widget', keep: null, flagged: false, pinned: null, state: 'none', bytes: 0, files: 0, shared: false, usedAt: null }, o); }
   assert.strictEqual(L.offBadge(M({ keep: 'app', state: 'full' })).label, 'Part of the app');
-  assert.strictEqual(L.offBadge(M({ keep: 'always', flagged: true, state: 'full' })).label, 'Kept with the app');
-  assert.strictEqual(L.offBadge(M({ keep: 'pinned', pinned: true, state: 'full' })).label, 'Always keep');
-  assert.strictEqual(L.offBadge(M({ state: 'full' })).label, 'Cached when opened');
-  assert.strictEqual(L.offBadge(M({})).label, 'Not saved');
-  var pb = L.offBadge(M({ state: 'partial' }));
-  assert.ok(pb.partial && pb.key === 'used');
+  // the badge says whether it is here, whatever keeps it; the switch says whether it stays
+  [null, 'always', 'pinned', 'all'].forEach(function (keep) {
+    assert.strictEqual(L.offBadge(M({ keep: keep, state: 'full' })).label, 'Saved', String(keep));
+    assert.strictEqual(L.offBadge(M({ keep: keep, state: 'partial' })).label, 'Partly saved', String(keep));
+    assert.strictEqual(L.offBadge(M({ keep: keep })).label, 'Not saved', String(keep));
+    assert.strictEqual(L.offKept(M({ keep: keep })), keep !== null, String(keep));
+  });
+  assert.strictEqual(L.keepArg(M({ keep: 'all', flagged: true }), false), false);   // all are kept, this one not
   assert.strictEqual(L.keepArg(M({ flagged: true }), false), false);  // opt a flagged widget out
   assert.strictEqual(L.keepArg(M({ flagged: true }), true), null);    // back to its default
   assert.strictEqual(L.keepArg(M({}), true), true);                   // pin
@@ -265,6 +267,22 @@ test('offline widgets: badges, keep switch argument, list, summary', function ()
   assert.deepStrictEqual(s.saveIds, ['snake', 'calc', 'tetris']);
   assert.strictEqual(s.opaque, 11);
   assert.strictEqual(L.offSummary(null).widgets, 0);
+
+  // "all are here" only when they are, and then every row says so
+  assert.strictEqual(L.allLine(s), '3 of 6 are on this device');
+  assert.deepStrictEqual(s.left, ['snake']);                          // kept, but not here: can be downloaded
+  assert.strictEqual(s.all, false);
+  var here = mods.filter(L.isWidget).map(function (m) { return Object.assign({}, m, { state: 'full', keep: m.keep || 'all' }); });
+  var h = L.offSummary({ total: 1, all: true, modules: here });
+  assert.ok(h.all && !h.left.length && !h.clearIds.length && !h.saveIds.length);
+  assert.strictEqual(L.allLine(h), 'All 6 are on this device');
+  here.forEach(function (m) { assert.ok(/^(Saved|Part of the app)$/.test(L.offBadge(m).label), m.id); });
+  here[2].state = 'partial';
+  h = L.offSummary({ total: 1, all: true, modules: here });
+  assert.strictEqual(L.allLine(h), '5 of 6 are on this device');
+  assert.deepStrictEqual(h.left, [here[2].id]);
+  var loose = L.offSummary({ total: 1, modules: here.map(function (m) { return Object.assign({}, m, { state: 'full', keep: null }); }) });
+  assert.strictEqual(L.allLine(loose), 'All 6 are on this device for now');   // saved, but nothing keeps them
 });
 
 test('icons: drawings are drawn, characters are text', function () {

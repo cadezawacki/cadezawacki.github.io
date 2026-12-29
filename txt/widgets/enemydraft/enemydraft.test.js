@@ -1,158 +1,169 @@
 /* Enemy Draft without a page — run with: node txt/widgets/enemydraft/enemydraft.test.js
- * The battle rules (the same every time, always over within the minute), the figures (none far too strong or useless),
- * drafting minds (a thinking draft beats a random one clearly), every campaign battle won by its stored picks played
- * through the real rules with the rival answering, every reference in the story, dailies, runs, and kept data. */
+ * Figures, the battle (the same every time, short), every battle of the ladder won through the real rules by a player who
+ * only knows the ground uncovered so far (the rival answering where it gives too), a careless player losing the later
+ * ones, three stars reachable, the daily, the run, and kept data old, new and broken. One line per test. */
 'use strict';
 const assert = require('assert');
 const G = require('./enemydraft.js');
-const S = require('./enemydraft-story.js');
 let n = 0;
 const test = (name, fn) => { const t0 = Date.now(); fn(); n++; console.log('ok   ' + name + '  (' + ((Date.now() - t0) / 1000).toFixed(1) + 's)'); };
-// a small seeded random for the test's own choices
 function rng(seed) { let a = seed >>> 0 || 1; const r = () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; r.int = k => Math.floor(r() * k); return r; }
-const randomDraft = (c, r) => { const s = G.newDraft(c); for (let w = G.turn(s); w; w = G.turn(s)) { const f = G.free(s); G.give(s, f[r.int(f.length)], w); } return s; };
-const cfgOf = (r, theme) => ({ pool: G.randPool(r2(r), 12, theme), field: G.randField(r2(r), theme), foe: 6, shown: 1, seed: 't' + r.int(1e9) });
-// the engine's own rng from a number, for randPool/randField
-const K = { rng: s => { const r = rng(s); r.pick = a => a[r.int(a.length)]; r.shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = r.int(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }; return r; } };
-function r2(r) { return K.rng(r.int(1e9) + 1); }
-
-test('52 figures, each with a place, three facts and a picture name', () => {
-  assert(G.UNITS.length >= 48, 'figures: ' + G.UNITS.length);
-  G.UNITS.forEach(u => { const d = G.DEF[u]; assert(d.name && d.label && d.facts.length === 3 && d.hp > 0 && d.atk >= 0, u); assert(['front', 'flank', 'mid', 'back'].includes(d.want), u); d.facts.forEach(f => assert(f.length <= 70, u + ': ' + f)); });
-  assert.equal(G.GROUNDS.length, 8); assert.equal(G.SKIES.length, 8);
-});
-
-test('a battle is the same every time and keeps to its limits', () => {
-  const f = G.makeField(['meadow', 'road', 'river', 'mud', 'forest', 'hill'], 'rain', 0);
-  const q = [['spear', 'archer', 'knight', 'cook', 'drummer', 'moths'], ['lancer', 'xbow', 'giant', 'witch', 'lantern', 'swords']];
-  const a = G.battle(q, f, { rec: true }), b = G.battle(q, f, { rec: true });
-  assert.deepEqual([a.win, a.t, a.left, a.frac], [b.win, b.t, b.left, b.frac]);
-  assert.equal(JSON.stringify(a.frames[a.frames.length - 1]), JSON.stringify(b.frames[b.frames.length - 1]));
-  assert(a.t <= 60.01 && (a.win === 0 || a.win === 1));
-  const lines = G.decided(a, ['Your', 'Their']);
-  assert(lines.length >= 1 && lines.length <= 3 && lines.every(x => typeof x === 'string' && x.length > 5));
-});
-
-test('300 random battles on random fields all end within the minute, most in 15–50 seconds', () => {
-  const r = rng(7); let inside = 0, caps = 0;
-  for (let i = 0; i < 300; i++) {
-    const c = cfgOf(r, r.int(6)), s = randomDraft(c, r), res = G.battle(G.squads(s), c.field, {});
-    assert(res.t <= 60.01, 'too long'); if (res.t >= 15 && res.t <= 50) inside++; if (res.t >= 59.9) caps++;
+function combos(n, k) { const out = []; const go = (s, acc) => { if (acc.length === k) { out.push(acc.slice()); return; } for (let i = s; i < n; i++) { acc.push(i); go(i + 1, acc); acc.pop(); } }; go(0, []); return out; }
+// a player who knows only what is uncovered: gives the figure that leaves the best outlook
+function informed(cfg, sharp) {
+  const s = G.newDraft(cfg);
+  while (!G.done(s)) {
+    if (G.turn(s) === 1) { assert(G.give(s, G.rivalPick(s, sharp), 1)); continue; }
+    let best = -1, bv = -9;
+    G.free(s).forEach(i => { const t = { cfg, side: s.side.slice(), log: s.log.concat([[0, i]]) }; t.side[i] = 1; const v = G.outlook(t, 40).avg; if (v > bv) { bv = v; best = i; } });
+    assert(G.give(s, best, 0));
   }
-  assert(inside >= 200, 'inside 15–50s: ' + inside); assert(caps <= 20, 'ran to the limit: ' + caps);
+  return G.fight(s);
+}
+function careless(cfg, r) {
+  const s = G.newDraft(cfg);
+  while (!G.done(s)) { const f = G.free(s); if (G.turn(s) === 1) G.give(s, G.rivalPick(s, 0.85), 1); else G.give(s, f[r.int(f.length)], 0); }
+  return G.fight(s);
+}
+
+test('29 figures, each one thing and at most four words about it', () => {
+  assert(G.IDS.length >= 24);
+  G.IDS.forEach(u => { const d = G.D[u]; assert(d.name && d.words && d.hp > 0 && d.p >= 0, u); assert(d.words.split(/\s+/).length <= 4, u + ': ' + d.words); });
+  G.IDS.forEach(u => { const t = G.D[u].thing; assert(!t || G.thingGround(t) || ['horse', 'charge', 'scare', 'runs', 'alone', 'heal', 'drum', 'clumsy', 'poet', 'joke', 'decoy', 'turn', 'mirror', 'curse', 'pack', 'feud'].includes(t), u); });
 });
 
-test('no figure far too strong or useless: each wins 25–75% of the random battles it is in', () => {
-  const r = rng(11), seen = {}, won = {};
-  for (let i = 0; i < 700; i++) {
-    const c = cfgOf(r, 5), s = randomDraft(c, r), q = G.squads(s), res = G.battle(q, c.field, { fast: true });
-    q.forEach((side, k) => side.forEach(u => { seen[u] = (seen[u] || 0) + 1; if (res.win === k) won[u] = (won[u] || 0) + 1; }));
+test('a battle is the same every time, ends in 12 rounds, and the ground does what the badges say', () => {
+  const q = [['knight', 'archer', 'snail'], ['spear', 'swords', 'recruit']];
+  const a = G.battle(q, ['meadow', 'mud', 'rain']), b = G.battle(q, ['meadow', 'mud', 'rain']);
+  assert.deepEqual([a.win, a.stand, a.hp, a.rounds.length], [b.win, b.stand, b.hp, b.rounds.length]);
+  assert(a.rounds.length <= G.ROUNDS);
+  assert.deepEqual(a.pw[0], [1, 0, 6], 'knight sinks, bows soak, the snail loves rain');
+  assert.equal(a.pw[1][0], 6, 'spears beat horses');
+  assert.equal(G.battle([['balloon'], ['recruit']], ['wind']).fs[0].gone, 'blown');
+  const c = G.battle([['coward', 'recruit'], ['veteran', 'swords', 'swords']], ['meadow']);
+  assert(c.fs[0].gone === 'ran', 'a coward runs when outnumbered');
+  const p = G.battle([['poet', 'recruit', 'recruit'], ['swords', 'swords', 'swords']], ['meadow']);
+  assert(p.rounds.some(r => r.some(e => e.k === 'rage')), 'the poet’s fall enrages');
+  assert.deepEqual(G.powers([['oldgen', 'younggen', 'veteran'], ['wolves', 'huntsman', 'witch']], {}), [[0, 0, 2], [6, 6, 2]], 'the generals feud; the witch curses the strongest');
+});
+
+test('400 random battles: all end, mostly in 2–7 rounds', () => {
+  const r = rng(7); let inside = 0;
+  for (let i = 0; i < 400; i++) {
+    const n = 2 + r.int(5), arm = [0, 1].map(() => Array.from({ length: n }, () => G.IDS[r.int(G.IDS.length)]));
+    const strips = Array.from({ length: 4 }, () => G.GROUNDS[r.int(G.GROUNDS.length)]);
+    const res = G.battle(arm, strips);
+    assert(res.rounds.length <= G.ROUNDS && [0, 1, -1].includes(res.win) && res.margin >= -1 && res.margin <= 1);
+    if (res.rounds.length >= 2 && res.rounds.length <= 7) inside++;
   }
-  const bad = G.UNITS.filter(u => seen[u] >= 20).map(u => [u, (won[u] || 0) / seen[u]]).filter(x => x[1] < 0.25 || x[1] > 0.75);
-  assert(!bad.length, bad.map(x => x[0] + ' ' + Math.round(x[1] * 100) + '%').join(', '));
+  assert(inside > 300, 'inside: ' + inside);
 });
 
-test('a thinking draft beats a random one clearly', () => {
-  const r = rng(5); let good = 0, rand = 0; const N = 12;
-  for (let i = 0; i < N; i++) {
-    const c = cfgOf(r, i % 6);
-    const s = G.newDraft(c);
-    for (let w = G.turn(s); w; w = G.turn(s)) G.give(s, G.choose(s, 'you', { tries: 1 }), w);
-    if (G.battle(G.squads(s), c.field, {}).win === 0) good++;
-    if (G.battle(G.squads(randomDraft(c, r)), c.field, {}).win === 0) rand++;
-  }
-  assert(good - rand >= N * 0.3, 'thinking ' + good + ' vs random ' + rand + ' of ' + N);
-});
-
-test('the campaign: 6 lands, 50+ battles, every one reachable and at least 8 to a land', () => {
-  const ids = Object.keys(S.nodes), inRows = [];
-  assert.equal(S.lands.length, 6); assert(ids.length >= 50, 'battles: ' + ids.length);
-  S.lands.forEach((l, i) => { const k = [].concat.apply([], l.rows); assert(k.length >= 8, l.name); k.forEach(id => { assert(S.nodes[id], 'no node ' + id); assert.equal(S.nodes[id].land, i); inRows.push(id); }); });
-  assert.equal(new Set(inRows).size, ids.length, 'every battle in one row');
-  assert(S.nodes[S.start]);
-});
-
-test('every story reference exists', () => {
-  const people = S.people, units = G.DEF;
-  Object.keys(S.letters).forEach(k => { const l = S.letters[k]; assert(people[l.from], k + ' from ' + l.from); assert(l.text.split(/\s+/).length <= 60, k + ' is long'); });
-  Object.keys(S.nodes).forEach(id => {
-    const nd = S.nodes[id];
-    nd.pre.concat(nd.post).forEach(x => assert(S.letters[x], id + ' letter ' + x));
-    nd.pool.split(' ').forEach(u => assert(units[u], id + ' figure ' + u));
-    assert.equal(nd.strips.length, 6, id);
-    nd.strips.forEach(t => { const m = /^([a-z]+)(?:\+([a-z]+)(\d)?)?$/.exec(t); assert(m && G.GROUND_NAME[m[1]] && (!m[2] || G.FEAT_NAME[m[2]]), id + ' strip ' + t); });
-    assert(G.SKY_NAME[nd.sky], id + ' sky'); assert(['duchy', 'towns', 'both'].includes(nd.favor), id + ' favor');
-    if (nd.ending) assert(S.endings[nd.ending], id + ' ending');
-    if (nd.need) assert(S.needs[nd.need], id + ' need');
-    const nf = nd.foe || 6; assert(nd.pool.split(' ').length >= nf * 2, id + ' pool too small');
+test('30 battles: pools of 6, 8, 10, 12; a strip per give; each brings something new early on', () => {
+  assert.equal(G.LEVELS.length, 30);
+  G.LEVELS.forEach(l => {
+    assert([6, 8, 10, 12].includes(l.pool.length), l.id);
+    l.pool.concat(l.garrison).forEach(u => assert(G.D[u], l.id + ' ' + u));
+    l.strips.forEach(g => assert(G.GROUNDS.includes(g), l.id + ' ' + g));
+    if (!l.rival) assert.equal(l.strips.length, l.give + 1, l.id);
+    assert.equal(l.strips[0], 'meadow', l.id);
   });
-  Object.keys(S.endings).forEach(e => S.endings[e].letters.forEach(x => assert(S.letters[x], e + ' ' + x)));
-  assert(Object.keys(S.endings).length >= 5);
-  S.order.forEach(x => assert(S.letters[x]));
-  const all = JSON.stringify(S);
-  ['Elara', 'Thorne', 'Blackwood', 'Raven', 'Evergreen', 'Whispering', 'Shadowmere', 'tapestry'].forEach(w => assert(!all.includes(w), 'stock word ' + w));
+  const seen = {}; let newOnes = 0;
+  G.LEVELS.slice(0, 21).forEach(l => { const fresh = l.pool.filter(u => !seen[u]); if (fresh.length) newOnes++; l.pool.forEach(u => { seen[u] = 1; }); });
+  assert(newOnes >= 18, 'new figures in the first 21: ' + newOnes);
+  assert(G.LEVELS.slice(0, 5).every(l => l.pool.length === 6));
 });
 
-test('every campaign battle is won by its stored picks at Normal, the rival answering as in play', () => {
-  const t0 = Date.now(), slow = [];
-  Object.keys(S.nodes).forEach(id => {
-    const nd = S.nodes[id], cfg = G.nodeCfg(id, nd);
-    assert(nd.sol, 'no stored picks for ' + id);
-    const p = G.playPicks(cfg, nd.sol, 'normal');
-    assert(p, id + ': a stored pick is not possible');
-    assert.equal(p.res.win, 0, id + ' lost'); assert(G.goalMet(cfg.goal, p.res), id + ': goal not met');
+test('every battle is won by a player who sees only what is uncovered (rival sharp where it gives too)', () => {
+  G.LEVELS.forEach(l => {
+    const r = informed(l, 1);
+    assert.equal(r.win, 0, l.id + ' lost by the informed player');
+    if (l.rival) assert.equal(informed(l, 0.85).win, 0, l.id + ' (normal rival)');
   });
-  assert(Date.now() - t0 < 25000);
 });
 
-test('a daily is the same for everyone on a day and differs from day to day', () => {
-  const a = G.daily('2026-12-29'), b = G.daily('2026-12-29'), c = G.daily('2026-12-30');
-  assert.deepEqual(a.pool, b.pool); assert.deepEqual(a.field, b.field); assert.equal(a.pool.length, 12);
-  assert(JSON.stringify(a.pool) + JSON.stringify(a.field) !== JSON.stringify(c.pool) + JSON.stringify(c.field));
-  const s = randomDraft(a, rng(3)); const res = G.battle(G.squads(s), a.field, {});
-  assert(G.dailyScore(res) >= 0);
+test('three stars can be had in every battle; the first five are quick to win', () => {
+  G.LEVELS.forEach(l => {
+    if (l.rival) { const r = informed(l, 1); assert(G.stars(r, l.pool.length - l.give, l.top) >= 2, l.id); return; }
+    let three = false;
+    combos(l.pool.length, l.give).forEach(c => { if (three) return; const s = G.newDraft(l); c.forEach(i => G.give(s, i, 0)); const res = G.fight(s); if (G.stars(res, l.pool.length - l.give + l.garrison.length * 0, l.top) === 3) three = true; });
+    assert(three, l.id + ': no three stars');
+  });
+  G.LEVELS.slice(0, 5).forEach(l => { const r = informed(l, 1); assert(r.win === 0 && r.rounds.length <= 7, l.id); });
 });
 
-test('a run: twelve battles, wounded survivors, relics, bosses, and an end', () => {
-  const r = rng(9);
-  for (const rung of [1, 8, 20]) {
-    let run = G.newRun(rung, 'seed' + rung), guard = 0;
-    while (!run.over && guard++ < 30) {
-      const c = G.runCfg(run);
-      assert(c.pool.length >= 8 && c.foe < c.pool.length, 'pool');
-      const s = G.newDraft(c);
-      for (let w = G.turn(s); w; w = G.turn(s)) G.give(s, w === 'you' ? G.choose(s, 'you', { tries: 1 }) : G.free(s)[r.int(G.free(s).length)], w);
-      const q = G.squads(s), mine = run.company.map(x => x.u).concat(q[0]);
-      const res = G.battle([mine, q[1].concat(c.extra)], c.field, { boost: c.boost, relics: run.relics, wounds: [run.company.map(x => x.hp).concat(q[0].map(() => 1)), []] });
-      run = G.runAfter(run, c, mine, res, res.win === 0);
-      run.company.forEach(x => assert(x.hp > 0 && x.hp <= 1 && G.DEF[x.u]));
-      assert(run.company.length <= 8);
-      if (run.offer && run.offer.length) { assert(run.offer.length <= 3); run = Object.assign({}, run, { relics: run.relics.concat([run.offer[0]]), offer: null }); }
+test('a careless player wins few of the later battles', () => {
+  const r = rng(11); let won = 0, all = 0;
+  G.LEVELS.slice(10).forEach(l => { for (let k = 0; k < 8; k++) { all++; if (careless(l, r).win === 0) won++; } });
+  assert(won / all < 0.25, 'careless wins ' + Math.round(100 * won / all) + '%');
+  console.log('     careless player wins ' + Math.round(100 * won / all) + '% of battles 11–30');
+});
+
+test('giving simply the fewest dots wins the first ones and loses most from battle 10 on', () => {
+  const naive = cfg => {
+    const s = G.newDraft(cfg);
+    while (!G.done(s)) {
+      if (G.turn(s) === 1) { G.give(s, G.rivalPick(s, 0.85), 1); continue; }
+      const arm = G.armies(s), gr = G.grounds(cfg.strips, G.shown(s)); let best = -1, bp = 99;
+      G.free(s).forEach(i => { const p = G.powers([arm[0].concat([cfg.pool[i]]), arm[1]], gr, {})[0].slice(-1)[0]; if (p < bp) { bp = p; best = i; } });
+      G.give(s, best, 0);
     }
-    assert(run.over === 'won' || run.over === 'lost', 'run ended');
+    return G.fight(s);
+  };
+  [1, 2, 3, 4].forEach(k => assert.equal(naive(G.LEVELS[k - 1]).win, 0, 'battle ' + k));
+  const lost = G.LEVELS.slice(9).filter(l => naive(l).win !== 0).length;
+  assert(lost >= 16, 'naive loses only ' + lost + ' of 21');
+  console.log('     the fewest-dots player loses ' + lost + ' of battles 10–30');
+});
+
+test('the outlook is quick and bounded; the rival thinks in time', () => {
+  const l = G.LEVELS[29], s = G.newDraft(l);
+  let t0 = Date.now(); const o = G.outlook(s, 40); const t1 = Date.now() - t0;
+  assert(o.avg >= -1 && o.avg <= 1 && o.best >= o.worst);
+  assert(t1 < 40, 'outlook took ' + t1 + ' ms');
+  t0 = Date.now(); const i = G.rivalPick(s, 1); const t2 = Date.now() - t0;
+  assert(i >= 0 && t2 < 400, 'rival took ' + t2 + ' ms');
+  console.log('     outlook ' + t1 + ' ms, rival ' + t2 + ' ms (12 figures)');
+});
+
+test('the daily is the same all day, different the next, and can be won', () => {
+  const a = G.daily('2026-12-29'), b = G.daily('2026-12-29'), c = G.daily('2026-12-30');
+  assert.deepEqual(a, b); assert.notDeepEqual(a.pool, c.pool);
+  for (let d = 1; d <= 20; d++) {
+    const l = G.daily('2027-01-' + String(d).padStart(2, '0'));
+    assert(combos(l.pool.length, l.give).some(cmb => { const s = G.newDraft(l); cmb.forEach(i => G.give(s, i, 0)); return G.fight(s).win === 0; }), 'daily ' + d);
   }
-  assert(G.BOSSES[3] && G.BOSSES[7] && G.BOSSES[11]);
 });
 
-test('broken data does not crash: unknown figures, junk nodes, junk saves', () => {
-  const f = G.makeField(['meadow'], 'nope', 0);
-  const res = G.battle([['spear', 'nobody', null], ['archer']], f, {});
-  assert(res.win === 0 || res.win === 1);
-  const odd = G.battle([['knight'], ['spear', 'giant']], { strips: [{ g: 'lava' }, null, { g: 'river', f: { k: 'dragon' } }], sky: 'purple' }, { rec: true });
-  assert(odd.win === 0 || odd.win === 1);
-  const c = G.nodeCfg('x', { pool: 'spear what archer', strips: ['lava', 'river+dragon', 7], sky: 'purple' });
-  assert.equal(c.pool.length, 2); assert.equal(c.field.strips.length, 6); assert.equal(c.field.strips[0].g, 'meadow');
-  assert.equal(G.playPicks(c, [99], 'normal'), null);
-  const e = G.clean(null), j = G.clean({ camp: 'x', run: { best: 'lots' }, daily: { bad: 5, '2026-12-01': -3, '2026-12-02': 410 }, seen: { spear: 1, dragon: 1 }, stats: 7 });
-  assert.deepEqual(e.camp.path, []); assert.deepEqual(j.daily, { '2026-12-02': 410 }); assert.deepEqual(Object.keys(j.seen), ['spear']); assert.equal(j.run.best, 1);
+test('a run: eight battles, survivors stay, one of three after each, bosses give too', () => {
+  let run = G.newRun('t1'), won = 0;
+  for (let k = 0; k < 8 && !run.over; k++) {
+    const l = G.runLevel(run);
+    assert.equal(l.boss, k === 3 || k === 7);
+    assert.equal(l.company.length, run.company.length);
+    const res = informed(l, 0.85);
+    run = G.runAfter(run, res, res.win === 0);
+    if (res.win === 0) { won++; if (!run.over) { assert.equal(run.offer.length, 3); run = G.runTake(run, 1); assert(!run.offer); } }
+  }
+  assert(won >= 2, 'won ' + won);
+  assert(run.company.length <= 6);
 });
 
-test('two devices that meet keep the same thing whichever way round', () => {
-  const a = G.clean({ camp: { path: ['a1', 'a2'], done: { a1: 2, a2: 1 }, read: { 'a1.1': 1 } }, daily: { '2026-12-01': 300 }, run: { best: 4, wins: 1 } });
-  const b = G.clean({ camp: { path: ['a1', 'a2', 'a3b'], done: { a1: 3, a3b: 1 }, end: { even: 1 } }, daily: { '2026-12-01': 500, '2026-12-02': 100 }, stats: { fights: 9, wins: 4 } });
-  const x = G.merge(a, b), y = G.merge(b, a);
-  assert.deepEqual(x, y); assert.deepEqual(x.camp.path, ['a1', 'a2', 'a3b']); assert.equal(x.camp.done.a1, 3); assert.equal(x.daily['2026-12-01'], 500); assert.equal(x.run.best, 4);
-  assert.deepEqual(G.merge(G.clean(x), x), x);
+test('kept data: old, broken and new are all made sound; merging is the same both ways', () => {
+  const old = { camp: { path: ['a1', 'a2'], done: { a1: 3, a2: 1 } }, run: { best: 9, wins: 3 }, daily: { '2026-12-28': 340, '2026-12-27': 0, bad: 3 }, seen: { spear: 1, catapult: 1, knight: 1 }, stats: { fights: 5, wins: 3 } };
+  const c = G.clean(old);
+  assert.deepEqual(c.lv, {}); assert.deepEqual(c.daily, { '2026-12-28': 1, '2026-12-27': 0 }); assert.deepEqual(c.seen, { spear: 1, knight: 1 });
+  assert.deepEqual(c.run, { best: 0, runs: 0 }); assert.deepEqual(c.stats, { fights: 5, wins: 3 });
+  [null, undefined, 3, 'x', [], { lv: [] }, { lv: { L1: 9, L99: 2, x: 'y' } }, { lv: {}, daily: { '2026-01-01': -4, '2026-01-02': 'x', '2026-01-03': 2.6 } }, { stats: { fights: -1, wins: NaN } }].forEach(x => {
+    const s = G.clean(x); assert(s.lv && s.daily && s.seen && s.run && s.stats);
+    Object.values(s.lv).forEach(v => assert(v >= 1 && v <= 3));
+  });
+  assert.deepEqual(G.clean({ lv: { L1: 9, L99: 2 } }).lv, { L1: 3 });
+  const a = G.clean({ lv: { L1: 2, L2: 1 }, run: { best: 3, runs: 2 }, daily: { '2026-12-29': 1 }, seen: { spear: 1 } });
+  const b = G.clean({ lv: { L1: 3, L3: 2 }, run: { best: 5, runs: 1 }, daily: { '2026-12-29': 3 }, seen: { knight: 1 } });
+  assert.deepEqual(G.merge(a, b), G.merge(b, a));
+  assert.deepEqual(G.merge(a, b).lv, { L1: 3, L2: 1, L3: 2 });
+  assert.equal(G.nextLevel(G.clean({})), 1); assert.equal(G.nextLevel(G.merge(a, b)), 4);
 });
 
 console.log(n + ' right');
