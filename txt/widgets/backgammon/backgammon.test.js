@@ -199,6 +199,11 @@ test('the game at hand is read back soundly, nonsense gives nothing or a sound g
   assert.deepEqual(g.steps, [[8, 5, 3, 0], [6, 5, 1, 0]]); assert.equal(g.p[0][5], 2); assert.deepEqual(g.score, [1, 0]); assert.equal(g.to, 3); assert.equal(g.level, 4);
   const h = G.cleanGame({ p: [S, S], at: [S, S], turn: 0, phase: 'move', dice: [3, 1], steps: [[24, 1, 3]] });
   assert.deepEqual(h.steps, []); assert.deepEqual(h.p[0], S);
+  // the computer's turn left half-way: back to its start, for the computer works out a whole roll
+  const c = G.cleanGame({ p: [S, S], at: [S, S], turn: 1, phase: 'move', dice: [6, 5], steps: [[24, 18, 6]], mode: 'cpu' });
+  assert.deepEqual(c.steps, []); assert.deepEqual(c.p, [S, S]);
+  const t = G.cleanGame({ p: [S, S], at: [S, S], turn: 1, phase: 'move', dice: [6, 5], steps: [[24, 18, 6]], mode: 'two' });
+  assert.deepEqual(t.steps, [[24, 18, 6, 0]]); assert.equal(t.p[1][18], 1);
   assert.equal(G.cleanGame({ p: [S, S], at: [S, S], phase: 'move' }), null);
   assert.equal(G.cleanGame({ p: [S, S], at: [S, S], phase: 'zz' }).phase, 'roll');
 });

@@ -402,8 +402,9 @@
   const blobOf = v => (v && v.buf ? new Blob([v.buf], { type: v.type || 'image/jpeg' }) : null);
   const keep = async (key, blob) => { const buf = await blob.arrayBuffer(); if (await store.set(key, { type: blob.type, buf }) === false) throw new Error(NOT_KEPT); return buf.byteLength; };
   const NOT_KEPT = 'not kept on this device';
-  async function decode(blob) {
-    if (window.createImageBitmap) { try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) { /* try an <img> */ } }
+  // An <img>, not createImageBitmap(): what is drawn small is also decoded small on an iPhone, where the bitmap of a
+  // 48-megapixel photo would be there twice at its full size (200 MB each).
+  function decode(blob) {
     return new Promise((ok, no) => { const u = URL.createObjectURL(blob), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('not a picture')); }; i.src = u; });
   }
   const sizeOf = im => [im.naturalWidth || im.width, im.naturalHeight || im.height];
@@ -411,6 +412,7 @@
     const [w, h] = sizeOf(im), k = Math.min(1, max / Math.max(w, h)), cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv;
   }
+  const free = cv => { cv.width = cv.height = 0; };     // Safari counts the canvases that are still there
   const jpegOf = (cv, q) => new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/jpeg', q || 0.86));
 
   // ---- the heavy work: in a worker, or a bit at a time on the page when there is none ----
@@ -476,7 +478,8 @@
     }).catch(() => F.flash('Could not keep it on this device')));
     async function urlOf(p) {
       if (urls.has(p.id)) return urls.get(p.id);
-      const b = blobOf(await store.get(OUT + p.id)); if (!b) return ''; const u = URL.createObjectURL(b); urls.set(p.id, u); return u;
+      const b = blobOf(await store.get(OUT + p.id)); if (!b || !F.open) return ''; if (urls.has(p.id)) return urls.get(p.id);   // (closed, or asked twice meanwhile)
+      const u = URL.createObjectURL(b); urls.set(p.id, u); return u;
     }
     const forget = id => { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } };
 
@@ -492,8 +495,9 @@
         for (let i = 0; i < files.length; i++) {
           working(files.length > 1 ? `Reading page ${i + 1} of ${files.length}` : 'Finding the page', i / files.length);
           let im; try { im = await decode(files[i]); } catch (e) { F.flash('That file is not a picture'); continue; }
-          const { cv, d: px } = pixels(im); if (im.close) im.close();
+          const { cv, d: px } = pixels(im);
           const src = await jpegOf(cv, 0.9), p = { id: K.uid(), sw: cv.width, sh: cv.height, corners: null, look: P.look, turn: 0, bytes: 0, w: 0, h: 0 };
+          free(cv);
           const f = await work({ do: 'find', buf: px.data.buffer, w: px.width, h: px.height }, [px.data.buffer]);
           p.corners = f.page.corners; p.found = f.page.found;
           p.bytes = await keep(SRC + p.id, src);
@@ -516,13 +520,14 @@
     async function renderPage(p, base, label, share) {
       share = share || 1; working(label, base);
       const b = blobOf(await store.get(SRC + p.id)); if (!b) throw new Error('picture missing');
-      const im = await decode(b), { d: px } = pixels(im); if (im.close) im.close();
+      const { cv: from, d: px } = pixels(await decode(b)); free(from);
       const r = await work({ do: 'render', buf: px.data.buffer, w: px.width, h: px.height, corners: p.corners, look: p.look, turn: p.turn, max: MAX }, [px.data.buffer], v => working(label, base + v * share));
       const cv = document.createElement('canvas'); cv.width = r.w; cv.height = r.h;
       cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.out), r.w, r.h), 0, 0);
       const out = await jpegOf(cv, p.look === 'bw' ? 0.82 : 0.86), srcBytes = (await store.get(SRC + p.id) || { buf: { byteLength: 0 } }).buf.byteLength;
       p.bytes = srcBytes + await keep(OUT + p.id, out); p.w = r.w; p.h = r.h; delete p.found; forget(p.id);
       const d = idx.docs.find(x => x.pages.includes(p)); if (d && d.pages[0] === p) d.thumb = thumbOf(cv);
+      free(cv);
     }
     function thumbOf(cv) { const t = document.createElement('canvas'), k = 120 / Math.max(cv.width, cv.height); t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', 0.7); }
     // a page's own files go a little later, so Undo can bring them back
@@ -636,7 +641,7 @@
       });
     }
     const client = (node, p) => { const r = node.getBoundingClientRect(); return [r.left + p.x * r.width / (node.offsetWidth || r.width), r.top + p.y * r.height / (node.offsetHeight || r.height)]; };
-    async function refreshThumb(d) { const p = d.pages[0], b = p && blobOf(await store.get(OUT + p.id)); if (!b) return; const im = await decode(b); d.thumb = thumbOf(canvasFor(im, 240)); if (im.close) im.close(); saveIndex(); }
+    async function refreshThumb(d) { const p = d.pages[0], b = p && blobOf(await store.get(OUT + p.id)); if (!b) return; const im = await decode(b); d.thumb = thumbOf(canvasFor(im, 240)); saveIndex(); }
     function shift(p, k) { const d = doc(), i = d.pages.indexOf(p); d.pages = Model.move(d.pages, i, i + k); d.u = Date.now(); refreshThumb(d); saveIndex(); F.say('Page ' + (i + 1 + k)); show('page'); }
 
     function pageView(v) {
@@ -676,8 +681,8 @@
         <div class="ds-stage ck-hold"><img alt="" draggable="false"><svg class="ds-quad" aria-hidden="true"><polygon></polygon>${[0, 1, 2, 3].map(k => `<circle class="h" data-k="${k}" r="11"></circle>`).join('')}</svg><canvas class="ds-loupe" width="240" height="240" aria-hidden="true"></canvas></div>
         <div class="ck-bar ds-foot"><button class="ck-b soft ck-tool" data-do="whole">${K.icon('expand')}<span>Whole photo</span></button><button class="ck-b soft ck-tool" data-do="cancel">${isNew ? K.icon('trash') + '<span>Discard</span>' : '<span>Cancel</span>'}</button><button class="ck-b go ck-tool" data-do="keep">${K.icon('check')}<span>${isNew ? 'Keep' : 'Done'}</span></button></div>`;
       const stage = v.querySelector('.ds-stage'), img = v.querySelector('img'), svg = v.querySelector('svg'), loupe = v.querySelector('.ds-loupe'), lg = loupe.getContext('2d');
-      let fit = { k: 1, x: 0, y: 0 }, src = '';
-      store.get(SRC + p.id).then(x => { const b = blobOf(x); if (!b) return; src = URL.createObjectURL(b); img.onload = place; img.src = src; });
+      let fit = { k: 1, x: 0, y: 0 }, src = '', left = false;
+      store.get(SRC + p.id).then(x => { const b = blobOf(x); if (!b || left || !F.open) return; src = URL.createObjectURL(b); img.onload = place; img.src = src; });
       function place() {
         if (!img.naturalWidth) return; const W = stage.clientWidth, H = stage.clientHeight, k = Math.min((W - 28) / p.sw, (H - 28) / p.sh);
         fit = { k, x: (W - p.sw * k) / 2, y: (H - p.sh * k) / 2 };
@@ -704,7 +709,8 @@
         lg.strokeStyle = 'rgba(255,255,255,.9)'; lg.lineWidth = 2; lg.beginPath(); lg.moveTo(120, 96); lg.lineTo(120, 144); lg.moveTo(96, 120); lg.lineTo(144, 120); lg.stroke();
         lg.strokeStyle = 'rgba(0,0,0,.6)'; lg.lineWidth = 1; lg.beginPath(); lg.moveTo(121, 96); lg.lineTo(121, 144); lg.moveTo(96, 121); lg.lineTo(144, 121); lg.stroke(); lg.restore();
       }
-      const leave = () => { if (src) URL.revokeObjectURL(src); };
+      const leave = () => { left = true; if (src) URL.revokeObjectURL(src); src = ''; };     // also when the panel closes in here
+      F.off(leave);
       v.querySelector('[data-do="whole"]').addEventListener('click', () => { const m = 0; p.corners = [[m, m], [p.sw - m, m], [p.sw - m, p.sh - m], [m, p.sh - m]]; paint(); F.say('The whole photo'); });
       cancelCrop = () => {
         leave();

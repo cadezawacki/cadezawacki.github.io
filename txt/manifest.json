@@ -5465,7 +5465,7 @@
       "type": "widget",
       "name": "Compass",
       "description": "True north, the way back to your parked car, and where the sun rises and sets",
-      "icon": "🧭",
+      "icon": "🧲",
       "tags": "compass,north,heading,direction,bearing,parked car,find my car,navigation,hiking,sun,sunrise,sunset,gps",
       "category": "out",
       "since": "2026-12-29",

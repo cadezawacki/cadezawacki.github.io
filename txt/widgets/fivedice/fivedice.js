@@ -378,7 +378,8 @@
         G.held = a.keep.slice(); F.play('pick'); draw();
         F.later(() => { if (my !== gen) return; roll(() => F.later(step, 800)); }, 650);
       };
-      roll(() => F.later(step, 800));
+      // a turn of its that was kept half-way (closed, put away) goes on from its dice
+      if (G.dice && G.rolls) F.later(step, 600); else roll(() => F.later(step, 800));
     }
 
     // ---- the end
@@ -388,7 +389,7 @@
       if (!again) {
         const n = (D.state.n[P.dev] = D.state.n[P.dev] || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
         if (G.mode === 'solo') { best = scores[0] > t[2] && t[0] > 0; n[0]++; n[1] += scores[0]; n[2] = Math.max(n[2], scores[0]); }
-        if (G.mode === 'daily') D.state.d[G.day] = Math.max(D.state.d[G.day] || 0, scores[0]);
+        if (G.mode === 'daily') { D.state.d[G.day] = Math.max(D.state.d[G.day] || 0, scores[0]); K.daily(ID, D.state.d[G.day] + ' points', { day: G.day }); }
         if (G.mode === 'cpu') n[3 + 3 * (G.level - 1) + (scores[0] > scores[1] ? 0 : scores[0] < scores[1] ? 1 : 2)]++;
         D.save(); P.set('game', null);
       }
@@ -510,9 +511,9 @@
       const day = K.el('p', { class: 'ck-p fd-daynote' });
       node.append(part('Play', K.seg({ options: [['solo', 'Alone'], ['cpu', 'Computer'], ['pass', 'Players'], ['daily', 'Daily']], value: mode, onChange: v => { mode = v; show(); } })), lv, cnt, ins, day);
       function show() {
-        lv.hidden = mode !== 'cpu'; cnt.hidden = ins.hidden = mode !== 'pass'; day.hidden = mode !== 'daily';
+        lv.hidden = mode !== 'cpu'; cnt.hidden = ins.hidden = mode !== 'pass'; day.hidden = mode !== 'daily' || done2 == null;
         [...ins.children].forEach((x, i) => { x.hidden = i >= n; });
-        day.textContent = done2 != null ? 'Today’s game is done: ' + done2 + ' points. A new one tomorrow.' : 'The same dice for everybody today. One game a day.';
+        day.textContent = done2 != null ? 'Done today: ' + done2 + ' points' : '';
         go.disabled = mode === 'daily' && done2 != null;
       }
       const sh = F.sheet({ title: 'New game', node, buttons: [{ label: 'Start', go: true, run: () => newGame({ mode, level, n, names: names.map(x => x.replace(/\s+/g, ' ').trim().slice(0, 14)) }) }] });

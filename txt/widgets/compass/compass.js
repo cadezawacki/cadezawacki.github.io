@@ -21,8 +21,9 @@
     const R = [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg, sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg, -cb * sg, sb, cb * cg];
     const th = (screen || 0) * RAD, ux = Math.sin(th), uy = Math.cos(th);            // the top of the screen, in the phone's own axes
     const top = [R[0] * ux + R[1] * uy, R[3] * ux + R[4] * uy], back = [-R[2], -R[5]];   // their east and north parts
-    // flat: the top of the screen points ahead; upright: the back does. Their flat parts add up and never cancel.
-    const e = top[0] + back[0], n = top[1] + back[1], flat = Math.abs(R[8]);
+    // flat: the top of the screen points ahead; upright: the back does. In between both count, each by how much that
+    // way of holding it is meant (a plain sum let a 10° wobble sideways turn the heading by 10°: the other's part grows with it)
+    const flat = Math.abs(R[8]), wt = R[8] * R[8], e = top[0] * wt + back[0] * (1 - wt), n = top[1] * wt + back[1] * (1 - wt);
     if (Math.hypot(e, n) < 1e-6) return { h: null, flat };
     return { h: n360(Math.atan2(e, n) * DEG), flat };
   }
@@ -195,7 +196,7 @@
 
   function open() {
     const F = K.panel({
-      id: ID, title: '🧭 Compass', size: [400, 680], cls: 'cp',
+      id: ID, title: '🧲 Compass', size: [400, 680], cls: 'cp',
       more: () => [
         { label: 'Saved spots', icon: 'pin', off: !D.state.places.length, run: spotsSheet },
         { label: 'Copy my coordinates', icon: 'copy', off: !fix, run: () => K.copy(fix.lat.toFixed(6) + ', ' + fix.lon.toFixed(6), 'Coordinates copied') },
@@ -207,13 +208,16 @@
         <p>The sun stands on the rim; sunrise and sunset are below the dial.</p>
         <p><kbd>L</kbd> hold a direction &nbsp; <kbd>S</kbd> save this spot</p>`,
       helpTitle: 'How it works', keys,
+      // minimized, hidden or under a sheet: no sensor and no GPS (it would run on, the battery with it); back as they were
+      pause: () => { held = { sensors: !!offSensors, watch: watch != null }; stopSensors(); if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; } },
+      resume: () => { const h = held; held = null; if (!h) return; if (h.sensors) { const was = sensor; startSensors(false); if (was === 'on') { sensor = 'on'; foot(); } } if (h.watch) locate(); },
       close: () => { stopSensors(); if (watch != null) navigator.geolocation.clearWatch(watch); }
     });
     if (!F) return;
     const D = F.follow(K.data(ID, { clean, merge }), () => { draw(true); foot(); });
     const P = K.prefs(ID, { lock: null, north: 'true' });
     let north = P.north, lock = typeof P.lock === 'number' ? P.lock : null;
-    let fix = null, watch = null, sensor = 'off', raw = null, last = 0, offSensors = null, sun = null, lastText = '';
+    let held = null, fix = null, watch = null, sensor = 'off', raw = null, last = 0, offSensors = null, sun = null, lastText = '';
     const ios = {}, dial = { a: null, v: 0 };
 
     F.root.innerHTML = `
@@ -407,7 +411,7 @@
     }
     function rename(p) {
       const sh = F.sheet({ title: 'Rename', html: `<label class="ck-field"><span class="ck-k">Name</span><input class="ck-in cp-name" maxlength="60" value="${K.esc(p.name)}" enterkeyhint="done"></label>`,
-        buttons: [{ label: 'Cancel' }, { label: 'Save', go: true, run: () => { const n = sh.q('.cp-name').value.trim(); if (n) { p.name = n.slice(0, 60); p.u = Date.now(); D.save(); foot(); } } }] });
+        buttons: [{ label: 'Cancel' }, { label: 'Save', go: true, run: () => { const n = sh.q('.cp-name').value.trim(), now = D.state.places.find(x => x.id === p.id); if (n && now) { now.name = n.slice(0, 60); now.u = Date.now(); D.save(); foot(); } } }] });   // (by its id: the state may be a new one by now)
       const i = sh.q('.cp-name'); F.later(() => { i.focus(); i.select(); }, 60);
       i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sh.go(1); } });
     }
@@ -436,7 +440,7 @@
   Cade.registerWidget({
     name: 'Compass',
     description: 'True north, the way back to your parked car, and where the sun rises and sets',
-    icon: '🧭',
+    icon: '🧲',
     tags: 'compass,north,heading,direction,bearing,parked car,find my car,navigation,hiking,sun,sunrise,sunset,gps',
     open
   });

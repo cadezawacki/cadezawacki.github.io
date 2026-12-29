@@ -42,14 +42,14 @@
 .bg-op small { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .bg-new { display: flex; flex-direction: column; gap: 14px; }
 .bg-cpu { display: flex; flex-direction: column; gap: 6px; }
-.bg-lvname { font-size: 12px; color: var(--text-muted); }
 .bg-stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .bg-stats th, .bg-stats td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--border); font-size: 14px; }
-.bg-stats thead th { padding-top: 0; }
+.bg-stats thead th { vertical-align: bottom; font-size: 11px; }
+.bg-stats thead tr:first-child th { padding-top: 0; }
+.bg-stats th.bg-won { text-align: center; padding-bottom: 2px; border-bottom-color: transparent; }
 .bg-stats tbody th { text-align: left; font-weight: 700; }
 .bg-stats tr.on th, .bg-stats tr.on td { color: var(--accent); }
 .bg-stats tr:last-child th, .bg-stats tr:last-child td { border-bottom: 0; }
-.bg-note { font-size: 12px; }
 .bg-final { display: flex; align-items: baseline; gap: 10px; }
 .bg-final b { font-size: 32px; font-weight: 700; }
 .bg-final i { font-style: normal; color: var(--text-muted); font-size: 24px; }

@@ -67,6 +67,8 @@
   // Weights: kept as entered, shown in the unit chosen
   const toKg = (w, k) => (k ? w : w * KG);
   const conv = (w, fromKg, toKgUnit) => (!!fromKg === !!toKgUnit ? w : toKgUnit ? w * KG : w / KG);
+  // a weight carried over to the other unit, to 0.01, and back on the quarter it came from (185 lb → 83.91 kg → 185, not 184.99)
+  const convW = (w, fromKg, toKgUnit) => { const v = Math.round(conv(w, fromKg, toKgUnit) * 100) / 100, q = Math.round(v * 4) / 4; return Math.abs(v - q) < 0.015 ? q : v; };
   const fmtW = w => { const r = Math.round(w * 10) / 10; return String(Math.abs(r - Math.round(r)) < 0.05 ? Math.round(r) : r.toFixed(1)); };
   const fmtT = s => (s >= 60 ? Math.floor(s / 60) + ':' + K.pad(s % 60) : s + ' s');
   const e1rm = (w, r) => (r <= 0 ? 0 : r === 1 ? w : w * (1 + r / 30));
@@ -139,7 +141,8 @@
   // sets per muscle in the week (Monday to Sunday) that holds `day`
   function weekOf(workouts, now, lib) {
     const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-    const from = d.getTime(), to = from + 7 * 864e5, per = {}; let n = 0, sets = 0;
+    const from = d.getTime(), per = {}; let n = 0, sets = 0;
+    d.setDate(d.getDate() + 7); const to = d.getTime();                 // (not 7 × 24 h: a week with a clock change has 167 or 169)
     workouts.forEach(wk => { if (wk.o < from || wk.o >= to) return; n++; parseX(wk.x).forEach(([id, ss]) => { const g = (lib[id] || {}).g || 'other'; const c = ss.filter(s => !s.wu).length; per[g] = (per[g] || 0) + c; sets += c; }); });
     return { n, sets, per: MUSCLES.concat('other').filter(g => per[g]).map(g => [g, per[g]]), from };
   }
@@ -221,15 +224,18 @@
     const rt = rows(raw.r, r => { const x = okX(r.x); if (!x) return null; const o = { id: str(r.id, 24), u: +r.u || 0, o: +r.o || 0, n: str(r.n, 40) || 'Routine', x }; if (r.k) o.k = 1; return o; });
     const c = rows(raw.c, r => { const n = str(r.n, 40); return n ? { id: str(r.id, 24), u: +r.u || 0, o: +r.o || 0, n, g: MUSCLES.includes(r.g) ? r.g : 'other', q: EQUIP[r.q] ? r.q : 'b' } : null; });
     const rest = {}; Object.keys(raw.rest || {}).forEach(k => { const v = Math.round(+raw.rest[k]); if (v >= 0 && v <= 900) rest[str(k, 24)] = v; });
+    const ru = {}; Object.keys(raw.ru || {}).forEach(k => { if (rest[k] != null && +raw.ru[k] > 0) ru[k] = +raw.ru[k]; });     // when each rest time was set
     const gone = {}; Object.keys(raw.gone || {}).forEach(k => { if (+raw.gone[k] > 0) gone[k] = +raw.gone[k]; });
     w.sort((a, b) => a.o - b.o || (a.id < b.id ? -1 : 1));
-    return { w, r: rt, c, rest, gone };
+    return { w, r: rt, c, rest, ru, gone };
   }
   function merge(a, b) {
     const W = K.mergeRows(a.w, b.w, a.gone, b.gone), R = K.mergeRows(a.r, b.r, a.gone, b.gone), C = K.mergeRows(a.c, b.c, a.gone, b.gone), gone = {};
     [W.gone, R.gone, C.gone].forEach(g => Object.keys(g).forEach(id => { gone[id] = Math.max(gone[id] || 0, g[id]); }));
-    const rest = Object.assign({}, a.rest); Object.keys(b.rest).forEach(k => { if (rest[k] == null || b.rest[k] > rest[k]) rest[k] = b.rest[k]; });
-    return { w: W.rows, r: R.rows, c: C.rows, rest, gone };
+    // a rest time: the one set last (a shorter one too); without times the longer
+    const rest = Object.assign({}, a.rest), ru = Object.assign({}, a.ru);
+    Object.keys(b.rest).forEach(k => { const ta = (a.ru || {})[k] || 0, tb = (b.ru || {})[k] || 0; if (rest[k] == null || tb > ta || (tb === ta && b.rest[k] > rest[k])) { rest[k] = b.rest[k]; if (tb) ru[k] = tb; else delete ru[k]; } });
+    return { w: W.rows, r: R.rows, c: C.rows, rest, ru, gone };
   }
   // the workout at hand (this device): { id, o, n, k, ex: [{ e, s: [{ w, r, wu, d (done at), rec }], m }], m, rt: { end, len, e } }
   function cleanLive(v) {
@@ -256,11 +262,11 @@
   function plan(list, workouts, unitKg, now) {
     return { id: K.uid(), o: now, n: '', k: unitKg ? 1 : 0, m: '', ex: list.map(([e, sets]) => {
       const last = lastOf(workouts, e), src = last ? last.sets : sets, k = last ? last.k : unitKg;
-      return { e, m: '', s: src.map(s => Object.assign({ w: Math.round(conv(s.w, k, unitKg) * 100) / 100, r: s.r }, s.wu ? { wu: 1 } : {})) };
+      return { e, m: '', s: src.map(s => Object.assign({ w: convW(s.w, k, unitKg), r: s.r }, s.wu ? { wu: 1 } : {})) };
     }) };
   }
 
-  const Lift = { LIB, MUSCLES, EQUIP, KG, packSets, parseSets, packX, parseX, conv, toKg, fmtW, fmtT, e1rm, unitFor, setText, setsOf, records, beats, RECNAME, lastOf, topSet, summary, weekOf, series, plates, BAR, warmups, search, recentIds, csv, text, clean, merge, cleanLive, toRow, fromRow, plan };
+  const Lift = { LIB, MUSCLES, EQUIP, KG, packSets, parseSets, packX, parseX, conv, convW, toKg, fmtW, fmtT, e1rm, unitFor, setText, setsOf, records, beats, RECNAME, lastOf, topSet, summary, weekOf, series, plates, BAR, warmups, search, recentIds, csv, text, clean, merge, cleanLive, toRow, fromRow, plan };
   if (NODE) { module.exports = Lift; return; }
   if (typeof window.Cade === 'undefined') return;
   // =========================================================================
@@ -280,7 +286,7 @@
       head: [{ id: 'hist', icon: 'calendar', title: 'History', run: () => go('hist') }],
       more: () => [
         { label: 'Kilograms', icon: 'scale', on: unit() === 'kg', run: () => setUnit(unit() === 'kg' ? 'lb' : 'kg') },
-        { label: 'Put the workout in the note', icon: 'note', off: !noteTarget(), run: intoNote },
+        { label: 'Put into the note', icon: 'file', off: !noteTarget(), run: intoNote },
         { label: 'Export CSV', icon: 'download', off: !D.state.w.length, run: exportCSV },
         live ? { label: live.edit ? 'Stop correcting' : 'Discard this workout', icon: 'trash', danger: true, run: discard } : null
       ],
@@ -338,7 +344,7 @@
           : `<div class="ck-empty ll-first">${K.icon('dumbbell')}<p>Start with an empty workout and add exercises. Next time it comes back with your numbers.</p></div>`}
         ${D.state.r.length ? `<h3 class="ck-k ll-h">Routines</h3><div class="ck-list">${D.state.r.map(r => `<div class="ll-rrow"><button class="ck-row" data-do="routine" data-id="${r.id}"><span class="main"><b>${esc(r.n)}</b><span class="sub ck-cut">${esc(names(r.x))}</span></span>${K.icon('play')}</button><button class="ck-b bare sq" data-do="rmenu" data-id="${r.id}" aria-label="${esc(r.n)}: more">${K.icon('more')}</button></div>`).join('')}</div>` : ''}
         ${D.state.w.length ? `<h3 class="ck-k ll-h">This week</h3><div class="ll-week"><div class="ll-wk"><b>${wk.n}</b> ${wk.n === 1 ? 'workout' : 'workouts'} · <b>${wk.sets}</b> sets</div>
-          ${wk.per.map(p => `<div class="ll-mbar"><span>${esc(p[0][0].toUpperCase() + p[0].slice(1))}</span><i style="--f:${(p[1] / mx).toFixed(3)}"></i><b>${p[1]}</b></div>`).join('') || '<p class="ll-sub">Nothing yet this week.</p>'}</div>
+          ${wk.per.map(p => `<div class="ll-mbar"><span>${esc(p[0][0].toUpperCase() + p[0].slice(1))}</span><i style="--f:${(p[1] / mx).toFixed(3)}"></i><b>${p[1]}</b></div>`).join('')}</div>
           <h3 class="ck-k ll-h">Recent</h3><div class="ck-list">${recent.map(wRow).join('')}</div>` : ''}`;
     }
     function wRow(w) { const s = summary(w, D.state.w, unit(), lib()); return `<button class="ck-row" data-do="day" data-id="${w.id}"><span class="main"><b>${esc(w.n || 'Workout')}</b><span class="sub">${esc(dateText(w.o))} · ${s.sets} sets · ${K.num(s.vol)} ${unit()}${s.recs.length ? ' · ' + K.plural(s.recs.length, 'record') : ''}</span></span>${K.icon('next')}</button>`; }
@@ -514,7 +520,7 @@
     }
     function move(i, to) { const [x] = live.ex.splice(i, 1); live.ex.splice(to, 0, x); saveLive(); render(); F.say(exOf(x.e).n + ' moved to place ' + (to + 1)); }
     function restSheet(id) {
-      const st = K.stepper({ value: restOf(id), min: 0, max: 600, step: 15, label: 'Rest time', show: v => (v ? fmtT(v) : 'None'), onChange: v => { D.state.rest[id] = v; D.save(); render(); } });
+      const st = K.stepper({ value: restOf(id), min: 0, max: 600, step: 15, label: 'Rest time', show: v => (v ? fmtT(v) : 'None'), onChange: v => { D.state.rest[id] = v; D.state.ru[id] = Date.now(); D.save(); render(); } });
       F.sheet({ title: 'Rest after ' + exOf(id).n, node: K.el('div', { class: 'll-restset' }, [st]), buttons: [{ label: 'Done', go: true }] });
     }
     function noteSheet(title, v, done2) {
@@ -547,7 +553,7 @@
       home();
       const recs = s.recs.map(r => `<li>${K.icon('trophy')}<span><b>${esc(exOf(r.id).n)}</b> ${esc(setText(r.s, exOf(r.id).q, unit(), row.k))} · ${r.b.map(b => RECNAME[b]).join(', ')}</span></li>`).join('');
       F.result({ title: 'Workout done', rows: [['Time', dur(s.ms)], ['Sets', String(s.sets)], ['Volume', K.num(s.vol) + ' ' + unit()], ['Records', String(s.recs.length)]], html: recs ? `<ul class="ll-recs">${recs}</ul>` : '', party: s.recs.length > 0,
-        buttons: [{ label: 'In the note', icon: 'note', run: () => { intoNote(row); } }, { label: 'Done', go: true }] });
+        buttons: [{ label: 'In the note', icon: 'file', run: () => { intoNote(row); } }, { label: 'Done', go: true }] });
     }
     function discard() {
       if (!live) return;
@@ -579,7 +585,7 @@
         <div class="ck-list">${parseX(w.x).map(([id, ss]) => { const e = exOf(id); return `<button class="ck-row" data-do="ex" data-id="${id}"><span class="main"><b>${esc(e.n)}${recIds.has(id) ? ' ' + K.icon('trophy') : ''}</b><span class="sub">${ss.map(x => (x.wu ? 'W ' : '') + esc(setText(x, e.q, unit(), w.k))).join(' · ')}</span></span>${K.icon('chart')}</button>`; }).join('')}</div>
         ${w.m ? `<p class="ll-note">${esc(w.m)}</p>` : ''}
         <div class="ll-acts"><button class="ck-b" data-do="again" data-id="${w.id}">${K.icon('restart')}<span>Repeat</span></button><button class="ck-b" data-do="correct" data-id="${w.id}">${K.icon('edit')}<span>Correct</span></button>
-          <button class="ck-b" data-do="asroutine" data-id="${w.id}">${K.icon('list')}<span>Save as routine</span></button><button class="ck-b" data-do="tonote" data-id="${w.id}">${K.icon('note')}<span>In the note</span></button>
+          <button class="ck-b" data-do="asroutine" data-id="${w.id}">${K.icon('list')}<span>Save as routine</span></button><button class="ck-b" data-do="tonote" data-id="${w.id}">${K.icon('file')}<span>In the note</span></button>
           <button class="ck-b no" data-do="delete" data-id="${w.id}">${K.icon('trash')}<span>Delete</span></button></div>`;
     }
     function exHTML() {
@@ -622,6 +628,7 @@
     function intoNote(row) {
       row = row && row.x ? row : view === 'day' ? D.state.w.find(w => w.id === arg) : noteTarget(); if (!row) return;
       const ed = Cade.editor; if (!ed) return;
+      if (ed.state.readOnly) { K.toast('The note is read-only', 'error'); return; }            // (a dispatch would still change it)
       const at = ed.state.selection.main.to, t = (at && ed.state.sliceDoc(at - 1, at) !== '\n' ? '\n' : '') + text(row, lib(), unit());
       ed.dispatch({ changes: { from: at, insert: t }, selection: { anchor: at + t.length } });
       K.toast('Workout in the note', 'success');
@@ -629,7 +636,7 @@
     function exportCSV() { K.give(new Blob([csv(D.state.w, lib())], { type: 'text/csv' }), 'lift-log-' + K.dayKey() + '.csv'); }
     function setUnit(u) {
       if (u === unit()) return;
-      if (live) { const toK = u === 'kg'; live.ex.forEach(x => x.s.forEach(s => { s.w = Math.round(conv(s.w, live.k, toK) * 100) / 100; })); live.k = toK ? 1 : 0; saveLive(); }
+      if (live) { const toK = u === 'kg'; live.ex.forEach(x => x.s.forEach(s => { s.w = convW(s.w, live.k, toK); })); live.k = toK ? 1 : 0; saveLive(); }
       P.set('unit', u); render(); F.flash(u === 'kg' ? 'Kilograms' : 'Pounds');
     }
 
@@ -653,13 +660,14 @@
     });
     F.on(F.q('.ll-main'), 'click', ev => { const b = ev.target.closest('.ll-chartbox .ck-seg button'); if (!b) return; chartKind = [...b.parentNode.children].indexOf(b) ? 'v' : 'e'; scrub = -1; render(); });
     function removeRow(kind, row, said) {
-      if (!row) return; const list = D.state[kind], at = list.indexOf(row); if (at < 0) return;
-      list.splice(at, 1); D.state.gone[row.id] = Date.now(); D.save(); render();
-      F.snack(said, 'Undo', () => { delete D.state.gone[row.id]; row.u = Date.now(); D.state[kind].splice(Math.min(at, D.state[kind].length), 0, row); if (kind === 'w') D.state.w.sort((a, b) => a.o - b.o); D.save(); render(); });
+      // by its id: D.state may be a new one since the row was taken (another device or tab)
+      if (!row) return; const list = D.state[kind], at = list.findIndex(x => x.id === row.id); if (at < 0) return;
+      row = list.splice(at, 1)[0]; D.state.gone[row.id] = Date.now(); D.save(); render();
+      F.snack(said, 'Undo', () => { delete D.state.gone[row.id]; if (D.state[kind].some(x => x.id === row.id)) { D.save(); render(); return; } row.u = Date.now(); D.state[kind].splice(Math.min(at, D.state[kind].length), 0, row); if (kind === 'w') D.state.w.sort((a, b) => a.o - b.o); D.save(); render(); });
     }
     function renameRoutine(r) {
       const box = K.el('div', {}); box.innerHTML = '<input class="ck-in" maxlength="40" aria-label="Name" autocomplete="off">'; const inp = box.firstChild; inp.value = r.n;
-      F.sheet({ title: 'Rename routine', node: box, cls: 'll-sheet', buttons: [{ label: 'Save', go: true, run: () => { const n = inp.value.trim().slice(0, 40); if (!n) return false; r.n = n; r.u = Date.now(); D.save(); render(); } }] }); if (!F.touch) { inp.focus(); inp.select(); }
+      F.sheet({ title: 'Rename routine', node: box, cls: 'll-sheet', buttons: [{ label: 'Save', go: true, run: () => { const n = inp.value.trim().slice(0, 40); if (!n) return false; const now = D.state.r.find(x => x.id === r.id); if (!now) return; now.n = n; now.u = Date.now(); D.save(); render(); } }] }); if (!F.touch) { inp.focus(); inp.select(); }
     }
     F.acts({
       add: addExercise, finish, empty: () => start([], ''), back: home, home,

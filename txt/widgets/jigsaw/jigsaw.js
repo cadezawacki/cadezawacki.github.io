@@ -326,7 +326,7 @@
         { label: 'Undo', icon: 'undo', off: !undo.length, run: () => back1() },
         { label: 'Only edge pieces in the tray', on: !!P.edges, run: () => { P.set('edges', P.edges ? 0 : 1); fillTray(); } },
         { label: 'Faint picture on the board', on: !!P.ghost, run: () => { P.set('ghost', P.ghost ? 0 : 1); paintBoard(); draw(); } }],
-      help: `<p>Drag a piece up out of the tray onto the table.</p>
+      help: `<p>Drag a piece out of the tray onto the table.</p>
         <p>Pieces that belong together snap together; a piece near its place on the board snaps into it.</p>
         <p>Pinch or use two fingers to zoom and move the table; one finger on an empty spot moves it too.</p>
         <p>Hold ${K.icon('eye')} to see the picture; ${K.icon('expand')} brings the whole puzzle into view.</p>
@@ -347,11 +347,19 @@
     const idb = Cade.idbStore;
     function store() {
       if (!G) return;
-      const i = games.findIndex(x => x.id === G.id), row = Object.assign({}, G, { P: G.P.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, r: p.r, g: p.g, at: p.at })) });
-      if (i >= 0) games[i] = row; else games.unshift(row);
-      idb.set(IDX, games).catch(() => {});
+      const row = Object.assign({}, G, { P: G.P.map(p => ({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, r: p.r, g: p.g, at: p.at })) });
+      const put = () => { const i = games.findIndex(x => x.id === row.id); if (i >= 0) games[i] = row; else games.unshift(row); };
+      put();
+      // another tab may have kept puzzles since: what is kept counts for all but this one; one write after the other
+      writing = writing.then(() => idb.get(IDX).catch(() => null)).then(list => {
+        if (Array.isArray(list)) { games = list.filter(g => !dropped.has(g && g.id) && cleanGame(g)); put(); }
+        return idb.set(IDX, games);
+      }).then(kept, () => kept(false));
       P.set('cur', G.id);
     }
+    let writing = Promise.resolve(); const dropped = new Set();
+    // idbStore.set → false: it went to a store that may not last (private mode, a full disk); said once
+    let unkept = false; const kept = ok => { if (ok === false && !unkept) { unkept = true; F.snack('Puzzles can’t be kept on this device'); } };
     let saveT = 0; const saveSoon = () => { F.stop(saveT); saveT = F.later(store, 600); };
 
     // ---- a puzzle on the table: the picture, the cut, a small canvas per piece
@@ -424,13 +432,13 @@
       if (!list.length) trayEl.append(K.el('div', { class: 'jg-empty' }, G.P.some(p => p.at === 0) ? 'Only the edge pieces are shown' : G.done ? 'Done' : 'All pieces are out'));
       hud();
     }
-    // a piece is taken out of the tray when the finger moves up (sideways scrolls the tray)
+    // a piece is taken out of the tray when the finger moves up, or left from the column tray (along the tray scrolls it)
     let tdown = null;
     F.on(trayEl, 'pointerdown', e => { const t = e.target.closest('.jg-tp'); if (!t || lifted || !G || G.done) return; tdown = { i: +t.dataset.i, x: e.clientX, y: e.clientY, id: e.pointerId, el: t, mouse: e.pointerType === 'mouse' }; if (tdown.mouse) e.preventDefault(); });
     F.on(window, 'pointermove', e => {
       if (tdown && e.pointerId === tdown.id && !lifted) {
         const dx = e.clientX - tdown.x, dy = e.clientY - tdown.y;
-        if ((tdown.mouse && Math.hypot(dx, dy) > 6) || (dy < -10 && -dy > Math.abs(dx) * 1.1)) liftFromTray(tdown, e);
+        if ((tdown.mouse && Math.hypot(dx, dy) > 6) || (aside() ? dx < -10 && -dx > Math.abs(dy) * 1.1 : dy < -10 && -dy > Math.abs(dx) * 1.1)) liftFromTray(tdown, e);
       }
       if (lifted && lifted.src === 'tray' && e.pointerId === lifted.id) { const p = local(e); moveLifted(p[0], p[1]); }
     });
@@ -454,18 +462,19 @@
       moveGroup(G, lifted.g, tx - lifted.gx - ax, ty - lifted.gy - ay);
       lifted.sx = sx; lifted.sy = sy; dirty = true; L.start();
       // the tray lights up when a lone piece is over it, ready to go back
-      trayEl.classList.toggle('jg-back', lifted.members.length === 1 && overTray(sy));
+      trayEl.classList.toggle('jg-back', lifted.members.length === 1 && overTray(sx, sy - lifted.lift));
     }
-    // over the tray: where the piece is seen, not the finger under it
-    const overTray = sy => { const r = trayEl.getBoundingClientRect(), t = table.getBoundingClientRect(); return sy - (lifted ? lifted.lift : 0) + t.top > r.top - 4; };
+    // over the tray: where the piece is seen, not the finger under it. Sideways on a phone the tray is a column beside the table
+    const aside = () => F.root.classList.contains('ck-wide');
+    const overTray = (sx, sy) => { const r = trayEl.getBoundingClientRect(), t = table.getBoundingClientRect(); return aside() ? sx + t.left > r.left - 4 : sy + t.top > r.top - 4; };
     function drop(cancel) {
       const l = lifted; lifted = null; trayEl.classList.remove('jg-back'); if (!l) return;
       const one = l.members.length === 1, i = l.members[0];
-      if (one && (cancel && l.src === 'tray' || l.sy != null && overTray(l.sy - l.lift))) {
+      if (one && (cancel && l.src === 'tray' || l.sy != null && overTray(l.sx, l.sy - l.lift))) {
         // back into the tray, where it was let go
         G.P[i].at = 0; G.P[i].g = i; G.tray = G.tray.filter(x => x !== i);
-        const items = [...trayEl.querySelectorAll('.jg-tp:not(.out)')], tr = table.getBoundingClientRect(), x = (l.sx || 0) + tr.left;
-        const before = items.find(b => b.getBoundingClientRect().left + 29 > x);
+        const items = [...trayEl.querySelectorAll('.jg-tp:not(.out)')], tr = table.getBoundingClientRect(), x = (l.sx || 0) + tr.left, y = (l.sy || 0) - l.lift + tr.top;
+        const before = items.find(b => { const q = b.getBoundingClientRect(); return aside() ? q.top > y || q.bottom > y && q.left + 29 > x : q.left + 29 > x; });
         G.tray.splice(before ? G.tray.indexOf(+before.dataset.i) : G.tray.length, 0, i);
         if (l.src !== 'tray') push({ k: 'out', i, x: l.from[0][1], y: l.from[0][2] });
         trayEl.dataset.list = ''; fillTray(); F.play('put', { loud: 0.3, up: -3 }); dirty = true; L.start(); saveSoon(); return;
@@ -657,8 +666,8 @@
       const n = +P.n || 24, wide = aspect ? aspect > 1 : wideNow(), [cols, rows] = grid(n, wide), long = pic === 'photo' ? 1600 : 1200;
       const cell = long / Math.max(cols, rows), w = Math.round(cell * cols), h = Math.round(cell * rows), seed = String(Date.now() % 1e9), id = 'p' + seed;
       const g = deal({ id, seed, pic, n, grid: [cols, rows], w, h, rot: !!P.rot, made: Date.now() });
-      const go = () => load(g, url).then(ok => { if (!ok) { F.snack('That picture could not be opened'); return; } prune(); store(); F.coach('Drag a piece up out of the tray', 'tray'); F.play('shuffle'); });
-      if (url) idb.set(PIC(id), url).then(go, go); else go();
+      const go = () => load(g, url).then(ok => { if (!ok) { F.snack('That picture could not be opened'); return; } prune(); store(); F.coach('Drag a piece out of the tray', 'tray'); F.play('shuffle'); });
+      if (url) idb.set(PIC(id), url).then(ok => { kept(ok); go(); }, () => { kept(false); go(); }); else go();
     }
     // the photo: from the camera or the library, cut to the puzzle's shape, at most 1600 px
     function photo() {
@@ -679,7 +688,7 @@
     function prune() {
       while (games.length >= MOST) {
         const k = games.map((g, i) => [g.done ? 0 : 1, g.made || 0, i]).filter(x => games[x[2]].id !== (G && G.id)).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
-        if (!k) break; const gone = games.splice(k[2], 1)[0]; if (gone.pic === 'photo') idb.remove(PIC(gone.id));
+        if (!k) break; const gone = games.splice(k[2], 1)[0]; dropped.add(gone.id); if (gone.pic === 'photo') idb.remove(PIC(gone.id));
       }
     }
     // the puzzles under way, with how far each is
@@ -688,7 +697,7 @@
       const rows = games.map(g => { const c = cleanGame(g); if (!c) return ''; const done = progress(c);
         return `<button class="ck-row jg-game" data-id="${K.esc(g.id)}"${G && g.id === G.id ? ' aria-current="true"' : ''}><canvas class="jg-th" data-id="${K.esc(g.id)}" width="96" height="72"></canvas><main>${c.n} pieces · ${c.pic === 'photo' ? 'Your photo' : (PICS.find(p => p[0] === c.pic) || ['', 'Picture'])[1]}<div class="sub">${c.done ? 'Done' : done + ' of ' + c.n + ' in place'} · ${K.clock(c.t)}</div><i class="jg-bar"><b style="width:${Math.round(done / c.n * 100)}%"></b></i></main></button>`; }).join('');
       const s = F.sheet({ title: 'Puzzles', html: (rows ? '<div class="ck-list">' + rows + '</div>' : '<p class="ck-empty">No puzzles yet</p>'), buttons: [{ label: 'New puzzle', icon: 'plus', go: true, run: () => { F.later(newSheet, 50); } }] });
-      s.body.addEventListener('click', e => { const b = e.target.closest('.jg-game'); if (!b) return; const g = games.find(x => x.id === b.dataset.id); if (g && (!G || g.id !== G.id)) load(g); else F.unsheet(); });
+      s.body.addEventListener('click', e => { const b = e.target.closest('.jg-game'); if (!b) return; const g = games.find(x => x.id === b.dataset.id); if (g && (!G || g.id !== G.id)) load(g).then(ok => { if (!ok) F.snack('That picture could not be opened'); }); else F.unsheet(); });
       // their small pictures
       s.qa('.jg-th').forEach(c => { const g = games.find(x => x.id === c.dataset.id); if (!g) return; const put = im => { const x = c.getContext('2d'), sc = Math.max(96 / im.width, 72 / im.height); x.drawImage(im, (96 - im.width * sc) / 2, (72 - im.height * sc) / 2, im.width * sc, im.height * sc); };
         if (g.pic === 'photo') idb.get(PIC(g.id)).then(u => u && image(u).then(put, () => {})).catch(() => {}); else requestAnimationFrame(() => put(paint(g.pic, g.seed, 96, Math.round(96 * g.h / g.w)))); });

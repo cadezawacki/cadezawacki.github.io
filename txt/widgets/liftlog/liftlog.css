@@ -35,8 +35,8 @@
 .liftlog .ll-set { display: grid; grid-template-columns: 26px minmax(0, 1.25fr) 16px minmax(0, 1fr) minmax(0, auto) 52px; align-items: center; gap: 6px; min-height: 52px; padding: 2px 0; border-radius: 10px; transition: background-color .15s; }
 .liftlog .ll-sn { text-align: center; font-size: 13px; font-weight: 700; color: var(--text-muted); }
 .liftlog .ll-set.wu .ll-sn { color: var(--text-faint); }
-.liftlog .ll-v { min-height: 44px; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 0 6px; border: var(--ck-line); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
-.liftlog .ll-v small { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.liftlog .ll-v { min-height: 44px; min-width: 0; display: flex; align-items: baseline; line-height: 42px; justify-content: center; gap: 3px; padding: 0 6px; border: var(--ck-line); border-radius: 10px; background: var(--bg); color: var(--text); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.liftlog .ll-v small { font-size: 12px; font-weight: 500; line-height: 1; color: var(--text-muted); }
 .liftlog .ll-x { text-align: center; color: var(--text-faint); font-size: 14px; }
 .liftlog .ll-set.wu .ll-v { font-size: 16px; color: var(--text-muted); }
 .liftlog .ll-ck { width: 52px; height: 44px; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 12px; background: none; color: var(--text-faint); cursor: pointer; transition: background-color .15s, border-color .15s, transform .12s; }

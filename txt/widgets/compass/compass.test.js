@@ -17,6 +17,16 @@ test('heading held upright, the camera ahead; tilted in between; screen turned s
   // a small wobble of the hand moves the heading only a little, flat or upright
   for (const b of [5, 45, 85]) near(M.heading(40, b, 4, 0).h, M.heading(40, b, 0, 0).h, 8, 'wobble at beta ' + b);
 });
+test('heading against the W3C DeviceOrientation spec (its compassHeading example; flat: 360 − alpha), with a 10° wobble', () => {
+  const d = Math.PI / 180, w3c = (al, be, ga) => { const x = be * d, y = ga * d, z = al * d, Vx = -Math.cos(z) * Math.sin(y) - Math.sin(z) * Math.sin(x) * Math.cos(y), Vy = -Math.sin(z) * Math.sin(y) + Math.cos(z) * Math.sin(x) * Math.cos(y); let h = Math.atan(Vx / Vy); if (Vy < 0) h += Math.PI; else if (Vx < 0) h += 2 * Math.PI; return h / d; };
+  const off = (a, b) => Math.abs(M.n180(a - b)); let worst = [0, 0, 0];
+  for (let al = 0; al < 360; al += 15) for (const w1 of [-10, 0, 10]) for (const w2 of [-10, 0, 10]) {
+    worst[0] = Math.max(worst[0], off(M.heading(al, w1, w2, 0).h, 360 - al));                  // flat, top of the screen
+    worst[1] = Math.max(worst[1], off(M.heading(al, 90 + w1, w2, 0).h, w3c(al, 90 + w1, w2)));   // upright, the back camera
+    worst[2] = Math.max(worst[2], off(M.heading(al, w1, -90 + w2, 90).h, w3c(al, w1, -90 + w2))); // upright sideways
+  }
+  ok(worst.every(v => v < 1), 'within 1° of the spec: ' + worst.map(v => v.toFixed(2)));
+});
 test('iOS: the compass heading sets the offset; alpha carries it smoothly', () => {
   const s = {}; let v; for (let i = 0; i < 200; i++) v = M.iosAlpha(s, 100, 230);
   near(360 - v, 230, 0.5, 'settles on the compass'); near(360 - M.iosAlpha(s, 110, undefined), 220, 0.5, 'without a reading, alpha turns it');

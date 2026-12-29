@@ -244,8 +244,9 @@
     const dice = Array.isArray(g.dice) && g.dice.length === 2 && g.dice.every(d => d >= 1 && d <= 6) ? g.dice.map(d => d | 0) : null;
     if (phase === 'move' && !dice) return null;
     const o = { p, at, turn, phase, dice, steps: [], score: [0, 1].map(i => Math.max(0, Math.min(20, (g.score || [])[i] | 0))), to: [1, 3, 5, 7].includes(g.to) ? g.to : 3, mode: g.mode === 'two' ? 'two' : 'cpu', level: Math.max(1, Math.min(4, g.level | 0 || 3)) };
-    // the steps of this turn must lead from its start to where it is now
-    if (phase === 'move' && Array.isArray(g.steps)) {
+    // the steps of this turn must lead from its start to where it is now; the computer is asked for a whole roll,
+    // so a turn of its left half-way starts again from its start
+    if (phase === 'move' && Array.isArray(g.steps) && !(o.mode === 'cpu' && turn === 1)) {
       const a = Array.from(at[turn]), b = Array.from(at[1 - turn]), all = plays(a, b, dice[0], dice[1]);
       for (const s of g.steps.slice(0, 4)) {
         if (!Array.isArray(s)) break;
@@ -577,17 +578,16 @@
     function choose() {
       let mode = P.mode, level = P.level, to = P.to;
       const node = K.el('div', { class: 'bg-new' }), part = (k, n) => K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, k), n]);
-      const lvName = K.el('div', { class: 'bg-lvname' });
-      const cpuPart = K.el('div', { class: 'bg-cpu' }, [part('Level', K.seg({ options: LEVELS.map((l, i) => [i + 1, l.name]), value: level, onChange: v => { level = v; show(); } })), lvName]);
+      const cpuPart = K.el('div', { class: 'bg-cpu' }, [part('Level', K.seg({ options: LEVELS.map((l, i) => [i + 1, l.name]), value: level, onChange: v => { level = v; } }))]);
       node.append(part('Against', K.seg({ options: [['cpu', 'Computer', 'robot'], ['two', 'Two players', 'users']], value: mode, onChange: v => { mode = v; show(); } })), cpuPart,
         part('Match to', K.seg({ options: [[1, '1'], [3, '3'], [5, '5'], [7, '7']], value: to, onChange: v => { to = v; } })));
-      function show() { cpuPart.hidden = mode !== 'cpu'; lvName.textContent = ['Just learned the rules', 'Plays the plain things', 'Plays a good game', 'Thinks one roll ahead'][level - 1]; }
+      function show() { cpuPart.hidden = mode !== 'cpu'; }
       show();
       F.sheet({ title: 'New match', node, buttons: [{ label: 'Start', go: true, run: () => { newMatch({ mode, level, to }); } }] });
     }
     function stats() {
       const t = totals(D.state);
-      F.sheet({ title: 'Statistics', html: `<table class="bg-stats"><thead><tr><th class="ck-k">Level</th><th class="ck-k">Matches</th><th class="ck-k">Games</th><th class="ck-k">Gammons</th></tr></thead><tbody>${LEVELS.map((l, i) => { const x = t[i + 1]; return `<tr${G && cpu() && G.level === i + 1 ? ' class="on"' : ''}><th>${l.name}</th><td>${x[0]}–${x[1]}</td><td>${x[2]}–${x[3]}</td><td>${x[4] + x[5]}</td></tr>`; }).join('')}</tbody></table><p class="ck-p bg-note">Won–lost against each level.</p>` });
+      F.sheet({ title: 'Statistics', html: `<table class="bg-stats"><thead><tr><th class="ck-k" rowspan="2">Level</th><th class="ck-k bg-won" colspan="2">Won–lost</th><th class="ck-k" rowspan="2">Gammons<br>won</th></tr><tr><th class="ck-k">Matches</th><th class="ck-k">Games</th></tr></thead><tbody>${LEVELS.map((l, i) => { const x = t[i + 1]; return `<tr${G && cpu() && G.level === i + 1 ? ' class="on"' : ''}><th>${l.name}</th><td>${x[0]}–${x[1]}</td><td>${x[2]}–${x[3]}</td><td>${x[4] + x[5]}</td></tr>`; }).join('')}</tbody></table>` });
     }
 
     // ---- what is shown around the board
@@ -623,7 +623,7 @@
     function layout() {
       if (!G) return;
       const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
-      if (!w || !h) return;
+      if (w < 60 || h < 60) return;           // too small for a board: checkers would be smaller than nothing
       const up = h > w * 1.1, f = up ? 4 : 6;
       let W2 = w, H2 = h;
       if (up) { H2 = Math.min(h, Math.round(w * 2.1)); } else { H2 = Math.min(h, Math.round(w * 0.86)); W2 = Math.min(w, Math.round(H2 * 1.75)); }

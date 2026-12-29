@@ -1,6 +1,5 @@
 /* Jigsaw: a table (canvas) and a tray of pieces below it; the rest is the kit's */
 .jigsaw { padding-bottom: 0; }
-.ck.jigsaw.ck-wide > .ck-stage { position: relative; left: auto; top: auto; bottom: auto; width: auto; }
 .jigsaw .jg-table { position: relative; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 70%, var(--bg)); }
 .jigsaw .jg-table canvas { position: absolute; inset: 0; display: block; }
 .jigsaw .jg-side { position: absolute; right: 8px; top: 8px; z-index: 2; display: flex; flex-direction: column; gap: 8px; }
@@ -24,6 +23,6 @@
 .jg-th { width: 64px; height: 48px; flex: none; border-radius: 6px; background: var(--surface-2); }
 .jg-bar { display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: var(--border); overflow: hidden; }
 .jg-bar b { display: block; height: 100%; background: var(--accent); }
-/* sideways: the tray stays under the table, as wide as the panel */
-.ck.jigsaw.ck-wide:has(> .ck-stage) > .jg-tray { width: auto !important; align-self: stretch !important; }
-.ck.jigsaw.ck-wide:has(> .ck-stage) > .ck-coach, .ck.jigsaw.ck-wide:has(> .ck-stage) > .ck-flash { left: 50%; }
+/* sideways: the tray is a column beside the table, scrolled up and down; a piece goes left out of it */
+.ck.jigsaw.ck-wide > .jg-tray { flex: 1 1 0; min-height: 0; height: auto; margin: 0 -10px 0 0; padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 6px); flex-wrap: wrap; align-content: flex-start; justify-content: center; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; border-top: 0; border-left: 1px solid var(--border); }
+.ck.jigsaw.ck-wide .jg-tp { touch-action: pan-y; }

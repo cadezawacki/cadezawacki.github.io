@@ -119,13 +119,36 @@ test('kept data: anything gives something sound', () => {
   const d = L.clean({ w: [{ id: 'a', o: 5, x: 'bp:185x8,zz|junk' }, { id: 'b', o: 0, x: 'bp:1x1' }, { id: 'c', o: 6, x: '' }, null, { o: 9 }], r: [{ id: 'r', n: '', x: 'sq:225x5*5' }], c: [{ id: 'q', n: 'Sled push', g: 'legs', q: 'z' }, { id: 'p', n: '' }], rest: { bp: 120, sq: -5, x: 'a' }, gone: { y: 3, z: 'q' } });
   assert.deepEqual(d.w.map(w => w.id + ' ' + w.x), ['a bp:185x8']); assert.equal(d.r[0].n, 'Routine'); assert.deepEqual(d.c, [{ id: 'q', u: 0, o: 0, n: 'Sled push', g: 'other', q: 'b' }]);
   assert.deepEqual(d.rest, { bp: 120 }); assert.deepEqual(d.gone, { y: 3 });
-  assert.deepEqual(L.clean(null), { w: [], r: [], c: [], rest: {}, gone: {} }); assert.deepEqual(L.clean(L.clean(d)), d);
+  assert.deepEqual(L.clean(null), { w: [], r: [], c: [], rest: {}, ru: {}, gone: {} }); assert.deepEqual(L.clean(L.clean(d)), d);
 });
 test('two devices: merged the same both ways, a delete stays', () => {
   const a = L.clean({ w: [H[0], Object.assign({}, H[1], { u: 5, n: 'Legs day' })], rest: { bp: 90 }, gone: {} });
   const b = L.clean({ w: [H[1], H[2]], rest: { bp: 120, sq: 180 }, gone: { a: 9 } });
   const m1 = L.merge(a, b), m2 = L.merge(b, a);
   assert.deepEqual(m1, m2); assert.deepEqual(m1.w.map(w => w.id), ['b', 'c']); assert.equal(m1.w[0].n, 'Legs day'); assert.deepEqual(m1.rest, { bp: 120, sq: 180 });
+});
+test('a rest time made shorter on one device stays shorter after a merge', () => {
+  const a = L.clean({ rest: { bp: 60, sq: 180 }, ru: { bp: 20 } }), b = L.clean({ rest: { bp: 120, sq: 120 }, ru: { bp: 10 } });
+  const m1 = L.merge(a, b), m2 = L.merge(b, a);
+  assert.deepEqual(m1, m2); assert.deepEqual(m1.rest, { bp: 60, sq: 180 }, 'bp: the newer (shorter); sq without times: the longer'); assert.equal(m1.ru.bp, 20);
+  assert.deepEqual(L.merge(L.clean({ rest: { bp: 0 }, ru: { bp: 30 } }), L.clean({ rest: { bp: 90 }, ru: { bp: 5 } })).rest, { bp: 0 }, 'None stays None');
+});
+test('lb ↔ kg and back: the same weight again (no 184.99, plates right)', () => {
+  let w = 185; w = L.convW(w, 0, true); assert.equal(w, 83.91); w = L.convW(w, 1, false); assert.equal(w, 185); assert.deepEqual(L.plates(w, 'lb').per, [45, 25]);
+  [45, 135, 2.5, 102.5, 100, 225, 315, 47.5].forEach(v => { assert.equal(L.convW(L.convW(v, 0, true), 1, false), v, v + ' lb'); assert.equal(L.convW(L.convW(v, 1, false), 0, true), v, v + ' kg'); });
+  let x = 185; for (let i = 0; i < 20; i++) x = L.convW(x, i % 2, !(i % 2)); assert.equal(x, 185, 'twenty switches');
+});
+test('this week across a clock change (New York, a 169 h and a 167 h week)', () => {
+  const was = process.env.TZ; process.env.TZ = 'America/New_York';
+  try {
+    const sunLate = [{ id: 'a', o: new Date(2026, 10, 1, 23, 30).getTime(), x: 'bp:100x5' }];       // Sunday Nov 1, the day the clocks go back
+    if (new Date(2026, 10, 2).getTime() - new Date(2026, 9, 26).getTime() === 169 * 3600e3) {     // (time zones known to this node)
+      assert.equal(L.weekOf(sunLate, new Date(2026, 9, 29, 12).getTime(), LIB).n, 1, 'Sunday 23:30 in its week');
+      const monEarly = [{ id: 'b', o: new Date(2026, 2, 9, 0, 30).getTime(), x: 'bp:100x5' }];     // Monday after the clocks went forward
+      assert.equal(L.weekOf(monEarly, new Date(2026, 2, 5, 12).getTime(), LIB).n, 0, 'Monday 0:30 not in the week before');
+      assert.equal(L.weekOf(monEarly, new Date(2026, 2, 9, 12).getTime(), LIB).n, 1);
+    }
+  } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
 });
 test('years of workouts fit in 190 KB', () => {
   const r = K.rng('years'), w = [], ex = L.LIB.filter(e => e.q !== 't').map(e => e.id);
