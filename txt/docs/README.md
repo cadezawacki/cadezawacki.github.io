@@ -583,11 +583,8 @@ page.** What is new comes in afterwards:
   change shows on the second reload.
 
 **A page that is opened** comes from a second copy of `txt.html` that the worker
-makes, with its two big scripts as files (`./__cade/txt-<hash>.js`; `splitPage` in
-`sw.js`): the start picture (section 15) is on the screen before the browser has
-read the rest, and Chrome keeps the compiled code of script files, but not of
-scripts inside a page. They exist only in the cache. Whenever one is missing, the
-page is served whole.
+makes for the first frame's sake: the start page (section 15). It and its files exist
+only in the cache. Whenever one of them is missing, the page is served whole.
 
 ---
 
@@ -607,6 +604,8 @@ node txt/core/sw-offline.test.js
 node txt/core/startpic.test.js
 # (if you DID edit how rooms are synced, section 16) two devices, bad connections
 node txt/core/sync.test.js
+# (if you DID edit the spelling) the dictionary
+node txt/core/spell.test.js
 # (if you DID edit txt.html) every inline <script> still parses?
 node -e "const h=require('fs').readFileSync('txt.html','utf8');[...h.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].forEach((m,i)=>{try{new Function(m[1])}catch(e){console.log('ERR',i,e.message)}});console.log('checked')"
 ```
@@ -665,14 +664,31 @@ order (search `txt.html` for "STARTING UP"):
 3. the plugins that change the editor, together, in one step. Now the page looks
    like the picture, and the picture goes (`_startShown`);
 4. the sync library, when sync is set up; then the room connects;
-5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling
-   (in a worker of its own).
+5. once the page is idle (`_whenIdle`): eager widgets, device plugins, spelling.
+
+**The start page.** A browser may run all of a page's scripts before it draws anything
+(Safari does, unless reading the page takes it longer than a frame). So `sw.js` ("the
+start page") makes another one of `txt.html`, which the first frame needs nothing but:
+
+- of the `<head>` everything but its script, and of the app's style (`<style data-app>`)
+  only the rules above the mark `up to here before the first frame`: the colors, `<html>`,
+  `<body>`. A rule that says something about `<html>` or `<body>` themselves goes above it,
+  or everything is laid out twice;
+- the start picture, ready to be drawn, with the fonts it uses;
+- all the rest in a `<template>`, put in place piece by piece once that frame is on the
+  screen; the two big scripts as files (`./__cade/txt-<hash>.js`), of which Chrome keeps
+  the compiled code.
+
+It lies in a small cache of its own (`cade-start`), from which Chrome and newer Safaris
+take the plain address without waking the worker. `sw-offline.test.js` puts the real one
+together again and compares it with `txt.html`.
 
 **The start picture.** The scripts need a moment, on a phone half a second and more.
 `txt/core/startpic.js` saves what is on the screen (markup, the style rules it uses,
 the first lines of the note) once the page is idle, after changes and when the app is
-put away; the first script in `<body>` puts it up at the next start, in the theme of
-the day and with the note's text as it is now. It should look exactly like the page
+put away: into the start page, and into `localStorage`. The first script in `<body>`
+looks at the next start whether it is still right (the room, the theme, the note's text
+as it is now), and otherwise puts up another. It should look exactly like the page
 underneath, so:
 
 - a bar or button that is always on the screen and sits directly in `<body>` belongs
@@ -691,6 +707,9 @@ What keeps it that way:
   `await Cade.zipLib()`. Never a `<script src>` in the `<head>`.
 - **An eager widget's `entry` is a small boot file.** The rest loads when the
   widget is opened.
+- **Memory counts as well.** A phone closes the apps that need the most first, and the
+  next look at the app is a cold start. Big data is kept in the form that is used, not in
+  the one it came in (`txt/core/spell.js`: a dictionary in 2 MB instead of 60).
 - **Don't ask for sizes while the page starts** (`innerWidth`, `offsetHeight`,
   `getBoundingClientRect`, `visualViewport.height`, `document.fonts.ready`): each
   makes the browser lay out a half-built page. Wait for `_firstPaint` or a

@@ -74,7 +74,7 @@
     }
 
     function bucketKind(name) {
-      if (/^cade-v\d+$/.test(name)) return 'app';
+      if (/^cade-(v\d+|start)$/.test(name)) return 'app';   // (cade-start: the page the app opens with)
       if (name === HD_BUCKET) return 'hd';
       return 'other';
     }
@@ -84,11 +84,10 @@
     // update is installing/waiting the two newest are both live, so nothing
     // is offered then.
     function appBuckets(names, pending) {
-      var app = names.filter(function (n) { return bucketKind(n) === 'app'; })
-        .map(function (n) { return { name: n, v: parseInt(n.slice(6), 10) }; })
-        .sort(function (a, b) { return b.v - a.v; });
-      if (pending) return { keep: app.map(function (a) { return a.name; }), old: [] };
-      return { keep: app.slice(0, 1).map(function (a) { return a.name; }), old: app.slice(1).map(function (a) { return a.name; }) };
+      var app = names.filter(function (n) { return /^cade-v\d+$/.test(n); })
+        .sort(function (a, b) { return b.slice(6) - a.slice(6); });
+      var start = names.filter(function (n) { return n === 'cade-start'; });
+      return pending ? { keep: app.concat(start), old: [] } : { keep: app.slice(0, 1).concat(start), old: app.slice(1) };
     }
     function knownSize(url) {
       for (var i = 0; i < KNOWN.length; i++) if (KNOWN[i][0].test(url)) return KNOWN[i][1];
@@ -1162,6 +1161,7 @@
   function bucketLabel(B) {
     if (B.kind === 'app') return B.current ? 'offline app' : 'old app version';
     if (B.kind === 'hd') return 'HD voices';
+    if (B.name === 'cade-words') return 'spelling dictionary';
     return B.name;
   }
 

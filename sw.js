@@ -54,6 +54,7 @@ const PRECACHE = [
   './assets/cade-dialog.js',
   './txt/core/keymap.js',
   './txt/core/settings-ui.js',
+  './txt/core/spell.js',
   './txt/core/startpic.js',
   // Plain-language matching for txt.html's Ctrl+K palette (loaded on first open).
   './txt/widgets/intent/intent-core.js',
@@ -830,9 +831,9 @@ let _asked = 0;
 async function opened() {
   const start = await caches.open(START).then(c => c.match(TXT));
   if (!start || start.headers.get(VERSION) !== String(CACHE_VERSION)) await makeStart();   // (taking over was cut short)
-  if (Date.now() - _asked < 60000) return;
   const cache = await caches.open(CACHE_NAME), r = await cache.match(TXT);
-  if (r) await checkPage(cache, './txt.html', r, true);
+  if (r && Date.now() - _asked < 60000) return;
+  await checkPage(cache, './txt.html', r, true);   // (it is missing after "Reset this device")
   try { await self.registration.update(); } catch {}
 }
 

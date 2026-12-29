@@ -33,10 +33,12 @@ test('buckets', function () {
   assert.strictEqual(L.bucketKind('cade-tts-hd-v1'), 'hd');
   assert.strictEqual(L.bucketKind('cade-project-v3'), 'other');
   assert.strictEqual(L.bucketKind('cade-v'), 'other');
+  assert.strictEqual(L.bucketKind('cade-start'), 'app');
   var names = ['cade-v9', 'cade-tts-hd-v1', 'cade-v121', 'cade-v120', 'cade-cdn-x'];
   assert.deepStrictEqual(L.appBuckets(names, false), { keep: ['cade-v121'], old: ['cade-v120', 'cade-v9'] });
   assert.deepStrictEqual(L.appBuckets(names, true), { keep: ['cade-v121', 'cade-v120', 'cade-v9'], old: [] });
   assert.deepStrictEqual(L.appBuckets(['x'], false), { keep: [], old: [] });
+  assert.deepStrictEqual(L.appBuckets(['cade-v9', 'cade-start', 'cade-v10'], false), { keep: ['cade-v10', 'cade-start'], old: ['cade-v9'] });
 });
 
 test('known sizes + voices', function () {
