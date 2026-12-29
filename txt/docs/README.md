@@ -74,6 +74,8 @@ in subfolders. Single-file modules are allowed but a folder is the convention.
 
 Real, working examples to read and copy from:
 - Widget: `txt/widgets/breakout/breakout.js`, `txt/widgets/snake/snake.js`
+- Widget on the widget kit (phone first): `txt/widgets/colorpour/colorpour.js` (a game),
+  `txt/widgets/flashcards/flashcards.js` (a utility)
 - Widget using the room system (`Cade.roomsApi`) + a synced blob: `txt/widgets/calendar/calendar.js`
 - Widget with core shims + module-registered settings: `txt/widgets/timer/timer.js`
 - Script pack (many scripts, one file): `txt/scripts/pack-lines/pack-lines.js`
@@ -147,6 +149,12 @@ A module file **must** be:
 
 A widget is a launchable tool — usually a floating panel. It shows up in the
 Ctrl+K palette and opens when selected.
+
+The steps below show what a widget is made of. A new one is best built on the
+**widget kit** (`"kit": true`; `cade-api.md`, “The widget kit”): its panel fits a
+phone, a desktop, its own window and its own page, and sheets, buttons, icons,
+sounds, saving and dragging are there and look the same everywhere. Start from
+`widgets/colorpour` (a game) or `widgets/flashcards` (a utility).
 
 ### 5.1 Create `txt/widgets/hello/hello.js`
 
@@ -515,6 +523,8 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "needs": true,                 // widget: every script and style in `precache` is
                                      // asked for as soon as it opens, so fetch them along
                                      // with the entry (a list: only these are)
+      "kit": true,                   // widget: built on the widget kit (window.CadeKit),
+                                     // which is loaded before its entry
       "settingKey": "plugins.foo",   // plugin only: gates load behind a toggle
       "section": "Editor",           // plugin only: Settings section for the toggle
       "default": false,              // plugin only: initial toggle value
@@ -604,6 +614,8 @@ node txt/core/sw-offline.test.js
 node txt/core/startpic.test.js
 # (if you DID edit how rooms are synced, section 16) two devices, bad connections
 node txt/core/sync.test.js
+# (if you DID edit the widget kit) its part without a page
+node txt/core/widget-kit.test.js
 # (if you DID edit the spelling) the dictionary
 node txt/core/spell.test.js
 # (if you DID edit txt.html) every inline <script> still parses?

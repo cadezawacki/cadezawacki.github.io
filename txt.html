@@ -4350,6 +4350,7 @@ window.Cade = (function () {
     get Settings() { return window.Settings; },
     get dialog() { return window.CadeDialog; },   // assets/cade-dialog.js — dialogs, combos, controls
     get keymap() { return window.CadeKeymap; },   // txt/core/keymap.js — hotkeys, steps, macros
+    get kit() { return window.CadeKit; },         // txt/core/widget-kit.js — for widgets with "kit": true
     // Drag list rows between sections (mouse: press + move; touch: hold, then drag). See _rowDrag.
     rowDrag(opts) { return window.__cadeRowDrag ? window.__cadeRowDrag(opts) : null; },
     // ---- UI helpers ----
@@ -10004,7 +10005,8 @@ function loadModule(m) {
   const entry = './txt/' + m.entry;
   const baseURL = './txt/' + m.entry.replace(/[^/]+$/, ''); // folder of the entry file
   window.Cade._setCurrent({ id: m.id, baseURL });
-  const p = loadScriptOnce(entry).catch(err => { _moduleLoads.delete(m.id); throw err; });
+  const p = (m.kit ? _widgetKit().then(() => { window.Cade._setCurrent({ id: m.id, baseURL }); return loadScriptOnce(entry); }) : loadScriptOnce(entry))
+    .catch(err => { _moduleLoads.delete(m.id); throw err; });
   _moduleLoads.set(m.id, p);
   // Its files may have just been cached (stale-while-revalidate): refresh the dots.
   if (m.type === 'widget') p.then(() => setTimeout(() => { try { _offChanged(); } catch {} }, 2500), () => {});
@@ -10026,7 +10028,19 @@ function _sendFor(files) {
 }
 function _moduleNeeds(m) {
   const all = Array.isArray(m.precache) ? m.precache.filter(f => /\.(js|css)$/.test(f)) : [];
-  return [m.css].concat(Array.isArray(m.needs) ? m.needs : m.needs ? all : []);
+  return [m.css].concat(m.kit && !window.CadeKit ? ['core/widget-kit.css', 'core/widget-kit.js', m.entry] : [], Array.isArray(m.needs) ? m.needs : m.needs ? all : []);
+}
+
+// "kit": true in the manifest: a widget built on the widget kit (window.CadeKit:
+// panel, sheets, sounds, saving …). The kit is there before the widget's own file
+// runs, and its styles before the widget's own.
+let _kitLoad = null;
+function _widgetKit() {
+  if (!_kitLoad) {
+    _loadCSSOnce('./txt/core/widget-kit.css');
+    _kitLoad = loadScriptOnce('./txt/core/widget-kit.js').catch(e => { _kitLoad = null; throw e; });
+  }
+  return _kitLoad;
 }
 
 // The dictionary comes with ./txt/core/spell.js: made of files from a CDN (the service

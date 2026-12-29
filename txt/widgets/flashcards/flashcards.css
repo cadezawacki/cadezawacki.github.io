@@ -1,0 +1,60 @@
+/* Flashcards (the rest is the kit's: txt/core/widget-kit.css) */
+.flashcards .fc-page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.flashcards .fc-start { display: flex; flex-direction: column; gap: 8px; width: min(260px, 100%); margin-top: 6px; }
+.flashcards .fc-name { font-weight: 600; }
+.flashcards .fc-due { min-width: 26px; height: 22px; padding: 0 7px; border-radius: 11px; background: var(--ck-soft); color: var(--accent); font-size: 12px; line-height: 22px; text-align: center; }
+.flashcards .ck-row > .ck-i { width: 16px; height: 16px; color: var(--text-faint); }
+.flashcards .fc-when { flex: none; font-size: 12px; color: var(--text-muted); }
+.flashcards .fc-head { display: flex; align-items: center; gap: 4px; flex: none; margin: -4px -4px 0; }
+.flashcards .fc-head .ck-h { flex: 1 1 auto; }
+.flashcards .fc-form { display: flex; flex-direction: column; gap: 12px; }
+.flashcards .fc-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.flashcards .fc-line select { width: 150px; }
+.flashcards .fc-paste { flex: 1 1 120px; min-height: 120px; font: 500 13px/1.5 var(--font-mono); }
+.flashcards .fc-count { display: flex; align-items: baseline; gap: 10px; min-height: 20px; color: var(--text-muted); }
+.flashcards .fc-count b { flex: none; color: var(--accent); }
+
+/* the next days */
+.flashcards .fc-ahead { flex: none; display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: var(--ck-line); }
+.flashcards .fc-ahead > div { display: flex; align-items: flex-end; gap: 6px; height: 62px; }
+.flashcards .fc-ahead i { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font-style: normal; font-size: 10px; line-height: 1; color: var(--text-muted); }
+.flashcards .fc-ahead b { font-weight: 600; }
+.flashcards .fc-ahead s { width: 100%; max-width: 34px; border-radius: 3px 3px 0 0; background: var(--border); }
+.flashcards .fc-ahead i.on s { background: var(--accent); }
+.flashcards .fc-ahead u { text-decoration: none; }
+.flashcards .ck-low .fc-ahead, .flashcards.ck-low .fc-ahead { display: none; }
+
+/* a card */
+.flashcards .fc-bar { flex: 1 1 auto; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.flashcards .fc-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .2s; }
+.flashcards .fc-left { min-width: 26px; padding-left: 8px; font-size: 13px; text-align: right; color: var(--text-muted); }
+.flashcards .fc-stage { position: relative; flex: 1 1 0; min-height: 0; perspective: 1100px; cursor: pointer; }
+.flashcards .fc-card { position: absolute; inset: 0; transition: transform .16s var(--ck-ease); }
+.flashcards .fc-face {
+  position: absolute; inset: 0; display: flex; overflow: auto; padding: 20px; border: var(--ck-line); border-radius: 16px; background: var(--surface-2); text-align: center;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; transition: transform .28s var(--ck-ease); overflow-wrap: anywhere; touch-action: pan-y;
+}
+.flashcards .swap, .flashcards .swap .fc-face { transition: none; }
+.flashcards .fresh { animation: fc-in .2s var(--ck-ease); }
+@keyframes fc-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.flashcards .fc-face > div { margin: auto; max-width: 100%; }
+.flashcards .fc-face.back { transform: rotateY(180deg); border-color: var(--ck-soft-line); }
+.flashcards .turned .fc-face.front { transform: rotateY(-180deg); }
+.flashcards .turned .fc-face.back { transform: none; }
+.flashcards .fc-face[data-size="xl"] { font-size: 32px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; }
+.flashcards .fc-face[data-size="l"] { font-size: 23px; font-weight: 600; line-height: 1.3; }
+.flashcards .fc-face[data-size="m"] { font-size: 18px; line-height: 1.45; }
+.flashcards .fc-face[data-size="s"] { font-size: 15px; line-height: 1.5; text-align: left; }
+.flashcards .fc-face small { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: 0; color: var(--text-muted); }
+.flashcards .fc-face code { padding: 1px 6px; border-radius: 5px; background: var(--surface-hover); font: .85em var(--font-mono); }
+.flashcards .fc-stamp { position: absolute; top: 18px; padding: 5px 12px; border: 2px solid; border-radius: 8px; font-size: 15px; font-weight: 700; pointer-events: none; background: var(--surface); }
+.flashcards .fc-stamp.l { right: 18px; color: var(--error); opacity: var(--l, 0); transform: rotate(9deg); }
+.flashcards .fc-stamp.r { left: 18px; color: var(--success); opacity: var(--r, 0); transform: rotate(-9deg); }
+.flashcards .fc-foot { display: flex; gap: 6px; flex: none; }
+.flashcards .fc-foot .ck-b { min-height: 52px; font-size: 15px; }
+.flashcards .fc-foot .ck-b.sq { width: 52px; }
+.flashcards .fc-foot .ck-tool { min-height: 52px; font-size: 13px; color: var(--text); }
+.flashcards .fc-foot small { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.flashcards .fc-foot .g0 { color: var(--error); }
+.flashcards .fc-foot .g2 { background: var(--ck-soft); border-color: var(--ck-soft-line); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .flashcards .fc-face { transition: none; } }

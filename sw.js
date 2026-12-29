@@ -56,6 +56,9 @@ const PRECACHE = [
   './txt/core/settings-ui.js',
   './txt/core/spell.js',
   './txt/core/startpic.js',
+  // What widgets with "kit": true are built on.
+  './txt/core/widget-kit.js',
+  './txt/core/widget-kit.css',
   // Plain-language matching for txt.html's Ctrl+K palette (loaded on first open).
   './txt/widgets/intent/intent-core.js',
   // Sync conflicts: three-way merge + the line-by-line merge screen (loaded when needed).

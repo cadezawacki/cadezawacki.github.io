@@ -399,6 +399,109 @@ Mirror widget (`txt/widgets/mirror/`).
 per-module context right before injecting your script; that's why `loadCSS` /
 `asset` must be used during synchronous module load.
 
+## The widget kit — `window.CadeKit` (`txt/core/widget-kit.js` + `.css`)
+
+For widgets made for the phone first: a panel that fills the screen under the menu
+bar on a phone and has its own size on a desktop, sheets, menus, buttons, sounds,
+icons, saving that merges, dragging, camera and microphone. A manifest entry with
+`"kit": true` has it: core loads both files before the widget's own (`K` is there when
+the widget's file runs; its styles come later and win). Nothing of it loads at a start
+of the app. Models to copy: `widgets/colorpour` (a game on a canvas) and
+`widgets/flashcards` (a utility with pages and forms).
+
+```js
+const NODE = typeof module === 'object' && !!module.exports;
+const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
+// … rules without a page … then: if (NODE) { module.exports = Game; return; }
+```
+
+### Without a page (also in node)
+
+| | |
+|---|---|
+| `K.clamp(v, a, b)`, `K.pad(7)` → `'07'`, `K.fit(w, h, cols, rows, max)` | the largest square (px) of which cols × rows fit |
+| `K.rng(seed)` | repeatable chance from a text or number: `r()` 0 … 1, `r.int(n)`, `r.pick(list)`, `r.shuffle(list)`; `K.hash(text)`, `K.uid()` |
+| `K.dayKey(date?)` | `'2026-12-29'`, the local day; `K.dayNo(key)` ↔ `K.dayOf(no)`; `K.streak({ day: true … }, today?)` → `{ cur, best }` |
+| `K.clock(ms, tenths?)` `K.num(n, digits?)` `K.plural(3, 'move')` `K.ago(time)` | `1:05`, `1,234.5`, `3 moves`, `5 min ago` |
+| `K.same(a, b)` | equal content |
+| `K.mergeRows(a, b, goneA, goneB)` | records `{ id, u: time of the last edit, o: place }` of two devices → `{ rows, gone }`: the newer edit wins, a deleted one (`gone[id] = when`) stays deleted |
+
+### The panel: `const F = K.panel({ … }); if (!F) return;`
+
+`null` means it was open (now closed) or minimized (now back). Options:
+
+| | |
+|---|---|
+| `id`, `title`, `html`, `cls` | the panel is `#<id>-panel`; `html` goes into its root `div.ck.<id>` |
+| `size: [430, 660]` | on a desktop; on a phone it takes the screen |
+| `game: true` | the panel owns the screen (`Cade.markGamePanel`): no editor, no selecting. Not with text fields |
+| `head: [{ id, icon, title, run }]` | buttons in the title bar: two at most, a phone is narrow. `F.head.<id>` is the button |
+| `more: () => [{ label, icon, run, on, off, danger }, '-', null]` | behind ⋯ (`on`: a switch; `off`: greyed) |
+| `help: '<p>…</p>'`, `helpTitle` | “How to play” behind ⋯; `F.help()` opens it |
+| `sound: true` | a sound switch behind ⋯, off until turned on; `F.play('pop')` obeys it |
+| `keys(k, e)` → true if used | `'a'`, `' '`, `'Enter'`, `'ArrowUp'`, and `'undo'`/`'redo'` for Ctrl+Z/Ctrl+Y; not while typing, a sheet is open or the panel is minimized |
+| `back()` → true if used | Escape when nothing is open; otherwise it closes the panel |
+| `layout(w, h)` | the root has this size now: place and draw. First called just before the first picture, then on rotation, keyboard, resizing, snapping, its own window |
+| `save()`, `pause()`, `resume()`, `close()` | save: minimized, hidden or closed. pause/resume: also while a sheet is open |
+
+What comes with the frame is gone when the panel closes:
+
+| | |
+|---|---|
+| `F.root`, `F.panel`, `F.q(sel)`, `F.qa(sel)`, `F.w`, `F.h`, `F.touch`, `F.open`, `F.min`, `F.busy` (a sheet is open) | |
+| `F.on(target, 'a b', fn, opt)`, `F.later(fn, ms)`, `F.every(fn, ms)`, `F.stop(timer)`, `F.off(fn)`, `F.onTheme(fn)` | listeners, timers, anything to undo at the end |
+| `F.acts({ undo() {}, … })` | clicks on `data-act="undo"` |
+| `L = F.loop((dt, t) => …, start?)`, `L.start()`, `L.stop()` | a picture loop (dt in seconds, 0.05 at most); stands still while minimized, hidden or under a sheet. Stop it when nothing moves |
+| `F.tween(ms, k => …, done)` → `{ end() }` | one movement, k from 0 to 1, eased; at once with reduced motion |
+| `F.sheet({ title, html \| node, buttons, mid, full, stay, live, closed })` → `{ body, q, qa, go, close() }` | from the bottom on a phone, in the middle elsewhere. `buttons: [{ label, icon, go, no, run(sheet) }]`: `go` the main one, `no` a dangerous one, `run` returning false keeps it open. `F.unsheet()` closes all |
+| `F.confirm({ title, text, ok, no })` → Promise(true/false) | only for what can't be taken back; otherwise do it and offer Undo: |
+| `F.snack('Milk removed', 'Undo', fn)` | at the bottom for 5 s |
+| `F.flash(text, ms)` | a word over the widget for a moment |
+| `F.coach(text, key)`, `F.coach.done()` | one line of help until it was understood, once in a lifetime |
+| `F.result({ title, stars, rows: [[name, value, newBest]], html, buttons, party })` | the end of a game |
+| `F.menu(button, items)`, `F.help()`, `F.confetti()`, `F.say(text)` (screen readers), `F.buzz(ms)`, `F.close()` | |
+| `C = F.canvas(node)`, `C.size(w, h)`, `C.clear()` → 2D context | sharp on every screen; draw in CSS pixels |
+| `F.awake(true)` | the screen stays on |
+| `F.camera(video, { front })`, `F.mic()` → Promise | the error's `.say` is a sentence for the user |
+| `F.follow(data, fn)` | see `K.data`: fn when another device changed it |
+| `F.peek = () => ({ … })` | what tests may look at: `CadeKit.frame('hello').peek()` |
+
+### Keeping things
+
+- `D = K.data(id, { clean(raw), merge(a, b) })`: the same on all devices (`Cade.syncedBlob`,
+  up to about 190 KB) and in all open tabs. `clean` makes a sound state of anything, `{}`
+  included; `merge` puts two states together, the same for (a, b) and (b, a) (`K.mergeRows`,
+  or the better of both). Change `D.state`, then `D.save()` (`D.saveSoon()` while something
+  moves). `{ sync: false }`: only on this device. Pictures go to `Cade.idbStore`.
+- `P = K.prefs(id, { size: 5 })`: small choices and the game at hand, on this device: `P.size`, `P.set('size', 6)`.
+- `K.daily(id, '2:31')`: a daily is done, for the Daily Hub (`{ failed: true }`: not solved).
+
+### On the page
+
+- `K.icon(name)` (names: `K.icons`), `K.stars(2)`, `K.el(tag, attrs, children)`, `K.esc(text)`.
+- `K.seg({ options: [[value, label, icon?]], value, onChange })`, `K.toggle({ label, value, onChange })`,
+  `K.stepper({ value, min, max, step, show, onChange })` (repeats while held) → nodes; `.value`, `.set(v)`.
+- `K.drag(el, { down(p), move(p), up(p), cancel(p), many })` → `off()`: finger or mouse, `p` = `{ x, y, dx, dy, vx, vy, t, moved }`,
+  `moved` false: a tap. Give `el` the class `ck-hold` (`touch-action: none`).
+- `K.colors()`: the theme's colors for a canvas (`dark, bg, surface, text, muted, border, accent, error, success, font, blue.bg …`);
+  `K.hues`: twelve that can be told apart in both themes; `K.mix(a, b, t)`, `K.alpha(c, a)`, `K.rr(g, x, y, w, h, r)`.
+- `K.sound(name, { up, loud, after })`: `tap pick put move pop clear combo bad card flip slide pour roll thud hit tick tock coin star go ring goal win lose`.
+- `K.toast(text, kind)`, `K.copy(text)`, `K.share({ title, text, url, files })`, `K.give(blob, name)` (a file for the
+  user), `K.pick({ accept, camera, many })` → files; `K.motion()` (from a tap: iOS asks) → `'granted'`; `K.still()`
+  (no motion wanted), `K.coarse()` (a finger).
+
+### Classes
+
+Root: a column. `ck-stage` (a board) or `ck-scroll` (a list) takes the room that is left; sideways on a
+phone the parts around the stage stand beside it. `ck-stats` > `ck-stat` > `ck-k` (small label) + `ck-v` (value);
+`ck-bar` > `ck-tool` (icon over a word, at the bottom, for the thumb); `ck-b` (`go`, `no`, `soft`, `bare`, `sq`, `sm`,
+`full`), `ck-btns` (a row of them), `ck-seg` (`tabs`: pages), `ck-chips` (`line`: scrolls sideways) > `ck-chip`,
+`ck-in` (fields: 16px on a phone, or iOS zooms), `ck-field`, `ck-fields`, `ck-range`, `ck-list` > `ck-row` > `main` + `sub`,
+`ck-card`, `ck-empty`, `ck-cells` > `ck-cell` (`done`, `aria-current`), `ck-cut`, `ck-num`, `ck-hold`. On the root:
+`ck-wide` (sideways), `ck-low` (little height); on the panel `ck-touch`. Pressed: `aria-pressed="true"`. Colors `--ck-1` … `--ck-12`.
+
+---
+
 ## Theme CSS variables (use these in module CSS)
 `--bg`, `--surface`, `--surface-hover`, `--surface-2`, `--text`, `--text-muted`,
 `--text-faint`, `--border`, `--accent`, `--accent-bg`, `--success`,
