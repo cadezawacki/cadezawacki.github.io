@@ -1758,7 +1758,7 @@
         '<h2>Features</h2>' + s.res.map(r => '<p><b>' + e2(r.n) + '</b> ' + (r.max === 99 ? '∞' : r.max) + '</p>').join('') + '<p>' + s.features.map(f => e2(f.n)).join(' · ') + '</p>' +
         '<h2>Equipment</h2><p>' + e2([ch.armor, ch.shield ? 'Shield' : '', ch.weapons.join(', '), ch.inv.map(i => i.n + (i.q > 1 ? ' ×' + i.q : '')).join(', ')].filter(Boolean).join(' · ')) + '</p><p>' + ['pp', 'gp', 'ep', 'sp', 'cp'].map(k => ch.coins[k] + ' ' + k).join(' · ') + '</p>' +
         (ch.notes ? '<h2>Notes</h2><p>' + e2(ch.notes).replace(/\n/g, '<br>') + '</p>' : '') + '</body></html>';
-      const fr = el('iframe', { style: 'position:fixed;right:0;bottom:0;width:0;height:0;border:0', 'aria-hidden': 'true' });
+      const fr = el('iframe', { style: 'position:fixed;right:0;bottom:0;width:0;height:0;border:0', 'aria-hidden': 'true', 'data-cade-layer': '' });
       document.body.append(fr);
       const w = fr.contentWindow; w.document.open(); w.document.write(html); w.document.close();
       F.later(() => { try { w.focus(); w.print(); } catch (e) { K.toast('Could not open printing', 'error'); } F.later(() => fr.remove(), 1500); }, 150);
