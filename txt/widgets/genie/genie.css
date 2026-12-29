@@ -94,7 +94,10 @@
 
 /* desktop, and the phone on its side: the picture left, the play right */
 .ck.genie.ck-wide { --ck-side: max(320px, 38%); }
-.ck.genie.ck-wide > .g-pane { flex: 1 1 auto; min-height: 0; overflow: auto; justify-content: flex-end; }
+.ck.genie.ck-wide > .g-pane { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.ck.genie.ck-wide > .g-pane > :first-child { margin-top: auto; }
+.ck.genie.ck-wide > .g-tabs { flex-wrap: nowrap; margin-top: 0; }
+.ck.genie.ck-wide > .g-tabs > .ck-tool { flex: 1 1 0; }
 .genie.ck-wide .g-q { font-size: 22px; }
 .genie.ck-low .g-q { font-size: 19px; height: 2.6em; }
 .genie.ck-low .g-ans .ck-b { min-height: 50px; font-size: 18px; }
@@ -107,5 +110,28 @@
 .genie.ck-low .g-tally { min-height: 30px; }
 .genie.ck-wide.ck-low .g-tabs .ck-tool span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .genie.ck-wide.ck-low .g-tabs .ck-tool { min-height: 44px; }
-.genie.ck-low .g-last { min-height: 20px; }
+.genie.ck-low .g-last { display: none; }
+.genie.ck-low .g-pane { gap: 6px; }
 @media (max-width: 340px) { .genie .g-q { font-size: 20px; } .genie .g-qb { font-size: 14px; min-height: 54px; } .genie .g-num { font-size: 40px; } .genie .g-ans .ck-b { min-height: 58px; } }
+/* short phones: everything a little tighter, the picture keeps its room */
+@media (max-height: 660px) {
+  .genie .g-pane { gap: 6px; }
+  .genie .g-stage { min-height: 120px; }
+  .genie .g-q { font-size: 19px; height: 2.6em; }
+  .genie .g-q.g-name { font-size: 25px; }
+  .genie .g-ans .ck-b { min-height: 52px; font-size: 19px; }
+  .genie .g-ans2, .genie .g-ans2 .ck-b { min-height: 44px; }
+  .genie .g-count { min-height: 40px; } .genie .g-num { font-size: 34px; } .genie .g-num.g-it { font-size: 24px; }
+  .genie .g-six { min-height: 156px; gap: 6px; } .genie .g-six.g-few { min-height: 104px; }
+  .genie .g-qb { min-height: 48px; padding: 5px 8px 5px 10px; font-size: 14px; }
+  .genie .g-tally { min-height: 28px; }
+  .genie .g-count2 { min-height: 20px; }
+  .genie .g-last { min-height: 20px; }
+  .genie .g-type { min-height: 44px; }
+  .genie[data-mode="you"] .g-stage, .genie[data-mode="daily"] .g-stage { min-height: 72px; }
+  .genie .g-last.g-hint { display: none; }
+}
+.genie .g-qb { padding-right: 22px; }
+.ck-touch .genie .g-qb { padding-right: 10px; }
+.genie.ck-low .g-six .g-qb:nth-child(n+5) { display: none; }
+.genie.ck-low .g-six { min-height: 0; }

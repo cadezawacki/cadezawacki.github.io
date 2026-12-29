@@ -26,7 +26,7 @@
     return { includes: k => { const e = i++; return ks.includes(k) || (brand != null && KB.val(e, brand) === M.YES); } };
   }
   function startGame(KB, o, rnd) {
-    return M.game(KB, { kinds: kindsOf(KB, o.topic), limit: o.limit || 20, known: o.known || null, common: !!o.common }, rnd);
+    return M.game(KB, { kinds: kindsOf(KB, o.topic), limit: o.limit || 20, known: o.known || null, common: !!o.common, guesses: o.guesses == null ? 3 : o.guesses }, rnd);
   }
   // "it", "they", or "they" in the past: by the chances of somebody, and of somebody alive
   function whoOf(KB, G) {
@@ -37,7 +37,8 @@
   // the four answers on the screen → the mind's five (yes, probably, don't know, probably not, no)
   const ANSWERS = [['yes', 'Yes', 0], ['no', 'No', 4], ['sort', 'Sort of', 1], ['dunno', 'Don\u2019t know', 2]];
   // the first question, there before the mind is read (a question of the core every part shares)
-  const FIRST = { tag: 'face', text: 'Does it have a face?' };
+  // The first question is there before the mind is read: one of these
+  const FIRST = [['face', 'Does it have a face?'], ['someone', 'Is it somebody, with a name of its own?'], ['moves', 'Does it move by itself?'], ['hand', 'Can you lift it with one hand?'], ['madeup', 'Is it made up, from a story or a legend?']].map(x => ({ tag: x[0], text: x[1] }));
 
   // =========================================================================
   // You guess: it has something in mind, you ask, the number of what it could be falls
@@ -186,8 +187,9 @@
     const o = clean(JSON.parse(JSON.stringify(a))); b = clean(b);
     Object.keys(b.known).forEach(id => { o.known[id] = Math.max(o.known[id] || 0, b.known[id]); });
     ['genie', 'you', 'streak', 'best'].forEach(k => { o.tally[k] = Math.max(o.tally[k], b.tally[k]); });
-    if (b.hunt.n > o.hunt.n) { const best = o.hunt.best && b.hunt.best ? Math.min(o.hunt.best, b.hunt.best) : o.hunt.best || b.hunt.best; o.hunt = Object.assign({}, b.hunt, { best }); }
-    else if (b.hunt.best && (!o.hunt.best || b.hunt.best < o.hunt.best) && b.hunt.n === o.hunt.n) o.hunt.best = b.hunt.best;
+    const best = o.hunt.best && b.hunt.best ? Math.min(o.hunt.best, b.hunt.best) : o.hunt.best || b.hunt.best;
+    if (b.hunt.n > o.hunt.n || (b.hunt.n === o.hunt.n && (b.hunt.won > o.hunt.won || (b.hunt.won === o.hunt.won && b.hunt.qs < o.hunt.qs)))) o.hunt = Object.assign({}, b.hunt);
+    o.hunt.best = best;
     Object.keys(b.days).forEach(d => { const x = o.days[d], y = b.days[d]; o.days[d] = !x ? y : x.won && y.won ? (x.q <= y.q ? x : y) : x.won ? x : y.won ? y : x.q >= y.q ? x : y; });
     // what it was taught: the newer of each, removed stays removed
     const gone = Object.assign({}, o.own.gone); Object.keys(b.own.gone).forEach(k => { gone[k] = Math.max(gone[k] || 0, b.own.gone[k]); });
@@ -693,14 +695,14 @@
     // GG.phase: ask · drum (the second before the guess) · guess · won · lost (what was it?) · teach · done
     function genieStart(restore) {
       ++thinkNo; shown = null; ghosts = [];
-      GG = { topic: restore ? restore.topic : P.topic, seed: restore ? restore.seed : 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), log: [], guesses: 0, phase: 'ask', q: null, e: null, pre: null, G: null };
-      look.riseT = 1; look.sureT = 0; Fg.want = 'curious'; bubbleSay('');
-      if (!restore && !KB && GG.topic === 'all') GG.pre = Object.assign({}, Game.FIRST);                // the first question is there before the mind is read
+      GG = { topic: restore ? restore.topic : P.topic, seed: restore ? restore.seed : 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), log: [], phase: 'ask', q: null, e: null, pre: null, G: null };
+      look.riseT = 1; look.sureT = 0; Fg.want = 'curious'; bubbleSay(restore ? '' : 'Think of something.', true);
+      if (!restore && !KB && GG.topic === 'all') GG.pre = Object.assign({}, Game.FIRST[Math.floor(Math.random() * Game.FIRST.length)]);                // the first question is there before the mind is read
       render();
       needKB(D.state.own).then(kb => {
         if (!GG || !F.open) return;
         GG.G = Game.startGame(kb, { topic: GG.topic, known: D.state.known, limit: P.limit }, K.rng(GG.seed));
-        (restore ? restore.log : []).forEach(x => { if (x[0] === 'a') { const q = kb.at(x[1]); if (q != null) { GG.G.answer(q, x[2]); GG.log.push(x); } } else if (x[0] === 'w') { const e = kb.of(x[1]); if (e != null) { GG.G.wrong(e); GG.log.push(x); GG.guesses++; } } });
+        (restore ? restore.log : []).forEach(x => { if (x[0] === 'a') { const q = kb.at(x[1]); if (q != null) { GG.G.answer(q, x[2]); GG.log.push(x); } } else if (x[0] === 'w') { const e = kb.of(x[1]); if (e != null) { GG.G.wrong(e); GG.log.push(x); } } });
         if (GG.pre && GG.pre.a != null) { const q = kb.at(GG.pre.tag); GG.pre = null; if (q != null) { GG.G.answer(q, GG.pre_a); GG.log.push(['a', GG.pre_tag, GG.pre_a]); } }
         if (GG.pre && GG.pre.a == null) { const q = kb.at(GG.pre.tag); GG.pre = null; if (q != null && !GG.log.length) { GG.q = q; GG.phase = 'ask'; closeness(); render(); return; } }
         next();
@@ -723,7 +725,7 @@
     function mood() { const p = look.sureT, n = GG.G.log.length; Fg.arms = null; Fg.want = p > 0.55 ? 'sure' : n > 13 ? 'puzzled' : n % 3 === 2 ? 'count' : 'curious'; if (Fg.want === 'count') Fg.fingers = Math.max(1, Math.min(5, Math.ceil((GG.G.left || 1) / 4))); }
     function answer(a) {
       if (!GG || GG.phase !== 'ask') return;
-      F.coach.done();
+      bubbleSay('');
       const n = GG.log.length;
       if (GG.q == null && GG.pre) {                              // answered before the mind was there: kept for it
         if (GG.pre.a != null) return;
@@ -743,7 +745,7 @@
     function undo() {
       if (!GG || !GG.G || !GG.G.log.length || (GG.phase !== 'ask' && GG.phase !== 'guess')) return;
       ++thinkNo; let x;
-      do { x = GG.G.undo(); GG.log.pop(); if (x && x.guess != null) GG.guesses = Math.max(0, GG.guesses - 1); } while (x && x.q == null && GG.G.log.length);
+      do { x = GG.G.undo(); GG.log.pop(); } while (x && x.q == null && GG.G.log.length);
       GG.e = null; shown = null; look.riseT = 1; Snd.out();
       if (x && x.q != null) { GG.q = x.q; GG.phase = 'ask'; closeness(); mood(); render(); saveState(); } else next();
     }
@@ -769,9 +771,8 @@
     }
     function wrong() {
       if (!GG || GG.phase !== 'guess') return;
-      const e = GG.e; GG.G.wrong(e); GG.log.push(['w', KB.ents[e].id]); GG.guesses++; GG.e = null; shown = null;
-      Snd.grumble(); Fg.want = 'puzzled'; gest.kind = 'shake'; gest.t = 0; bubbleSay(['Hm. Not that.', 'Bah.', 'Close, surely.'][GG.guesses % 3], true);
-      if (GG.guesses >= 3 || GG.G.left <= 0) { lost(); return; }
+      const e = GG.e; GG.G.wrong(e); GG.log.push(['w', KB.ents[e].id]); GG.e = null; shown = null;
+      Snd.grumble(); Fg.want = 'puzzled'; gest.kind = 'shake'; gest.t = 0; bubbleSay(['Close, surely.', 'Hm. Not that.', 'Bah.'][GG.G.guesses % 3], true);
       GG.phase = 'ask'; next();
     }
     // it lost: a bow, and what was it?
@@ -908,7 +909,7 @@
       }
       if (GG.phase === 'guess') {
         const ent = KB.ents[GG.e];
-        return `<p class="g-count2">Guess<b>${GG.guesses + 1}</b>of 3</p><p class="g-q g-name">${K.esc(cap(ent.name))}?</p>
+        return `<p class="g-count2">Guess<b>${4 - GG.G.guesses}</b>of 3</p><p class="g-q g-name">${K.esc(cap(ent.name))}?</p>
           <div class="g-ans"><button class="ck-b g-yes" data-act="right">${K.icon('check')}Yes!</button><button class="ck-b g-no" data-act="wrong">${K.icon('x')}No</button></div>
           <div class="g-ans2"><span></span><span></span><button class="ck-b g-undo" data-act="undo" aria-label="Back one question">${K.icon('undo')}</button></div>`;
       }
@@ -1105,7 +1106,7 @@
       g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5 * e; const p = Fig.sprite(Fig.C.pale); g.drawImage(p, cx - size * 0.8, cy - size * 0.8, size * 1.6, size * 1.6); g.restore();
       g.save(); g.globalAlpha = e; g.translate(cx, cy + (1 - e) * 20); g.scale(0.7 + 0.3 * e, 0.7 + 0.3 * e);
       if (Art && Art.has(S.ent.id)) drawThing(g, S.ent, 0, 0, size);
-      else { const name = cap(M.strip(S.ent.name)), fs = Math.max(16, Math.min(size * 0.3, (W * 0.44) / Math.max(4, name.length) * 1.8)); g.font = 'italic 600 ' + Math.round(fs) + 'px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6dc'; g.shadowColor = 'rgba(160,140,255,.9)'; g.shadowBlur = 18; const words = name.split(' '), lines = []; let cur = ''; words.forEach(w => { if ((cur + ' ' + w).trim().length > 12 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); lines.push(cur); lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.15)); }
+      else { const name = cap(M.strip(S.ent.name)), fs = Math.max(16, Math.min(size * 0.3, (W * 0.44) / Math.max(4, name.length) * 1.8)); g.font = 'italic 600 ' + Math.round(fs) + 'px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff6dc'; g.shadowColor = 'rgba(160,140,255,.9)'; g.shadowBlur = 18; const words = name.split(' '), lines = []; let cur = ''; words.forEach(w => { if ((cur + ' ' + w).trim().length > 12 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }); lines.push(cur); const wide = Math.max(...lines.map(l => g.measureText(l).width)), fit = Math.min(1, W * (tab === 'genie' && W <= H ? 0.42 : 0.36) / wide); g.scale(fit, fit); lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * 1.15)); }
       g.restore();
     }
     function puff(n) { if (still || !W) return; for (let i = 0; i < n; i++) sparks.push({ x: sm.x + (Math.random() - 0.5) * sm.u * 0.3, y: sm.y - sm.u * (0.4 + Math.random() * 0.6), vx: (Math.random() - 0.5) * 60, vy: -30 - Math.random() * 60, t: 0.6 + Math.random() * 0.6, r: 1 + Math.random() * 2, c: ['#cfc6ff', '#9fe8ff', '#ffffff'][i % 3] }); wake(); }
@@ -1135,22 +1136,22 @@
       bubble.classList.toggle('left', left);
     }
 
-    F.peek = () => ({ tab, ready: !!KB, phase: F.root.dataset.phase, gg: GG && { phase: GG.phase, q: GG.q, pre: !!GG.pre, e: GG.e, asked: GG.G ? GG.G.log.length : 0, guesses: GG.guesses, left: GG.G && GG.G.left, name: GG.e != null ? KB.ents[GG.e].name : '' }, hu: HU && HU.H && { kind: HU.kind, count: HU.H.cand.length, used: HU.H.used, left: HU.H.left, won: HU.H.won, over: HU.H.over, six: HU.six.slice(), name: KB.ents[HU.H.e].name }, tally: D.state.tally, hunt: D.state.hunt, today: D.state.days[today] || null });
+    F.peek = () => ({ tab, ready: !!KB, phase: F.root.dataset.phase, gg: GG && { phase: GG.phase, q: GG.q, pre: !!GG.pre, e: GG.e, asked: GG.G ? GG.G.log.length : 0, guesses: GG.G && GG.G.guesses, left: GG.G && GG.G.left, name: GG.e != null ? KB.ents[GG.e].name : '' }, hu: HU && HU.H && { kind: HU.kind, count: HU.H.cand.length, used: HU.H.used, left: HU.H.left, won: HU.H.won, over: HU.H.over, six: HU.six.slice(), name: KB.ents[HU.H.e].name }, tally: D.state.tally, hunt: D.state.hunt, today: D.state.days[today] || null });
     F.test = { KB: () => KB, M: () => M, GG: () => GG, HU: () => HU, Game, D, P, answer, ask, guess };
 
     // ---- open: it asks at once; a game left open comes back
     Fg.want = 'calm'; look.rise = still ? 1 : 0.2; Snd.smoke();
     const pt = P.tab === 'you' || P.tab === 'daily' ? P.tab : 'genie';
-    if (pt === 'genie') { tab = 'genie'; genieStart(P.gg && P.gg.log && P.gg.log.length ? P.gg : null); F.coach('Think of something. Answer its questions.', 'genie', { at: 'top' }); }
+    if (pt === 'genie') { tab = 'genie'; genieStart(P.gg && P.gg.log && P.gg.log.length ? P.gg : null); }
     else { tab = 'genie'; setTab(pt); }
     needKB(D.state.own).catch(() => {});
   }
 
   Cade.registerWidget({
     name: '20 Questions Genie',
-    description: 'Think of anything and a genie of smoke finds it in twenty yes-or-no questions; or ask until you find what it has in mind, and a daily one for everybody',
-    icon: '\u{1F9DE}',
-    tags: 'game,20 questions,genie,guess,riddle,yes or no,akinator,mind reader,trivia,party,offline,daily,teach',
+    description: 'Think of something and the genie finds it in twenty yes-or-no questions, or ask until you know what it has in mind',
+    icon: '🧞',
+    tags: 'game,20 questions,genie,guess,riddle,yes or no,mind reader,trivia,party,offline,daily,teach',
     open
   });
 })();

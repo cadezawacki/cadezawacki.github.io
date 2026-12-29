@@ -1,143 +1,87 @@
-// node txt/widgets/kiln/kiln.test.js: the rules of the clay and the fire, and every order of the story
-// can be met: an ideal pot for it, through the real shrink and sag of the kiln, is accepted.
+// node txt/widgets/kiln/kiln.test.js: the clay, the fire, the match, every order can be won, and kept data is made sound.
 'use strict';
-const R = require('./kiln.js'), S = require('./kiln-story.js');
+const R = require('./kiln.js');
 let n = 0;
-const test = (name, fn) => { try { fn(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + (e && e.stack || e).split('\n').slice(0, 3).join('\n     ')); process.exitCode = 1; } };
+const test = (name, fn) => { try { fn(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + String(e && e.stack || e).split('\n').slice(0, 3).join('\n     ')); process.exitCode = 1; } };
 const ok = (v, msg) => { if (!v) throw new Error(msg || 'not true'); };
 const near = (a, b, d, msg) => ok(Math.abs(a - b) <= d, (msg || '') + ' ' + a + ' vs ' + b);
-const copy = p => JSON.parse(JSON.stringify(p));
+const H = p => R.tops(p)[R.N];
+// a finger held for some frames: { x, y } in mm, moving dy mm a frame
+const hold = (p, f, frames) => { let r = 0; for (let i = 0; i < frames; i++) r = R.work(p, Object.assign({ dy: 0 }, f), 1 / 60); return r; };
+function opened(V) {
+  const p = R.lump(V || 140000, 'red', R.lumpR(V || 140000)); let y = H(p) + 3;
+  const side = R.sideOf(p, 1, y); ok(side === 'open', 'a touch on the middle of the top opens: ' + side);
+  for (let i = 0; i < 40; i++) { const ny = y + (9 - y) * 0.1; R.work(p, { x: 1, y: ny, dy: ny - y, side, fresh: true }, 1 / 60); y = ny; }
+  hold(p, { x: 1, y: 9, side, fresh: true }, 30); R.resample(p);
+  return p;
+}
+function pullUp(p) { let y = 3; for (let k = 0; k < 60; k++) { const h = H(p), ny = y + (h + 5) / 60, i = Math.min(R.N - 1, Math.floor(ny / h * R.N)); R.work(p, { x: p.ro[i] + 1, y: ny, dy: ny - y, side: 'out' }, 1 / 60); y = ny; } R.resample(p); }
 
-// ---- what the page does too: what is open by an order, and a search for a firing that works
-const BASE = { tools: ['open', 'pull', 'shape', 'wire'], clays: ['buff'], glazes: ['bare', 'clear'], kilns: ['electric'] };
-function availAt(idx) { const a = {}; Object.keys(BASE).forEach(k => { a[k] = new Set(BASE[k]); }); S.orders.slice(0, idx + 1).forEach(o => { const u = o.adds || {}; Object.keys(u).forEach(k => (u[k] || []).forEach(x => a[k] && a[k].add(x))); }); return a; }
-function setups(o, av) {
-  const q = o.need || {}, clay = R.CLAYS[o.clay || 'buff'], out = [];
-  const gl = q.bare ? ['bare'] : q.glaze ? q.glaze.filter(g => av.glazes.has(g)) : ['clear', 'bare'];
-  for (const kn of [...av.kilns].filter(k => !o.kiln || k === o.kiln)) {
-    const K = R.KILNS[kn];
-    for (const atm of K.atm) for (const cone of K.cones) for (const g of gl) {
-      const G = R.GLAZES[g], fits = e => e >= clay.lo - 0.05 && e <= clay.hi && (g === 'bare' || (e >= G.lo - 0.1 && e <= G.hi + 0.1));
-      const spots = K.spots.map((s, i) => [i, s]).filter(x => fits(cone + x[1][1])).sort((a, b) => (q.ash ? b[1][2] - a[1][2] : Math.abs(cone + a[1][1] - clay.mat) - Math.abs(cone + b[1][1] - clay.mat))).slice(0, 3).map(x => x[0]);
-      for (const th of q.run || q.crawl ? [2, 1] : [1, 0, 2]) for (const soak of q.run ? [15, 30, 0] : [0, 15]) for (const cool of q.crackle ? ['fast'] : ['slow', 'fast']) for (const spot of spots)
-        out.push({ kiln: kn, atm, cone, glaze: g, th, soak, cool, start: 'slow', spot, diff: 1, mix: o.wood ? '#a0703a' : null, score: (atm === 'ox' && q.tag && q.tag !== 'straw' ? 2 : 0) + Math.abs(cone + K.spots[spot][1] - clay.mat) + (soak ? 0.3 : 0) + (cool === 'fast' ? 0.2 : 0) + Math.abs(th - 1) * 0.1 });
-    }
-  }
-  return out.sort((a, b) => a.score - b.score);
-}
-function solve(o, idx) {
-  let best = null;
-  for (const c of setups(o, availAt(idx)).slice(0, 80)) {
-    const res = R.partsOf(o).map(p => { const pot = R.ideal(p.t, o.clay || 'buff', c); return Object.assign(R.firePot(pot, c), { wet: pot }); });
-    const j = R.judge(o, res, { diff: 1, step: o.join ? 0 : null });
-    if (!best || (j.ok && !best.j.ok) || (j.ok === best.j.ok && j.score > best.j.score)) best = { j, c, res };
-    if (j.ok && j.stars >= 2) break;
-  }
-  return best;
-}
-// the two halves of a jar thrown in two parts, cut from the whole
-function halves(p, j) {
-  const a = copy(p); R.needle(a, p.H * j);
-  const b = copy(p), N = R.N, y0 = p.H * j, H = p.H - y0;
-  for (let i = 0; i < N; i++) { const y = y0 + (i + 0.5) / N * H; b.ro[i] = R.outerAt(p, y); b.ri[i] = R.innerAt(p, y); b.rd[i] = 0; b.st[i] = 0; }
-  b.H = H; b.fl = 0;
-  return [a, b];
-}
-const spin = (p, secs) => { let w = 0; for (let k = 0; k < secs * 60 && !p.fall; k++) w = Math.max(w, R.wheelSag(p, 1 / 60, 1)); return w; };
-const words = t => String(t).trim().split(/\s+/).length;
-
-// ---- the clay on the wheel
-test('a lump of 900 g weighs 900 g', () => near(R.grams(R.lump(900, 'buff')), 900, 1));
-test('opening keeps the clay', () => {
-  const p = R.lump(900, 'buff'), m0 = R.mass(p);
-  for (let i = 0; i < 60; i++) R.open(p, p.H * 0.2, 0, 1 / 60, 1);
-  for (let i = 0; i < 60; i++) R.open(p, 8, 30, 1 / 60, 1);
-  ok(R.opened(p), 'it is open'); near(p.fl, 8, 1.5, 'floor'); near(R.mass(p), m0, m0 * 0.01, 'mass');
-  ok(R.measure(p).rimIn > 40, 'the hollow is wide: ' + R.measure(p).rimIn);
+// ---- the clay
+test('pressing into the middle opens the lump, and the walls rise', () => { const p = R.lump(140000, 'red', 34), h0 = H(p), q = opened(); ok(R.floorAt(q) < R.N, 'open'); ok(H(q) > h0 * 1.15, 'taller: ' + H(q)); ok(q.ri[30] > 10, 'a real hollow: ' + q.ri[30]); });
+test('no clay is lost or made, whatever the finger does', () => {
+  const p = opened(), V = R.volume(p), r = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  for (let k = 0; k < 600; k++) { const h = H(p); R.work(p, { x: r() * 60, y: r() * h * 1.1, dy: (r() - 0.45) * 4, side: ['out', 'in', 'top', 'open'][k % 4], fresh: false }, 1 / 60); }
+  R.resample(p); near(R.volume(p), V, V * 1e-6, 'volume');
+  ok(p.ro.every((x, i) => isFinite(x) && x > 0 && p.ri[i] >= 0 && p.ri[i] < x), 'a sound pot');
 });
-test('the finger on the wheel head is felt', () => { const p = R.lump(900, 'buff'); R.open(p, p.H / 2, 0, 0.1, 1); let hit = false; for (let i = 0; i < 80; i++) hit = R.open(p, 1, 0, 1 / 60, 1) || hit; ok(hit); });
-test('pulling makes it taller and thinner, with the same clay', () => {
-  const p = R.lump(900, 'buff'); for (let i = 0; i < 60; i++) R.open(p, p.H * 0.2, 0, 1 / 60, 1); for (let i = 0; i < 60; i++) R.open(p, 8, 28, 1 / 60, 1);
-  const h0 = p.H, w0 = R.measure(p).wmax, m0 = R.mass(p);
-  for (let pass = 0; pass < 3; pass++) { const c = (p.ro[30] + p.ri[30]) / 2; for (let y = p.fl + 3; y < p.H + 4; y += 1.2) R.pull(p, y, c, 1.2, 1 / 60, 1); }
-  ok(p.H > h0 * 1.4, 'taller ' + h0 + ' → ' + p.H); ok(R.measure(p).wmax < w0, 'thinner'); near(R.mass(p), m0, m0 * 0.01, 'mass');
-});
-test('shaping follows the finger and keeps the clay', () => {
-  const p = R.build(120, () => 45, 8, 8, 'buff'), m0 = R.mass(p);
-  for (let i = 0; i < 90; i++) R.shape(p, 90, 58, 1 / 60, 1);
-  ok(R.outerAt(p, 90) > 52, 'went out: ' + R.outerAt(p, 90)); near(R.mass(p), m0, m0 * 0.01, 'mass');
-});
-test('the needle cuts the rim level', () => { const p = R.build(120, () => 45, 6, 8, 'buff'), m0 = R.mass(p); ok(R.needle(p, 100)); near(p.H, 100, 0.01); ok(R.mass(p) < m0); });
-test('the sponge wets the hands and empties the floor', () => { const p = R.build(100, () => 40, 6, 8, 'buff'); p.w = 0.2; p.pool = 0.8; ok(R.sponge(p, 60, 50, 0.5) === 'wet' && p.w > 0.5); ok(R.sponge(p, 10, 5, 0.5) === 'pool' && p.pool < 0.3); });
-test('a thick cylinder stands on the wheel', () => { const p = R.build(110, () => 42, 7, 8, 'buff'); ok(spin(p, 30) < 0.3 && !p.fall); });
-test('a wide thin bowl wobbles and falls', () => { const p = R.build(90, u => 40 + 120 * u * u, 2.2, 8, 'buff'); p.w = 0.9; spin(p, 30); ok(p.fall, 'it fell'); });
-test('wet clay sags sooner than dry', () => { const a = R.build(160, u => 40 + 40 * u, 4, 8, 'buff'), b = copy(a); a.w = 0.95; b.w = 0.1; ok(R.yieldWet(a, 1) < R.yieldWet(b, 1)); });
+test('pulling up along the wall makes it thinner and taller', () => { const p = opened(), h = H(p), t = p.ro[20] - p.ri[20]; pullUp(p); ok(H(p) > h * 1.1, 'taller ' + h + ' → ' + H(p)); ok(p.ro[20] - p.ri[20] < t * 0.9, 'thinner'); });
+test('pressing down on the rim makes it shorter', () => { const p = opened(); pullUp(p); const h = H(p); let y = h + 2; for (let i = 0; i < 40; i++) { R.work(p, { x: p.ro[39], y: y - 1, dy: -1, side: 'top' }, 1 / 60); y -= 1; } ok(H(p) < h * 0.97, h + ' → ' + H(p)); });
+test('pushing in from outside narrows it there and it grows taller', () => { const p = opened(); pullUp(p); const h = H(p), r = p.ro[34]; hold(p, { x: r - 10, y: h * 0.85, side: 'out' }, 60); ok(p.ro[34] < r - 5, 'narrower ' + r + ' → ' + p.ro[34]); ok(H(p) > h, 'taller'); });
+test('pushing out from inside widens it there and it grows shorter', () => { const p = opened(); pullUp(p); const h = H(p), r = p.ro[30]; ok(R.sideOf(p, p.ri[30] - 2, h * 0.75) === 'in', 'inside'); hold(p, { x: p.ro[30] + 8, y: h * 0.75, side: 'in' }, 60); ok(p.ro[30] > r + 4, 'wider ' + r + ' → ' + p.ro[30]); ok(H(p) < h, 'shorter'); });
+test('a narrow neck keeps the hand out of the belly', () => { const p = R.build(y => (y < 60 ? 36 : 16), 130, 6, 8, 'buff'), r = p.ro[10]; ok(!R.reach(p, 40), 'no reach'); ok(R.work(p, { x: 45, y: 40, side: 'in' }, 1 / 60) === -1, 'blocked'); near(p.ro[10], r, 1e-9); ok(R.reach(R.build(y => 36, 130, 6, 8, 'buff'), 40), 'a wide one lets it in'); });
+test('thin walls pushed far out fall on the wheel; a sound pot does not', () => { ok(R.strain(R.build(y => 30 + 70 * y / 50, 50, 3, 8, 'buff')).s >= 1, 'falls'); ok(R.strain(R.build(y => 40, 90, 7, 8, 'buff')).s < 0.5, 'stands'); });
+test('a wobbling wheel calms under a steady finger', () => { const p = opened(); p.wob = 7; for (let i = 0; i < 180; i++) R.work(p, { x: p.ro[20] + 1, y: H(p) / 2, side: 'out', ph: i * 0.2 }, 1 / 60); ok(p.wob < 2, 'wob ' + p.wob); });
 
 // ---- the fire
-test('a mature body shrinks by its own share', () => Object.keys(R.CLAYS).forEach(c => { const cl = R.CLAYS[c], kn = c === 'porc' || c === 'grog' ? 'gas' : 'electric', cone = R.KILNS[kn].cones.reduce((a, b) => (Math.abs(b - cl.mat) < Math.abs(a - cl.mat) ? b : a)); const f = R.firePot(R.build(100, () => 40, 6, 8, c), { kiln: kn, cone, spot: 3, start: 'slow', cool: 'slow', soak: 0, atm: 'ox', glaze: 'bare' }); ok(f.s > cl.s * 0.85 && f.s < cl.s * 1.1, c + ' ' + f.s); }));
-test('steam in a thick pot and a fast start: it blows', () => { const p = R.build(90, () => 45, 14, 14, 'buff'), o = { kiln: 'electric', cone: 5, spot: 2, cool: 'slow', soak: 0, atm: 'ox', glaze: 'bare' }; ok(R.firePot(p, Object.assign({ start: 'fast' }, o)).ev.some(e => e[0] === 'blow')); ok(!R.firePot(p, Object.assign({ start: 'slow' }, o)).ev.some(e => e[0] === 'blow')); });
-test('copper is red only in reduction', () => { const p = R.build(100, () => 40, 6, 8, 'buff'), o = { kiln: 'gas', cone: 6, spot: 3, start: 'slow', cool: 'slow', soak: 0, glaze: 'copper' }; ok(R.firePot(p, Object.assign({ atm: 'red' }, o)).look.tag === 'red'); ok(R.firePot(p, Object.assign({ atm: 'ox' }, o)).look.tag !== 'red'); });
-test('a soak and a hot place make the fire sag more', () => { const p = R.build(80, u => 40 + 60 * u, 5, 8, 'buff'), o = { kiln: 'electric', cone: 5, start: 'slow', cool: 'slow', atm: 'ox', glaze: 'bare' }; const a = R.firePot(p, Object.assign({ spot: 4, soak: 0 }, o)).drop, b = R.firePot(p, Object.assign({ spot: 0, soak: 30 }, o)).drop; ok(b > a * 1.5, a + ' → ' + b); });
-test('a thick runny coat with a soak runs onto the shelf', () => { const p = R.build(60, () => 40, 6, 8, 'buff'); const f = R.firePot(p, { kiln: 'electric', cone: 5, spot: 0, start: 'slow', cool: 'slow', soak: 30, atm: 'ox', glaze: 'blue', th: 2 }); ok(f.ev.some(e => e[0] === 'shelf'), JSON.stringify(f.look.run)); });
-test('the judge words what went wrong', () => { const o = { t: { h: 100, r: [40, 40, 40, 40], wall: [4, 7], floor: [5, 10] } }; const p = R.build(95, () => 40, 6, 8, 'buff'), f = R.firePot(p, { kiln: 'electric', cone: 5, spot: 2, start: 'slow', cool: 'slow', soak: 0, atm: 'ox', glaze: 'clear' }); const j = R.judge(o, [f], {}); ok(!j.ok); ok(j.notes.some(x => /short/.test(x) && /shrank/.test(x)), j.notes.join(' | ')); });
-test('a lid that sits too tight is told', () => { const o = S.orders.find(x => x.lid), c = { kiln: 'electric', cone: 5, spot: 2, start: 'slow', cool: 'slow', soak: 0, atm: 'ox', glaze: 'clear' }; const jar = R.firePot(R.ideal(o.t, o.clay || 'buff', c), c); const lt = R.lidOf(o), lid = R.firePot(R.ideal(Object.assign({}, lt, { r: lt.r.map(r => r - 3) }), o.clay || 'buff', c), c); const j = R.judge(o, [jar, lid], {}); ok(j.notes.some(x => /lid/i.test(x)), j.notes.join(' | ')); });
-
-// ---- the orders
-const O = S.orders;
-test('70 orders or more in 7 seasons', () => { ok(O.length >= 70, O.length); for (let s = 1; s <= 7; s++) ok(O.filter(o => o.s === s).length >= 10, 'season ' + s); });
-test('every kind the owner asked for is there', () => {
-  ok(O.some(o => o.lid), 'lids'); ok(O.some(o => o.n === 4), 'sets of four'); ok(O.some(o => o.need && o.need.cap && o.need.cap[0] === 1200), 'a 1.2 l jug');
-  ok(O.some(o => o.need && o.need.niche), 'the crooked wall'); ok(O.some(o => /teapot/i.test(o.name)), 'a teapot body'); ok(O.some(o => o.need && o.need.inner), 'around a lamp');
-  ok(O.some(o => o.t && o.t.shards), 'from its shards'); ok(O.some(o => o.join), 'in two parts'); ok(O.some(o => /cup|mug/i.test(o.name)) && O.some(o => /bowl/i.test(o.name)) && O.some(o => /bottle/i.test(o.name)), 'cups, bowls, bottles');
+test('the fire shrinks a pot by its clay', () => { for (const c of ['red', 'buff', 'white']) { const p = R.build(y => 40, 100, 8, 8, c), f = R.fire(p); near(f.H, 100 * (1 - R.CLAYS[c].s), 3, c); near(f.ro[20], 40 * (1 - R.CLAYS[c].s), 0.5, c); } });
+test('wide thin bowls droop more than thick ones, and black clay most', () => {
+  const b = (t, c) => R.fire(R.build(y => 30 + 45 * Math.pow(y / 55, 1.3), 55, t, 8, c)).H;
+  ok(b(4, 'buff') < b(8, 'buff') - 5, 'thin droops ' + b(4, 'buff') + ' ' + b(8, 'buff')); ok(b(8, 'black') < b(8, 'buff') - 3, 'black droops');
 });
-test('every name in the story is known', () => {
-  const ids = new Set();
-  O.forEach(o => {
-    ok(!ids.has(o.id), 'twice: ' + o.id); ids.add(o.id);
-    ok(o.who === 'you' || S.people[o.who], o.id + ' who'); ok(R.CLAYS[o.clay], o.id + ' clay'); ok(!o.kiln || R.KILNS[o.kiln], o.id + ' kiln');
-    ((o.need || {}).glaze || []).forEach(g => ok(R.GLAZES[g], o.id + ' glaze ' + g)); ok(!o.mark || S.marks[o.mark], o.id + ' mark');
-    [].concat(o.wood || []).forEach(w => ok(R.WOODS[w], o.id + ' wood ' + w));
-    Object.keys(o.adds || {}).forEach(k => ok(['tools', 'clays', 'glazes', 'kilns'].includes(k), o.id + ' adds ' + k));
-    [].concat(o.intro || [], o.after || []).forEach(l => ok(l[0] === 'you' || l[0] === 'gran' || S.people[l[0]], o.id + ' line by ' + l[0]));
+test('a tall thin pot leans; a thick one stands straighter', () => { const s = t => R.fire(R.build(y => 30, 200, t, 8, 'buff')).sw[R.N]; ok(s(4) > 3, 'leans ' + s(4)); ok(s(9) < s(4), 'thicker leans less'); });
+test('the match is 100 for the drawing itself and falls with a wrong size', () => {
+  const o = { h: 80, p: [[0, 35], [1, 36]] }, T = R.profile(o), sh = R.shapeOf(R.build(y => T.r(Math.min(y, 79.99)), 80, 7, 8, 'red'));
+  near(R.match(sh, T), 100, 0.5); const sm = R.shapeOf(R.build(y => T.r(y / 0.9) * 0.9, 72, 7, 8, 'red')); ok(R.match(sm, T) < 85 && R.match(sm, T) > 75, 'smaller ' + R.match(sm, T));
+});
+
+// ---- every order
+test('there are 36 orders, each with an idea of its own', () => { ok(R.LEVELS.length === 36); ok(new Set(R.LEVELS.map(o => o.id)).size === 36, 'ids'); });
+const results = R.LEVELS.map(o => { R.prep(o); const p = R.ideal(o), f = R.fire(p), j = R.judge(o, f, o.g || 'none'); return { o, p, f, j }; });
+test('every order can be won with three stars on Normal: its good pot, through the real fire', () => { const bad = results.filter(r => R.starsOf(r.j.pct, 1) < 3).map(r => r.o.id + ' ' + r.j.pct); ok(!bad.length, bad.join(', ')); });
+test('and on Hard all but the slumping black vase', () => { const bad = results.filter(r => R.starsOf(r.j.pct, 2) < 3).map(r => r.o.id); ok(bad.length <= 1, bad.join(', ')); });
+test('the good pots stand on the wheel', () => { const bad = results.filter(r => R.strain(r.p).s >= 0.75).map(r => r.o.id); ok(!bad.length, bad.join(', ')); });
+test('the lump an order gives is just enough for its good pot', () => results.forEach(r => near(R.volume(R.lump(r.o.V, r.o.c, R.lumpR(r.o.V))), R.volume(r.p), 1, r.o.id)));
+test('a careless potter who throws the drawing as it is gets no third star from order 6 on, and no second for the clays that shrink', () => {
+  results.slice(5).forEach(({ o }) => {
+    const naive = R.build(y => o.T.r(Math.min(y, o.h - 0.01)), o.h, o.t, 8, o.c), j = R.judge(o, R.fire(naive), o.g || 'none');
+    ok(R.starsOf(j.pct, 1) < 3, o.id + ' ' + j.pct); if (R.CLAYS[o.c].s >= 0.1) ok(R.starsOf(j.pct, 1) < 2, o.id + ' ' + j.pct);
   });
-  ok(ids.has(S.recipe.seen) && ids.has(S.recipe.found), 'the recipe card');
 });
-test('everything an order needs is open by then', () => O.forEach((o, i) => { const a = availAt(i); ok(a.clays.has(o.clay), o.id + ' clay ' + o.clay); ((o.need || {}).glaze || []).forEach(g => ok(a.glazes.has(g), o.id + ' ' + g)); ok(!o.kiln || a.kilns.has(o.kiln), o.id + ' kiln'); }));
-test('the story is told in short pieces, in its own names', () => {
-  const all = []; O.forEach(o => { [].concat(o.intro || [], o.after || []).forEach(l => all.push(l[1])); [o.good, o.ok, o.no].forEach(x => x && all.push(x)); });
-  Object.values(S.seasons).forEach(s => s.intro.forEach(l => all.push(l[1])));
-  all.forEach(t => ok(words(t) <= 60, 'too long: ' + t));
-  const txt = JSON.stringify(S); ['Elara', 'Thorne', 'Blackwood', 'Raven', 'Evergreen', 'Whispering', 'colour', 'grey'].forEach(w => ok(!txt.includes(w), w));
-  ok(all.join(' ').split(/\s+/).length > 3000, 'words: ' + all.join(' ').split(/\s+/).length);
+test('the first order is won by opening the lump, nothing more', () => { const o = R.LEVELS[0]; const p = opened(o.V); const j = R.judge(o, R.fire(p), 'none'); ok(R.starsOf(j.pct, 1) >= 1, 'pct ' + j.pct); });
+test('a lid that is too small, or water that does not fit, costs', () => {
+  const lid = results.find(r => r.o.x === 'lid'), wat = results.find(r => r.o.x === 'water');
+  const small = R.fire(R.build(y => lid.o.T.r(Math.min(y, lid.o.h - 0.01)) / (1 - R.CLAYS[lid.o.c].s) * 0.9, lid.o.h, 7, 8, lid.o.c));
+  ok(R.judge(lid.o, small, lid.o.g).pct < lid.j.pct - 10, 'lid'); ok(Math.abs(wat.j.cap - wat.o.cap) < 1, 'water held');
 });
-const solved = [];
-O.forEach((o, i) => test('order ' + (i + 1) + ' “' + o.name + '” can be met', () => {
-  const b = solve(o, i); solved[i] = b;
-  ok(b.j.ok, b.j.notes.join(' | ') + ' ' + JSON.stringify(b.j.s));
-}));
-test('every ideal pot can be thrown: none falls in 30 s on the wheel', () => O.forEach((o, i) => {
-  const b = solved[i]; if (!b) return;
-  let pots = b.res.map(r => copy(r.wet)); if (o.join) pots = halves(pots[0], o.join);
-  pots.forEach(p => { spin(p, 30); ok(!p.fall, o.id + ' fell'); });
-}));
-test('the wheel is given enough clay for every ideal pot', () => O.forEach((o, i) => { const b = solved[i]; if (!b) return; R.pieces(o).forEach((pc, k) => { const need = o.join ? R.grams(halves(b.res[0].wet, o.join)[k]) : R.grams(b.res[k].wet); ok(R.lumpOf(pc.t, o.clay) >= need * 1.05, o.id + ' ' + R.lumpOf(pc.t, o.clay) + ' g for ' + Math.round(need)); }); }));
-test('a jar in two parts joins without a step', () => { const o = O.find(x => x.join), b = solved[O.indexOf(o)], h = halves(b.res[0].wet, o.join), J = R.join(h[0], h[1]); ok(J.step < 1, J.step); near(J.pot.H, b.res[0].wet.H, 1); });
+test('a wished glaze counts; an unopened lump is no pot', () => { const r = results.find(x => x.o.g); ok(R.judge(r.o, r.f, 'none').pct === r.j.pct - 8, 'glaze'); const o = R.LEVELS[0]; ok(R.judge(o, R.fire(R.lump(o.V, 'red', 33)), 'none').pct <= 20, 'lump'); });
+test('the daily is the same all day and can be won', () => { const a = R.daily('2026-12-29'), b = R.daily('2026-12-29'); ok(JSON.stringify(a) === JSON.stringify(b)); for (const d of ['2026-12-29', '2027-01-01', '2027-03-15', '2027-07-04']) { const o = R.prep(R.daily(d)), j = R.judge(o, R.fire(R.ideal(o)), o.g || 'none'); ok(R.starsOf(j.pct, 1) >= 2, d + ' ' + j.pct); } });
 
-// ---- what is kept
-test('a pot packs into a few characters and back', () => { const p = R.build(140, u => 40 + 20 * Math.sin(u * 3), 6, 8, 'river'), s = R.pack(p), q = R.unpack(s, 'river'); ok(s.length < 260, s.length); near(q.H, p.H, 0.2); near(R.outerAt(q, 70), R.outerAt(p, 70), 0.6); });
-test('clean() takes anything and keeps what is sound', () => {
-  [null, 7, 'x', [], { at: -3, done: { 'a b': 2, ok1: 9 }, gal: [{ p: 'zz' }, 5], nb: { clay: { mud: {}, buff: { n: 'x' } } } }].forEach(x => { const c = R.clean(x); ok(c.at >= 0 && Array.isArray(c.gal) && c.nb && c.nb.clay); });
-  const c = R.clean({ done: { ok1: 9 }, nb: { clay: { buff: { n: 3, s: 0.3 } } } }); ok(c.done.ok1 === 3 && c.nb.clay.buff.n === 3);
+// ---- kept data
+test('a fired pot packs and unpacks', () => { const s = results[7].f, u = R.unpack(R.pack(s)); near(u.H, s.H, 0.1); near(u.ro[20], s.ro[20], 0.06); ok(u.open); });
+test('anything kept becomes a sound state', () => {
+  for (const raw of [undefined, null, 5, 'x', [], {}, { done: 'x', d: [1], shelf: {} }, { done: { cup: 'a', zz: 3 }, best: { cup: 900 }, shelf: [1, { s: 'bad' }, { s: R.pack(results[0].f), m: 400, g: 'gold' }] }]) {
+    const c = R.clean(raw); ok(c.v === 2 && typeof c.done === 'object' && Array.isArray(c.shelf), JSON.stringify(raw));
+    ok(Object.values(c.best).every(v => v >= 0 && v <= 100), 'best in range'); ok(c.shelf.every(q => R.unpack(q.s) && R.GLAZES[q.g]), 'shelf sound');
+  }
 });
-test('merge() is the same either way and keeps the most', () => {
-  const p = R.pack(R.build(100, () => 40, 6, 8, 'buff')), a = { at: 5, done: { thaw1: 2 }, gal: [{ id: 'a', p, c: 'buff', t: 1, u: 1, name: 'one' }] }, b = { at: 3, done: { thaw1: 3, thaw2: 1 }, gal: [{ id: 'a', p, c: 'buff', t: 1, u: 5, name: 'two' }, { id: 'b', p, c: 'buff', t: 2, u: 2 }] };
-  const x = R.merge(a, b), y = R.merge(b, a); ok(JSON.stringify(x) === JSON.stringify(y)); ok(x.at === 5 && x.done.thaw1 === 3 && x.gal.length === 2 && x.gal[0].name === 'two');
+test('the old version\'s data: the dailies stay, orders that are gone fall away, nothing breaks', () => {
+  const old = { at: 33, done: { thaw1: 3, mud2: 2, cup: 2 }, seen: { thaw1: 1 }, marks: { m1: 1 }, pick: {}, d: { '2026-12-28': 2 }, nb: { clay: { buff: { n: 3, s: 0.3 } }, glz: {}, spot: {} }, gal: [{ id: 'p1', p: 'zz', c: 'buff' }], free: 1 };
+  const c = R.clean(old); ok(c.d['2026-12-28'] === 2, 'daily'); ok(!c.done.thaw1 && c.done.cup === 2, 'orders'); ok(!c.gal && !c.nb, 'the rest goes'); ok(R.openUpTo(c) === 1, 'open up to the second');
 });
-test('a full workshop stays under 190 KB', () => {
-  const st = R.clean({}), rnd = (i) => R.pack(R.build(100 + i % 150, u => 30 + (i % 40) + 20 * Math.sin(u * (2 + i % 5)), 5, 8, 'buff'));
-  O.forEach(o => { st.done[o.id] = 3; st.seen[o.id] = 1; }); for (let i = 0; i < 400; i++) st.d['2026-' + String(1 + i % 12).padStart(2, '0') + '-' + String(1 + i % 28).padStart(2, '0')] = 2;
-  for (let i = 0; i < 200; i++) st.gal.push({ id: 'g' + i, p: rnd(i), c: 'buff', gl: 'celadon', th: 1, col: '#aac7b0', col2: '#7ea791', brk: '#cfe0d2', b: '#ad9e8b', gloss: 0.88, run: 3.5, crawl: 0, crackle: 0.25, oil: 0, ash: 0, crack: 0, name: 'A rather long name for a pot no. ' + i, o: 'summ10', st: 3, t: 1700000000000 + i, u: 1700000000000 + i });
-  Object.keys(R.GLAZES).forEach(g => { st.nb.glz[g] = Array.from({ length: 8 }, () => ({ c: '#aabbcc', th: 1, cone: 5, a: 'ox', cool: 'slow', w: 'even, cone 6, clean air, slow cool, ran 3 mm, crackled' })); });
-  const s = JSON.stringify(R.clean(st)); ok(s.length < 190000, s.length + ' bytes');
+test('two devices merge the same either way, the better wins', () => {
+  const a = R.clean({ done: { cup: 1, bowl: 3 }, best: { cup: 70 }, d: { '2026-12-01': 1 }, mk: 300, shelf: [{ id: 'a', s: R.pack(results[0].f), t: 1 }] });
+  const b = R.clean({ done: { cup: 3 }, best: { cup: 95 }, d: { '2026-12-01': 2 }, mk: 100, shelf: [{ id: 'b', s: R.pack(results[1].f), t: 2 }] });
+  const x = R.merge(a, b), y = R.merge(b, a); ok(JSON.stringify(x) === JSON.stringify(y), 'symmetric'); ok(x.done.cup === 3 && x.done.bowl === 3 && x.best.cup === 95 && x.mk === 300 && x.shelf.length === 2 && x.d['2026-12-01'] === 2);
 });
 console.log(n + ' right');

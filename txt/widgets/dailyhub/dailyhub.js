@@ -489,7 +489,8 @@
       logged('oncamera', 'On Camera', '📷', 'game', 'Today\'s assignment', 'Shot'),
       logged('shadowcarver', 'Shadow Carver', '🗿', 'puzzle', 'Daily block', 'Carved'),
       logged('sheepdog', 'Sheepdog', '🐕', 'game', 'Daily field', 'Penned'),
-      logged('signaldelay', 'Signal Delay', '🤖', 'puzzle', 'Daily site', 'Solved')
+      logged('signaldelay', 'Signal Delay', '🤖', 'puzzle', 'Daily site', 'Solved'),
+      logged('genie', '20 Questions Genie', '🧞', 'game', 'Daily riddle', 'Guessed')
     ];
     function logged(id, name, icon, kind, what, done) {
       return { id: id, name: name, title: name, icon: icon, kind: kind, core: false, done: done, what: typeof what === 'function' ? what : function () { return what; }, read: function () { return blank(); } };

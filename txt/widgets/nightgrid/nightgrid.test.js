@@ -1,223 +1,155 @@
-// The Night Grid: rules, every night with a careful operator, the story's references, kept data.
+// The Night Grid: the rules, every night won by the robot through the real rules, careless play losing, kept data.
 // node txt/widgets/nightgrid/nightgrid.test.js
 'use strict';
 const assert = require('assert');
 const G = require('./nightgrid.js');
-const ST = require('./nightgrid-story.js');
+const K = require('../../core/widget-kit.js');
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('ok   ' + name); };
-const fresh = () => ({ up: {}, flags: {}, fund: 20000, ax: {} });
-const sample = ST.nights[0];
+const run = (S, sec, each) => { const end = S.t + sec; while (!S.over && S.t < end - 1e-9) { if (each) each(S); G.step(S); } return S; };
+const careless = spec => { const S = G.newNight(spec, {}); Object.keys(S.units).forEach(id => G.act(S, { k: 'tap', u: id })); if (S.batt) G.act(S, { k: 'hold', on: true }); return run(S, 999); };
+const flat = (v, o) => Object.assign({ n: 0, name: 'test', len: 40, dem: [[0, v], [40, v]], plants: ['coal', 'gas', 'dam', 'batt'], coins: 50, lake: 10, ev: [] }, o || {});
 
 // ---------------------------------------------------------------- rules
-test('a night runs from 17:00 to 07:00 in one-minute steps', () => {
-  assert.strictEqual(G.LEN, 840);
-  assert.strictEqual(G.clockOf(0), '17:00');
-  assert.strictEqual(G.clockOf(G.LEN), '07:00');
-  const S = G.newNight(sample, { town: fresh() });
-  let k = 0; while (!S.over) { G.step(S); k++; }
-  assert.strictEqual(k, G.LEN);
-  assert.ok(S.result && typeof S.result.ok === 'boolean');
+test('thirty nights, the first five short, none over a minute and a quarter', () => {
+  assert.strictEqual(G.COUNT, 30);
+  G.LEVELS.slice(0, 5).forEach(l => assert.ok(l.len <= 32, l.name + ' ' + l.len));
+  G.LEVELS.forEach(l => assert.ok(l.len >= 20 && l.len <= 75, l.name));
 });
 
-test('demand has an evening peak and a night trough', () => {
-  const S = G.newNight(sample, { town: fresh() });
-  const at = h => G.trueTotal(S, G.H(h < 17 ? h + 24 : h));
-  assert.ok(at(18.5) > at(3) * 1.3, 'evening ' + at(18.5) + ' vs night ' + at(3));
-  assert.ok(at(6.5) > at(3), 'the morning rises again');
+test('coal needs ten seconds before it gives anything, then it is strong', () => {
+  const S = G.newNight(flat(2), {});
+  G.act(S, { k: 'tap', u: 'coal' });
+  run(S, 9.5); assert.strictEqual(S.units.coal.p, 0);
+  run(S, 2.5); assert.strictEqual(S.units.coal.st, 'on'); assert.ok(S.units.coal.p > 39);
 });
 
-test('the forecast band holds the truth and narrows as the hour comes near', () => {
-  const S = G.newNight(sample, { town: fresh() });
-  const t = G.H(19), far = G.forecast(S, t, 0), near = G.forecast(S, t, t - 10), truth = G.trueTotal(S, t);
-  assert.ok(far.hi - far.lo > near.hi - near.lo, 'narrows');
-  assert.ok(truth >= far.lo - 0.01 && truth <= far.hi + 0.01, 'truth inside');
+test('gas is quick and costs coins; the dam is instant and drains its lake', () => {
+  const S = G.newNight(flat(3), {});
+  G.act(S, { k: 'tap', u: 'gas' }); run(S, 2.6);
+  assert.ok(S.units.gas.p > 19); assert.ok(S.coins < 48, 'coins ' + S.coins);
+  const T = G.newNight(flat(20, { lake: 3 }), {});
+  G.act(T, { k: 'tap', u: 'dam' }); run(T, 0.4); assert.ok(T.units.dam.p > 20);
+  run(T, 3); assert.strictEqual(T.units.dam.st, 'off'); assert.ok(T.lake <= 0.001);
+  assert.ok(!G.act(T, { k: 'tap', u: 'dam' }), 'an empty lake will not start');
 });
 
-test('the same night with the same orders comes out the same', () => {
-  const a = G.autoplay(ST.nights[7], { town: fresh() }), b = G.autoplay(ST.nights[7], { town: fresh() });
-  assert.deepStrictEqual(a.result, b.result);
+test('the battery pours out while held and fills from what is too much', () => {
+  const S = G.newNight(flat(52, { start: { coal: 1 }, batt0: 0.5 }), {});
+  run(S, 1); assert.ok(S.strain > 0, 'short without it');
+  G.act(S, { k: 'hold', on: true }); const e0 = S.batt.e; run(S, 1);
+  assert.ok(S.batt.e < e0 - 20 && S.S >= S.D && S.strain < 0.2, 'it covers the gap');
+  G.act(S, { k: 'hold', on: false }); const e1 = S.batt.e; run(S, 0.5); assert.strictEqual(S.batt.e, e1, 'let go, it keeps the rest');
+  const T = G.newNight(flat(25, { start: { coal: 1 }, batt0: 0.2 }), {}); const f0 = T.batt.e; run(T, 2);
+  assert.ok(T.batt.e > f0 + 20, 'charged from coal ' + f0 + ' → ' + T.batt.e);
 });
 
-test('a saved order log replays to the very same night', () => {
-  const live = G.autoplay(ST.nights[12], { town: fresh() });
-  const again = G.replay(ST.nights[12], { town: fresh() }, live.log);
-  assert.deepStrictEqual(again.result, live.result);
-  const half = G.replay(ST.nights[12], { town: fresh() }, live.log, 400);
-  assert.strictEqual(half.t, 400);
-  assert.ok(!half.over);
+test('short of power, districts go dark one by one; with room to spare they come back', () => {
+  const S = G.newNight(flat(60, { start: { coal: 1 } }), {});
+  run(S, 3); const dark = S.dist.filter(d => !d.lit).length;
+  assert.ok(dark >= 1 && dark < 6, dark + ' dark');
+  G.act(S, { k: 'tap', u: 'gas' }); run(S, 8);
+  assert.ok(S.dist.every(d => d.lit), 'all lit again');
 });
 
-test('losing a big unit drops the frequency and relays shed districts', () => {
-  const S = G.newNight(ST.nights[4], { town: fresh() });
-  G.order(S, { k: 'plan', u: 'coal', bars: [[0, G.LEN]] });
-  while (S.t < G.H(18.5)) G.step(S);
-  const before = Object.keys(S.dist).filter(k => S.dist[k].on).length;
-  S.units.coal.p = 0; S.units.coal.st = 'off'; S.units.coal.tripped = true; S.units.coal.bars = [];
-  let low = 60; for (let i = 0; i < 6; i++) { G.step(S); low = Math.min(low, S.f); }
-  const after = Object.keys(S.dist).filter(k => S.dist[k].on).length;
-  assert.ok(low < 59.9 || after < before, 'frequency ' + low + ', districts ' + before + '→' + after);
+test('far too much burns coins, a steady line earns them', () => {
+  const S = G.newNight(flat(10, { start: { coal: 1 }, plants: ['coal'] }), {}); run(S, 5);
+  assert.ok(S.waste > 2 && S.wasting > 0);
+  const T = G.newNight(flat(38, { start: { coal: 1 }, plants: ['coal'] }), {}); run(T, 9);
+  assert.ok(T.combo >= 2 && T.bonus >= 3, 'combo ' + T.combo);
 });
 
-test('coal cannot come on before it is warm; gas comes in minutes', () => {
-  const S = G.newNight(sample, { town: fresh() });
-  G.order(S, { k: 'plan', u: 'coal', bars: [[0, G.LEN]] });
-  G.order(S, { k: 'plan', u: 'gasA', bars: [[0, G.LEN]] });
-  for (let i = 0; i < 30; i++) G.step(S);
-  assert.notStrictEqual(S.units.coal.st, 'on');
-  assert.strictEqual(S.units.gasA.st, 'on');
+test('lightning trips a plant: a tap in time resets it, too late and the coal is cold', () => {
+  const spec = flat(36, { start: { coal: 1 }, ev: [{ t: 5, k: 'bolt', u: 'coal' }] });
+  const S = G.newNight(spec, {}); run(S, 3.6);
+  assert.ok(S.ev[0].aim === 'coal', 'warned before');
+  run(S, 1.5); assert.strictEqual(S.units.coal.st, 'trip');
+  G.act(S, { k: 'tap', u: 'coal' }); assert.strictEqual(S.units.coal.st, 'on');
+  const T = G.newNight(spec, {}); run(T, 9);
+  assert.strictEqual(T.units.coal.st, 'off');
 });
 
-test('broken orders are refused without harm', () => {
-  const S = G.newNight(sample, { town: fresh() });
-  [null, 3, 'x', {}, { k: 'plan' }, { k: 'plan', u: 'nope', bars: [] }, { k: 'plan', u: 'gasA', bars: 'x' }, { k: 'switch', d: 'nowhere' },
-    { k: 'tie', id: 'ZZ' }, { k: 'crew', line: 'Q' }, { k: 'floor', v: 'deep' }, { k: 'batt', mode: 'explode' }, { k: 'shed', order: [1, 2] }]
-    .forEach(o => { try { G.order(S, o); } catch (e) { assert.fail('order threw on ' + JSON.stringify(o) + ': ' + e.message); } });
-  while (!S.over) G.step(S);
-  assert.ok(S.result);
+test('a fallen line darkens its district until the ends are joined', () => {
+  const S = G.newNight(flat(30, { start: { coal: 1 }, ev: [{ t: 2, k: 'line', d: 3 }] }), {});
+  run(S, 5); assert.ok(S.dist[3].broken && !S.dist[3].lit);
+  G.act(S, { k: 'fix', d: 3 }); run(S, 1.5); assert.ok(S.dist[3].lit);
 });
 
-// ------------------------------------------------- every night of the story
-// The careful operator plays the forty nights in order through the real rules, the town changing as it goes:
-// the fund pays upgrades in a fixed order, talks take their first answer.
-const town = fresh(), robotRes = {};
-for (const def of ST.nights) {
-  test('night ' + def.id + ' "' + def.title + '" is carried on Normal; doing nothing loses it', () => {
-    const S = G.autoplay(def, { town, diff: 'normal' }), r = S.result;
-    robotRes[def.id] = r;
-    assert.ok(r.ok, 'the operator lost night ' + def.id + ': ' + r.fail + ' share ' + r.share.toFixed(3));
-    assert.ok(!S.critMax || S.critMax <= (def.backup || G.DIFF.normal.backup), 'hospital or water dark too long');
-    const Z = G.autoplay(def, { town, diff: 'normal' }, true);
-    assert.ok(!Z.result.ok, 'doing nothing survived night ' + def.id);
-    town.fund += 3000 + Math.max(-8000, Math.round((r.budget - r.cost) * 0.4));
-    (def.gives || []).forEach(f => { town.flags[f] = 1; });
-    if (def.talk) { const a = def.talk.a[0]; Object.keys(a.fx || {}).forEach(k => { if (G.AXES.includes(k)) town.ax[k] = (town.ax[k] || 0) + a.fx[k]; else if (k === 'fund') town.fund += a.fx[k]; else town.flags[k] = a.fx[k]; }); }
-    const nx = G.ROBOT_BUYS.find(id => !town.up[id]); if (nx && town.fund >= G.UPG[nx].price) { town.fund -= G.UPG[nx].price; town.up[nx] = 1; }
-  });
-}
-
-test('the careful operator earns at least two stars on most nights', () => {
-  const two = Object.keys(robotRes).filter(k => robotRes[k].stars >= 2).length;
-  assert.ok(two >= 25, two + ' nights with two stars or more');
+test('black start: nothing but the diesel starts in the dark', () => {
+  const S = G.newNight(G.LEVELS.find(l => l.name === 'Black start'), {});
+  assert.ok(S.dist.every(d => !d.lit));
+  assert.ok(!G.act(S, { k: 'tap', u: 'coal' }));
+  assert.ok(G.act(S, { k: 'tap', u: 'diesel' })); run(S, 0.5);
+  assert.ok(G.act(S, { k: 'tap', u: 'coal' }));
 });
 
-test('Relaxed is kinder than Hard', () => {
-  let relaxed = 0, hard = 0;
-  [2, 9, 13, 26, 35].forEach(id => { const d = ST.nights[id - 1];
-    relaxed += G.autoplay(d, { town: fresh(), diff: 'relaxed' }).result.share;
-    hard += G.autoplay(d, { town: fresh(), diff: 'hard' }).result.share; });
-  assert.ok(relaxed < hard, relaxed + ' < ' + hard);
+test('out of coins, the gas stops', () => {
+  const S = G.newNight(flat(20, { coins: 3, plants: ['gas'] }), {});
+  G.act(S, { k: 'tap', u: 'gas' }); run(S, 5);
+  assert.strictEqual(S.units.gas.st, 'off'); assert.strictEqual(S.coins, 0);
 });
 
-// ------------------------------------------------- made nights
-test('endless nights can all be carried, and doing nothing loses them', () => {
-  for (let i = 1; i <= 6; i++) {
-    const d = G.endless(i);
-    assert.ok(G.autoplay(d, { town: G.DAILY_TOWN }).result.ok, 'endless ' + i);
-    assert.ok(!G.autoplay(d, { town: G.DAILY_TOWN }, true).result.ok, 'endless ' + i + ' without anyone');
-  }
+test('the same touches make the same night', () => {
+  const a = G.autoplay(G.LEVELS[16], {}), b = G.autoplay(G.LEVELS[16], {});
+  assert.strictEqual(a.served, b.served); assert.strictEqual(a.coins, b.coins);
 });
 
-test('the daily storm is the same for everyone on a day and differs by day', () => {
-  const a = G.daily('2026-12-29'), b = G.daily('2026-12-29'), c = G.daily('2026-12-30');
-  assert.deepStrictEqual(a, b);
-  assert.notDeepStrictEqual(a.weather, c.weather);
-  assert.ok(G.autoplay(a, { town: G.DAILY_TOWN }).result.ok);
+// ---------------------------------------------------------------- every night
+const won = G.LEVELS.map(l => G.autoplay(l, {}));
+test('every night is won by the robot through the real rules', () => {
+  won.forEach((S, i) => assert.ok(S.over === 'dawn' && G.stars(S, G.gold(G.LEVELS[i])) >= 1, G.LEVELS[i].name + ' ' + S.over + ' ' + G.lit(S)));
+});
+test('the gold coins for a third star are four fifths of what the robot keeps; it gets three stars on most nights', () => {
+  won.forEach((S, i) => assert.strictEqual(G.GOLDS[i], G.goldOf(S), G.LEVELS[i].name));
+  assert.ok(won.filter((S, i) => G.stars(S, G.GOLDS[i]) === 3).length >= 24, won.filter((S, i) => G.stars(S, G.GOLDS[i]) === 3).length + ' of 30');
+});
+test('doing nothing loses every night', () => {
+  G.LEVELS.forEach(l => { const S = run(G.newNight(l, {}), 999); assert.strictEqual(S.over, 'dark', l.name); });
+});
+test('switching everything on and walking away loses from night 11 on', () => {
+  G.LEVELS.slice(10).forEach(l => { const S = careless(l); assert.strictEqual(G.stars(S, G.gold(l)), 0, l.name + ' ' + G.lit(S).toFixed(3)); });
+});
+test('a late night ends quickly when it can no longer be saved', () => {
+  const S = run(G.newNight(G.LEVELS[25], {}), 999);
+  assert.ok(S.t < 25, 'over at ' + S.t);
 });
 
-// ------------------------------------------------- the story's references
-const people = ST.people, dists = new Set(G.DISTRICTS.map(d => d.id)), lines = new Set(Object.keys(G.LINES)), units = new Set(Object.keys(G.UNITS));
-const said = [];
-ST.nights.forEach(d => {
-  ['intro', 'win', 'lose'].forEach(k => (d[k] || []).forEach(x => said.push([d.id + ' ' + k, x[0], x[1]])));
-  (d.calls || []).forEach(x => said.push([d.id + ' call', x[1], x[2], x[0]]));
-  if (d.talk) { said.push([d.id + ' talk', d.talk.who, d.talk.q]); d.talk.a.forEach(a => (a.say || []).forEach(x => said.push([d.id + ' answer', x[0], x[1]]))); }
+// ---------------------------------------------------------------- the endless storm and the daily
+test('the endless storm grows, and its improvements count', () => {
+  assert.ok(G.endless('s', 8).dem.reduce((m, k) => Math.max(m, k[1]), 0) > G.endless('s', 0).dem.reduce((m, k) => Math.max(m, k[1]), 0) + 30);
+  const ups = { batt: 1, gas2: 1, boiler: 1, lake: 1 }, S = G.newNight(G.endless('s', 3, ups), { ups });
+  assert.ok(S.units.gas2 && S.batt.cap > 150 && S.lakeCap > 15 && G.warmOf(S, 'coal') < 8);
+  const plain = G.autoplay(G.endless('s', 9, {}), {}), strong = G.autoplay(G.endless('s', 9, ups), { ups });
+  assert.ok(G.lit(strong) > G.lit(plain), G.lit(plain) + ' < ' + G.lit(strong));
+});
+test('sixty dailies in a row: each the same for everybody, each won by the robot', () => {
+  assert.deepStrictEqual(G.daily('2027-01-05'), G.daily('2027-01-05'));
+  for (let i = 0; i < 60; i++) { const d = K.dayOf(K.dayNo('2027-01-01') + i), S = G.autoplay(G.daily(d), {}); assert.ok(G.stars(S, 0) >= 1, d + ' ' + G.lit(S)); }
 });
 
-test('forty nights in five seasons, numbered in order', () => {
-  assert.strictEqual(ST.nights.length, 40);
-  assert.strictEqual(ST.seasons.length, 5);
-  ST.nights.forEach((d, i) => { assert.strictEqual(d.id, i + 1); assert.ok(d.season >= 1 && d.season <= 5); assert.ok(d.title && d.date); });
-  for (let s = 1; s <= 5; s++) assert.ok(ST.nights.filter(d => d.season === s).length >= 6, 'season ' + s);
-});
-
-test('everyone who speaks exists, and says something', () => {
-  said.forEach(x => { assert.ok(people[x[1]], x[0] + ': nobody called ' + x[1]); assert.ok(typeof x[2] === 'string' && x[2].length > 1, x[0]); });
-  Object.keys(people).forEach(id => assert.ok(people[id].name && people[id].role, id));
-});
-
-test('calls come at clock times inside the night', () => {
-  ST.nights.forEach(d => (d.calls || []).forEach(c => {
-    assert.ok(/^\d\d:\d\d$/.test(c[0]), d.id + ' ' + c[0]);
-    const m = G.minOf(c[0]); assert.ok(m >= 0 && m < G.LEN, d.id + ' ' + c[0]);
-  }));
-});
-
-test('goals, loads and events name districts, lines and units that exist', () => {
-  ST.nights.forEach(d => {
-    const g = d.goal;
-    if (g) { assert.ok(G.goalText(g), d.id + ' goal text'); if (g.d) assert.ok(dists.has(g.d), d.id + ' goal ' + g.d); }
-    (d.loads || []).forEach(l => assert.ok(dists.has(l.d), d.id + ' load ' + l.d));
-    (d.events || []).forEach(e => {
-      if (e.k === 'trip') assert.ok(units.has(e.u), d.id + ' trip ' + e.u);
-      if (e.k === 'fault') assert.ok(lines.has(e.line), d.id + ' fault ' + e.line);
-      assert.ok(e.t >= 0 && e.t < G.LEN, d.id + ' event time');
-    });
-    ((d.start || {}).faults || []).forEach(l => assert.ok(lines.has(l), d.id + ' start fault ' + l));
+// ---------------------------------------------------------------- kept data
+test('nothing, rubbish and broken data make a sound state', () => {
+  [undefined, null, 7, 'x', [], {}, { at: 'x', st: 5, d: [1] }, { at: 1e9, st: { 1: 'a', 2: 9, '-3': 2 } }].forEach(raw => {
+    const o = G.clean(raw);
+    assert.ok(o.at >= 1 && o.at <= G.COUNT && typeof o.st === 'object' && typeof o.d === 'object' && o.v === 2);
+    Object.keys(o.st).forEach(k => assert.ok(o.st[k] >= 1 && o.st[k] <= 3));
   });
 });
-
-test('talks have answers, and their effects are things the town has', () => {
-  const known = new Set(G.AXES.concat(['fund', 'cannery', 'gallery', 'diesel', 'north', 'flags9']));
-  ST.nights.filter(d => d.talk).forEach(d => {
-    assert.ok(d.talk.a.length >= 2, d.id + ' answers');
-    d.talk.a.forEach(a => { assert.ok(a.l, d.id + ' answer label'); Object.keys(a.fx || {}).forEach(k => assert.ok(known.has(k), d.id + ' effect ' + k)); });
-  });
+test('the old forty nights: stars of nights that remain stay, the rest falls away', () => {
+  const old = { at: 17, st: { 1: 3, 2: 2, 12: 1, 35: 3 }, best: { 1: 80000 }, town: { up: { batt2: 1 }, fund: 4000 }, seen: { a: 1 }, end: 'lamp', ex: 4, eb: 7, d: { '2026-12-28': [2, 50000] } };
+  const o = G.clean(old);
+  assert.deepStrictEqual(o.st, { 1: 3, 2: 2, 12: 1 });
+  assert.strictEqual(o.at, 17); assert.deepStrictEqual(o.best, {}); assert.strictEqual(o.eb, 0); assert.deepStrictEqual(o.d, {});
+  assert.ok(!o.town && !o.seen);
+  assert.deepStrictEqual(G.clean(JSON.parse(JSON.stringify(o))), o);
 });
-
-test('notebook pages and windows belong to nights and districts', () => {
-  assert.ok(ST.notebook.length >= 12);
-  ST.notebook.forEach(p => { assert.ok(p.night >= 1 && p.night <= 40 && p.title && p.text); });
-  ST.houses.forEach(h => { assert.ok(dists.has(h.d), h.d); assert.ok(h.night >= 1 && h.night <= 40 && h.title && h.text); });
-});
-
-test('every ending and coda the town can reach is written', () => {
-  ['calder', 'lake', 'lamp', 'iron', 'steady'].forEach(id => { assert.ok(ST.endings[id] && ST.endings[id].title && ST.endings[id].text, id); });
-  ['keep', 'report', 'cut'].forEach(id => assert.ok(ST.coda[id], id));
-  const tries = [fresh(), town, { up: {}, flags: {}, ax: { green: 9 } }, { up: { cal2: 1 }, flags: {}, ax: { calder: 9 } }, { up: {}, flags: {}, ax: { lake: 9 } }, { up: {}, flags: {}, ax: { fossil: 9 } }];
-  tries.forEach(t => assert.ok(ST.endings[G.ending(t, {})], 'ending for ' + JSON.stringify(t.ax)));
-});
-
-test('radio lines exist for every kind of news the rules send', () => {
-  ['fault', 'fixed', 'crew', 'trip', 'over', 'cutout', 'calder', 'price', 'overload', 'blackout', 'appeal', 'lake']
-    .forEach(k => assert.ok(Array.isArray(ST.radio[k]) && ST.radio[k].length, k));
-});
-
-// ------------------------------------------------- kept data
-test('kept data survives being broken', () => {
-  [null, undefined, 7, 'x', [], { at: 'far' }, { at: -5, st: { 3: 9, x: 2, 99: 1 }, town: { up: { bogus: 1, gasB: 1 }, fund: 'lots', flags: { '<b>': 1, gallery: 'keep' }, ax: { green: 1e9 } }, d: { bad: 1, '2026-12-29': [5, -1] } }]
-    .forEach(raw => {
-      const o = G.clean(raw);
-      assert.ok(o.at >= 1 && o.at <= 41);
-      assert.ok(typeof o.town.fund === 'number');
-      Object.keys(o.town.up).forEach(k => assert.ok(G.UPG[k]));
-      Object.keys(o.st).forEach(k => assert.ok(o.st[k] >= 1 && o.st[k] <= 3));
-      assert.deepStrictEqual(G.clean(o), o, 'clean twice changes nothing');
-    });
-});
-
-test('two devices merge to the further town with the best stars', () => {
-  const a = G.clean({ at: 12, st: { 1: 3, 2: 1 }, town: { up: { gasB: 1 }, fund: 5000 } });
-  const b = G.clean({ at: 7, st: { 2: 3, 5: 2 }, town: { up: {}, fund: 90000 } });
+test('two devices merge to the better of both, the same either way', () => {
+  const a = G.clean({ v: 2, at: 5, st: { 1: 3, 2: 1 }, best: { 1: 20 }, eb: 3, d: { '2027-01-01': [2, 30] } });
+  const b = G.clean({ v: 2, at: 8, st: { 2: 3, 7: 2 }, best: { 1: 25 }, eb: 1, d: { '2027-01-01': [2, 40] } });
   const m = G.merge(a, b);
-  assert.strictEqual(m.at, 12); assert.ok(m.town.up.gasB);
-  assert.strictEqual(m.st[1], 3); assert.strictEqual(m.st[2], 3); assert.strictEqual(m.st[5], 2);
-});
-
-test('kept data stays small', () => {
-  const big = G.clean({ at: 41, st: Object.fromEntries(ST.nights.map(d => [d.id, 3])), best: Object.fromEntries(ST.nights.map(d => [d.id, 40000])), town, seen: Object.fromEntries(Array.from({ length: 300 }, (_, i) => ['n' + i, 1])) });
-  assert.ok(JSON.stringify(big).length < 190 * 1024);
+  assert.deepStrictEqual(m, G.merge(b, a));
+  assert.strictEqual(m.at, 8); assert.deepStrictEqual(m.st, { 1: 3, 2: 3, 7: 2 }); assert.strictEqual(m.best[1], 25); assert.strictEqual(m.eb, 3); assert.deepStrictEqual(m.d['2027-01-01'], [2, 40]);
 });
 
 console.log(n + ' right');
