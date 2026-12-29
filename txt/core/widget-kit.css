@@ -3,8 +3,9 @@
  * app's theme; the twelve hues are for pieces and players, never for decoration. */
 
 /* ---- the panel ---- */
-.ck-panel { top: calc(var(--menubar-h, 36px) + 12px); right: 12px; overflow: hidden; }
-.ck-panel > .cade-panel-body { flex: 1 1 auto; min-height: 0; padding: 0; overflow: hidden; position: relative; }
+/* (the body is what is cut at the round corners: the handles that size the panel reach over its edge) */
+.ck-panel { top: calc(var(--menubar-h, 36px) + 12px); right: 12px; }
+.ck-panel > .cade-panel-body { flex: 1 1 auto; min-height: 0; padding: 0; overflow: hidden; position: relative; border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 @media (max-width: 599px) { .ck-panel { top: calc(var(--menubar-h, 36px) + 6px); left: 6px; right: 6px; } }
 @media (max-height: 519px) and (pointer: coarse) { .ck-panel { top: calc(var(--menubar-h, 36px) + 6px); right: 6px; } }
 .ck-probe { position: absolute; visibility: hidden; pointer-events: none; left: 0; top: 0; height: var(--menubar-h, 36px); width: env(safe-area-inset-bottom, 0px); }

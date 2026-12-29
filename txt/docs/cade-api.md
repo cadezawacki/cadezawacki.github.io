@@ -459,7 +459,7 @@ What comes with the frame is gone when the panel closes:
 | `F.acts({ undo() {}, … })` | clicks on `data-act="undo"` |
 | `L = F.loop((dt, t) => …, start?)`, `L.start()`, `L.stop()` | a picture loop (dt in seconds, 0.05 at most); stands still while minimized, hidden or under a sheet. Stop it when nothing moves |
 | `F.tween(ms, k => …, done)` → `{ end() }` | one movement, k from 0 to 1, eased; at once with reduced motion |
-| `F.sheet({ title, html \| node, buttons, mid, full, stay, live, closed })` → `{ body, q, qa, go, close() }` | from the bottom on a phone, in the middle elsewhere. `buttons: [{ label, icon, go, no, run(sheet) }]`: `go` the main one, `no` a dangerous one, `run` returning false keeps it open. `F.unsheet()` closes all |
+| `F.sheet({ title, html \| node, buttons, mid, full, stay, live, closed })` → `{ body, q, qa, go, close() }` | from the bottom on a phone, in the middle elsewhere. `buttons: [{ label, icon, go, no, run(sheet) }]`: `go` the main one, `no` a dangerous one, `run` returning false keeps it open. A tap beside it or on a button of the title bar closes it, not a `stay` one. `F.unsheet()` closes all |
 | `F.confirm({ title, text, ok, no })` → Promise(true/false) | only for what can't be taken back; otherwise do it and offer Undo: |
 | `F.snack('Milk removed', 'Undo', fn)` | at the bottom, above the bar, for 5 s |
 | `F.flash(text, ms, y)` | a word over the widget for a moment; `y` (0 to 1): how far down |

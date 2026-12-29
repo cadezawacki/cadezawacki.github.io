@@ -516,11 +516,13 @@
     frames.set(o.id, F);
 
     // ---- title bar
+    // A tap on its buttons is a tap beside an open sheet, which closes: what it was about may be gone after it.
+    const aside = () => sheets.slice().reverse().forEach(s => { if (!s.stay) s.close(); });
     const headBtns = (o.head || []).slice();
     if (o.more || o.sound || o.help) headBtns.push({ id: 'more', icon: 'more', title: 'More', run: () => openMenu(F.head.more, moreItems()) });
     if (headBtns.length) {
       const bar = el('span', { class: 'ck-head' });
-      headBtns.forEach(b => { F.head[b.id] = el('button', { type: 'button', title: b.title, 'aria-label': String(b.title).replace(/ \(.*\)$/, ''), html: icon(b.icon), onclick: () => b.run(F.head[b.id]) }); bar.append(F.head[b.id]); });
+      headBtns.forEach(b => { F.head[b.id] = el('button', { type: 'button', title: b.title, 'aria-label': String(b.title).replace(/ \(.*\)$/, ''), html: icon(b.icon), onclick: () => { aside(); b.run(F.head[b.id]); } }); bar.append(F.head[b.id]); });
       bar.addEventListener('pointerdown', e => e.stopPropagation());
       head.insertBefore(bar, head.querySelector('.cade-panel-popbtn, .cade-panel-minbtn, .cade-panel-x'));
     }
