@@ -70,6 +70,7 @@
     fallingsand: 'toys', etch: 'toys', marblerun: 'toys', piano: 'toys', chiptune: 'toys', bliplab: 'toys',
     // game tools
     scorekeeper: 'tools', chessclock: 'tools', remote: 'tools', arg: 'tools', picker: 'tools', dailyhub: 'tools', brackets: 'tools',
+    dnd: 'tools', maptable: 'tools',
     'score keeper': 'tools', 'chess clock': 'tools', 'arg desk': 'tools', 'random picker': 'tools'
   };
 

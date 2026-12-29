@@ -32,6 +32,8 @@ test('the shelves: favorites, recent, new, then the categories', () => {
   assert.deepEqual(by.fav, ['Chess', 'Timer']);
   assert.deepEqual(by.recent, ['Zen Mode', 'Split the Bill']);                  // not again what is a favorite
   assert.deepEqual(by.new, ['Color Pour']); assert.deepEqual(by.plan, ['Timer']);
+  const later = L.rowsOf([row('b', 'Beta', { since: '2026-12-30' }), row('z', 'Zeta', { since: '2026-12-29' }), row('a', 'Alpha', { since: '2026-12-29' }), row('d', 'Delta', { since: '2026-12-30' })]);
+  assert.deepEqual(names(L.shelves(later, st, {}, day).find(x => x.id === 'new').rows), ['Beta', 'Delta', 'Alpha', 'Zeta']);        // the latest first
   assert.deepEqual(L.shelves(rows, L.clean({}), {}, day + L.NEW_DAYS).map(x => x.id).slice(0, 2), ['fav', 'write']);         // no longer new
 });
 
