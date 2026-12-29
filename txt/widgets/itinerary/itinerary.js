@@ -2940,6 +2940,7 @@
     if (P && P.sheet) closeSheet();
     var fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true');
+    fr.setAttribute('data-cade-layer', '');   // (on this widget's own link, too)
     fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     document.body.appendChild(fr);
     var d = fr.contentDocument || fr.contentWindow.document;

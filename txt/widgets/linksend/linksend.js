@@ -219,6 +219,7 @@
       var url = C.cleanUrl(req.url || ''), title = C.oneLine(req.title, 200), to = C.oneLine(req.to, 60);
       var wrap = document.createElement('div');
       wrap.className = 'ls-sheet-wrap';
+      wrap.setAttribute('data-cade-layer', '');   // (shown on this widget's own link, too)
       wrap.innerHTML = '<div class="ls-sheet" role="dialog" aria-modal="true" aria-label="Send link" tabindex="-1">' +
         '<div class="ls-sheet-h"><b>📲 Send link</b><button type="button" class="ls-x" data-act="done" aria-label="Close">×</button></div>' +
         (url

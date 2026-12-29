@@ -867,7 +867,7 @@
         { label: 'Shelf', icon: 'layers', run: () => shelf() },
         { label: 'What you taught it', icon: 'edit', run: () => taught() },
         { label: 'Statistics', icon: 'chart', run: () => statsSheet() }],
-      help: `<p><b>It guesses:</b> think of something, pick a topic if you like, tap <b>I have it</b> and answer. It has twenty questions and three guesses.</p>
+      help: `<p><b>Think:</b> think of something, pick a topic if you like, tap <b>I have it</b> and answer. It has twenty questions and three guesses.</p>
         <p><b>Cabinet:</b> it has something in mind, one drawer at a time. Ask by typing a few words, from the suggestions, or from the list of all questions; guess whenever you like. A wrong guess costs a question.</p>
         <p>Every owner of the lamp left a rule behind. The first line of each chapter says it.</p>
         <p><b>Daily</b> is the same riddle for everybody. <b>Duel:</b> you both think of something and take turns.</p>
@@ -945,6 +945,7 @@
     function paneCab() {
       const at = D.state.cab.at, done = Object.keys(D.state.cab.st).length;
       if (!Story) return '<p class="g-say g-small">\u2026</p>';
+      if (at >= 85 && D.state.cab.end) { const e = Story.finale.ends[D.state.cab.end]; return `<p class="g-chap"><b>The cabinet is open</b><span>${done} of 84, and the last</span></p><p class="g-say g-small">${D.state.cab.end === 'keep' ? 'Its name stays between the two of you.' : D.state.cab.end === 'rename' ? 'You call it ' + K.esc(D.state.cab.newName) + ' now.' : 'Its name is said, and it is free.'} Tap any drawer to read it again.</p><button class="ck-b g-big" data-act="ending">${K.icon('book')}Read “${K.esc(e.title)}” again</button>`; }
       if (at >= 85) return `<p class="g-chap"><b>The last drawer</b><span>${done} of 84 open</span></p><button class="ck-b go g-big" data-act="finale">Open the last drawer</button>`;
       const d = Game.drawers(Story)[at - 1], o = d.owner;
       return `<p class="g-chap"><b>${o.year} \u00b7 ${K.esc(o.title)}</b><span>${done} of 84 open</span></p>
@@ -966,7 +967,7 @@
       const label = PR.kind === 'cab' && d ? `<p class="g-label">\u201c${K.esc(d.label)}\u201d</p>` : PR.kind === 'free' ? `<p class="g-label">${K.esc((TOPICS.find(t => t[0] === PR.topic) || TOPICS[0])[1])}</p>` : '';
       const letter = R.rule === 'mail' ? `<div class="g-letter"><span>${R.letter.length ? K.plural(R.letter.length, 'question') + ' in the letter' : 'A letter holds three questions'}</span><button class="ck-b sm ${R.letter.length ? 'go' : ''}" data-act="send" ${R.letter.length ? '' : 'disabled'}>${K.icon('upload')}Send</button></div>` + (R.letter.length ? '<div class="g-queued">' + R.letter.map(q => `<button class="ck-chip on" data-unq="${q}">${K.esc(M.say(KB.qs[q], PR.who))} ${K.icon('x')}</button>`).join('') + '</div>' : '') : '';
       const sugg = P.diff === 'hard' ? `<button class="ck-chip" data-act="browse">${K.icon('list')}All questions</button>` : (PR.sugg || []).map(q => `<button class="ck-chip" data-ask="${q}">${K.esc(M.say(KB.qs[q], PR.who))}</button>`).join('') + `<button class="ck-chip" data-act="browse">${K.icon('list')}All</button>`;
-      return `<div class="g-status"><b>${title}</b><span class="g-left"><b>${Math.max(0, R.left)}</b> ${R.left === 1 ? 'question' : 'questions'} left</span></div>${label}
+      return `<div class="g-status"><b>${title}</b><span class="g-left">${PR.kind === 'duel' ? 'you have asked <b>' + R.used + '</b>' + (GG && GG.G ? ', it has asked <b>' + GG.G.log.filter(x => x.q != null).length + '</b>' : '') : '<b>' + Math.max(0, R.left) + '</b> ' + (R.left === 1 ? 'question' : 'questions') + ' left'}</span></div>${label}
         ${extra.length ? '<div class="g-tags">' + extra.join('') + '</div>' : ''}
         <ul class="g-known ck-scroll" aria-label="What you know">${rows.join('') || `<li class="g-none">${R.rule === 'pairs' ? 'Two things lie in this drawer.' : 'Nothing asked yet.'}</li>`}</ul>
         ${letter}
@@ -1247,7 +1248,7 @@
       const key = 'par:' + my.no + ':' + P.diff + ':' + KB.N, kept = P[key];
       if (kept) { my.par = kept; return; }
       const R2 = Game.round(KB, my.spec, my.lim);
-      M.slices(Game.asking(KB, R2, K.rng('par')), 5).then(() => { const par = Math.max(R2.won ? R2.used : my.lim.limit - 3, Math.round(my.lim.limit * 0.45));   // the engine knows more than a player can my.par = par; const o = {}; o[key] = par; P.set(key, par); });
+      M.slices(Game.asking(KB, R2, K.rng('par')), 5).then(() => { const par = Math.max(R2.won ? R2.used : my.lim.limit - 3, Math.round(my.lim.limit * 0.45)); my.par = par; P.set(key, par); });   // at least about half: the engine knows more than a player can
     }
     function roundEnd() {
       const R = PR.R, my = PR, s = D.state;
@@ -1326,7 +1327,7 @@
         const b = ev.target.closest('[data-end]'); if (!b) return; const id = b.dataset.end;
         if (id === 'rename') { sh.body.innerHTML = '<label class="ck-field"><span class="ck-k">A new name</span><input class="ck-in g-newname" maxlength="20" autocomplete="off"></label><button class="ck-b go" data-end="named">Give it</button>'; if (!F.touch) sh.q('.g-newname').focus(); return; }
         if (id === 'named') { const n = (sh.q('.g-newname').value || '').trim().replace(/\s+/g, ' ').slice(0, 20); if (!n) return; D.state.cab.newName = n; }
-        const end = id === 'named' ? 'rename' : id; sh.close('end');
+        const end = id === 'named' ? 'rename' : id; sh.close('end'); bubbleSay('');
         D.state.cab.end = end; D.state.cab.endT = Date.now(); D.state.cab.at = 85; D.save();
         if (end === 'free') { P.set('gone', Date.now()); look.leave = 0; F.tween(2400, k => { look.leave = k; wake(); }); }
         const title = F.panel.querySelector('.cade-panel-title'); if (title) title.textContent = '\u{1F9DE} ' + nameNow();
@@ -1499,7 +1500,7 @@
     F.acts({
       have: () => genieStart(P.topic), undo: () => genieUndo(), right: () => genieRight(), wrong: () => genieWrong(),
       ask: () => askSheet(), browse: () => askSheet(true), guess: () => guessSheet(), send: () => doSend(),
-      drawer: () => openDrawer(D.state.cab.at), finale: () => go('finale'), name: () => sayName(),
+      drawer: () => openDrawer(D.state.cab.at), finale: () => go('finale'), ending: () => { const end = D.state.cab.end, e = Story && Story.finale.ends[end]; if (e) pages(e.title, e.pages.map(p => ({ text: String(p).replace(/\{name\}/g, D.state.cab.newName || 'you') }))); }, name: () => sayName(),
       freego: () => roundStart('free', P.ftopic), duelgo: () => duelStart()
     });
     F.on(pane, 'keydown', ev => { if (ev.key === 'Enter' && ev.target.classList.contains('g-name')) { ev.preventDefault(); sayName(); } });
@@ -1698,13 +1699,14 @@
     function stars(g, x, y, n, r) { for (let i = 0; i < 3; i++) { const cx = x + (i - 1) * r * 2.6; g.fillStyle = i < n ? '#f0b43c' : 'rgba(255,255,255,.18)'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; g.lineTo(cx + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); } }
     function finds(g) {
       if (!Story || !KB) return;
-      const n = 7, w = Math.min(W * 0.92, 520), cell = w / n, x0 = (W - w) / 2, y = H * 0.62, sh = y + cell * 0.55;
-      g.fillStyle = 'rgba(20,12,6,.82)'; K.rr(g, x0 - 8, y - cell * 0.7, w + 16, cell * 1.55 + 18, 8); g.fill();
+      const n = 7, w = Math.min(W * 0.92, 520), cell = w / n, x0 = (W - w) / 2, two = cell < 74, y = Math.max(cell * 0.75 + 14, H * 0.2), sh = y + cell * 0.55;
+      g.fillStyle = 'rgba(8,5,3,.55)'; g.fillRect(0, 0, W, H);   // the cabinet steps back: the seven finds come forward
+      g.fillStyle = 'rgba(20,12,6,.9)'; K.rr(g, x0 - 8, y - cell * 0.7, w + 16, cell * 1.25 + (two ? 40 : 24), 8); g.fill();
       g.fillStyle = '#5a3820'; g.fillRect(x0 - 8, sh, w + 16, 6); g.fillStyle = 'rgba(255,220,160,.2)'; g.fillRect(x0 - 8, sh, w + 16, 1.5);
       g.font = '600 12px ' + (K.colors().font || 'sans-serif'); g.textAlign = 'center'; g.textBaseline = 'top';
       for (let i = 0; i < n; i++) {
         const no = (i + 1) * 12, ent = thingFor(no), x = x0 + cell * (i + 0.5);
-        if (ent && D.state.cab.st[no]) { drawThing(g, ent, x, y, cell * 0.86); g.fillStyle = '#f3dfb8'; g.fillText(cap(M.strip(ent.name)), x, sh + 9, cell - 2); }
+        if (ent && D.state.cab.st[no]) { drawThing(g, ent, x, y, cell * 0.86); g.fillStyle = '#f3dfb8'; g.fillText(cap(M.strip(ent.name)), x, sh + 9 + (two && i % 2 ? 16 : 0), two ? cell * 1.9 : cell - 2); }
         else { g.fillStyle = 'rgba(255,255,255,.15)'; g.fillText('?', x, y - 6); }
       }
     }

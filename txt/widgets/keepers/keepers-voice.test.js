@@ -390,7 +390,7 @@ function shelf(win) {   // a pretend Cache Storage, keyed as a browser keys it: 
   win.URL = URL; win.location = { href: 'https://example.test/txt.html' }; win.kept = kept;
   win.caches = { has: function () { return Promise.resolve(false); }, open: function () {
     return Promise.resolve({
-      put: function (u, r) { if (win.full) return Promise.reject(new Error('quota')); kept[abs(u)] = r; return Promise.resolve(); },
+      put: function (u, r) { if (win.full) return Promise.reject(Object.assign(new Error('quota'), { name: 'QuotaExceededError' })); kept[abs(u)] = r; return Promise.resolve(); },
       match: function (u) { return Promise.resolve(kept[abs(u)]); },
       keys: function () { return Promise.resolve(Object.keys(kept).map(function (u) { return { url: u }; })); },
       'delete': function (q) { var had = abs(q) in kept; delete kept[abs(q)]; return Promise.resolve(had); }
@@ -448,7 +448,23 @@ testLater('a recorded story can be fetched whole, kept on the device, and droppe
     win.full = true;
     return off.get('numbers');
   }).then(function (r) {
-    assert.deepStrictEqual(r, { total: 3, have: 0, failed: 3, stopped: false });
+    assert.deepStrictEqual(r, { total: 3, have: 0, failed: 3, stopped: false, full: true });
+    assert.ok(off.mb('numbers') === 60 && off.mb('linden') === 0, 'how much a story’s voices weigh is known at once');
+    v.destroy();
+  });
+});
+
+testLater('looking at what is here asks the storage once for all stories, and the network never', function () {
+  var files = {}, win = shelf(pretend(files)), W = voiceIn(win), looks = 0, open = win.caches.open;
+  ['numbers', 'ambry'].forEach(function (s, i) { files['vo/' + s + '/index.json'] = JSON.stringify({ clips: { k1: 'aaaaaaaaa' + i } }); files['vo/' + s + '/aaaaaaaaa' + i + '.mp3'] = ''; W.REC[s] = 3; });
+  win.caches.open = function () { return open().then(function (c) { var keys = c.keys; c.keys = function () { looks++; return keys(); }; return c; }); };
+  var v = W.create({ recUrl: 'vo/' }), off = v.offline;
+  return off.get('numbers').then(function () { return off.get('ambry'); }).then(function () {
+    looks = 0; win.fetched.length = 0;
+    return Promise.all([off.status('numbers', true), off.status('ambry', true)]);
+  }).then(function (r) {
+    assert.deepStrictEqual(r.map(function (x) { return x.have + '/' + x.total; }), ['1/1', '1/1']);
+    assert.strictEqual(looks, 1); assert.deepStrictEqual(win.fetched, []);
     v.destroy();
   });
 });

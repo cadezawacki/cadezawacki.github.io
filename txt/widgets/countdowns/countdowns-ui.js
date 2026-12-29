@@ -938,6 +938,7 @@
     if (F) { F.id = id; focusRender(); return; }
     var el = document.createElement('div');
     el.className = 'cdw-fv';
+    el.setAttribute('data-cade-layer', '');   // (shown on this widget's own link, too)
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.tabIndex = -1;

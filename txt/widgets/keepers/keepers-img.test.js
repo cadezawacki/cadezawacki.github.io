@@ -330,6 +330,58 @@ chain.then(function () {
     G.caches = { open: function () { return Promise.resolve(cache); } };
     return I2.status('ambry').then(function (st) { ok(st.mb === 0, 'sizes that aren’t numbers count for nothing'); });
   }).then(function () {
+    // a network that takes its time: the copy kept here is used meanwhile, the list from the network when it comes
+    var late = null, newer = JSON.parse(JSON.stringify(list));
+    newer.files['ambry/things/lamp'] = 'ambry/things/lamp.webp?aaaaaa04';
+    box.clear(); box.set('https://h/X/img/index.json', Res(JSON.stringify(list)));
+    I._reset(null, '', 20);
+    ok(I2.mb('ambry') === null, 'no list yet: how much a story weighs isn’t known');
+    var done = false, p = I.load('X/', function () { return new Promise(function (ok_) { late = ok_; }); });
+    p.then(function () { done = true; });
+    return tick().then(function () { ok(!done, 'a quick answer is waited for'); return p; }).then(function () {
+      ok(I.has('ambry/people/ida') && !I.has('ambry/things/lamp') && I2.mb('ambry') === 0.5, 'a slow network: the kept list after a moment');
+      late(Res(JSON.stringify(newer)));
+      return tick();
+    }).then(function () {
+      ok(I.has('ambry/things/lamp') && box.get('https://h/X/img/index.json').body.indexOf('lamp') > 0, 'its list is taken when it comes, and kept');
+    });
+  }).then(function () {
+    // a late failure takes nothing away
+    var late = null;
+    I._reset(null, '', 20);
+    return I.load('X/', function () { return new Promise(function (ok_, no) { late = no; }); }).then(function () {
+      late(new Error('gone'));
+      return tick();
+    }).then(function () { ok(I.has('ambry/things/lamp'), 'a network that fails late: the kept list stays'); });
+  }).then(function () {
+    // no list from anywhere: said so, and the next one to ask tries again
+    box.clear();
+    I._reset(null, '', 20);
+    return I.load('X/', function () { return Promise.reject(new Error('offline')); }).then(function (f) {
+      ok(f && !Object.keys(f).length && I2.mb('ambry') === null, 'no list at all');
+      return I2.status('ambry');
+    }).then(function (st) {
+      ok(st.unavailable && st.total === 0, 'with no list, a story isn’t taken for one that is here: ' + JSON.stringify(st));
+      return I2.get('ambry').then(function () { ok(false, 'get with no list'); }, function () { ok(true, 'get with no list fails'); });
+    }).then(function () {
+      return I.load('X/', function () { return Promise.resolve(Res(JSON.stringify(list))); });
+    }).then(function () { ok(I.has('ambry/people/ida'), 'asked for again, it is fetched again'); });
+  }).then(function () {
+    // storage that never answers doesn't hold the network's list up
+    G.caches = { open: function () { return new Promise(function () { /* never */ }); } };
+    I._reset(null, '', 20);
+    return I.load('X/', function (u, o) { return o && o.cache ? Promise.reject(new Error('offline')) : Promise.resolve(Res(JSON.stringify(list))); }).then(function () {
+      ok(I.has('ambry/people/ida'), 'storage that never answers: whatever the browser has');
+    });
+  }).then(function () {
+    // a device with no room left says so
+    var kept_ = cache.put;
+    cache.put = function (u) { return /index\.json/.test(u) ? Promise.resolve() : Promise.reject(Object.assign(new Error('full'), { name: 'QuotaExceededError' })); };
+    G.caches = { open: function () { return Promise.resolve(cache); } };
+    G.fetch = function () { return Promise.resolve(Res('img')); };
+    I._reset(list, 'X/');
+    return I2.get('ambry').then(function (r) { cache.put = kept_; ok(r.full === true && r.have === 0 && r.failed > 0, 'no room left: ' + JSON.stringify(r)); });
+  }).then(function () {
     G.caches = saved.caches; G.fetch = saved.fetch;
     if (saved.location === undefined) delete G.location; else G.location = saved.location;
   });

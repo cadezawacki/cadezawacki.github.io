@@ -895,6 +895,7 @@
     var el = pr.el, r = el.getBoundingClientRect();
     var ghost = el.cloneNode(true);
     ghost.classList.add('em-ghost');
+    ghost.setAttribute('data-cade-layer', '');   // (shown on this widget's own link, too)
     ghost.classList.remove('em-lifted');
     ghost.removeAttribute('tabindex');
     ghost.style.width = r.width + 'px';

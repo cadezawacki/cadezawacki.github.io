@@ -2837,6 +2837,7 @@
       "icon": "☠",
       "tags": "dangerous,danger,dangerous mode,writing,write,first draft,draft,sprint,word goal,word count,focus,flow,timer,deadline,hardcore,most dangerous writing app,productivity",
       "category": "write",
+      "solo": false,
       "entry": "widgets/danger/danger.js",
       "css": "widgets/danger/danger.css",
       "precache": [
@@ -4501,6 +4502,7 @@
       "icon": "🪟",
       "tags": "origami,split,panes,pane,tile,tiles,layout,side by side,columns,rows,grid,windows,multi,compare,clone,rooms",
       "category": "app",
+      "solo": false,
       "entry": "widgets/origami/origami.js",
       "css": "widgets/origami/origami.css"
     },

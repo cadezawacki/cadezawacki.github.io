@@ -224,6 +224,7 @@
 
     var ov = document.createElement('div');
     ov.className = 'cp-snap';
+    ov.setAttribute('data-cade-layer', '');   // (shown on this widget's own link, too)
     ov.tabIndex = -1;
     src.className = 'cp-snap-img';
     ov.appendChild(src);

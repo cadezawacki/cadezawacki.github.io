@@ -40,6 +40,7 @@
       overlay.className = 'argdesk-overlay';
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-label', 'ARG Desk');
+      overlay.setAttribute('data-cade-full', '');   // (shown when the page was opened by this widget's own link)
       frame = document.createElement('iframe');
       frame.className = 'argdesk-frame';
       frame.title = 'ARG Desk';
