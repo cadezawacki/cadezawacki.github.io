@@ -263,6 +263,11 @@
       return out;
     }
 
+    // inside the brackets right behind a can, a jar, a packet …: how large each one is ("(42 oz total)" is not)
+    function inPack(before, after) {
+      var m = /([A-Za-z]+)\.?[ \u00a0]*\(([^()]*)$/.exec(before);
+      return !!m && CONTAINER_RE.test(m[1]) && !/\b(?:total|altogether|in all)\b/i.test(m[2] + after.split(')')[0]);
+    }
     function analyze(line, masked, m, markerAt) {
       var start = m.index, numText = m[0], end = start + numText.length;
       var before = masked.slice(0, start), after = masked.slice(end);
@@ -305,10 +310,13 @@
         return skip('size');
       }
       if (/^[x\u00d7](?![A-Za-z0-9])/i.test(after)) { q.suffixX = true; return q; } // "2x eggs"
-      // a package size: "1 (14 oz) can", "2 x 400 g"
-      if (/\d[ \u00a0]*\([ \u00a0]*$/.test(before) || /\d[ \u00a0]*[x\u00d7][ \u00a0]*$/i.test(before)) return skip('package');
       // unit (possibly behind a "(14 oz)" package note: "1 (14 oz) can tomatoes")
       var u = unitAt(line, end, q.a.v), paren = null;
+      // a package size stays what it is: "1 (14 oz) can", "2 x 400 g", "1 can (28 oz)"
+      if (/\d[ \u00a0]*\([ \u00a0]*$/.test(before) || /\d[ \u00a0]*[x\u00d7][ \u00a0]*$/i.test(before) || inPack(before, after)) {
+        if (u && !SKIP_CLS[UNITS[u.id].cls]) { q.unit = u; q.cls = UNITS[u.id].cls; q.consumed = u.end; }
+        return skip('package');
+      }
       if (!u) {
         var pm = /^[ \u00a0]*\([^()\n]{1,30}\)[ \u00a0]*/.exec(line.slice(end));
         if (pm) {
