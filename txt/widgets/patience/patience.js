@@ -403,8 +403,8 @@
         </div>`,
       head: [{ id: 'stats', icon: 'chart', title: 'Statistics', run: () => stats() }],
       more: () => [
-        S.day ? { label: 'Back to my game', icon: 'left', run: () => resume() } : { label: D.state.d[mode] && D.state.d[mode][today] ? 'Daily deal: done' : 'Daily deal', icon: 'calendar', run: () => startDeal(dailyNo(mode, today), today) },
-        { label: 'Same deal again', icon: 'restart', off: !S.m.length, run: () => acts.again() },
+        S && S.day ? { label: 'Back to my game', icon: 'left', run: () => resume() } : { label: D.state.d[mode] && D.state.d[mode][today] ? 'Daily deal: done' : 'Daily deal', icon: 'calendar', run: () => startDeal(dailyNo(mode, today), today) },
+        { label: 'Same deal again', icon: 'restart', off: !S || !S.m.length, run: () => acts.again() },
         { label: 'Deal number…', icon: 'grid', run: () => askDeal() },
         '-',
         mode === 'freecell' ? { label: 'Cards go up by themselves', icon: 'up', on: !!P.auto, run: () => { P.set('auto', P.auto ? 0 : 1); if (P.auto) autoUp(); } } : null,
@@ -460,6 +460,7 @@
     function setMode(id) {
       if (id === mode && S) return;
       if (S) { clockStop(); save(); }
+      S = null; view = null; spr.clear(); pick = null; hint = null; drag = null; cursor = null; C.clear();   // that game is put away: not abandoned, not played on under the other's rules
       mode = id; tabs.set(id); P.set('mode', id);
       const g = load(id);
       if (g) setUp(g); else startDeal(1 + Math.floor(Math.random() * MAXDEAL[id]));
@@ -467,15 +468,17 @@
     // a deal that can be won, from n on (searched in slices; FreeCell's numbers are all known to be won but one)
     function startDeal(n, day) {
       stopWork();
-      if (S && day && !S.day && S.over !== 'won') { const games = Object.assign({}, P.games); games[mode + ':home'] = { n: S.n, m: S.m, u: S.u, r: [], t: elapsed() }; P.set('games', games); }   // kept for "Back to my game"
+      if (S && day && !S.day && S.over !== 'won') home({ n: S.n, m: S.m, u: S.u, r: [], t: elapsed() });   // kept for "Back to my game"
       else if (S && S.m.length && S.over !== 'won') abandon();
+      if (!day && (P.games || {})[mode + ':home']) home(null);      // a new deal of its own: no way back to an old game
       const id = mode;
       if (id === 'freecell') { if (FC_BAD.includes(n)) n++; go({ n, way: null }); return; }
       const gen = winnable(id, n);
       busy = F.every(() => { const until = performance.now() + 9; let r; do r = gen.next(); while (!r.done && performance.now() < until); if (r.done) { stopWork(); go(r.value); } }, 16);
       function go(r) { if (mode !== id) return; setUp({ n: r.n, day: day || '', m: [], u: [], r: [], t: 0 }, true); S.way = r.way; save(); }
     }
-    function resume() { const g = (P.games || {})[mode + ':home']; if (g && cleanGame(mode, g)) setUp(cleanGame(mode, g)); else startDeal(1 + Math.floor(Math.random() * MAXDEAL[mode])); }
+    function resume() { const g = (P.games || {})[mode + ':home']; home(null); if (g && cleanGame(mode, g)) { setUp(cleanGame(mode, g)); save(); } else startDeal(1 + Math.floor(Math.random() * MAXDEAL[mode])); }
+    function home(g) { const games = Object.assign({}, P.games); if (g) games[mode + ':home'] = g; else delete games[mode + ':home']; P.set('games', games); }
     function stopWork() { if (busy) { F.stop(busy); busy = null; } if (finishing) { F.stop(finishing); finishing = null; } }
     // a game left unfinished ends the run of wins
     function abandon() { const st = stat(); if (S.counted && st.c) { st.c = 0; st.u = Date.now(); D.save(); } }
@@ -529,8 +532,9 @@
         stopWork();
         // on the known way still? its next move. Else look ahead from here.
         if (S.way && S.way.length > S.m.length && S.way.slice(0, S.m.length).every((m, i) => JSON.stringify(m) === JSON.stringify(S.m[i]))) { showHint(S.way[S.m.length]); return; }
-        const gen = G().solver(G().copy(S.s), mode === 'freecell' ? 20000 : 60000), t0 = performance.now();
+        const gen = G().solver(G().copy(S.s), mode === 'freecell' ? 20000 : 60000), t0 = performance.now(), from = S, at = S.m.length;
         busy = F.every(() => {
+          if (S !== from || S.m.length !== at) { stopWork(); return; }   // a move or Undo meanwhile: this answer is for another position
           const until = performance.now() + 9; let r;
           do r = gen.next(); while (!r.done && performance.now() < until);
           if (!r.done && performance.now() - t0 < 4000) return;
@@ -542,9 +546,9 @@
       },
       fresh() { startDeal(1 + Math.floor(Math.random() * MAXDEAL[mode])); },
       again() {
-        if (!S.m.length) return;
-        const was = { n: S.n, day: S.day, m: S.m.slice(), u: S.u.slice(), r: [], t: elapsed() };
-        setUp({ n: S.n, day: S.day, m: [], u: [], r: [], t: 0 }, true); S.counted = true; save();
+        if (!S || !S.m.length) return;
+        const was = { n: S.n, day: S.day, m: S.m.slice(), u: S.u.slice(), r: [], t: elapsed() }, again = S.over !== 'won';
+        setUp({ n: S.n, day: S.day, m: [], u: [], r: [], t: 0 }, true); S.counted = again; save();   // a won deal played again is a new game
         F.snack('Dealt again', 'Undo', () => { setUp(was); save(); });
       }
     };
@@ -568,7 +572,7 @@
     }
 
     function won() {
-      if (S.over !== 'won') return;
+      if (!S || S.over !== 'won') return;
       const st = stat(), t = S.t, score = S.s.score || 0, val = LOWER[mode] ? t : score, better = !st.b || (LOWER[mode] ? val < st.b : val > st.b);
       st.w++; st.c++; st.s = Math.max(st.s, st.c); st.u = Date.now(); if (val > 0 && better) st.b = val;
       const rows = mode === 'freecell' ? [['Time', K.clock(t), better && st.w > 1], ['Moves', S.u.length]] : mode === 'pyramid' ? [['Time', K.clock(t), better && st.w > 1], ['Score', score]] : [['Score', score, better && st.w > 1], ['Time', K.clock(t)]];
@@ -578,7 +582,7 @@
       F.result({ title: (S.day ? 'Daily ' : '') + NAMES[mode] + ' won', rows, party: true, buttons: [{ label: 'Statistics', icon: 'chart', run: () => { F.later(stats, 30); } }, { label: 'New deal', go: true, icon: 'refresh', run: () => acts.fresh() }] });
     }
     function lost() {
-      if (S.over !== 'lost') return;
+      if (!S || S.over !== 'lost') return;
       F.play('lose');
       F.result({ title: 'No more moves', rows: [[mode === 'pyramid' ? 'Cards left' : 'Cards left', G().left(S.s)], ['Score', S.s.score || 0]], buttons: [{ label: 'Undo', icon: 'undo', run: () => acts.undo() }, { label: 'New deal', go: true, icon: 'refresh', run: () => acts.fresh() }] });
     }
@@ -589,7 +593,7 @@
       F.sheet({ title: 'Statistics', html: '<div class="pt-stats">' + rows + '</div>' });
     }
     function askDeal() {
-      const s = F.sheet({ title: NAMES[mode] + ' deal', html: `<label class="ck-field"><span class="ck-k">Deal number (1 – ${K.num(MAXDEAL[mode])})</span><input class="ck-in" type="text" inputmode="numeric" maxlength="7" value="${S.n}"></label><p class="ck-p pt-err" hidden></p>`,
+      const s = F.sheet({ title: NAMES[mode] + ' deal', html: `<label class="ck-field"><span class="ck-k">Deal number (1 – ${K.num(MAXDEAL[mode])})</span><input class="ck-in" type="text" inputmode="numeric" maxlength="7" value="${S ? S.n : ''}"></label><p class="ck-p pt-err" hidden></p>`,
         buttons: [{ label: 'Cancel' }, { label: 'Deal', go: true, run: sh => {
           const v = sh.q('input').value.trim(), n = /^\d{1,7}$/.test(v) ? +v : 0;
           if (!(n >= 1 && n <= MAXDEAL[mode])) { const e = sh.q('.pt-err'); e.hidden = false; e.textContent = 'Type a number from 1 to ' + K.num(MAXDEAL[mode]) + '.'; return false; }
@@ -614,7 +618,7 @@
     function say() {
       if (!S) return;
       const m = S.m[S.m.length - 1];
-      if (S.over === 'won') F.say(NAMES[mode] + ' won'); else if (m != null) F.say(mode === 'freecell' ? 'Moved' : m === 'd' ? 'Drew ' + cardName(S.s.waste[S.s.waste.length - 1] >= 0 && mode !== 'pyramid' ? S.s.waste[S.s.waste.length - 1] : 0) : 'Played');
+      if (S.over === 'won') F.say(NAMES[mode] + ' won'); else if (m != null) F.say(mode === 'freecell' ? 'Moved' : m === 'd' ? 'Drew ' + cardName(mode === 'pyramid' ? S.s.deck[S.s.waste[S.s.waste.length - 1]] : S.s.waste[S.s.waste.length - 1]) : 'Played');
     }
 
     // =========================================================================
@@ -985,6 +989,7 @@
       return out;
     }
     function moveCursor(k) {
+      if (!S || !view) return;
       const list = items(); if (!list.length) return;
       const now = cursor && list.find(q => q.c === cursor.c);
       if (!now) { cursor = list.sort((a, b) => b.y - a.y || a.x - b.x)[0]; cursor = Object.assign({ c: cursor.c }, cursor.a); draw(); return; }

@@ -478,7 +478,10 @@ What comes with the frame is gone when the panel closes:
   up to about 190 KB) and in all open tabs. `clean` makes a sound state of anything, `{}`
   included; `merge` puts two states together, the same for (a, b) and (b, a) (`K.mergeRows`,
   or the better of both). Change `D.state`, then `D.save()` (`D.saveSoon()` while something
-  moves). `{ sync: false }`: only on this device. Pictures go to `Cade.idbStore`.
+  moves; it is kept at the latest when the app is put away). `{ sync: false }`: only on this
+  device. Pictures go to `Cade.idbStore`.
+  When something arrives from another device or tab, `D.state` is a new object: don't hold on
+  to a row across a sheet, a question or an Undo, look it up again by its id when you write.
 - `P = K.prefs(id, { size: 5 })`: small choices and the game at hand, on this device: `P.size`, `P.set('size', 6)`.
 - `K.daily(id, '2:31')`: a daily is done, for the Daily Hub (`{ failed: true }`: not solved).
 

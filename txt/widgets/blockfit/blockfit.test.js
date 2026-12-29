@@ -149,4 +149,19 @@ test('kept things: games and bests checked on the way in; two devices merge eith
   for (const junk of [{}, { b: [], d: [], g: 'x' }, { b: { lines: -4 }, d: { '2026-01-01': 'a' } }]) { const c = B.clean(junk); assert.strictEqual(c.b.lines, 0); assert.deepStrictEqual(c.d, {}); }
 });
 
+test('a kept game: damaged steps of Undo are mended too; kept while dealing, the next three come and count', () => {
+  const G = B.newGame('lines', 'mend'), raw = JSON.parse(JSON.stringify(G));
+  raw.snaps = [JSON.stringify({ k: 'a', b: Array(64).fill('zz'), hand: [99, 'q', null], sc: 'NaN' })];
+  const c = B.cleanGame(raw, 'lines');
+  assert(B.undo(c));
+  assert(c.b.every(v => v === 0) && c.hand.every(id => id >= -1 && id < PIECES.length) && c.sc === 0 && c.k >= 1);
+  assert.doesNotThrow(() => B.canMove(c));
+  // all three placed, closed before the next three were dealt: they come on opening, as they would have
+  const A = B.newGame('lines', 'blockfit:day:2026-12-29');
+  for (let s = 0; s < 3; s++) { const sp = B.spots(A.b, 8, PIECES[A.hand[s]])[0]; B.move(A, s, sp[0], sp[1]); }
+  const kept = B.cleanGame(JSON.parse(JSON.stringify(A)), 'lines');
+  B.refill(A, B.deal(A));
+  assert.deepStrictEqual([kept.k, kept.hand], [A.k, A.hand]);
+});
+
 console.log(n + ' right');

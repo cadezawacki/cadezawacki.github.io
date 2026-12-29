@@ -159,8 +159,9 @@
     const G = { mode, seed: raw.seed, k: int(raw.k, 1, 1e7, 1), b: raw.b.map(v => int(v, 0, 11, 0)), hand: raw.hand.map(v => int(v, -1, PIECES.length - 1, -1)),
       sc: int(raw.sc, 0, 1e9, 0), ln: int(raw.ln, 0, 1e7, 0), st: int(raw.st, 0, 1e5, 0), miss: int(raw.miss, 0, 3, 0), top: int(raw.top, 0, 1e5, 0), mv: int(raw.mv, 0, 1e7, 0),
       over: !!raw.over, undo: int(raw.undo, 0, 3, 0), snaps: Array.isArray(raw.snaps) ? raw.snaps.filter(s => typeof s === 'string' && s.length < 4000).slice(-3) : [] };
-    G.snaps = G.snaps.filter(s => { try { const o = JSON.parse(s); return Array.isArray(o.b) && o.b.length === n * n && Array.isArray(o.hand) && o.hand.length === 3; } catch (e) { return false; } });
-    if (G.hand.every(v => v < 0)) G.hand = deal(G);
+    // each step back is checked like the game itself, so that an Undo can't bring damage back
+    G.snaps = G.snaps.map(s => { try { const o = JSON.parse(s); if (!Array.isArray(o.b) || o.b.length !== n * n || !Array.isArray(o.hand) || o.hand.length !== 3) return null; const c = cleanGame(Object.assign({}, o, { seed: G.seed, snaps: [] }), mode); return c && snap(c); } catch (e) { return null; } }).filter(Boolean);
+    if (G.hand.every(v => v < 0)) refill(G, deal(G));             // kept while the next three were being dealt: they come now
     return G;
   }
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -263,6 +264,7 @@
       if (at === 'daily') { F.snack('One daily game a day', null, null, 2500); return; }
       if (!G || G.mv === 0) return;
       const was = JSON.stringify(G);
+      if (!G.over) record();                                      // a record counts in a game that is left, too
       G = newGame(G.mode, 'blockfit:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)); D.state.g++; D.save();
       unpick(); fx = []; pops = []; save(); hud(); draw(); F.unsheet();
       F.snack('New game', 'Undo', () => { G = cleanGame(JSON.parse(was), modeOf(at)); save(); hud(); draw(); });
@@ -317,21 +319,24 @@
     let dealt = 0;
     function after() {
       if (G.hand.some(h => h >= 0) && !canMove(G)) {
-        G.over = true; save(); hud();
-        F.later(() => { if (G.over) { F.play('lose'); ended(true); } }, K.still() ? 100 : 900);
+        G.over = true; const better = record(), g0 = G; save(); hud();   // kept at once: closing in the next moment must not lose it
+        F.later(() => { if (G === g0 && G.over) { F.play('lose'); ended(better); } }, K.still() ? 100 : 900);
         return;
       }
       save(); hud(); draw();
     }
-    function ended(fresh2) {
-      if (!G || !G.over || F.busy) return;
+    // the end of a game: the best and the daily → true when it is a new best
+    function record() {
       const key = G.mode, daily = at === 'daily', was = daily ? D.state.d[today] : D.state.b[key];
-      if (fresh2) {
-        if (daily) { if (was == null || G.sc > was) D.state.d[today] = G.sc; K.daily(ID, K.num(G.sc) + ' points', { day: today }); }
-        else if (G.sc > (was || 0)) D.state.b[key] = G.sc;
-        D.save(); hud();
-      }
-      const better = fresh2 && G.sc > (was || 0) && G.sc > 0;
+      if (daily) { if (was == null || G.sc > was) D.state.d[today] = G.sc; K.daily(ID, K.num(G.sc) + ' points', { day: today }); }
+      else if (G.sc > (was || 0)) D.state.b[key] = G.sc;
+      D.save();
+      return G.sc > (was || 0) && G.sc > 0;
+    }
+    function ended(better) {
+      if (!G || !G.over || F.busy) return;
+      const key = G.mode, daily = at === 'daily';
+      better = better === true;
       const rows = [['Score', K.num(G.sc)], ...(better ? [] : [['Best', K.num(daily ? D.state.d[today] : D.state.b[key])]]), ['Lines', K.num(G.ln)], ['Longest streak', G.top ? '×' + G.top : '–']];
       const buttons = [];
       if (G.undo && G.snaps.length) buttons.push({ label: 'Undo', icon: 'undo', run: () => { acts.undo(); } });
@@ -411,7 +416,7 @@
       F.q('[data-v="score"]').textContent = K.num(G.sc);
       F.q('[data-k="mid"]').textContent = daily ? 'Daily' : 'Streak';
       F.q('[data-v="mid"]').textContent = daily ? new Date(today + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : G.st > 1 ? '×' + G.st : '–';
-      F.q('[data-v="best"]').textContent = K.num(Math.max(best || 0, G.over ? 0 : 0));
+      F.q('[data-v="best"]').textContent = K.num(Math.max(best || 0, daily ? 0 : G.sc));
       F.q('[data-v="undo"]').textContent = 'Undo ' + G.undo;
       F.q('[data-act="undo"]').disabled = !G.undo || !G.snaps.length;
       F.q('[data-act="undo"]').setAttribute('aria-label', 'Undo, ' + G.undo + ' left');

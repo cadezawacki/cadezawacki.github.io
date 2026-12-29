@@ -38,7 +38,7 @@
     if (G.over) return null;
     const b = body(G, G.cur, aim(G.cur, x), spawnY(G.cur));
     b.vy = 2;
-    G.bodies.push(b); G.drops++; G.chain = 0; G.calm = 0;
+    G.bodies.push(b); G.drops++; G.chain = 0; G.calm = 0; if (b.k > G.top) G.top = b.k;
     G.cur = G.next; G.next = pick(G);
     return b;
   }
@@ -328,9 +328,9 @@
         if (!G) return;
         if (!G.drops) return;
         const was = save(G), wasPast = past.slice(), over = G.over;
-        if (!over) { D.state.games++; D.save(); }
+        if (!over) count(1);                                        // a record counts in a game that is left, too
         begin(start('planetdrop:' + Date.now()));
-        if (!over) F.snack('New game', 'Undo', () => { const g = revive(was); if (g) begin(g, wasPast); });      // a finished game does not come back
+        if (!over) F.snack('New game', 'Undo', () => { const g = revive(was); if (!g) return; G = g; count(-1); begin(g, wasPast); });      // a finished game does not come back
       }
     };
     F.acts(acts);
@@ -363,10 +363,16 @@
       hud();
     }
 
+    // this game goes into the lasting numbers (1), or out again (-1: it is played on after all)
+    function count(way) {
+      const S = D.state;
+      S.best = Math.max(S.best, G.score); S.top = Math.max(S.top, G.top);
+      S.suns = Math.max(0, S.suns + way * G.suns); S.games = Math.max(0, S.games + way); D.save();
+    }
     function end() {
       ended = true;
       const best = G.score > D.state.best, first = G.top > D.state.top;
-      D.state.best = Math.max(D.state.best, G.score); D.state.top = Math.max(D.state.top, G.top); D.state.suns += G.suns; D.state.games++; D.save();
+      count(1);
       P.set('game', null); P.set('past', []);
       F.play('lose'); F.buzz(30);
       F.later(() => F.result({ title: 'The box is full', rows: [['Score', K.num(G.score), best && G.score > 0], ['Largest', BODIES[G.top], first]].concat(G.suns ? [['Suns', G.suns]] : []), party: best && G.score > 0,

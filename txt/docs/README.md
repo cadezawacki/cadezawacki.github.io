@@ -715,7 +715,7 @@ underneath, so:
 - what a start can't know yet looks in it as it does when the app starts (`FRESH`);
 - rooms with a password, and rooms that keep no copy on this device, are in it
   without a word of their text. Whatever takes a room's text off the device calls
-  `_startPicDrop(name)`;
+  `_startPicDrop(name)`, which clears that room's picture whichever tab made it;
 - nothing depends on it: without a picture the app starts as it would anyway.
 
 What keeps it that way:

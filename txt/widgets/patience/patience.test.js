@@ -30,6 +30,9 @@ ok('FreeCell deal 1 is the classic deal', () => {
   same(s.cols[0].map(name).join(' '), 'JD KD 2S 4C 3S 6D 6S');
   same([s.cols[0], s.cols[1], s.cols[2]].map(c => c.length), [7, 7, 7]);
   same(s.cols.map(c => c.length), [7, 7, 7, 7, 6, 6, 6, 6]);
+  // deal 617, as published: its first two rows
+  const t = P.fcDeal(617);
+  same([0, 1].map(r => t.cols.map(c => name(c[r])).join(' ')), ['7D AD 5C 3S 5S 8C 2D AH', 'TD 7S QD AC 6D 8H AS KH']);
 });
 
 ok('the free cells and supermoves follow the rules', () => {

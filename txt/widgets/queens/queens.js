@@ -328,7 +328,7 @@
     if (!P.saved || typeof P.saved !== 'object' || Array.isArray(P.saved)) P.set('saved', {});
     const C = F.canvas(F.q('canvas'));
     let G = null;            // { k, P, sol, c: cells, t, u, r, over }
-    let job = null, cur = null, Z = null, t0 = 0, running = false, tip = null, glow = 0, press = null;
+    let job = null, cur = null, Z = null, t0 = 0, running = false, tip = null, glow = 0, press = null, beating = false;
 
     // ---- a game
     function specOf(k) {
@@ -583,7 +583,7 @@
         g.lineWidth = 3.5; g.strokeStyle = K.alpha(col.accent, 0.45 + 0.55 * beat);
         const ring = i => { K.rr(g, ox + (i % n) * s + 4, oy + ((i / n) | 0) * s + 4, s - 8, s - 8, 6); g.stroke(); };
         tip.out.forEach(ring); if (tip.queen != null) ring(tip.queen);
-        if (!K.still() && now - tip.t < 2600) requestAnimationFrame(() => { if (tip && F.open) draw(); });
+        if (!K.still() && now - tip.t < 2600 && !beating) { beating = true; requestAnimationFrame(() => { beating = false; if (tip && F.open) draw(); }); }   // one beat at a time, however often it is drawn
       }
       // ×es and queens
       for (let i = 0; i < n * n; i++) {
