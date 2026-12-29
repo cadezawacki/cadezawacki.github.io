@@ -1,86 +1,47 @@
-/* Museum Traffic: the frame is the kit's; the plan is drawn on the canvas; paper stays paper in both themes */
-.museumtraffic .mt-stage { margin: 2px 0 0; user-select: none; -webkit-user-select: none; }
+/* Museum Traffic: the frame is the kit's; the room is drawn on the canvas and keeps its own warm colors */
+.museumtraffic .mt-stage { position: relative; margin: 2px 0 0; user-select: none; -webkit-user-select: none; }
 .museumtraffic.mt-loading .mt-stage { background: repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, var(--text) 4%, transparent) 10px 20px); border-radius: 10px; }
-
-/* the goals, in one line under the numbers */
-.museumtraffic .mt-goals { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; flex: none; min-height: 30px; align-items: center; }
-.museumtraffic .mt-goals::-webkit-scrollbar { display: none; }
-.museumtraffic .mt-g { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; line-height: 1; padding: 5px 9px 5px 6px; border-radius: 999px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); color: var(--text-muted); }
-.museumtraffic .mt-g .ck-i { width: 14px; height: 14px; flex: none; }
-.museumtraffic .mt-g b { color: var(--text); font-weight: 650; font-variant-numeric: tabular-nums; }
-.museumtraffic .mt-g.ok { border-color: color-mix(in srgb, var(--success) 55%, var(--border)); color: var(--text); }
-.museumtraffic .mt-g.ok .ck-i { color: var(--success); }
-.museumtraffic .mt-g.no { border-color: color-mix(in srgb, var(--error) 55%, var(--border)); color: var(--text); }
-.museumtraffic .mt-g.no .ck-i { color: var(--error); }
-
-/* storage */
-.museumtraffic .mt-tray { flex: none; padding: 4px 2px 2px; touch-action: pan-x; }
-.museumtraffic .mt-tray[hidden] { display: none; }
-.museumtraffic .mt-chip { gap: 6px; padding: 4px 10px 4px 4px; min-height: 44px; }
-.museumtraffic .mt-chip canvas { width: 32px; height: 32px; border-radius: 6px; background: #f3efe6; flex: none; }
-.museumtraffic .mt-chip span { font-size: 12px; white-space: nowrap; }
-
-/* plan or day: one bar at a time */
-.museumtraffic .mt-day { display: none; }
-.museumtraffic.mt-in-day .mt-day { display: flex; }
-.museumtraffic.mt-in-day .mt-plan { display: none; }
+.museumtraffic .ck-v { font-variant-numeric: tabular-nums; transition: color .2s; }
+.museumtraffic .ck-v.mt-bad { color: var(--error); }
+.museumtraffic .ck-v.mt-pop { animation: mt-pop .35s ease-out; }
+@keyframes mt-pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .museumtraffic .ck-tool[aria-pressed="true"] { color: var(--accent); }
-.museumtraffic.mt-skipping .mt-stage { opacity: .85; }
 
-/* a story card: letters, notes, memos, the guest book, labels */
-.mt-story .ck-sheet-body { padding-top: 6px; }
-.museumtraffic .mt-card { position: relative; margin: 4px 2px 10px; padding: 18px 18px 14px; border-radius: 4px; color: #2f2a24; background: #f7f1e3; box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 6px 18px rgba(0, 0, 0, .14); font: 16px/1.5 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; }
-.museumtraffic .mt-card p { margin: 0; }
-.museumtraffic .mt-head { font: 600 11px/1.3 var(--font-body, system-ui), sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8a7b66; margin-bottom: 8px; }
-.museumtraffic .mt-from { margin-top: 10px; text-align: right; font-style: italic; color: #6d604e; font-size: 14px; }
-.museumtraffic .mt-note { background: #fbf6dc linear-gradient(transparent 23px, rgba(80, 120, 160, .2) 24px) 0 10px / 100% 24px; font-family: 'Bradley Hand', 'Segoe Print', 'Comic Neue', cursive, Georgia, serif; line-height: 24px; }
-.museumtraffic .mt-note::before { content: ''; position: absolute; left: 12px; top: 0; bottom: 0; border-left: 1px solid rgba(200, 80, 80, .35); }
-.museumtraffic .mt-memo { background: #fdfdfb; font: 15px/1.5 'Courier New', ui-monospace, monospace; border-top: 4px solid #4c6a80; }
-.museumtraffic .mt-mail { background: #fff; font: 15px/1.5 var(--font-body, system-ui), sans-serif; border-left: 4px solid #8aa1b1; }
-.museumtraffic .mt-guestcard, .museumtraffic .mt-guest-c { background: #efe6d2; font-style: italic; }
-.museumtraffic .mt-label { background: #fff; font: 15px/1.45 var(--font-body, system-ui), sans-serif; border: 1px solid #ddd5c6; box-shadow: 0 2px 6px rgba(0, 0, 0, .12); }
-.museumtraffic .mt-label .mt-head { color: #222; font-size: 12px; }
-.museumtraffic .mt-letter { background: #f7f1e3; }
-.museumtraffic .mt-news { background: #f1ede4; font: 15px/1.45 Georgia, serif; column-gap: 0; border-top: 2px solid #2f2a24; }
-.museumtraffic .mt-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 0; }
-.museumtraffic .mt-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
-.museumtraffic .mt-dots i.on { background: var(--accent); }
+/* the end of a day: a small card over the room */
+.museumtraffic .mt-end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.museumtraffic .mt-end[hidden] { display: none; }
+.museumtraffic .mt-card { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 220px; max-width: calc(100% - 32px); padding: 16px 18px 14px; border-radius: 16px; background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 10px 34px rgba(0,0,0,.28); animation: mt-in .22s cubic-bezier(.2,1.4,.4,1); }
+@keyframes mt-in { from { transform: scale(.85) translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.museumtraffic .mt-t { font-size: 20px; font-weight: 750; }
+.museumtraffic .mt-s { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.museumtraffic .mt-stars { font-size: 26px; line-height: 1; color: #e9a23b; }
+.museumtraffic .mt-stars .ck-i { width: 28px; height: 28px; }
+.museumtraffic .mt-card .ck-btns { margin-top: 6px; width: 100%; justify-content: center; }
+.museumtraffic .mt-card .ck-b { min-height: 44px; min-width: 96px; }
+.museumtraffic .mt-card.lost .ck-b.go { min-width: 150px; }
 
-/* the end of a day */
-.museumtraffic .mt-medals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px; }
-.museumtraffic .mt-medal { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; line-height: 1.25; }
-.museumtraffic .mt-medal i .ck-i { width: 22px; height: 22px; }
-.museumtraffic .mt-medal b { color: var(--text); font-size: 13px; }
-.museumtraffic .mt-medal.on { border-color: color-mix(in srgb, #d9a520 60%, var(--border)); background: color-mix(in srgb, #f0c040 12%, transparent); }
-.museumtraffic .mt-medal.on i { color: #d9a520; }
-.museumtraffic .mt-glist { list-style: none; margin: 0 0 8px; padding: 0; }
-.museumtraffic .mt-glist li { display: flex; align-items: center; gap: 8px; padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: 14px; }
-.museumtraffic .mt-glist li:last-child { border-bottom: 0; }
-.museumtraffic .mt-glist li span { flex: 1; }
-.museumtraffic .mt-glist li b { font-variant-numeric: tabular-nums; }
-.museumtraffic .mt-glist .ck-i { width: 18px; height: 18px; flex: none; color: var(--text-muted); }
-.museumtraffic .mt-glist li.ok .ck-i { color: var(--success); }
-.museumtraffic .mt-glist li.no .ck-i { color: var(--error); }
-.museumtraffic .mt-hint { margin: 4px 0 8px; font-size: 14px; color: var(--text); }
-.museumtraffic .mt-guest { margin: 8px 0 2px; padding: 10px 14px; border-radius: 4px; background: #f3ecdc; color: #3a3228; font: italic 15px/1.45 Georgia, serif; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .05); }
-.museumtraffic .mt-guest p { margin: 0; }
-.museumtraffic .mt-guest span { display: block; text-align: right; font-size: 13px; color: #75674f; margin-top: 4px; }
-.museumtraffic .mt-par, .museumtraffic .mt-lvname { font-size: 13px; color: var(--text-muted); margin: 6px 0; }
-.museumtraffic .mt-lvname { font-size: 15px; color: var(--text); font-weight: 600; }
-
-/* exhibitions, journal, catalog */
-.museumtraffic .mt-modes { margin: 0 0 8px; }
-.museumtraffic .mt-cells .ck-cell { font-size: 13px; }
-.museumtraffic .mt-tabs { margin: 0 0 10px; }
-.museumtraffic .mt-count { font-size: 12px; color: var(--text-muted); margin: 0 0 6px; }
-.museumtraffic .mt-cat { display: flex; flex-direction: column; gap: 8px; }
-.museumtraffic .mt-entry { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 4px; background: #fff; color: #2b2925; border: 1px solid #e2dbcd; }
-.museumtraffic .mt-entry canvas { width: 32px; height: 32px; flex: none; border-radius: 4px; background: #f3efe6; }
-.museumtraffic .mt-entry b { display: block; font: 600 13px/1.3 var(--font-body, system-ui), sans-serif; letter-spacing: .02em; }
-.museumtraffic .mt-entry p { margin: 3px 0 0; font: 14px/1.45 Georgia, serif; color: #3f3a33; }
-.museumtraffic .mt-code { font: 15px/1.4 var(--font-mono, monospace); padding: 10px 12px; border-radius: 8px; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); word-break: break-all; user-select: all; -webkit-user-select: all; }
-.museumtraffic .mt-set { display: flex; flex-direction: column; gap: 10px; }
-.museumtraffic .mt-set .ck-field { display: flex; flex-direction: column; gap: 6px; }
-.museumtraffic.ck-wide .mt-goals { flex-wrap: wrap; overflow: visible; }
-@media (max-height: 500px) { .museumtraffic.ck-wide .mt-goals { flex-wrap: nowrap; overflow-x: auto; } }
-.mt-jbody .ck-row .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* rooms */
+.museumtraffic-panel .mt-cells, .mt-cells { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+.mt-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; }
+.mt-cell b { font-size: 16px; }
+.mt-cell .mt-mini { font-size: 10px; line-height: 1; color: #e9a23b; }
+.mt-cell .mt-mini .ck-i { width: 12px; height: 12px; }
+.mt-cell[disabled] { opacity: .45; }
+.mt-daily { margin-bottom: 12px; }
+.mt-total { margin: 10px 0 0; text-align: center; color: var(--text-muted); font-size: 13px; }
+.mt-set { display: flex; flex-direction: column; gap: 12px; }
+.mt-note { margin: -4px 0 0; font-size: 13px; color: var(--text-muted); }
+.mt-modes { margin-bottom: 12px; }
+.mt-modes .ck-b { flex: 1; min-height: 44px; }
+.museumtraffic .mt-coins { font-size: 28px; font-weight: 750; color: #c98a12; font-variant-numeric: tabular-nums; }
+.mt-have { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 15px; }
+.mt-have .ck-i { color: #d9a521; }
+.mt-buy { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.mt-buy canvas { width: 44px; height: 44px; border-radius: 8px; background: #ead9bd; flex: none; }
+.mt-buy .mt-wing { width: 44px; height: 44px; border-radius: 8px; background: #ead9bd; color: #5d5a66; display: flex; align-items: center; justify-content: center; flex: none; }
+.mt-buy .main { flex: 1; display: flex; flex-direction: column; }
+.mt-buy small { font-size: 12px; color: var(--text-muted); }
+.mt-buy b { font-variant-numeric: tabular-nums; color: #c98a12; }
+.mt-buy[disabled] { opacity: .45; cursor: default; }
+.museumtraffic .mt-stage { overflow: hidden; }
+.museumtraffic .mt-stage canvas { position: absolute; left: 0; top: 0; }
