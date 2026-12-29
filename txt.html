@@ -2926,8 +2926,10 @@ body.origami-on .cade-panel-head .cade-panel-lockbtn, .cade-panel-head .cade-pan
 }
 .cade-panel-head .cade-panel-sharebtn:hover, .cade-panel-head .cade-panel-sharebtn:focus-visible { opacity: 1; background: var(--surface-hover, rgba(127,127,127,0.15)); outline: none; }
 /* Solo widget link: nothing but the widget's panel (and toasts), filling the window.
-   CadeDialog's floating layers (.cd-root: dialogs, menus, combos, tooltips) stay, since widgets open them. */
-html.cade-solo body > *:not(.cade-panel):not(.toast-container):not(.cade-solo-msg):not(.cd-root) { display: none !important; }
+   CadeDialog's floating layers (.cd-root: dialogs, menus, combos, tooltips) stay, since widgets open them,
+   and so does what a widget puts on the page itself: [data-cade-full], which it fills the page with when it
+   has no panel, and [data-cade-layer], anything beside its panel (a card being dragged, a frame to print). */
+html.cade-solo body > *:not(.cade-panel):not(.toast-container):not(.cade-solo-msg):not(.cd-root):not([data-cade-full]):not([data-cade-layer]) { display: none !important; }
 html.cade-solo body { background: var(--surface); }
 html.cade-solo .cade-panel:not(.cade-solo-panel) { display: none !important; }
 /* full width, as tall as its content (widgets that size themselves from their
@@ -2936,9 +2938,11 @@ html.cade-solo .cade-panel.cade-solo-panel:not(#cade-pop-x):not(#cade-pop-x) {
   position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; bottom: auto !important; z-index: 1 !important;
   display: flex; flex-direction: column; overflow: auto;
   width: auto !important; height: auto !important; max-width: none !important; max-height: 100% !important;
-  margin: 0 !important; border: 0; border-radius: 0; box-shadow: none; transform: none !important;
+  margin: 0 !important; border: 0; border-radius: 0; box-shadow: none; transform: none !important; resize: none !important;
   padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
 }
+/* …but one that has a height of its own in the app (its parts share that out) fills the window (see _soloTall) */
+html.cade-solo .cade-panel.cade-solo-panel.cade-solo-tall:not(#cade-pop-x):not(#cade-pop-x) { height: 100% !important; box-sizing: border-box; }
 html.cade-solo .cade-solo-panel .cade-panel-head { cursor: default; }
 html.cade-solo .cade-solo-panel .cade-panel-minbtn, html.cade-solo .cade-solo-panel .cade-panel-popbtn,
 html.cade-solo .cade-solo-panel .cade-panel-x, html.cade-solo .cade-solo-panel .cade-panel-lockbtn { display: none !important; }
@@ -26493,7 +26497,9 @@ var _panelDock = null, _dockObserver = null;
 // helpers) but stays hidden: the head script set html.cade-solo before the
 // first paint, the CSS hides everything but the widget's panel, and the
 // address bar keeps the clean link (no ?ws=&room= written while solo).
-const _solo = document.documentElement.classList.contains('cade-solo') ? { id: document.documentElement.getAttribute('data-solo') } : null;
+// A widget that works on the note itself ("solo": false in the manifest)
+// opens in the app instead.
+let _solo = document.documentElement.classList.contains('cade-solo') ? { id: document.documentElement.getAttribute('data-solo') } : null;
 function _shareableModule(name) {
   if (!name) return null;
   for (const m of _manifestById.values()) if (m.type === 'widget' && m.name === name) return m;
@@ -26555,9 +26561,26 @@ async function _shareWidget(m) {
   try { await navigator.clipboard.writeText(url); showToast('Link copied — it opens just ' + title, 'success', 3000); return; } catch {}
   try { window.prompt('Link to just ' + title + ':', url); } catch {}
 }
+// what the widget shows itself in: its panel, or the element it fills the page with ([data-cade-full])
+function _soloShown() { return document.querySelector('.cade-solo-panel, body > [data-cade-full]:not([hidden])'); }
 function _makeSoloPanel(p) {
+  _soloTall(p);
   p.classList.add('cade-solo-panel');
   try { document.title = (p.querySelector('.cade-panel-title') || {}).textContent || document.title; } catch {}
+  // looked at again with the classes the widget gives it, and with the last of its styles
+  const again = () => { if (p.isConnected && _soloTall(p)) window.dispatchEvent(new Event('resize')); };
+  Promise.resolve().then(() => { again(); return _cssReady(8000); }).then(again);
+}
+// Has this panel a height of its own in the app? Its styles are asked with a stand-in: a panel
+// that isn't the page's own is out of sight, and tells the height it was given. → whether that changed
+function _soloTall(p) {
+  const q = document.createElement('div'), was = p.classList.contains('cade-solo-tall');
+  q.className = p.className; q.classList.remove('cade-solo-panel', 'cade-solo-tall'); q.id = p.id;
+  document.body.appendChild(q);
+  const c = getComputedStyle(q), tall = c.height !== 'auto' || (c.top !== 'auto' && c.bottom !== 'auto');
+  q.remove();
+  p.classList.toggle('cade-solo-tall', tall);
+  return tall !== was;
 }
 function _soloMsg(html, actions) {
   let el = document.querySelector('.cade-solo-msg');
@@ -26577,6 +26600,7 @@ function _soloOpen(stub) {
   if (msg) msg.remove();
   try { stub.open(); } catch (e) { console.error('Widget open failed:', e); }
 }
+let _linkOpened = '';   // the widget a link has opened in the app itself
 function _soloBoot() {
   if (!_solo || _solo.booted) return;
   _solo.booted = true;
@@ -26589,24 +26613,39 @@ function _soloBoot() {
     _soloMsg('<div>This link points to a widget that isn’t here' + (m ? '' : ' (' + escapeHtml(_solo.id) + ')') + '.</div>', [{ label: 'Open Cade.txt', href: full, primary: true }]);
     return;
   }
+  if (m.solo === false) {
+    _solo = null; _linkOpened = m.name;
+    document.documentElement.classList.remove('cade-solo');
+    editor.requestMeasure();
+    window.dispatchEvent(new Event('resize'));   // (what was measured while the app was hidden)
+    try { stub.open(); } catch (e) { console.error('Widget open failed:', e); }
+    return;
+  }
   _soloOpen(stub);
   // The widget closed itself (its own Close / Esc): offer it again rather than a blank page.
   // Only once its panel has existed — a lazy module's panel appears after the body
   // has already changed (toasts, other boot nodes), and that is not a close.
-  let seen = !!document.querySelector('.cade-solo-panel');
+  let seen = null;
   setTimeout(() => {
-    if (seen || document.querySelector('.cade-solo-panel') || document.querySelector('.cade-solo-msg')) return;
+    if (seen || _soloShown() || document.querySelector('.cade-solo-msg')) return;
     _soloMsg('<div>' + name() + ' didn’t open.</div>',
       [{ label: 'Try again', primary: true, run: () => _soloOpen(stub) }, { label: 'Open Cade.txt', href: full }]);
   }, 20000);
-  new MutationObserver(() => {
-    if (document.querySelector('.cade-solo-panel')) { seen = true; return; }
+  const look = () => {
+    const el = _soloShown();
+    if (el) {
+      if (el !== seen) { seen = el; watch.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }   // (closed may be hidden, too)
+      return;
+    }
     if (!seen || document.querySelector('.cade-solo-msg')) return;
     const minimized = document.querySelector('.cade-panel.cade-minimized');
     if (minimized) { try { _restorePanel(minimized); } catch {} return; }
     _soloMsg('<div>' + name() + ' was closed.</div>',
       [{ label: 'Open again', primary: true, run: () => _soloOpen(stub) }, { label: 'Open Cade.txt', href: full }]);
-  }).observe(document.body, { childList: true, subtree: false, attributes: false });
+  };
+  const watch = new MutationObserver(look);
+  watch.observe(document.body, { childList: true });
+  look();
 }
 function _isMinimized(p) { return !!(p && p.classList && p.classList.contains('cade-minimized')); }
 function _syncGameOpen() {
@@ -26757,7 +26796,7 @@ function _mkPanel(id, title, bodyHtml) {
   const shareMod = _shareableModule(p.__cadeWidget);
   if (shareMod) _addShareBtn(p, shareMod);
   if (_isArcadeGame(shareMod)) _addArcadeBtn(p);
-  if (_solo && shareMod && shareMod.id === _solo.id) _makeSoloPanel(p);
+  if (_solo && shareMod && shareMod.id === _solo.id) _makeSoloPanel(p);   // (before it is on the page: its stand-in has its id)
   document.body.appendChild(p);
   p.querySelector('.cade-panel-minbtn').addEventListener('click', e => { e.stopPropagation(); _minimizePanel(p); });
   const pop = p.querySelector('.cade-panel-popbtn');
@@ -27835,6 +27874,7 @@ window.addEventListener('resize', () => {
   _panelResizeTimer = setTimeout(() => {
     if (Math.abs(window.innerWidth - _panelLastW) < 40) return; // height-only (keyboard) → ignore
     _panelLastW = window.innerWidth;
+    if (_solo) return; // a widget's own page: its panel fills it, whatever its width
     // Don't minimize a timer that's currently flashing for attention — that path
     // calls _timerStopFlash() and would silently acknowledge (clear the flash +
     // restore the tab title) a fired countdown the user hasn't seen yet.
@@ -28047,7 +28087,9 @@ function _onEditorUpdate(update) {
 // route its restore through the registered widget (its stub loads the module).
 // Retries a few times because external-module stubs only exist once the
 // manifest fetch lands — on a cold/slow load that can be after the first tick.
+// (An open one isn't asked for again: most would close.)
 function _restoreWidget(name, attempt) {
+  if (name === _linkOpened) return;
   try {
     const w = WIDGETS.find(x => x.name === name);
     if (w) { w.open(); return; }
@@ -28055,6 +28097,7 @@ function _restoreWidget(name, attempt) {
   } catch {}
 }
 setTimeout(() => {
+  if (_solo) return;   // a widget's own page: nothing else belongs there, and what is open in the app may be that widget
   try { if (store.get('cade-outline-open') === '1') _restoreWidget('Outline'); } catch {}
   try { if (store.get('cade-origami-on') === '1') _restoreWidget('Origami'); } catch {}
   try { if (store.get('cade-timer-open') === '1' || store.get('cade-pomo-open') === '1') _restoreWidget('Timer'); } catch {}
