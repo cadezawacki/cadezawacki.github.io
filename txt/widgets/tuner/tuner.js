@@ -251,6 +251,7 @@
     }
 
     function listen() {
+      F.coach.done();
       if (mic || starting) { if (mic) { stopMic(); F.say('Tuner off'); } return; }
       starting = true; ask('');
       F.mic().then(m => {

@@ -27,6 +27,7 @@
 .tuner .tu-str.done { border-color: var(--success); }
 .tuner .tu-str:active { transform: scale(.96); }
 .tuner .tu-auto b { font-size: 12px; font-weight: 650; color: var(--text-muted); }
+.tuner .tu-str.tu-auto, .tuner.tu-short .tu-str.tu-auto { align-items: center; padding-top: 0; }
 .tuner .tu-strings[style*="--n: 11"], .tuner .tu-strings[style*="--n:11"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .tuner .tu-gauge.off canvas { opacity: .85; }
 
@@ -88,6 +89,7 @@
 .tuner.ck-low .tu-dot { height: 44px; }
 .tuner.ck-low .tu-line { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .tuner .tu-str, .tuner .tu-dot i { transition: none; } .tuner .tu-bpm b { transform: none; } }
-/* the one line of help sits over the dial, clear of the strings it is about */
-.tuner > .ck-coach { bottom: auto; top: 124px; }
-.tuner.ck-wide > .ck-coach { top: 58px; left: 29%; }
+/* the one line of help sits right above the strings it is about, clear of the dial */
+.tuner > .ck-coach { bottom: 130px; }
+.tuner.tu-short > .ck-coach { bottom: 120px; }
+.tuner.ck-wide > .ck-coach { bottom: 3px; left: 29%; }
