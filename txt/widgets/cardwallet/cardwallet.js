@@ -37,7 +37,7 @@
     if (kind === 'itf') return !isDigits(t) ? 'ITF holds digits only' : n % 2 ? 'ITF needs an even number of digits' : '';
     if (kind === 'code39') return [...t.toUpperCase()].every(c => C39.includes(c)) ? (n > 60 ? 'Too long for Code 39' : '') : 'Code 39 holds A–Z, 0–9 and - . $ / + % only';
     if (kind === 'code128') return /^[\x20-\x7e]+$/.test(t) ? (n > 80 ? 'Too long for Code 128' : '') : 'Code 128 holds plain letters, digits and signs';
-    if (kind === 'qr') return n > 1200 ? 'Too long' : '';
+    if (kind === 'qr') return n > 1200 || new TextEncoder().encode(t).length > 1200 ? 'Too long' : '';     // bytes: 1,200 of “é” don’t fit
     if (kind === 'datamatrix' || kind === 'pdf417') return n > 600 ? 'Too long' : '';
     return 'Unknown kind';
   }
@@ -374,8 +374,9 @@
   }
   const KEEP = Object.keys(KINDS);
   function cleanCard(c) {
-    const kind = KEEP.includes(c.kind) ? c.kind : guess(c.code), code = tidy(c.code).slice(0, 1200);
-    return { id: String(c.id), u: +c.u || 0, o: +c.o || 0, name: String(c.name || '').trim().slice(0, 60) || 'Card', code, kind: problem(kind, code) ? guess(code) : kind, color: K.clamp(Math.round(+c.color) || 0, 0, 11), note: String(c.note || '').slice(0, 400), pin: c.pin ? 1 : 0 };
+    const want = KEEP.includes(c.kind) ? c.kind : guess(c.code), code = tidy(c.code).slice(0, 1200), k1 = problem(want, code) ? guess(code) : want;
+    const kind = problem(k1, code) && !problem('qr', code) ? 'qr' : k1;          // what no barcode holds (long, not plain ASCII) is still drawn: as a QR code
+    return { id: String(c.id), u: +c.u || 0, o: +c.o || 0, name: String(c.name || '').trim().slice(0, 60) || 'Card', code, kind, color: K.clamp(Math.round(+c.color) || 0, 0, 11), note: String(c.note || '').slice(0, 400), pin: c.pin ? 1 : 0 };
   }
   function clean(raw) {
     const cards = (Array.isArray(raw.cards) ? raw.cards : []).filter(c => c && typeof c === 'object' && c.id && tidy(c.code)).map(cleanCard), on = new Set(cards.map(c => c.id)), use = {};
@@ -649,7 +650,7 @@
         if (!name) { f('name').focus(); sh.q('.cw-err').textContent = 'Give the card a name'; return false; }
         if (err) { f('code').focus(); sh.q('.cw-err').textContent = err; return false; }
         const v = { name, code: tidy(text), kind, color: x.color, note: f('note').value.trim() };
-        if (c) { Object.assign(c, v); touch(c); show('card'); F.say('Saved'); }
+        if (c) { const n = D.state.cards.find(y => y.id === c.id); if (!n) return; Object.assign(n, v); touch(n); cardId = n.id; show('card'); F.say('Saved'); }      // the live card: another device or tab may have sent the list anew
         else { const n = addCard(v); cardId = n.id; show('card'); F.say('Added ' + name); }
       }
       preview();
@@ -674,6 +675,7 @@
         (BD && BD.getSupportedFormats ? BD.getSupportedFormats().catch(() => []) : Promise.resolve([])).then(list => {
           const want = list.filter(x => NATIVE[x] || x === 'upc_e');
           if (want.length) try { native = new BD({ formats: want }); } catch (e) { native = null; }
+          if (done) return;                                         // the sheet was closed meanwhile
           if (!native) K.load(LIBS.qr).then(() => window.__cadeQRCore.loadJsQR()).then(fn => { jsQR = fn; }, () => {});
           timer = F.every(tick, 110);
         });

@@ -197,9 +197,9 @@
     return base > 0 && isFinite(base) ? { f: u[0], base, us: !!u[2] } : null;
   }
   const PER = { w: [['kg', 1000], ['lb', 453.592]], v: [['l', 1000], ['fl oz', 29.5735]], n: [['each', 1]] };
-  // offers: [{ p: price, a: amount text }] → { rows: [{ per, unit } | null], best, worse, pct, diff, unit } | { error }
+  // offers: [{ p: price, a: amount text }] → { rows: [{ per, unit } | null], best (-1: several are the cheapest), ties, pct, diff, unit } | { error }
   function compare(offers) {
-    const got = offers.map(o => { const a = amount(o.a), p = +String(o.p).replace(',', '.'); return a && p > 0 ? Object.assign({ p }, a) : null; });
+    const got = offers.map(o => { const a = amount(o.a), p = +String(o.p).replace(/[^\d.,]/g, '').replace(',', '.'); return a && p > 0 ? Object.assign({ p }, a) : null; });
     const ok = got.filter(Boolean);
     if (ok.length < 2) return { rows: got.map(() => null), error: 'two' };
     if (new Set(ok.map(x => x.f)).size > 1) return { rows: got.map(() => null), error: 'kinds' };
@@ -209,7 +209,8 @@
     rows.forEach((r, i) => { if (r && (best < 0 || r.per < rows[best].per)) best = i; });
     rows.forEach((r, i) => { if (r && i !== best && (worse < 0 || r.per < rows[worse].per)) worse = i; });
     const b = rows[best].per, w = rows[worse].per;
-    return { rows, best: b === w ? -1 : best, worse, unit, diff: w - b, pct: w ? Math.round((w - b) / w * 100) : 0 };
+    const ties = rows.map((r, i) => (r && r.per - b <= b * 1e-6 ? i : -1)).filter(i => i >= 0), same = ties.length > 1;      // 3 × 100 g for 1.99 and 900 g for 5.97 differ only in the last bit
+    return { rows, best: same ? -1 : best, worse, ties, unit, diff: same ? 0 : w - b, pct: same ? 0 : Math.round((w - b) / w * 100) };
   }
 
   // =========================================================================
@@ -272,7 +273,10 @@
   const REGION = { US: 'USD', CA: 'CAD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', JP: 'JPY', CN: 'CNY', IN: 'INR', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', MX: 'MXN', BR: 'BRL', ZA: 'ZAR', KR: 'KRW', SG: 'SGD', HK: 'HKD', IL: 'ILS', TR: 'TRY', IE: 'EUR', DE: 'EUR', FR: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR', BE: 'EUR', AT: 'EUR', PT: 'EUR', FI: 'EUR', GR: 'EUR', SK: 'EUR', SI: 'EUR', LU: 'EUR', EE: 'EUR', LV: 'EUR', LT: 'EUR', HR: 'EUR', MT: 'EUR', CY: 'EUR' };
   const lang = (navigator.languages && navigator.languages[0]) || navigator.language || 'en-US';
   let money = v => K.num(v, 2);
-  try { const c = REGION[(lang.split('-')[1] || '').toUpperCase()]; if (c) { const f = new Intl.NumberFormat(lang, { style: 'currency', currency: c }); money = v => f.format(v); } } catch (e) {}
+  // a price per piece can be far below a cent: more digits then ("by" is the price that decides how many)
+  const digits = by => (by < 0.1 ? 4 : by < 1 ? 3 : 0);
+  let fine = (v, by) => K.num(v, Math.max(2, digits(by)));
+  try { const c = REGION[(lang.split('-')[1] || '').toUpperCase()]; if (c) { const f = new Intl.NumberFormat(lang, { style: 'currency', currency: c }), d = f.resolvedOptions().maximumFractionDigits; money = v => f.format(v); fine = (v, by) => new Intl.NumberFormat(lang, { style: 'currency', currency: c, minimumFractionDigits: d, maximumFractionDigits: Math.max(d, digits(by)) }).format(v); } } catch (e) {}
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
   function open() {
@@ -417,7 +421,7 @@
     // ---- one thing: amount, note, price, aisle
     function edit(id) {
       const it = D.state.items.find(x => x.id === id); if (!it) return;
-      const was = JSON.stringify(it), here = aisle(D.state, it);
+      const here = aisle(D.state, it);
       let q = it.q == null ? null : it.q, un = it.un || null, to = here, gone = false;
       const sh = F.sheet({ title: cap(it.n), cls: 'gr-sheet', html: `
         <div class="gr-amt"><button class="ck-b sq" data-d="-1" aria-label="Less">${K.icon('minus')}</button><input class="ck-in" data-f="q" inputmode="text" aria-label="Amount" placeholder="Amount"><button class="ck-b sq" data-d="1" aria-label="More">${K.icon('plus')}</button></div>
@@ -427,13 +431,15 @@
       buttons: [{ label: 'Remove', icon: 'trash', no: true, run: () => { gone = true; } }, { label: 'Done', go: true }],
       closed() {
         if (gone) { drop([id], cap(it.n) + ' removed'); return; }
-        const n = sh.q('[data-f="n"]').value.trim(), p = sh.q('[data-f="p"]').value.trim().replace(',', '.'), a = amt(qf.value, it.n);
-        if (n) it.n = n.slice(0, 60);
-        if (a) { if (a.q == null) { delete it.q; delete it.un; } else { it.q = a.q; if (a.un) it.un = a.un; else delete it.un; } }
-        if (p && isFinite(+p) && +p >= 0) it.p = +(+p).toFixed(2); else delete it.p;
-        const m = sh.q('[data-f="m"]').value.trim(); if (m) it.m = m.slice(0, 80); else delete it.m;
-        if (to !== here) { move(D.state, it, to, now()); F.flash('Now in ' + to, 900); }
-        if (JSON.stringify(it) !== was || to !== here) { it.u = Math.max(now(), it.u + 1); D.save(); hotId = it.id; draw(); }
+        const cur = D.state.items.find(x => x.id === id), was = JSON.stringify(cur);      // the other phone may have changed the list meanwhile
+        if (!cur) return;
+        const n = sh.q('[data-f="n"]').value.trim(), p = sh.q('[data-f="p"]').value.trim().replace(/[^\d.,]/g, '').replace(',', '.'), a = amt(qf.value, cur.n);
+        if (n) cur.n = n.slice(0, 60);
+        if (a) { if (a.q == null) { delete cur.q; delete cur.un; } else { cur.q = a.q; if (a.un) cur.un = a.un; else delete cur.un; } }
+        if (p && isFinite(+p) && +p >= 0) cur.p = +(+p).toFixed(2); else delete cur.p;
+        const m = sh.q('[data-f="m"]').value.trim(); if (m) cur.m = m.slice(0, 80); else delete cur.m;
+        if (to !== here) { move(D.state, cur, to, now()); F.flash('Now in ' + to, 900); }
+        if (JSON.stringify(cur) !== was || to !== here) { cur.u = Math.max(now(), cur.u + 1); D.save(); hotId = cur.id; draw(); }
       } });
       const qf = sh.q('[data-f="q"]'), show = () => { qf.value = q == null ? '' : un ? fmtQty(q, un) : fmtQty(q); };
       show();
@@ -451,7 +457,8 @@
       const sh = F.sheet({ title: l ? 'Rename list' : 'New list', html: `<label class="ck-field"><span class="ck-k">Name</span><input class="ck-in" maxlength="40" placeholder="Farmers market, Costco…" value="${l ? K.esc(l.name) : ''}"></label>`,
         buttons: [{ label: 'Cancel' }, { label: l ? 'Save' : 'Create', go: true, run() {
           const n = sh.q('input').value.trim(); if (!n) { sh.q('input').focus(); return false; }
-          if (l) { l.name = n; l.u = Math.max(now(), l.u + 1); } else { const x = { id: K.uid(), u: now(), o: D.state.lists.reduce((m, y) => Math.max(m, y.o), 0) + 1, name: n }; const cur = list(); if (cur.ao) x.ao = cur.ao.slice(); D.state.lists.push(x); P.set('list', x.id); }
+          const l2 = l && D.state.lists.find(x => x.id === l.id);
+          if (l) { if (!l2) return; l2.name = n; l2.u = Math.max(now(), l2.u + 1); } else { const x = { id: K.uid(), u: now(), o: D.state.lists.reduce((m, y) => Math.max(m, y.o), 0) + 1, name: n }; const cur = list(); if (cur.ao) x.ao = cur.ao.slice(); D.state.lists.push(x); P.set('list', x.id); }
           D.save(); draw();
         } }] });
       F.on(sh.q('input'), 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sh.go.click(); } });
@@ -461,7 +468,7 @@
       const l = list(), n = mine().length;
       F.confirm({ title: 'Delete ' + l.name + '?', text: n ? K.plural(n, 'thing') + ' on it go with it.' : '', ok: 'Delete', no: true }).then(y => {
         if (!y) return; const t = now();
-        remove(D.state, mine().map(x => x.id), t); D.state.lists = D.state.lists.filter(x => x !== l); D.state.gone[l.id] = t; D.save(); P.set('list', D.state.lists[0].id); draw();
+        remove(D.state, D.state.items.filter(x => x.l === l.id).map(x => x.id), t); D.state.lists = D.state.lists.filter(x => x.id !== l.id); if (!D.state.lists.length) D.state.lists = clean({}).lists; D.state.gone[l.id] = t; D.save(); P.set('list', D.state.lists[0].id); draw();
       });
     }
 
@@ -470,7 +477,7 @@
       const l = list(), ao = (l.ao || AISLES).slice(), counts = {};
       mine().forEach(it => { if (!it.k) { const a = aisle(D.state, it); counts[a] = (counts[a] || 0) + 1; } });
       const sh = F.sheet({ title: 'Aisle order · ' + l.name, cls: 'gr-order', html: '<div class="ck-list gr-ao"></div>', buttons: [{ label: 'As it was', run: () => { ao.splice(0, ao.length, ...AISLES); paint(); return false; } }, { label: 'Done', go: true }],
-        closed() { if (!K.same(ao, l.ao || AISLES)) { l.ao = ao.slice(); l.u = Math.max(now(), l.u + 1); D.save(); draw(); } } });
+        closed() { const l2 = D.state.lists.find(x => x.id === l.id); if (l2 && !K.same(ao, l2.ao || AISLES)) { l2.ao = ao.slice(); l2.u = Math.max(now(), l2.u + 1); D.save(); draw(); } } });
       const box2 = sh.q('.gr-ao');
       const paint = () => { box2.innerHTML = ao.map((a, i) => `<div class="ck-row" data-i="${i}"><span class="gr-grip ck-hold" aria-hidden="true">${K.icon('grip')}</span><span class="main">${K.esc(a)}</span><span class="sub">${counts[a] || ''}</span><button class="ck-b bare sq" data-up="${i}" aria-label="Move ${K.esc(a)} up"${i ? '' : ' disabled'}>${K.icon('up')}</button></div>`).join(''); };
       paint();
@@ -518,10 +525,10 @@
         sh.q('[data-x="add"]').hidden = offers.length >= 6; judge();
       };
       const judge = () => {
-        const r = compare(offers), v = sh.q('.gr-verdict'); v.hidden = r.error === 'two';
-        box2.querySelectorAll('.gr-offer').forEach((n, i) => { const x = r.rows[i]; n.classList.toggle('best', i === r.best); n.querySelector('.gr-per').innerHTML = x ? `<b>${money(x.per)}</b> / ${x.unit}` : ''; });
-        v.innerHTML = r.error === 'kinds' ? 'These can’t be compared: one is weighed, another counted or measured.' : r.error ? '' : r.best < 0 ? '<b>Both cost the same</b> per ' + r.unit + '.'
-          : `<b>${'ABCDEF'[r.best]} is cheaper</b> by ${money(r.diff)} per ${r.unit} (${r.pct}%).`;
+        const r = compare(offers), v = sh.q('.gr-verdict'), per = r.unit === 'each' ? 'apiece' : 'per ' + r.unit; v.hidden = r.error === 'two';
+        box2.querySelectorAll('.gr-offer').forEach((n, i) => { const x = r.rows[i]; n.classList.toggle('best', i === r.best); n.querySelector('.gr-per').innerHTML = x ? `<b>${fine(x.per, x.per)}</b>${x.unit === 'each' ? ' each' : ' / ' + x.unit}` : ''; });
+        v.innerHTML = r.error === 'kinds' ? 'These can’t be compared: one is weighed, another counted or measured.' : r.error ? '' : r.best < 0 ? '<b>' + (r.ties.length < r.rows.filter(Boolean).length ? r.ties.map(i => 'ABCDEF'[i]).join(' and ') + ' are the cheapest</b>: the same' : (r.ties.length > 2 ? 'All' : 'Both') + ' cost the same</b>') + ' ' + per + '.'
+          : `<b>${'ABCDEF'[r.best]} is cheaper</b> by ${fine(r.diff, r.rows[r.best].per)} ${per} (${r.pct ? r.pct + '%' : 'less than 1%'}).`;
       };
       paint();
       sh.body.addEventListener('input', e => { const n = e.target.closest('.gr-offer'); if (!n) return; offers[+n.dataset.i][e.target.dataset.f] = e.target.value; judge(); });
@@ -543,7 +550,7 @@
 
   Cade.registerWidget({
     name: 'Grocery List',
-    description: 'Sorted by aisle, checked off with one thumb, shared with the other phone — with prices and a price comparer',
+    description: 'Aisle by aisle, checked off with one thumb, shared with the other phone — with prices and a price comparer',
     icon: '🛒',
     tags: 'shopping,list,groceries,grocery,store,supermarket,aisle,cart,buy,food,checklist,prices,compare',
     open

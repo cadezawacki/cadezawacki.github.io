@@ -66,6 +66,12 @@ test('cards from text', () => {
   assert.deepEqual(pairs('Q: What is it?\nA: A cat\nwith a hat\n\n**Q:** And?\n**A:** Yes'), ['What is it?>A cat\nwith a hat', 'And?>Yes']);
   assert.deepEqual(pairs(''), []); assert.deepEqual(pairs('just a line\nand another one'), []);
 });
+test('CSV and TSV as spreadsheets write them: quoted fields with commas, tabs, quotes and line breaks', () => {
+  const csv = '\ufeffHund,dog\n"Katze, die","cat\nfeline"\n"say ""hi""","sag ""hallo"""\r\nMaus,mouse\n';
+  assert.deepEqual(M.parse(csv), [{ f: 'Hund', b: 'dog' }, { f: 'Katze, die', b: 'cat\nfeline' }, { f: 'say "hi"', b: 'sag "hallo"' }, { f: 'Maus', b: 'mouse' }]);
+  assert.deepEqual(M.parse('Hund\tdog\n"Katze\tdie"\t"cat\nfeline"\n"quoted"\tx\n5" screen\tBildschirm'), [{ f: 'Hund', b: 'dog' }, { f: 'Katze\tdie', b: 'cat\nfeline' }, { f: 'quoted', b: 'x' }, { f: '5" screen', b: 'Bildschirm' }]);
+  assert.equal(M.parse('"Hello :: Hallo\nCat :: Katze\nDog :: Hund').length, 3, 'a quote that never ends changes nothing');
+});
 test('a whole note: only what is certainly a card', () => {
   const note = '# Spanish\nSome words - with a dash\n\nperro :: dog\ntodo: buy milk\ngato :: cat\n';
   assert.deepEqual(pairs(note, true), ['perro>dog', 'gato>cat']); assert.deepEqual(pairs('a, b\nc - d\nx: y', true), []);

@@ -68,10 +68,23 @@
     out.push(cur);
     return out.map(x => x.trim());
   }
+  // lines, but a "quoted field" of CSV or TSV may hold line breaks (as spreadsheets write them)
+  function records(text) {
+    const out = []; let cur = '', q = false, start = true;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { cur += ch; if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } continue; }
+      if (ch === '\n') { out.push(cur); cur = ''; start = true; continue; }
+      if (ch === '"' && start) q = true;
+      cur += ch; start = ch === ',' || ch === ';' || ch === '\t' || (start && ch === ' ');
+    }
+    out.push(cur);
+    return q ? text.split('\n') : out;                     // a quote that never ends: plain lines
+  }
   const two = (a, b) => (a && b ? { f: a.trim(), b: b.trim() } : null);
   const split = re => l => { const m = re.exec(bare(l)); return m && two(m[1], m[2]); };
   const FORMS = [
-    ['tab', l => { const x = l.split('\t'); return x.length > 1 ? two(x[0], x[1]) : null; }],
+    ['tab', l => { const x = csv(l, '\t'); return x.length > 1 ? two(x[0], x[1]) : null; }],
     ['::', split(/^(.+?)\s*(?:::|>>|=>)\s*(.+)$/)],
     ['table', l => { if (!/^\s*\|.*\|\s*$/.test(l)) return null; const x = l.trim().replace(/^\||\|$/g, '').split('|').map(s => s.trim()); return x.length > 1 ? two(x[0], x[1]) : null; }],
     ['dash', split(/^(.+?)\s+[–—-]\s+(.+)$/)], ['=', split(/^(.+?)\s*=\s*(.+)$/)], ['colon', split(/^([^:]{1,60}):\s+(.+)$/)],
@@ -79,7 +92,7 @@
   ];
   // strict: only lines that are certainly cards (for a whole note)
   function parse(text, strict) {
-    const lines = String(text || '').replace(/\r/g, '').split('\n').filter(l => l.trim() && !/^\s*(#|```|[-=_]{3,}\s*$)/.test(l));
+    const lines = records(String(text || '').replace(/\r/g, '').replace(/^\ufeff/, '')).filter(l => l.trim() && !/^\s*(#|```|[-=_]{3,}\s*$)/.test(l));
     const qa = [];                                          // Q: … / A: …, each on one or more lines
     lines.forEach(l => { const m = /^\s*(?:[-*]\s+)?(?:\*\*)?(Q|A|Question|Answer)(?:\*\*)?\s*[:.)]\s*(?:\*\*)?\s*(.*)$/i.exec(l), x = qa[qa.length - 1]; if (m && /^q/i.test(m[1])) qa.push({ f: m[2].trim(), b: '' }); else if (m && x) x.b = m[2].trim(); else if (x && x.b) x.b += '\n' + l.trim(); });
     const asked = qa.filter(x => x.f && x.b);
@@ -129,7 +142,7 @@
 
   function open() {
     const F = K.panel({
-      id: ID, title: '🗂️ Flashcards', size: [440, 640], cls: 'fc',
+      id: ID, title: '🎴 Flashcards', size: [440, 640], cls: 'fc',
       more: () => (view === 'deck' ? deckMenu() : [{ label: 'New deck', icon: 'plus', run: () => editDeck(null) }, { label: 'Import', icon: 'download', run: () => importInto('') }]),
       help: `<p>Tap a card to turn it. Then say how well you knew it: swipe <b>right</b> if you did, <b>left</b> if not, or use the buttons.</p>
         <p>What you know comes back later and later, what you don’t comes back at once.</p>
@@ -148,6 +161,8 @@
 
     // ---- what is changed
     function touch(row) { row.u = Math.max(now(), (row.u || 0) + 1); D.save(); }
+    // the live copy of a card or deck: what another device or tab sent in the meantime replaced the objects held so far
+    const live = (rows, x) => x && rows.find(y => y.id === x.id);
     function addCards(list, id) { let o = D.state.cards.reduce((m, c) => Math.max(m, c.o), 0); const t = now(); list.forEach(x => D.state.cards.push({ id: K.uid(), u: t, o: ++o, d: id, f: x.f, b: x.b })); D.save(); }
     function addDeck(name) { const d = { id: K.uid(), u: now(), o: D.state.decks.reduce((m, x) => Math.max(m, x.o), 0) + 1, name: name || 'Deck', new: 15, both: 0, voice: '' }; D.state.decks.push(d); D.save(); return d; }
     function removeCards(cards, said) {
@@ -216,9 +231,9 @@
       const d = deck(deckId), mine = D.state.cards.filter(c => c.d === deckId);
       return [{ label: 'Deck settings', icon: 'sliders', run: () => editDeck(d) }, { label: 'Import into this deck', icon: 'download', run: () => importInto(d.id) },
         { label: 'Put into the note', icon: 'file', off: !mine.length, run: () => { const e = Cade.editor, at = e.state.selection.main.to, text = '\n' + mine.map(c => c.f.replace(/\n/g, ' ') + ' :: ' + c.b.replace(/\n/g, ' ')).join('\n') + '\n'; e.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length } }); K.toast(K.plural(mine.length, 'card') + ' in the note', 'success'); } },
-        { label: 'Save as a file', icon: 'upload', off: !mine.length, run: () => K.give(new Blob([mine.map(c => [c.f, c.b].map(x => x.replace(/[\t\n]+/g, ' ')).join('\t')).join('\n') + '\n'], { type: 'text/tab-separated-values' }), d.name.replace(/[^\w -]+/g, '') + '.tsv') },
-        '-', { label: 'Learn from the start again', icon: 'restart', off: !mine.some(c => c.s), run: () => F.confirm({ title: 'Learn ' + d.name + ' from the start?', text: 'All of its cards become new again.', ok: 'Start over', no: true }).then(y => { if (!y) return; mine.forEach(c => { delete c.s; delete c.r; c.u = now(); }); D.save(); show('deck'); }) },
-        { label: 'Delete deck', icon: 'trash', danger: true, run: () => F.confirm({ title: 'Delete ' + d.name + '?', text: K.plural(mine.length, 'card') + ' go with it.', ok: 'Delete', no: true }).then(y => { if (!y) return; const t = now(); D.state.decks = D.state.decks.filter(x => x !== d); D.state.gone[d.id] = t; D.state.cards = D.state.cards.filter(c => c.d !== d.id); D.save(); show('home'); }) }];
+        { label: 'Save as a file', icon: 'upload', off: !mine.length, run: () => K.give(new Blob([mine.map(c => [c.f, c.b].map(x => (/[\t\n"]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x)).join('\t')).join('\n') + '\n'], { type: 'text/tab-separated-values' }), d.name.replace(/[^\w -]+/g, '') + '.tsv') },
+        '-', { label: 'Learn from the start again', icon: 'restart', off: !mine.some(c => c.s), run: () => F.confirm({ title: 'Learn ' + d.name + ' from the start?', text: 'All of its cards become new again.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state.cards.forEach(c => { if (c.d === d.id) { delete c.s; delete c.r; c.u = now(); } }); D.save(); show('deck'); }) },
+        { label: 'Delete deck', icon: 'trash', danger: true, run: () => F.confirm({ title: 'Delete ' + d.name + '?', text: K.plural(mine.length, 'card') + ' go with it.', ok: 'Delete', no: true }).then(y => { if (!y) return; const t = now(); D.state.decks = D.state.decks.filter(x => x.id !== d.id); D.state.gone[d.id] = t; D.state.cards = D.state.cards.filter(c => c.d !== d.id); D.save(); show('home'); }) }];
     }
 
     // ---- forms
@@ -227,14 +242,15 @@
       const node = K.el('div', { class: 'fc-form' }, [K.el('label', { class: 'ck-field', html: '<span class="ck-k">Name</span><input class="ck-in" maxlength="80" value="' + K.esc(d ? d.name : '') + '">' }), K.el('div', { class: 'fc-line' }, [K.el('span', {}, 'New cards a day'), nw]), both, K.el('label', { class: 'fc-line', html: '<span>Read the front aloud</span><select class="ck-in">' + VOICES.map(v => '<option value="' + v[0] + '"' + (d && d.voice === v[0] ? ' selected' : '') + '>' + v[1] + '</option>').join('') + '</select>' })]);
       const sh = F.sheet({ title: d ? 'Deck settings' : 'New deck', node, buttons: [{ label: 'Cancel' }, { label: d ? 'Save' : 'Create', go: true, run() {
         const name = sh.q('input').value.trim(); if (!name) { sh.q('input').focus(); return false; }
-        const x = d || addDeck(name); Object.assign(x, { name, new: nw.value, both: both.getAttribute('aria-checked') === 'true' ? 1 : 0, voice: sh.q('select').value }); touch(x);
+        const x = d ? live(D.state.decks, d) : addDeck(name); if (!x) return;
+        Object.assign(x, { name, new: nw.value, both: both.getAttribute('aria-checked') === 'true' ? 1 : 0, voice: sh.q('select').value }); touch(x);
         if (d) show(view); else { deckId = x.id; find = ''; show('deck'); }
       } }] });
       if (!d) sh.q('input').focus();
     }
     function editCard(c, id) {
       const field = (k, name, v) => '<label class="ck-field"><span class="ck-k">' + name + '</span><textarea class="ck-in" rows="3" data-f="' + k + '">' + K.esc(v) + '</textarea></label>';
-      const put = () => { const f = sh.q('[data-f="f"]').value.trim(), b = sh.q('[data-f="b"]').value.trim(); if (!f || !b) { sh.q('[data-f="' + (f ? 'b' : 'f') + '"]').focus(); return false; } if (c) { c.f = f; c.b = b; touch(c); } else addCards([{ f, b }], id); return true; };
+      const put = () => { const f = sh.q('[data-f="f"]').value.trim(), b = sh.q('[data-f="b"]').value.trim(); if (!f || !b) { sh.q('[data-f="' + (f ? 'b' : 'f') + '"]').focus(); return false; } if (c) { const n = live(D.state.cards, c); if (!n) return true; n.f = c.f = f; n.b = c.b = b; touch(n); } else addCards([{ f, b }], id); return true; };
       const again = () => { if (view === 'study') drawCard(); else show(view); };
       const sh = F.sheet({ title: c ? 'Card' : 'New card', html: field('f', 'Front', c ? c.f : '') + field('b', 'Back', c ? c.b : ''), buttons: c ? [{ label: 'Delete', no: true, run: () => { if (view === 'study') drop(c); removeCards([c], 'Card deleted'); } }, { label: 'Save', go: true, run: () => { if (!put()) return false; again(); } }]
         : [{ label: 'Done', run: () => { if (sh.q('[data-f="f"]').value.trim() && !put()) return false; show(view); } }, { label: 'Add another', go: true, run: () => { if (put()) { sh.qa('textarea').forEach(x => { x.value = ''; }); sh.q('textarea').focus(); F.flash('Added', 700); show(view); } return false; } }] });
@@ -314,7 +330,10 @@
     function flip() { if (!S || !S.list[0]) return; S.flipped = !S.flipped; hush(); drawCard(true); }
     function answer(g) {
       if (!S || !S.list[0] || !S.flipped) return;
-      const x = S.list.shift(), key = x.r ? 'r' : 's', was = x.c[key], res = grade(was, g, today(), x.c.id), day = K.dayKey(), log = D.state.log[day] = D.state.log[day] || [0, 0];
+      const x = S.list.shift(), c = live(D.state.cards, x.c);
+      if (!c) { S.flipped = false; drawCard(); return; }
+      x.c = c;
+      const key = x.r ? 'r' : 's', was = x.c[key], res = grade(was, g, today(), x.c.id), day = K.dayKey(), log = D.state.log[day] = D.state.log[day] || [0, 0];
       S.past.push({ x, key, was, g, soon: res.soon, list: S.list.slice() });
       x.c[key] = res.s; log[0]++; if (g > AGAIN) log[1]++;
       if (res.soon) S.list.splice(Math.min(res.soon, S.list.length), 0, x); else S.count++;
@@ -324,12 +343,13 @@
     function undo() {
       const p = S && S.past.pop(); if (!p) return;
       const log = D.state.log[K.dayKey()]; if (log) { log[0]--; if (p.g > AGAIN) log[1]--; }
+      p.x.c = live(D.state.cards, p.x.c) || p.x.c;
       if (p.was) p.x.c[p.key] = p.was; else delete p.x.c[p.key];
       S.list = [p.x].concat(p.list); if (!p.soon) S.count--; if (p.g > AGAIN) S.right--;
       S.flipped = true; touch(p.x.c);
       if (!F.q('.fc-card')) show('study'); else drawCard();
     }
-    function drop(c) { S.list = S.list.filter(x => x.c !== c); S.past = S.past.filter(p => p.x.c !== c); S.flipped = false; }
+    function drop(c) { S.list = S.list.filter(x => x.c.id !== c.id); S.past = S.past.filter(p => p.x.c.id !== c.id); S.flipped = false; }
     function finish() {
       const n = S.past.length, right = S.right; hush();
       if (!n) { show(from); return; }
@@ -362,7 +382,7 @@
   Cade.registerWidget({
     name: 'Flashcards',
     description: 'Decks that come back at the right time — typed in, pasted or taken from your notes',
-    icon: '🗂️',
+    icon: '🎴',
     tags: 'study,learn,spaced repetition,anki,cards,deck,memory,vocabulary,language,quiz,school,exam',
     open
   });

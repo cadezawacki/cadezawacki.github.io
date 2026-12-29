@@ -154,10 +154,40 @@ test('broken kept data gives something sound', () => {
   assert.equal(T.cleanRec(null), null); assert.equal(T.cleanRec({ fixes: 'x' }), null);
   const r = T.cleanRec({ start: 'a', mode: 'fly', fixes: [[0, 1, 2, null, 5], [0, 1, 2, null, 5], 'x', [5, 'a', 2], [9, 3e8, 2, 1, 1], [10, 4, 5, 'z', 4, 'q', 9]], marks: [5, 'x', 2] });
   assert.equal(r.mode, 'walk'); assert.equal(r.fixes.length, 2); assert.deepEqual(r.fixes[1], [10, 4, 5, null, 4, null, 0]); assert.deepEqual(r.marks, [2, 5]);
-  assert.deepEqual(T.cleanIndex({}), { list: [] });
+  assert.deepEqual(T.cleanIndex({}), { list: [], gone: {} });
   const i = T.cleanIndex({ list: [{ id: 'a', start: 1, dist: -5 }, { id: 'a' }, null, { id: 5 }, { id: 'b', start: 9, mode: 'ride', thumb: 7 }] });
   assert.deepEqual(i.list.map(x => x.id), ['b', 'a']); assert.equal(i.list[1].dist, 0); assert.equal(i.list[0].thumb, '');
   const P = T.replay(r); assert(P.pts.length >= 1);
+});
+
+// ---- found in review
+test('standing still with the height wandering (GPS heights: noise and drift) climbs nothing', () => {
+  const r = require('../../core/widget-kit.js').rng('alt'), F2 = T.frame(47, 8), fx = []; let ea = 0;
+  for (let t = 0; t < 3600; t++) { ea = ea * 0.98 + gauss(r) * 1.5; fx.push({ t: 1.7e12 + t * 1000, lat: F2.lat(gauss(r) * 3), lon: F2.lon(gauss(r) * 3), alt: 500 + ea + gauss(r) * 6, acc: 6, spd: null }); }
+  const P = run(fx); assert(P.climb < 10 && P.descent < 10, 'an hour standing: ' + P.climb.toFixed(0) + ' m up');      // it was 790 m
+});
+test('a way across 180° of longitude is one line of its true length, live and imported', () => {
+  const lat = -16.8, step = 1.4 / (111320 * Math.cos(lat * Math.PI / 180)), fx = [];
+  for (let t = 0, lon = 179.99; t < 1200; t++, lon += step) fx.push({ t: 1.7e12 + t * 1000, lat, lon: lon > 180 ? lon - 360 : lon, alt: null, acc: 5, spd: null });
+  const P = run(fx); near(P.total, 1.4 * 1199, 2, 'live'); assert.equal(P.pts.filter(p => p.k).length, 0, 'no break');
+  assert(P.pts.every(p => p.lon >= -180 && p.lon <= 180));
+  const raw = T.Proc('walk', { raw: true }); fx.forEach(f => raw.add(f)); near(raw.total, 1.4 * 1199, 2, 'imported without times');
+  const start = fx[0].t, s = T.summary(T.cleanRec({ id: 'x', start, mode: 'walk', fixes: fx.map(f => T.pack(start, f)) })); assert(s.thumb.split(' ').length >= 2 && s.dist < 1700, s.dist);
+});
+test('GPX: tags with a namespace prefix; a time twice where segments meet keeps the times and the break', () => {
+  const g = T.fromGPX('<?xml version="1.0"?><gpx:gpx xmlns:gpx="http://www.topografix.com/GPX/1/1"><gpx:trk><gpx:name>N</gpx:name><gpx:trkseg><gpx:trkpt lat="47" lon="8"><gpx:ele>5</gpx:ele><gpx:time>2026-01-01T00:00:00Z</gpx:time></gpx:trkpt><gpx:trkpt lat="47.0001" lon="8"><gpx:time>2026-01-01T00:00:10Z</gpx:time></gpx:trkpt></gpx:trkseg></gpx:trk></gpx:gpx>');
+  assert(g && g.name === 'N' && g.segs[0].length === 2 && g.timed && g.segs[0][0].alt === 5);
+  const pt = (i, s) => `<trkpt lat="${47 + i * 1e-5}" lon="8"><time>${new Date(1.7e12 + s * 1000).toISOString()}</time></trkpt>`;
+  const two = T.fromGPX('<gpx><trk><trkseg>' + Array.from({ length: 30 }, (x, i) => pt(i, i)).join('') + '</trkseg><trkseg>' + Array.from({ length: 30 }, (x, i) => pt(29 + i, 29 + i)).join('') + '</trkseg></trk></gpx>');
+  assert(two.timed, 'still timed'); const r = T.fromImport(two, Date.now()); assert.equal(r.imp, 2); assert.equal(r.fixes.filter(a => a[6] === T.PAUSE).length, 1, 'the break stays');
+});
+test('two tabs: the list of tracks merges the same either way (a rename used to bounce between them for ever), deleted stays deleted', () => {
+  const row = (id, name, u) => ({ id, name, u, start: 5, mode: 'walk', dist: 1 });
+  const A = T.cleanIndex({ list: [row('a', 'Renamed', 20), row('b', 'B', 1)] }), B = T.cleanIndex({ list: [row('a', 'Old', 10), row('b', 'B', 1), row('c', 'C', 3)], gone: {} });
+  A.gone.c = 30;
+  const ab = T.mergeIndex(A, B), ba = T.mergeIndex(B, A);
+  assert.deepEqual(ab, ba); assert.equal(ab.list.find(x => x.id === 'a').name, 'Renamed'); assert(!ab.list.some(x => x.id === 'c'));
+  assert.deepEqual(T.mergeIndex(ab, B), ab, 'settles');
 });
 
 console.log(n + ' right');

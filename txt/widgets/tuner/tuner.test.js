@@ -45,6 +45,13 @@ test('guitar and bass strings: weak fundamentals, strong second harmonics, never
   }
   assert(tried > 400);
 });
+test('violin, viola, ukulele and mandolin to the 12th fret: never a twelfth or an octave off (the open E read as A3 before)', () => {
+  const all = [].concat(...M.TUNINGS.filter(t => /ukulele|violin|viola|mandolin/.test(t[0])).map(t => t[3]));
+  const shapes = [[1, 0.8, 0.5, 0.3, 0.2], [0.3, 1, 0.6, 0.4, 0.3, 0.2], [0.5, 0.2, 1, 0.3, 0.6, 0.2], [1, 0.5, 0.33, 0.25, 0.2, 0.17, 0.14, 0.12]];
+  for (const sr of [44100, 48000]) for (const base of all) for (let fret = 0; fret <= 12; fret += 4) shapes.forEach((h, si) => {
+    const f = M.freq(base + fret), e = err(f, { sr, h, seed: 'v' + si }); assert(e != null && Math.abs(e) < 10, M.label(base + fret) + ' shape ' + si + ' at ' + sr + ': ' + e);
+  });
+});
 test('a missing fundamental is still heard as its note', () => {
   for (const f of [55, 82.41, 110, 146.83, 196]) { const e = err(f, { h: [0, 1, 0.8, 0.6, 0.4, 0.3] }); assert(e != null && Math.abs(e) < 2, f + ': ' + e); }
 });

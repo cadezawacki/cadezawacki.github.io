@@ -469,7 +469,7 @@
       logged('mahjong', 'Mahjong Solitaire', '🀄', 'puzzle', 'Daily deal', 'Cleared'),
       logged('patience', 'FreeCell & More', '♦️', 'game', 'Daily deal', 'Won'),
       logged('fivedice', 'Five Dice', '🎲', 'game', 'Same rolls for everybody', 'Played'),
-      logged('flashcards', 'Flashcards', '🗂️', 'word', 'Cards due today', 'Studied')
+      logged('flashcards', 'Flashcards', '🎴', 'word', 'Cards due today', 'Studied')
     ];
     function logged(id, name, icon, kind, what, done) {
       return { id: id, name: name, title: name, icon: icon, kind: kind, core: false, done: done, what: typeof what === 'function' ? what : function () { return what; }, read: function () { return blank(); } };

@@ -156,4 +156,15 @@ test('two devices: newest edit wins, deleted stays deleted, uses add up the same
   assert.deepEqual(x.cards.map(c => [c.id, c.kind, c.color, c.name]), [['z', 'code128', 11, 'Card'], ['y', 'ean8', 0, 'Card']]); assert.deepEqual(x.use, { y: [2, 3] }); assert.deepEqual(x.gone, {});
 });
 
+test('QR: what passes as not too long can be drawn (1,200 “é” are 2,400 bytes: the encoder threw)', () => {
+  const QR = require('../qr/qr-core.js');
+  ['é'.repeat(1200), '😀'.repeat(600), '中'.repeat(500)].forEach(t => assert.equal(M.problem('qr', t), 'Too long'));
+  ['é'.repeat(600), '9'.repeat(1200), 'A'.repeat(1200), '~'.repeat(1200)].forEach(t => { assert.equal(M.problem('qr', t), ''); assert(M.build('qr', t, { qr: QR }).grid.length > 21); });
+});
+test('kept cards that no barcode holds are drawn as a QR code, not left without a code', () => {
+  const s = M.clean({ cards: [card('a', { code: 'Ü-123', kind: 'code128' }), card('b', { code: 'X'.repeat(120), kind: 'code39' })] });
+  assert.deepEqual(s.cards.map(c => c.kind), ['qr', 'qr']);
+  s.cards.forEach(c => assert.equal(M.problem(c.kind, c.code), '', c.id));
+});
+
 console.log(n + ' right');

@@ -19,7 +19,9 @@
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
   }
   // local meters around an origin (east, north): good to a few cm over tens of km
-  const frame = (lat0, lon0) => ({ x: lon => (lon - lon0) * RAD * R * Math.cos(lat0 * RAD), y: lat => (lat - lat0) * RAD * R, lat: y => lat0 + y / R / RAD, lon: x => lon0 + x / R / RAD / Math.cos(lat0 * RAD) });
+  // (longitudes the short way round: a way across 180° stays one line)
+  const wrap = d => d - 360 * Math.round(d / 360);
+  const frame = (lat0, lon0) => ({ x: lon => wrap(lon - lon0) * RAD * R * Math.cos(lat0 * RAD), y: lat => (lat - lat0) * RAD * R, lat: y => lat0 + y / R / RAD, lon: x => wrap(lon0 + x / R / RAD / Math.cos(lat0 * RAD)) });
   const bearing = (dx, dy) => (Math.atan2(dx, dy) / RAD + 360) % 360;
 
   // What each kind of trip allows: fastest believable speed, how much the true position may wander
@@ -115,8 +117,8 @@
       if (!raw && P.v > P.maxV && P.v <= M.vmax) P.maxV = P.v;
       // height: smoothed, counted only beyond the hysteresis
       if (f.alt != null && isFinite(f.alt) && (f.altAcc == null || f.altAcc < 30)) {
-        alt = alt == null || k ? f.alt : raw ? f.alt : alt + (f.alt - alt) * 0.25;
-        if (ref == null) ref = alt;
+        alt = alt == null || k ? f.alt : raw ? f.alt : alt + (f.alt - alt) * (1 - Math.exp(-dt / 12));
+        if (ref == null || (still && !raw)) ref = alt;                    // standing: the height wanders, nothing is climbed
         else if (alt > ref + CLIMB) { P.climb += alt - ref; ref = alt; } else if (alt < ref - CLIMB) { P.descent += ref - alt; ref = alt; }
       }
       if (prev && (moved || k)) { const dx = x - prev.x, dy = y - prev.y; if (Math.hypot(dx, dy) > 1) P.bear = bearing(dx, dy); }
@@ -139,16 +141,19 @@
     if (!r || typeof r !== 'object' || !Array.isArray(r.fixes)) return null;
     const start = +r.start || 0, fixes = r.fixes.filter(a => Array.isArray(a) && a.length >= 5 && a.slice(0, 3).every(v => typeof v === 'number' && isFinite(v)) && Math.abs(a[1]) <= 9e7 && Math.abs(a[2]) <= 18e7)
       .map(a => [a[0], a[1], a[2], typeof a[3] === 'number' && isFinite(a[3]) ? a[3] : null, +a[4] || 0, typeof a[5] === 'number' && isFinite(a[5]) ? a[5] : null, a[6] === 1 || a[6] === 2 ? a[6] : 0]);
-    for (let i = 1; i < fixes.length; i++) if (fixes[i][0] <= fixes[i - 1][0]) { fixes.splice(i, 1); i--; }
+    for (let i = 1; i < fixes.length; i++) if (fixes[i][0] <= fixes[i - 1][0]) { if (fixes[i][6] && fixes[i + 1]) fixes[i + 1][6] = fixes[i][6]; fixes.splice(i, 1); i--; }      // a pause stays
     return { id: String(r.id || K.uid()), start, mode: MODES[r.mode] ? r.mode : 'walk', name: String(r.name || '').slice(0, 80), imp: r.imp === 2 ? 2 : r.imp ? 1 : 0, fixes,
       marks: (Array.isArray(r.marks) ? r.marks : []).filter(m => typeof m === 'number' && isFinite(m)).sort((a, b) => a - b), run: r.run ? 1 : 0, on: +r.on || 0, act: +r.act || 0 };
   }
-  // The list of tracks of this device: { list: [{ id, name, start, mode, dist, moving, time, climb, maxV, thumb, imp }] }
+  // The list of tracks of this device: { list: [{ id, u, name, start, mode, dist, moving, time, climb, maxV, thumb, imp }], gone: { id: when } }
   function cleanIndex(raw) {
-    const list = (Array.isArray(raw.list) ? raw.list : []).filter(x => x && x.id && typeof x.id === 'string').map(x => ({ id: x.id, name: String(x.name || '').slice(0, 80), start: +x.start || 0, mode: MODES[x.mode] ? x.mode : 'walk',
+    const list = (Array.isArray(raw.list) ? raw.list : []).filter(x => x && x.id && typeof x.id === 'string').map(x => ({ id: x.id, u: Math.max(0, +x.u || 0), name: String(x.name || '').slice(0, 80), start: +x.start || 0, mode: MODES[x.mode] ? x.mode : 'walk',
       dist: Math.max(0, +x.dist || 0), moving: Math.max(0, +x.moving || 0), time: Math.max(0, +x.time || 0), climb: Math.max(0, +x.climb || 0), maxV: Math.max(0, +x.maxV || 0), thumb: typeof x.thumb === 'string' ? x.thumb.slice(0, 600) : '', imp: x.imp === 2 ? 2 : x.imp ? 1 : 0 }));
-    const seen = {}; return { list: list.filter(x => !seen[x.id] && (seen[x.id] = 1)).sort((a, b) => b.start - a.start) };
+    const seen = {}, gone = {}; Object.keys(raw.gone && typeof raw.gone === 'object' ? raw.gone : {}).forEach(id => { const t = +raw.gone[id]; if (t > 0) gone[id] = t; });
+    return { list: list.filter(x => !seen[x.id] && (seen[x.id] = 1)).sort((a, b) => b.start - a.start), gone };
   }
+  // two open tabs: the newer edit of a track wins, a deleted one stays deleted, the same whichever is first
+  function mergeIndex(a, b) { const m = K.mergeRows(a.list, b.list, a.gone, b.gone); return cleanIndex({ list: m.rows, gone: m.gone }); }
   // what the list shows of a track
   function summary(rec, P) {
     P = P || replay(rec);
@@ -207,7 +212,7 @@
   const attr = (tag, n) => { const m = new RegExp('\\s' + n + '\\s*=\\s*["\']([^"\']*)["\']').exec(tag); return m ? m[1] : null; };
   // → { name, segs: [[{ t | null, lat, lon, alt }]], timed } or null
   function fromGPX(text) {
-    text = String(text || '');
+    text = String(text || '').replace(/<(\/?)[\w.-]+:(?=[\w.-]+[\s/>])/g, '<$1');      // <gpx:trkpt> as <trkpt>
     if (!/<gpx[\s>]/i.test(text)) return null;
     const name = (/<(?:trk|rte|metadata)\b[^>]*>[\s\S]*?<name>([\s\S]*?)<\/name>/i.exec(text) || [])[1];
     const segs = [], read = (body, tag) => { const out = [], re = new RegExp('<' + tag + '\\b([^>]*?)(?:/>|>([\\s\\S]*?)</' + tag + '>)', 'gi'); let m; while ((m = re.exec(body))) { const lat = parseFloat(attr(m[1], 'lat')), lon = parseFloat(attr(m[1], 'lon')); if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue; const inner = m[2] || '', e = /<ele>([^<]*)<\/ele>/i.exec(inner), t = /<time>([^<]*)<\/time>/i.exec(inner), tm = t ? Date.parse(unx(t[1])) : NaN; out.push({ lat, lon, alt: e && isFinite(parseFloat(e[1])) ? parseFloat(e[1]) : null, t: isFinite(tm) ? tm : null }); } return out; };
@@ -216,7 +221,7 @@
     if (!segs.length) { const rre = /<rte\b[^>]*>([\s\S]*?)<\/rte>/gi; while ((m = rre.exec(text))) { const s = read(m[1], 'rtept'); if (s.length) segs.push(s); } }
     if (!segs.length) { const s = read(text, 'wpt'); if (s.length > 1) segs.push(s); }
     if (!segs.length) return null;
-    const all = [].concat(...segs), timed = all.every(p => p.t != null) && all.every((p, i) => !i || p.t > all[i - 1].t);
+    const all = [].concat(...segs), timed = all.every(p => p.t != null) && all.every((p, i) => !i || p.t >= all[i - 1].t);     // a time twice (where segments meet) is dropped later
     const type = (/<trk\b[^>]*>[\s\S]*?<type>([^<]*)<\/type>/i.exec(text) || [])[1];
     return { name: name ? unx(name).slice(0, 80) : '', segs, timed, mode: type && MODES[unx(type).toLowerCase()] ? unx(type).toLowerCase() : '' };
   }
@@ -247,7 +252,7 @@
     };
   }
 
-  const Trail = { MODES, MAXACC, GAP, PAUSE, Proc, replay, elapsed, haversine, frame, pack, unpack, cleanRec, cleanIndex, summary, simplify, thumb, offRoute, toGPX, fromGPX, fromImport, unitsFor, U };
+  const Trail = { MODES, MAXACC, GAP, PAUSE, Proc, replay, elapsed, haversine, frame, pack, unpack, cleanRec, cleanIndex, mergeIndex, summary, simplify, thumb, offRoute, toGPX, fromGPX, fromImport, unitsFor, U };
   if (NODE) { module.exports = Trail; return; }
   if (typeof window.Cade === 'undefined') return;
   // =========================================================================
@@ -301,7 +306,7 @@
     });
     if (!F) return;
     const P = K.prefs(ID, { units: unitsFor((navigator.languages && navigator.languages[0]) || navigator.language), mode: 'walk', follow: '', asked: 0 });
-    const D = F.follow(K.data(ID, { sync: false, clean: cleanIndex, merge: (a, b) => cleanIndex({ list: a.list.concat(b.list.filter(x => !a.list.some(y => y.id === x.id))) }) }), () => { if (view === 'list') show('list'); });
+    const D = F.follow(K.data(ID, { sync: false, clean: cleanIndex, merge: mergeIndex }), () => { if (view === 'list') show('list'); });
     const C = F.canvas(F.q('.tr-map canvas'));
     let view = 'live', from = 'live', rec = null, proc = null, look = Proc(P.mode), last = null, watching = 0, perm = '', idle = false, dirty = false, nextK = 0;
     let follow = null, shown = null, hi = -1, raf = 0, undoRec = null;
@@ -371,11 +376,11 @@
     }
     function keep(r, P2) {
       const s = summary(r, P2), list = D.state.list.filter(x => x.id !== r.id);
-      list.push(s); D.state.list = cleanIndex({ list }).list; D.save();
+      s.u = Date.now(); list.push(s); delete D.state.gone[r.id]; D.state.list = cleanIndex({ list }).list; D.save();
       const o = Object.assign({}, r); delete o.run; delete o.on; delete o.act;
       return Promise.resolve(idb().set(TRK(r.id), o)).catch(() => {});
     }
-    function drop(id, quiet) { D.state.list = D.state.list.filter(x => x.id !== id); D.save(); if (!quiet) idb().remove(TRK(id)); if (P.follow === id) setFollow(''); }
+    function drop(id, quiet) { D.state.list = D.state.list.filter(x => x.id !== id); D.state.gone[id] = Date.now(); D.save(); if (!quiet) idb().remove(TRK(id)); if (P.follow === id) setFollow(''); }
     // written to the device every few seconds and when the panel goes away: a closed app goes on from here
     function store(now) { if (!rec || (!dirty && !now)) return; dirty = false; rec.saved = Date.now(); try { idb().set(REC, JSON.parse(JSON.stringify(rec))); } catch (e) {} }
     F.every(() => store(false), 4000);
@@ -537,7 +542,7 @@
       page.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b || !shown) return;
         ({ back: () => show(from === 'list' ? 'list' : 'live'), rename, follow: () => { setFollow(P.follow === x.id ? '' : x.id); show('live'); if (P.follow) F.flash('Following ' + (x.name || 'the track')); },
-          gpx: () => K.give(new Blob([toGPX(shown.rec, x.name)], { type: 'application/gpx+xml' }), (x.name || 'track').replace(/[^\w -]+/g, '').trim() + '.gpx'),
+          gpx: () => K.give(new Blob([toGPX(shown.rec, x.name)], { type: 'application/gpx+xml' }), ((x.name || '').replace(/[^\w -]+/g, '').trim() || 'track') + '.gpx'),
           maps: () => { const p = shown.P.pts[hi >= 0 ? hi : 0]; if (p) window.open(mapsUrl(p.lat, p.lon), '_blank', 'noopener'); },
           delete: () => remove(x) })[b.dataset.do]();
       });
@@ -555,9 +560,11 @@
     }
     function laps(box) {
       const r = shown.rec, Q = shown.P, U1 = u(); if (!r.marks.length) { box.hidden = true; return; }
-      const at = t => { let p = Q.pts[0]; for (const q of Q.pts) { if (q.t > t) break; p = q; } return p; }, end = Q.now(), cuts = r.marks.map(m => at(r.start + m)).concat([end]);
-      let prev = Q.pts[0];
-      box.innerHTML = '<span class="ck-k">Laps</span><div class="ck-list">' + cuts.map((p, i) => { const d = p.d - prev.d, s = (p.t - prev.t) / 1000, row = `<div class="ck-row"><b class="tr-lapn">${i + 1}</b><span class="main">${U1.short(d)}</span><span class="ck-num">${hms(s)}</span><span class="ck-num tr-lapp">${d > 5 ? MODES[r.mode].pace ? U1.pace(d / s) + U1.pu : U1.speed(d / s).toFixed(1) + ' ' + U1.su : '–'}</span></div>`; prev = p; return row; }).join('') + '</div>';
+      const at = t => { let j = 0; Q.pts.forEach((q, i) => { if (q.t <= t) j = i; }); return j; }, cuts = r.marks.map(m => at(r.start + m)).concat([Q.pts.length - 1]);
+      // a lap's time leaves out the pauses in it, as the track's does
+      const span = (a, b) => { let s = 0; for (let i = a + 1; i <= b; i++) if (Q.pts[i].k !== PAUSE) s += Q.pts[i].t - Q.pts[i - 1].t; return s / 1000; };
+      let prev = Q.pts[0], pj = 0;
+      box.innerHTML = '<span class="ck-k">Laps</span><div class="ck-list">' + cuts.map((j, i) => { const p = Q.pts[j], d = p.d - prev.d, s = span(pj, j), row = `<div class="ck-row"><b class="tr-lapn">${i + 1}</b><span class="main">${U1.short(d)}</span><span class="ck-num">${hms(s)}</span><span class="ck-num tr-lapp">${d > 5 ? MODES[r.mode].pace ? U1.pace(d / s) + U1.pu : U1.speed(d / s).toFixed(1) + ' ' + U1.su : '–'}</span></div>`; prev = p; pj = j; return row; }).join('') + '</div>';
     }
     let dmap = null;
     function drawDetail() {
@@ -593,16 +600,17 @@
     function atChart(x) { const al = shown.al || (shown.al = along(shown.P.pts)), w = F.q('.tr-chart canvas').clientWidth, d = K.clamp((x - 4) / (w - 8), 0, 1) * shown.P.total; let best = 0; al.forEach((v, i) => { if (Math.abs(v - d) < Math.abs(al[best] - d)) best = i; }); return best; }
     function atMap(x, y) { if (!dmap) return -1; let best = -1, bd = 30 * 30; shown.P.pts.forEach((p, i) => { const e = (dmap.X(p.x) - x) ** 2 + (dmap.Y(p.y) - y) ** 2; if (e < bd) { bd = e; best = i; } }); return best; }
     function rename() {
-      const x = D.state.list.find(t => t.id === shown.id); if (!x) return;
+      const id = shown.id, x = D.state.list.find(t => t.id === id); if (!x) return;
       const sh = F.sheet({ title: 'Rename', html: `<input class="ck-in" maxlength="80" aria-label="Name" value="${K.esc(x.name)}">`, buttons: [{ label: 'Cancel' }, { label: 'Save', go: true, run() {
         const v = sh.q('input').value.trim().slice(0, 80); if (!v) { sh.q('input').focus(); return false; }
-        x.name = v; if (shown.rec) { shown.rec.name = v; idb().set(TRK(x.id), shown.rec); } D.save(); show('detail', x.id);
+        const x = D.state.list.find(t => t.id === id); if (!x) return;             // the list may have come anew from another tab
+        x.name = v; x.u = Date.now(); if (shown.rec && shown.id === id) { shown.rec.name = v; idb().set(TRK(x.id), shown.rec); } D.save(); show('detail', x.id);
       } }] });
       const i = sh.q('input'); i.focus(); i.select();
     }
     function remove(x) {
       const r = shown.rec; drop(x.id); show('list');
-      F.snack('Track deleted', 'Undo', () => { if (r) keep(r, replay(r)).then(() => show('list')); else { D.state.list.push(x); D.state.list = cleanIndex(D.state).list; D.save(); show('list'); } });
+      F.snack('Track deleted', 'Undo', () => { if (r) keep(r, replay(r)).then(() => show('list')); else { x.u = Date.now(); delete D.state.gone[x.id]; D.state.list.push(x); D.state.list = cleanIndex(D.state).list; D.save(); show('list'); } });
     }
     function importGPX() {
       K.pick({ accept: '.gpx,application/gpx+xml,application/xml,text/xml' }).then(fs => fs[0] && fs[0].text()).then(text => {

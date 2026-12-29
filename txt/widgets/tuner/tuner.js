@@ -57,6 +57,8 @@
     let best = near((t + vertex(d[t - 1], d[t], d[t + 1] === undefined ? d[t] : d[t + 1])) * q);
     if (!best) return null;
     // half the period just as alike (the quarter-rate copy can miss a high note): the note is an octave higher
+    // a third of the period just as alike: the quarter-rate copy hit three periods (a strong third harmonic, a high note)
+    if (best.T / 3 >= sr / fmax * 0.97) { const h = near(best.T / 3); if (h && Math.abs(h.T * 3 / best.T - 1) < 0.015 && h.v < best.v * 2 + rms * rms * 0.01) best = h; }
     for (let k = 0; k < 2 && best.T / 2 >= sr / fmax * 0.97; k++) { const h = near(best.T / 2); if (h && Math.abs(h.T * 2 / best.T - 1) < 0.015 && h.v < best.v * 2 + rms * rms * 0.01) best = h; else break; }
     // a whole period much more alike than the one found: its odd harmonics were weak, the note is an octave lower
     for (let k = 0; k < 2 && best.v > rms * rms * 0.06; k++) { const two = best.T * 2 < n / 2 - 4 && best.T * 2 / sr < 1 / fmin * 1.03 && near(best.T * 2); if (two && Math.abs(two.T / 2 / best.T - 1) < 0.015 && two.v < best.v * 0.4) best = two; else break; }
@@ -407,11 +409,14 @@
     function stopMetro() { if (!running) return; running = false; clock = null; queue = []; lastShown = null; F.awake(false); if (master) { try { master.disconnect(); } catch (e) {} master = null; } if (F.open) { runBtn(); tempoView(); paintBeat(null); } }
     function sched() {
       if (!running) return;
-      const a = K.audio(), ahead = document.hidden ? 2.5 : 0.15, c = cfg();
-      if (clock.t < a.currentTime - 0.2) clock = first(a.currentTime + 0.05, Object.assign(c, { bpm: clock.bpm }));      // the clock fell far behind (a sleeping phone): start the bar again
+      const a = K.audio(), ahead = document.hidden ? 2.5 : 0.3, c = cfg();
+      if (clock.t < a.currentTime - 2) clock = first(a.currentTime + 0.05, Object.assign(c, { bpm: clock.bpm }));      // the clock fell far behind (a sleeping phone): start the bar again
       while (clock.t < a.currentTime + ahead) {
-        const lvl = level(clock, S.acc); click(a, clock.t, lvl); queue.push(Object.assign({ lvl }, clock)); scheduled++;
-        if (window.__tunerClicks) window.__tunerClicks.push([clock.t, lvl, clock.beat, clock.sub]);
+        // a click whose time has passed (the page was busy) is left out: played late it would put the beat off
+        if (clock.t >= a.currentTime) {
+          const lvl = level(clock, S.acc); click(a, clock.t, lvl); queue.push(Object.assign({ lvl }, clock)); scheduled++;
+          if (window.__tunerClicks) window.__tunerClicks.push([clock.t, lvl, clock.beat, clock.sub]);
+        }
         clock = next(clock, cfg());
       }
       if (queue.length > 64) queue.splice(0, queue.length - 64);

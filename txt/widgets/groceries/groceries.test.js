@@ -144,4 +144,14 @@ test('Cook Mode’s ingredients become things to buy', () => {
   assert.deepEqual(lines.map(G.ingredient).map(x => x && G.label(x) + (x.q != null && !x.un ? ' x' + x.q : '') + (x.m ? ' (' + x.m + ')' : '')), ['flour (2 cups)', 'large eggs x3', '400 g canned chickpeas', 'olive oil (1 tbsp)', null, 'onions x2']);
 });
 
+test('compare prices: the same price per unit is the same, not "cheaper by 0.00"; a typed currency sign is fine', () => {
+  let wrong = 0;
+  for (let p = 1; p < 300; p++) for (const k of [2, 3, 4, 6, 7, 12]) { const r = G.compare([{ p: (p / 100).toFixed(2), a: '100 g' }, { p: (p * k / 100).toFixed(2), a: 100 * k + ' g' }]); if (r.best >= 0 || r.diff || r.pct) wrong++; }
+  assert.equal(wrong, 0, 'one was called cheaper');                  // 413 of 1794 before
+  const r = G.compare([{ p: '1.10', a: '1 l' }, { p: '3.30', a: '3 l' }]); assert.equal(r.best, -1);
+  const tea = G.compare([{ p: '3.99', a: '200' }, { p: '0.99', a: '40' }]); assert.equal(tea.best, 0, 'half a cent apart, but a fifth of the price'); assert.equal(tea.pct, 19);
+  const three = G.compare([{ p: '1', a: '1 kg' }, { p: '5', a: '1 kg' }, { p: '2', a: '2 kg' }]); assert.equal(three.best, -1); assert.deepEqual(three.ties, [0, 2]);
+  const d = G.compare([{ p: '$2.49', a: '500 g' }, { p: '€3.99', a: '1 kg' }]); assert.equal(d.best, 1); assert(Math.abs(d.rows[0].per - 4.98) < 1e-9);
+});
+
 console.log(n + ' right');
