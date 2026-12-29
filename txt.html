@@ -14947,7 +14947,7 @@ function registerWidget(w) {
     // Opened just now: an update keeps a manifest widget offline (Cade.offline),
     // and the Widget Library shows it under Recent.
     const m = _moduleOf(w);
-    try { _offTouch(m ? m.id : w.category && w.category !== 'command' ? '~' + w.name.toLowerCase() : ''); } catch {}
+    try { _offTouch(m ? m.id : w.category && w.category !== 'command' ? '~' + w.name.toLowerCase() : ''); if (m) _offRest(m); } catch {}
     try { return open.apply(this, arguments); } finally { _openingWidget = prev; if (m) _sendFor(_moduleNeeds(m)); }
   };
   WIDGETS.push(w);
@@ -15093,6 +15093,19 @@ function _offTouch(id) {
   if (!id) return;
   _offMetaGet().used[id] = Date.now();
   _offMetaSave(false);
+}
+// What it lists but didn't load at once (a scanner's library, its second screen) follows
+// when it has settled: opened once while online is all it takes. (Keepers, with its
+// hundred files, gets the rest with the next update.)
+function _offRest(m) {
+  if (_offReady.get(m.id) || _offFiles(m).length > 30) return;
+  setTimeout(async () => {
+    if (!navigator.onLine || !navigator.serviceWorker || !navigator.serviceWorker.controller || (navigator.connection || {}).saveData) return;
+    try {
+      for (const u of _offFiles(m)) if (!await caches.match(u)) await (await fetch(u)).blob();   // (the worker keeps it)
+      _offChanged();
+    } catch {}
+  }, 6000);
 }
 function _offIdByName(name) {
   const k = String(name || '').toLowerCase();

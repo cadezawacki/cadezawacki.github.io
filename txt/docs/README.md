@@ -569,8 +569,9 @@ the `entry`, `css`, and `precache` files of the modules **kept offline**:
 - on an update, widgets the previous version had cached that were opened in the
   last 90 days.
 
-Any other widget is cached the first time it's opened, so list every file it
-needs in `css` / `precache`. Pins and last-opened times live in the page
+Any other widget is cached the first time it's opened: what it loads right away,
+and a few seconds later the rest of what it lists, so list every file it needs in
+`css` / `precache`. Pins and last-opened times live in the page
 (`Cade.offline`) and are mirrored to the `cade-meta` cache for the worker.
 **Force reload** empties the app cache and downloads again only what is kept
 offline; Storage Insights lists what is cached, its size, and clears one widget

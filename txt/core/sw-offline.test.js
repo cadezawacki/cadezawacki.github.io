@@ -698,6 +698,23 @@ test('the real txt.html: a start page, two files, and together they are the page
   assert.ok(!/<\/template/i.test(page.slice(page.indexOf('<body>')).replace(/<script>[\s\S]*?<\/script>/g, '')), 'no template in its markup: the start page is inside of one');
 });
 
+test('in the page: a widget opened once gets the rest of what it lists, for the time without a connection', async function () {
+  var page = fs.readFileSync(path.join(__dirname, '../../txt.html'), 'utf8'), src = /\nfunction _offRest\(m\) \{[\s\S]*?\n\}/.exec(page)[0];
+  async function run(o) {
+    var asked = [], said = 0, timers = [];
+    var w = { _offReady: new Map([['w', !!o.ready]]), _offFiles: function () { return o.files || ['a.js', 'b.js', 'c.js']; }, _offChanged: function () { said++; }, setTimeout: function (f, ms) { timers.push([ms, f]); },
+      navigator: { onLine: !o.offline, serviceWorker: { controller: o.alone ? null : {} }, connection: o.save ? { saveData: true } : undefined },
+      caches: { match: async function (u) { return u === 'a.js' ? {} : undefined; } }, fetch: async function (u) { asked.push(u); if (o.fails) throw new Error('no answer'); return { blob: async function () {} }; } };
+    vm.createContext(w); vm.runInContext(src, w); w._offRest({ id: 'w' });
+    for (var i = 0; i < timers.length; i++) { assert.ok(timers[i][0] >= 3000, 'not while it opens'); await timers[i][1](); }
+    return asked.join(' ') + '|' + said;
+  }
+  assert.strictEqual(await run({}), 'b.js c.js|1', 'what is missing, then the marks in the lists are read again');
+  assert.strictEqual(await run({ ready: true }), '|0', 'all there'); assert.strictEqual(await run({ offline: true }), '|0'); assert.strictEqual(await run({ alone: true }), '|0', 'no worker to keep it');
+  assert.strictEqual(await run({ save: true }), '|0', 'a phone that saves data'); assert.strictEqual(await run({ files: Array(40).fill('x.js') }), '|0', 'a big one'); assert.strictEqual(await run({ fails: true }), 'b.js|0');
+  assert.ok(/_offTouch\([^\n]*if \(m\) _offRest\(m\);/.test(page), 'on every opening');
+});
+
 // ---- The list by which an update knows what changed ----
 test('txt/files.json is right for the files as they are (else: node tools/release.js)', function () {
   var now = release.build();

@@ -146,7 +146,7 @@
     }
     const day = () => K.dayNo(K.dayKey()), on = key => D.state.fav.some(f => f.id === key);
     function cell(r) {
-      const lost = off && r.id && Cade.offline.status(r.id) === 'missing', name = K.esc(r.name);
+      const lost = off && r.id && !used[r.key] && Cade.offline.status(r.id) === 'missing', name = K.esc(r.name);
       return `<div class="lb-c${isNew(r, day()) && !used[r.key] ? ' fresh' : ''}${lost ? ' lost' : ''}" data-k="${K.esc(r.key)}"><button type="button" class="lb-t" title="${K.esc(r.description)}"${lost ? ' aria-disabled="true"' : ''}><span class="lb-i">${pic(r)}</span><span class="lb-n">${name}</span><span class="lb-d">${K.esc(r.description)}</span></button><button type="button" class="lb-s" aria-pressed="${on(r.key)}" aria-label="Favorite: ${name}"></button></div>`;
     }
     function shelf(s) {
