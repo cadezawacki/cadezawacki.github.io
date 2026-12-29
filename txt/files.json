@@ -1,7 +1,7 @@
 {
- "sw": 339,
- "version": "2026.12.29-10",
- "widgetBytes": 77905690,
+ "sw": 340,
+ "version": "2026.12.29-11",
+ "widgetBytes": 77907156,
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
@@ -486,7 +486,7 @@
   "./txt/widgets/keepers/keepers-games.js": "274009dba8e1",
   "./txt/widgets/keepers/keepers-img.js": "9dc256c1604a",
   "./txt/widgets/keepers/keepers-keys.js": "e230e66d6d44",
-  "./txt/widgets/keepers/keepers-load.js": "1b3602d5d615",
+  "./txt/widgets/keepers/keepers-load.js": "c7a18369a2e5",
   "./txt/widgets/keepers/keepers-lobby.css": "f9b8e0555caa",
   "./txt/widgets/keepers/keepers-lobby.js": "5a7ace40d40d",
   "./txt/widgets/keepers/keepers-mini.css": "23e3f32a2f55",

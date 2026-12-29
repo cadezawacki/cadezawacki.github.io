@@ -5,8 +5,8 @@ var assert = require('assert');
 var f = require.resolve('./keepers-load.js');
 function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 // A page of its own: net(url, opts, n) answers a request (n: how often that address was asked for before)
-function page(net) {
-  var on = {}, n = {}, box = new Map(), w = { location: { href: 'https://h/a/txt.html?x=/y' }, AbortController: AbortController, asked: [], open: 0, most: 0, box: box, on: on };
+function page(net, at) {
+  var on = {}, n = {}, box = new Map(), w = { location: { href: at || 'https://h/a/txt.html?x=/y' }, AbortController: AbortController, asked: [], open: 0, most: 0, box: box, on: on };
   w.addEventListener = function (e, g) { on[e] = g; };
   w.document = { visibilityState: 'visible', addEventListener: w.addEventListener };
   w.fetch = function (u, o) {
@@ -24,7 +24,29 @@ function page(net) {
 }
 var never = function () { return new Promise(function () { /* no answer */ }); }, fine = function (s) { return Promise.resolve(new Response(s || 'abc')); }, off = function () { return Promise.reject(new TypeError('Load failed')); };
 function names(n) { var a = []; for (var i = 0; i < n; i++) a.push('f' + i); return a; }
+var HUB = 'https://cadezawacki.github.io/', LAB = 'https://cadezawacki-github-io-019f55.gitlab.io/';
+function clips(base, n) { return names(n).map(function (x, i) { return base + 'txt/widgets/keepers/vo/snip/' + (1e9 + i).toString(16).padStart(10, '0') + '.mp3'; }); }
+var sound = function () { return Promise.resolve(new Response('abc', { headers: { 'content-type': 'audio/mp3' } })); };
+function to(w, base) { return w.asked.filter(function (x) { return x.indexOf(' ' + base) > 0; }).length; }
 var tests = {
+  'on GitHub recordings come from GitLab, too, and are kept under their own address': function () {
+    var w = page(function () { return wait(2).then(sound); }, HUB + 'txt.html'), l = clips(HUB, 60), pics = [HUB + 'txt/widgets/keepers/img/a/b.webp'];
+    return w.L.all(w.L.job(), w.cache, l.concat(pics)).then(function (r) {
+      assert.deepStrictEqual(r, { failed: 0, full: false }); assert.deepStrictEqual(Array.from(w.box.keys()).sort(), l.concat(pics).sort());
+      assert.ok(to(w, LAB) >= 20 && to(w, HUB) >= 20, to(w, LAB) + ' and ' + to(w, HUB)); assert.strictEqual(w.asked.length, 61);
+      assert.ok(!w.asked.some(function (x) { return x.indexOf(LAB) > 0 && !/\.mp3$/.test(x); }), 'only recordings');
+    });
+  },
+  'on GitLab nothing is ever asked of GitHub': function () {
+    var w = page(function (u, o, n) { return n === 1 ? off() : sound(); }, LAB + 'txt.html');
+    return w.L.all(w.L.job(), w.cache, clips(LAB, 30)).then(function (r) { assert.deepStrictEqual(r, { failed: 0, full: false }); assert.strictEqual(to(w, LAB), w.asked.length); });
+  },
+  'GitLab gone, busy, silent or with a page instead: everything comes from GitHub': function () {
+    return Promise.all([off, never, function () { return Promise.resolve(new Response('', { status: 429 })); }, function () { return Promise.resolve(new Response('<p>', { headers: { 'content-type': 'text/html' } })); }].map(function (bad) {
+      var w = page(function (u) { return u.indexOf(LAB) ? sound() : bad(); }, HUB + 'txt.html');
+      return w.L.all(w.L.job(), w.cache, clips(HUB, 60)).then(function (r) { assert.deepStrictEqual(r, { failed: 0, full: false }); assert.strictEqual(w.box.size, 60); assert.ok(to(w, LAB) < 9, 'left alone after that: ' + to(w, LAB)); });
+    }));
+  },
   'everything comes, a few at a time, and is told of': function () {
     var w = page(function () { return wait(2).then(function () { return fine(); }); }), bytes = 0, got = [], j = w.L.job(function (n) { bytes += n; });
     return w.L.all(j, w.cache, names(40), function (u) { got.push(u); }).then(function (r) {
