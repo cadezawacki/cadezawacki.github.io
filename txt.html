@@ -4837,6 +4837,7 @@ const idbStore = (() => {
 
   let _dbPromise = null;
   let _idbBroken = false;
+  let _idbWorked = false;
 
   function idbAvailable() {
     try { return typeof indexedDB !== 'undefined' && indexedDB !== null; }
@@ -4854,8 +4855,13 @@ const idbStore = (() => {
         const db = req.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => { _idbBroken = true; reject(req.error || new Error('idb-open-failed')); };
+      req.onsuccess = () => {
+        const db = req.result;
+        _idbWorked = true;
+        db.onclose = () => { _dbPromise = null; };   // lost by the browser (iOS, after a while in the background): the next call opens it anew
+        resolve(db);
+      };
+      req.onerror = () => { if (!_idbWorked) _idbBroken = true; reject(req.error || new Error('idb-open-failed')); };
       req.onblocked = () => { /* another tab holds an older version open; will resolve once freed */ };
     });
     // If the open promise rejects, allow a later retry to re-evaluate.
@@ -4863,11 +4869,15 @@ const idbStore = (() => {
     return _dbPromise;
   }
 
-  function tx(mode, fn) {
+  function tx(mode, fn, again) {
     return openDB().then(db => new Promise((resolve, reject) => {
       let t;
       try { t = db.transaction(STORE_NAME, mode); }
-      catch (e) { reject(e); return; }
+      catch (e) { // a dead connection: once more with a new one
+        _dbPromise = null;
+        if (again) reject(e); else tx(mode, fn, true).then(resolve, reject);
+        return;
+      }
       const os = t.objectStore(STORE_NAME);
       let result;
       let reqErr = null;
