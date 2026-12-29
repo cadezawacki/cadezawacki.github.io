@@ -4,7 +4,8 @@
 // never gets in the way of a page that is starting:
 //   - Pages (HTML): the cached copy, compared with the server's a few seconds
 //     later (the next open shows the new one). txt.html, ppc.html and mine.html
-//     have one copy each, whatever is behind the "?" (?ws=…&room=… names a room)
+//     have one copy each, whatever is behind the "?" (?ws=…&room=… names a room).
+//     txt.html opens with a page made for its first frame (see "the start page")
 //   - The app's own files (./txt/** and the lists below): a new version brings
 //     what changed (see bring); in between a copy is checked once a day
 //   - Everything else (other pages' files, fonts, libraries): cached copy first,
@@ -115,7 +116,10 @@ const PRECACHE_CORS = [
 ];
 
 // ---- Install: bring this version's files ----
+let _installing = false;
 self.addEventListener('install', (e) => {
+  _installing = true;
+  straight(e);
   e.waitUntil((async () => {
     // An update is noticed because a page was just opened: let that page start
     // first. (Unless the browser stopped an earlier try, as phones do: then go on
@@ -143,7 +147,7 @@ self.addEventListener('install', (e) => {
 
     await notifyCacheUpdated();
     await self.skipWaiting();
-  })());
+  })().finally(() => { _installing = false; }));
 });
 
 // Nothing in the background while a page is starting: that is for the first
@@ -376,7 +380,7 @@ async function precacheModules(cache, mode, rel) {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     const old = (await caches.keys()).filter(k => /^cade-v\d+$/.test(k) && k !== CACHE_NAME);
-    await carryParts(old);
+    await makeStart({ also: await carryParts(old) });
     await Promise.all(old.map(k => caches.delete(k)));
     await self.clients.claim();
     await notifyCacheUpdated();
@@ -451,7 +455,7 @@ self.addEventListener('fetch', (e) => {
 
   // A part of txt.html (see splitPage): only this worker has it.
   if (url.origin === self.location.origin && PART_PATH.test(url.pathname)) {
-    e.respondWith(caches.open(CACHE_NAME).then(c => c.match(request)).then(r => r || new Response('', { status: 404 })));
+    e.respondWith(caches.open(START).then(c => c.match(request)).then(r => r || new Response('', { status: 404 })));
     return;
   }
   if (url.origin === self.location.origin && url.pathname === WHOLE_PATH) { e.respondWith(dropSplit()); return; }
@@ -463,6 +467,8 @@ self.addEventListener('fetch', (e) => {
 // ---- Message channel ----
 self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
+  // txt.html was opened a while ago, maybe without this worker (see straight).
+  if (e.data && e.data.type === 'CADE_OPENED') e.waitUntil(opened());
   // ppc: delayed test notification — the SW timer keeps running after the
   // page is backgrounded, which is the whole point of the test.
   if (e.data && e.data.type === 'TEST_NOTIFY') {
@@ -599,11 +605,16 @@ for (const p of ['./txt.html', './ppc.html', './mine.html']) SHELLS[new URL(p, s
 async function navigationHandler(e) {
   const { request } = e;
   _lastStart = Date.now();
-  const cache = await caches.open(CACHE_NAME);
   const url = new URL(request.url);
   const shellKey = (url.origin === self.location.origin && SHELLS[url.pathname]) || null;
   const key = shellKey || request;
 
+  const start = key === './txt.html' && await startCopy(url);
+  if (start) {
+    e.waitUntil(caches.open(CACHE_NAME).then(cache => checkPage(cache, key, start, asksAnew(request))));
+    return start;
+  }
+  const cache = await caches.open(CACHE_NAME);
   const cached = (key === './txt.html' && await splitCopy(cache)) || await cache.match(key);
   if (cached) {
     e.waitUntil(checkPage(cache, key, cached, asksAnew(request)));
@@ -624,53 +635,117 @@ async function navigationHandler(e) {
   );
 }
 
-// ---- txt.html, opened: its scripts apart ----
-// Seven eighths of txt.html are two scripts. For a page that is opened the worker
-// keeps a second copy, in which they are files of their own. Two gains: the start
-// picture (the first thing in the page) is on the screen before the browser has
-// taken in the rest, and Chrome keeps the compiled code of a script file that comes
-// out of this cache, while it compiles a page's inline scripts anew at every start.
-// The worker makes that copy from the page itself: on the server txt.html stays one
-// file, and that is what a first visit gets, and anyone who asks for the file.
+// ---- txt.html, opened ----
+// On the server txt.html is one file: that is what a first visit gets, and anyone who asks for
+// the file. For a page that is opened the worker keeps it in another order, made for the first
+// frame, which should need nothing but itself:
+//   the head without its script (reading the page's storage takes a moment), and of the app's
+//   145 KB of style rules only those up to the mark: the colors, <html> and <body>;
+//   between two marks the START PICTURE: the app as it looked last time, note and all, written
+//   there by txt/core/startpic.js;
+//   everything else in a <template>, where it costs next to nothing. A small script puts it in
+//   place when that frame is on the screen (putIn). Left to themselves, browsers may run all the
+//   scripts first: Safari only draws before them after 16 ms, which a fast phone doesn't need.
+// And seven eighths of the page are two scripts. They are files of their own here: less to
+// read before the first frame, and Chrome keeps the compiled code of a script file that comes
+// out of a cache, while it compiles a page's inline scripts anew at every start.
+//
+// The page in this form is there twice. SPLIT, without a picture, is for any address. The start
+// page is for the plain address, and for that of the room in its picture. It lies, with the two
+// files, in a cache of its own (START), which is opened much faster than the one with everything
+// in it. An update makes it anew, around the picture that was in it. There is always one: where
+// the browser takes it by itself (straight, below), nothing else would answer offline.
 const TXT = new URL('./txt.html', self.location.href).href;
-const SPLIT = './__cade/txt.html';
+const SPLIT = './__cade/txt.html', START = 'cade-start';
 const PART_PATH = /\/__cade\/txt-[0-9a-f]{12}\.js$/;
-const PARTS = 'x-cade-parts';   // (header of the split copy: which files it needs)
+const PARTS = 'x-cade-parts', VERSION = 'x-cade-version', ROOM = 'x-cade-room';   // headers: which files it needs; whose page it is; whose note is in the picture
 const BIG_SCRIPT = 50000;
+const MARK = '/* ---- up to here before the first frame';
+const FROM = '<!--start picture 2-->', TO = '<!--/start picture 2-->';   // (another number: what an older version put there no longer fits)
 
 // Store a copy of a file (all of them come through here, for the page's sake).
 async function put(cache, key, response) {
   const page = new URL(key.url || key, self.location.href).href === TXT;
   if (page) await cache.delete(SPLIT);   // never older than the page it was made from
   await cache.put(key, response);
-  if (page) await splitPage(cache);
+  if (page) { await splitPage(cache); if (!_installing) await makeStart(); }
 }
 async function splitPage(cache) {
   try {
-    const r = await cache.match(TXT), html = await r.text(), names = [];
+    const start = await caches.open(START), r = await cache.match(TXT), html = await r.text(), names = [];
     let out = '', at = 0;
     for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
       if (m[1].length < BIG_SCRIPT) continue;
       const code = new TextEncoder().encode(m[1]), name = './__cade/txt-' + await hashOf(code) + '.js';
-      if (!await cache.match(name)) await cache.put(name, new Response(code, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
+      if (!await start.match(name)) await start.put(name, new Response(code, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } }));
       names.push(name);
       out += html.slice(at, m.index) + '<script src="' + name + '" onerror="' + WHOLE + '"></script>';
       at = m.index + m[0].length;
     }
     if (!names.length) return;
-    const copy = answerOf(r, out + html.slice(at), 0);
+    out += html.slice(at);
+    try { out = inOrder(out, names); } catch {}
+    const copy = answerOf(r, out, 0);
     copy.headers.set(PARTS, names.join(' '));
     await cache.put(SPLIT, copy);
   } catch {}
 }
-// Should one of the files not arrive after all, the page asks for this address:
-// the split copy goes, and the page loads again, whole.
+function inOrder(page, files) {
+  let at = 0;
+  const to = (what, behind) => { const i = page.indexOf(what, at); if (i < 0) throw new Error('txt.html has no ' + what); return at = i + (behind ? what.length : 0); };
+  const script = to('<script>'), code = to('<script>', true), codeEnd = to('</script>'), scriptEnd = to('</script>', true);
+  const mark = (to('<style data-app>'), to(MARK)), styleEnd = to('</style>', true), body = to('<body>', true), end = page.lastIndexOf('</body>');
+  return page.slice(0, script) + '<link rel="expect" href="#cade-seen" blocking="render">' + page.slice(scriptEnd, mark) + '</style>' + page.slice(styleEnd, body) + FROM + TO
+    + "<script>if(!document.getElementById('start-pic')){" + page.slice(code, codeEnd) + '}</script><script id="cade-seen">(' + seen + ')()</script>'
+    + files.map(f => '<link rel="preload" as="script" href="' + f + '">').join('')
+    + '<template id="cade-rest"><style data-app>' + page.slice(mark, styleEnd) + page.slice(body, end) + '</template>'
+    + '<script>(' + putIn + ")(document,document.getElementById('cade-rest').content)</script>" + page.slice(end);
+}
+// (both run in the page) When has the first frame been drawn? After the one that comes next.
+// (Chrome draws while it reads the page, Safari when it has read all of it. The <link> in the
+// head tells Chrome: not before the picture is complete.)
+function seen() {
+  requestAnimationFrame(function () { setTimeout(function () { window.__cadeSeen = true; if (window.__cadePutIn) window.__cadePutIn(); }, 0); });
+}
+// The rest of the page then: piece by piece in its order, and each script file waited for, as
+// when the browser reads it.
+function putIn(d, rest) {
+  // No picture came along: the first script of the rest makes one now (START PICTURE).
+  if (!d.getElementById('start-pic')) d.body.appendChild(rest.querySelector('script'));
+  var on = false;
+  function start() {
+    if (on) return;
+    on = true;
+    d.getElementById('cade-rest').remove();
+    rest = d.importNode(rest, true);   // (a <template> belongs to another document)
+    d.head.appendChild(rest.firstChild);
+    more();
+  }
+  function more() {
+    var f = d.createDocumentFragment(), n;
+    while ((n = rest.firstChild)) {
+      if (n.nodeName !== 'SCRIPT') { f.appendChild(n); continue; }
+      d.body.appendChild(f);
+      if (n.src) { n.addEventListener('load', more); n.addEventListener('error', more); }
+      d.body.appendChild(n);
+      if (n.src) return;
+    }
+    d.body.appendChild(f);
+  }
+  if (window.__cadeSeen) start();
+  else { window.__cadePutIn = start; setTimeout(start, 250); }   // (nobody is looking: there are no frames)
+}
+// Should one of the files not arrive after all, the page asks for this address: it is
+// handed out whole from then on, until the next update, and loads again.
 const WHOLE_PATH = new URL('./__cade/whole', self.location.href).pathname;
 const WHOLE = "fetch('./__cade/whole').then(r=>{if(r.ok)location.reload()})";
 async function dropSplit() {
-  const cache = await caches.open(CACHE_NAME), r = await cache.match(SPLIT);
+  const cache = await caches.open(CACHE_NAME), start = await caches.open(START), copy = await cache.match(SPLIT);
+  const files = new Set([...partsOf(copy), ...partsOf(await start.match(TXT))]);
+  if (!files.size) return new Response('it is whole', { status: 404 });   // (loading again wouldn't help)
   await cache.delete(SPLIT);
-  for (const n of partsOf(r)) await cache.delete(n);
+  for (const n of files) await start.delete(n);
+  if (await cache.match(TXT)) await makeStart({ whole: true }); else await start.delete(TXT);
   return new Response('whole again');
 }
 function partsOf(r) { return ((r && r.headers.get(PARTS)) || '').split(' ').filter(Boolean); }
@@ -678,20 +753,87 @@ function partsOf(r) { return ((r && r.headers.get(PARTS)) || '').split(' ').filt
 async function splitCopy(cache) {
   try {
     const r = await cache.match(SPLIT), names = partsOf(r);
-    if (names.length && (await Promise.all(names.map(n => cache.match(n)))).every(Boolean)) return r;
+    if (!names.length) return null;
+    const here = new Set((await (await caches.open(START)).keys()).map(q => q.url));
+    if (names.every(n => here.has(new URL(n, self.location.href).href))) return r;
   } catch {}
   return null;
 }
-// A page that the version before has just handed out asks this one for its files:
-// take them along (until the next update).
+// A page that the version before has just handed out asks this one for its files. Up to 329
+// they were in that version's cache: take them along.
 async function carryParts(old) {
-  const cache = await caches.open(CACHE_NAME);
+  const start = await caches.open(START), names = [];
   for (const name of old) {
     try {
       const c = await caches.open(name);
-      for (const n of partsOf(await c.match(SPLIT))) if (!await cache.match(n)) await cache.put(n, await c.match(n));
+      for (const n of partsOf(await c.match(SPLIT))) { names.push(n); const r = !await start.match(n) && await c.match(n); if (r) await start.put(n, r); }
     } catch {}
   }
+  return names;
+}
+
+async function makeStart({ whole, also = [] } = {}) {
+  try {
+    await inTurn(async () => {
+      const cache = await caches.open(CACHE_NAME), start = await caches.open(START);
+      let page = whole ? null : await splitCopy(cache);
+      if (!page && !whole) { await splitPage(cache); page = await splitCopy(cache); }   // (its files went: another version of this worker was at it, too)
+      page = page || await cache.match(TXT);
+      if (!page) return;
+      const last = await start.match(TXT), t = last && last.headers.has(ROOM) ? await last.text() : '', i = t.indexOf(FROM), j = t.indexOf(TO, i);
+      let html = await page.text();
+      const at = html.indexOf(FROM + TO) + FROM.length, picture = i >= 0 && j > i && at >= FROM.length;
+      if (picture) html = html.slice(0, at) + t.slice(i + FROM.length, j) + html.slice(at);
+      const copy = answerOf(page, html, 0);
+      copy.headers.delete('vary');
+      copy.headers.set(VERSION, String(CACHE_VERSION));
+      if (picture) copy.headers.set(ROOM, last.headers.get(ROOM));
+      await start.put(TXT, copy);
+      // The files of the page before this one stay a while: it may just have been handed out.
+      const keep = new Set([...partsOf(copy), ...partsOf(last), ...also].map(n => new URL(n, self.location.href).href));
+      for (const q of await start.keys()) if (PART_PATH.test(new URL(q.url).pathname) && !keep.has(q.url)) await start.delete(q);
+    });
+  } catch {}
+}
+// The page writes its picture into it, this worker makes it anew: one after the other.
+function inTurn(fn) {
+  const locks = self.navigator && self.navigator.locks;
+  if (!locks) return fn();
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 4000);
+  let mine = false;
+  return locks.request(START, { signal: stop.signal }, () => { mine = true; clearTimeout(timer); return fn(); }).catch((err) => { if (mine) throw err; return fn(); });
+}
+// For which addresses: the plain one, and that of the room in the picture. With any other the
+// split copy is handed out, whose first script puts up the picture that fits.
+async function startCopy(url) {
+  try {
+    const r = await (await caches.open(START)).match(TXT);
+    if (!r || r.headers.get(VERSION) !== String(CACHE_VERSION)) return null;
+    const asks = [...url.searchParams].filter(x => x[0] !== 'ws');
+    return !asks.length || (asks.length === 1 && asks[0][0] === 'room' && encodeURIComponent(asks[0][1]) === r.headers.get(ROOM)) ? r : null;
+  } catch { return null; }
+}
+// Chrome (since 123) and Safari (since 27) can take a page out of a cache by themselves, and
+// needn't wait until this worker is awake. Only for the plain address: what isn't in the cache
+// they ask of the network.
+function straight(e) {
+  try {
+    if (!e.addRoutes) return;
+    const path = new URL(TXT).pathname.replace(/[\\+*?:(){}]/g, '\\$&');
+    const done = e.addRoutes([{ condition: { urlPattern: { pathname: path, search: '' }, requestMode: 'navigate' }, source: { cacheName: START } }]);
+    if (done && done.catch) done.catch(() => {});
+  } catch {}
+}
+// A page that came that way says so once it has started. Then this worker does what it does for
+// every page it hands out: ask the server for a newer one, and for a newer worker.
+let _asked = 0;
+async function opened() {
+  const start = await caches.open(START).then(c => c.match(TXT));
+  if (!start || start.headers.get(VERSION) !== String(CACHE_VERSION)) await makeStart();   // (taking over was cut short)
+  if (Date.now() - _asked < 60000) return;
+  const cache = await caches.open(CACHE_NAME), r = await cache.match(TXT);
+  if (r) await checkPage(cache, './txt.html', r, true);
+  try { await self.registration.update(); } catch {}
 }
 
 // Has a page that was answered from the cache changed on the server? Asked once
@@ -700,6 +842,7 @@ async function carryParts(old) {
 async function checkPage(cache, key, cached, now) {
   if (!now) await quiet();
   if (!LOCAL && (self.registration.installing || self.registration.waiting)) return;
+  if (key === './txt.html') _asked = Date.now();
   try {
     const r = await ifChanged(key.url || key, cached);
     if (r && r.status === 200) await put(cache, key, r);

@@ -26,10 +26,11 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' fill='%23111110'/><text x='90' y='122' font-family='ui-monospace,SFMono-Regular,Menlo,monospace' font-size='110' font-weight='600' text-anchor='middle' fill='%230f9598'>C</text></svg>">
 
 <!-- Nothing from another server may hold up the page: the fonts' stylesheet
-     applies when it arrives, the sync library runs once the editor is on screen
+     applies when it arrives (not at all when the start page brought the letters along,
+     see txt/core/startpic.js), the sync library runs once the editor is on screen
      (see _fbReady), the zip library when a zip is made or opened (loadZipLib). -->
-<link href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=jetbrains-mono@400,500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<style>
+<link data-fonts href="https://api.fontshare.com/v2/css?f[]=general-sans@400,500,600&f[]=jetbrains-mono@400,500&display=swap" rel="stylesheet" media="print" onload="if(!document.getElementById('start-fonts'))this.media='all'">
+<style data-app>
 /* ============================================
    CADE.TXT — Design Tokens & Base
    ============================================ */
@@ -94,6 +95,27 @@ html.start-pic > body > :not(#start-pic) { display: none !important; }
   --hl-purple: rgba(168, 85, 247, 0.32);
   --hl-orange: rgba(249, 115, 22, 0.32);
   --hl-gray:   rgba(148, 163, 184, 0.35);
+
+  /* workspaces: 8 colors */
+  --ws-neutral-fg: #57534e; --ws-neutral-bg: rgba(120,113,108,0.08); --ws-neutral-bd: rgba(120,113,108,0.30);
+  --ws-teal-fg:    #0d9488; --ws-teal-bg:    rgba(20,184,166,0.10);  --ws-teal-bd:    rgba(20,184,166,0.35);
+  --ws-blue-fg:    #0284c7; --ws-blue-bg:    rgba(14,165,233,0.10);  --ws-blue-bd:    rgba(14,165,233,0.35);
+  --ws-green-fg:   #16a34a; --ws-green-bg:   rgba(34,197,94,0.10);   --ws-green-bd:   rgba(34,197,94,0.35);
+  --ws-amber-fg:   #b45309; --ws-amber-bg:   rgba(245,158,11,0.12);  --ws-amber-bd:   rgba(245,158,11,0.35);
+  --ws-orange-fg:  #c2410c; --ws-orange-bg:  rgba(249,115,22,0.12);  --ws-orange-bd:  rgba(249,115,22,0.35);
+  --ws-pink-fg:    #be185d; --ws-pink-bg:    rgba(236,72,153,0.10);  --ws-pink-bd:    rgba(236,72,153,0.35);
+  --ws-purple-fg:  #7c3aed; --ws-purple-bg:  rgba(139,92,246,0.10);  --ws-purple-bd:  rgba(139,92,246,0.35);
+
+  /* code */
+  --tok-kw:   #7c3aed;
+  --tok-str:  #15803d;
+  --tok-com:  #a8a29e;
+  --tok-num:  #b45309;
+  --tok-fn:   #0284c7;
+  --tok-tag:  #be185d;
+  --tok-attr: #b45309;
+  --tok-prop: #0284c7;
+  --tok-bui:  #0d9488;
 }
 
 [data-theme="dark"] {
@@ -130,6 +152,25 @@ html.start-pic > body > :not(#start-pic) { display: none !important; }
   --hl-purple: rgba(192, 132, 252, 0.30);
   --hl-orange: rgba(251, 146, 60, 0.30);
   --hl-gray:   rgba(148, 163, 184, 0.30);
+
+  --ws-neutral-fg: #a8a29e; --ws-neutral-bg: rgba(168,162,158,0.10); --ws-neutral-bd: rgba(168,162,158,0.35);
+  --ws-teal-fg:    #5eead4; --ws-teal-bg:    rgba(94,234,212,0.10);  --ws-teal-bd:    rgba(94,234,212,0.35);
+  --ws-blue-fg:    #7dd3fc; --ws-blue-bg:    rgba(125,211,252,0.10); --ws-blue-bd:    rgba(125,211,252,0.35);
+  --ws-green-fg:   #86efac; --ws-green-bg:   rgba(134,239,172,0.10); --ws-green-bd:   rgba(134,239,172,0.35);
+  --ws-amber-fg:   #fcd34d; --ws-amber-bg:   rgba(252,211,77,0.10);  --ws-amber-bd:   rgba(252,211,77,0.35);
+  --ws-orange-fg:  #fdba74; --ws-orange-bg:  rgba(253,186,116,0.10); --ws-orange-bd:  rgba(253,186,116,0.35);
+  --ws-pink-fg:    #f9a8d4; --ws-pink-bg:    rgba(249,168,212,0.10); --ws-pink-bd:    rgba(249,168,212,0.35);
+  --ws-purple-fg:  #c4b5fd; --ws-purple-bg:  rgba(196,181,253,0.10); --ws-purple-bd:  rgba(196,181,253,0.35);
+
+  --tok-kw:   #c4b5fd;
+  --tok-str:  #86efac;
+  --tok-com:  #6e6b68;
+  --tok-num:  #fcd34d;
+  --tok-fn:   #7dd3fc;
+  --tok-tag:  #f9a8d4;
+  --tok-attr: #fcd34d;
+  --tok-prop: #7dd3fc;
+  --tok-bui:  #5eead4;
 }
 
 html {
@@ -159,6 +200,8 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+/* ---- up to here before the first frame, from here after it (see "the start page" in sw.js) ---- */
 
 /* ============================================
    MENU BAR
@@ -451,27 +494,6 @@ body {
 /* ============================================
    WORKSPACES (organize rooms into projects)
    ============================================ */
-/* 8-color palette, light-tuned in :root, dark-tuned via [data-theme="dark"] */
-:root {
-  --ws-neutral-fg: #57534e; --ws-neutral-bg: rgba(120,113,108,0.08); --ws-neutral-bd: rgba(120,113,108,0.30);
-  --ws-teal-fg:    #0d9488; --ws-teal-bg:    rgba(20,184,166,0.10);  --ws-teal-bd:    rgba(20,184,166,0.35);
-  --ws-blue-fg:    #0284c7; --ws-blue-bg:    rgba(14,165,233,0.10);  --ws-blue-bd:    rgba(14,165,233,0.35);
-  --ws-green-fg:   #16a34a; --ws-green-bg:   rgba(34,197,94,0.10);   --ws-green-bd:   rgba(34,197,94,0.35);
-  --ws-amber-fg:   #b45309; --ws-amber-bg:   rgba(245,158,11,0.12);  --ws-amber-bd:   rgba(245,158,11,0.35);
-  --ws-orange-fg:  #c2410c; --ws-orange-bg:  rgba(249,115,22,0.12);  --ws-orange-bd:  rgba(249,115,22,0.35);
-  --ws-pink-fg:    #be185d; --ws-pink-bg:    rgba(236,72,153,0.10);  --ws-pink-bd:    rgba(236,72,153,0.35);
-  --ws-purple-fg:  #7c3aed; --ws-purple-bg:  rgba(139,92,246,0.10);  --ws-purple-bd:  rgba(139,92,246,0.35);
-}
-[data-theme="dark"] {
-  --ws-neutral-fg: #a8a29e; --ws-neutral-bg: rgba(168,162,158,0.10); --ws-neutral-bd: rgba(168,162,158,0.35);
-  --ws-teal-fg:    #5eead4; --ws-teal-bg:    rgba(94,234,212,0.10);  --ws-teal-bd:    rgba(94,234,212,0.35);
-  --ws-blue-fg:    #7dd3fc; --ws-blue-bg:    rgba(125,211,252,0.10); --ws-blue-bd:    rgba(125,211,252,0.35);
-  --ws-green-fg:   #86efac; --ws-green-bg:   rgba(134,239,172,0.10); --ws-green-bd:   rgba(134,239,172,0.35);
-  --ws-amber-fg:   #fcd34d; --ws-amber-bg:   rgba(252,211,77,0.10);  --ws-amber-bd:   rgba(252,211,77,0.35);
-  --ws-orange-fg:  #fdba74; --ws-orange-bg:  rgba(253,186,116,0.10); --ws-orange-bd:  rgba(253,186,116,0.35);
-  --ws-pink-fg:    #f9a8d4; --ws-pink-bg:    rgba(249,168,212,0.10); --ws-pink-bd:    rgba(249,168,212,0.35);
-  --ws-purple-fg:  #c4b5fd; --ws-purple-bg:  rgba(196,181,253,0.10); --ws-purple-bd:  rgba(196,181,253,0.35);
-}
 .ws-color-neutral { --ws-fg: var(--ws-neutral-fg); --ws-bg: var(--ws-neutral-bg); --ws-bd: var(--ws-neutral-bd); }
 .ws-color-teal    { --ws-fg: var(--ws-teal-fg);    --ws-bg: var(--ws-teal-bg);    --ws-bd: var(--ws-teal-bd); }
 .ws-color-blue    { --ws-fg: var(--ws-blue-fg);    --ws-bg: var(--ws-blue-bg);    --ws-bd: var(--ws-blue-bd); }
@@ -2692,28 +2714,6 @@ label.wp-row { cursor: pointer; }
 /* ============================================
    CODE BLOCKS (``` fences) + SYNTAX TOKENS
    ============================================ */
-:root {
-  --tok-kw:   #7c3aed;
-  --tok-str:  #15803d;
-  --tok-com:  #a8a29e;
-  --tok-num:  #b45309;
-  --tok-fn:   #0284c7;
-  --tok-tag:  #be185d;
-  --tok-attr: #b45309;
-  --tok-prop: #0284c7;
-  --tok-bui:  #0d9488;
-}
-[data-theme="dark"] {
-  --tok-kw:   #c4b5fd;
-  --tok-str:  #86efac;
-  --tok-com:  #6e6b68;
-  --tok-num:  #fcd34d;
-  --tok-fn:   #7dd3fc;
-  --tok-tag:  #f9a8d4;
-  --tok-attr: #fcd34d;
-  --tok-prop: #7dd3fc;
-  --tok-bui:  #5eead4;
-}
 .cm-codeblock { background: var(--surface-2); }
 .cm-md-fence {
   background: var(--surface-2);
@@ -3372,8 +3372,10 @@ body.inbox-list .find-panel { display: none !important; }
 // the note's text as it is now, so the first thing on the screen is the note. It lies over the page,
 // lets every tap through, and goes away as soon as the real thing is drawn underneath
 // (__cadeStart.done, see _startShown) or somebody uses it.
+// The page the worker hands out usually has the picture in it already ("the start page" in sw.js).
+// Then all this comes after the first frame, and only looks whether the picture is still right.
 (function () {
-  var root = document.documentElement, host, room, text = null, pic, q;
+  var root = document.documentElement, host = document.getElementById('start-pic'), room, text = null, pic, q;
   if (root.classList.contains('cade-solo')) return;
   function done() {
     root.classList.remove('start-pic');
@@ -3382,14 +3384,22 @@ body.inbox-list .find-panel { display: none !important; }
     USE.forEach(function (t) { removeEventListener(t, used, true); });
   }
   function used() { if (window.editor) done(); }
+  function up(el) {
+    window.__cadeStart.el = host = el;
+    root.classList.add('start-pic');   // the page itself is laid out once, with the note in it
+    USE.forEach(function (t) { addEventListener(t, used, { capture: true, passive: true }); });
+    setTimeout(done, 8000);   // whatever happens
+  }
   var USE = ['pointerdown', 'touchstart', 'keydown', 'beforeinput', 'wheel'];
-  window.__cadeStart = { el: null, done: done };
+  window.__cadeStart = { el: host, done: done };
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   try {
+    var theme = localStorage.getItem('cade-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'), right = host && root.getAttribute('data-theme') === theme;
+    root.setAttribute('data-theme', theme);
     pic = JSON.parse(localStorage.getItem('cade-start'));
-    if (!pic || pic.v !== 1 || pic.narrow !== matchMedia('(max-width: 768px)').matches) return;
+    if (!pic || !(pic.v === 1 || pic.v === 2) || pic.narrow !== matchMedia('(max-width: 768px)').matches) return done();
     q = new URLSearchParams(location.search);
-    if (q.get('fb')) return;
+    if (q.get('fb')) return done();
     room = q.get('room') || localStorage.getItem('cade-active-room') || '';
     var other = room !== pic.room || q.has('clip') || q.has('send');
     // The note as it is now (a long one is kept in pieces: the first will do). Never that of a locked room.
@@ -3398,9 +3408,9 @@ body.inbox-list .find-panel { display: none !important; }
       text = localStorage.getItem(key);
       if (text && text.slice(0, 9) === '\0CHUNKED\0') text = localStorage.getItem(key + '\0chunk\0' + 0);
     }
-    var lines = '', at = 0, i, l, rest = pic.rest;
+    var lines = '', at = 0, i = 0, l, rest = pic.rest;
     if (text !== null) {
-      if (!other) for (i = 0; i < pic.lines.length; i++) {
+      if (!other) for (; i < pic.lines.length; i++) {
         l = pic.lines[i];
         if (text.substr(at, l[0].length) !== l[0]) break;
         lines += l[1]; at += l[0].length;
@@ -3410,14 +3420,19 @@ body.inbox-list .find-panel { display: none !important; }
         lines += text.substr(at, 9000).split('\n').slice(0, 60).map(function (t) { return '<div class="cm-line">' + (esc(t) || '<br>') + '</div>'; }).join('');
       }
     }
-    host = document.createElement('div');
-    host.id = 'start-pic'; host.setAttribute('aria-hidden', 'true'); host.setAttribute('inert', '');
-    host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;background:var(--bg);color:var(--text)';
-    var sh = host.attachShadow({ mode: 'open' }), st = document.createElement('style'), h = document.createElement('html'), b = document.createElement('body'), k;
-    st.textContent = pic.css + '\n*,*::before,*::after{animation:none!important;transition:none!important}';
+    if (right && !other && i === pic.lines.length && host.getAttribute('data-at') === pic.at) {
+      window.__cadeStart.at = pic.at + ' ' + (localStorage.getItem('cade-theme') || '');
+      return up(host);
+    }
+    var el = document.createElement('div');
+    el.id = 'start-pic'; el.setAttribute('aria-hidden', 'true'); el.setAttribute('inert', '');
+    el.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;overflow:hidden;contain:strict;background:var(--bg);color:var(--text)';
+    // (its <html> and <body> have names of their own, for the start page: a page can be given only one of each)
+    var N = pic.v === 1 ? '' : 'cade-', sh = el.attachShadow({ mode: 'open' }), st = document.createElement('style'), h = document.createElement(N + 'html'), b = document.createElement(N + 'body'), k;
+    st.textContent = 'cade-html,cade-body{display:block}' + pic.css + '\n*,*::before,*::after{animation:none!important;transition:none!important}';
     for (k in pic.html) h.setAttribute(k, pic.html[k]);
     for (k in pic.body) b.setAttribute(k, pic.body[k]);
-    h.setAttribute('data-theme', root.getAttribute('data-theme'));
+    h.setAttribute('data-theme', theme);
     b.innerHTML = pic.page.replace('<!--gutter-->', function () { return pic.gutter; }).replace('<!--lines-->', function () { return lines + (rest > 0 ? '<div style="height:' + rest + 'px"></div>' : ''); });
     if (other) {   // opened on another room than last time: the frame, with that room's name
       b.classList.remove('inbox-room', 'inbox-list', 'dg-todo-room', 'dg-list-on');
@@ -3425,11 +3440,9 @@ body.inbox-list .find-panel { display: none !important; }
       b.querySelectorAll('#room-mobile-select option, #footer-breadcrumb .bc-room').forEach(function (e) { e.textContent = room; });
     }
     h.appendChild(b); sh.appendChild(st); sh.appendChild(h);
-    document.body.appendChild(host);
-    window.__cadeStart.el = host;
-    root.classList.add('start-pic');   // the page itself is laid out once, with the note in it
-    USE.forEach(function (t) { addEventListener(t, used, { capture: true, passive: true }); });
-    setTimeout(done, 8000);   // whatever happens
+    if (host) host.remove();
+    document.body.appendChild(el);
+    up(el);
   } catch (e) { done(); }
 })();
 </script>
@@ -4301,7 +4314,8 @@ function _startPicInit() {
 function _startPicDrop(room) {
   if (room === undefined) _startPicOff = true;
   if (_startPic) return _startPic.drop(room);
-  try { const pic = JSON.parse(localStorage.getItem('cade-start')); if (pic && (room === undefined || (pic.room === room && !pic.secret))) localStorage.removeItem('cade-start'); } catch {}
+  try { const pic = JSON.parse(localStorage.getItem('cade-start')); if (!pic || (room !== undefined && (pic.room !== room || pic.secret))) return; localStorage.removeItem('cade-start'); } catch {}
+  loadScriptOnce('./txt/core/startpic.js').then(() => window.__cadeStartPic.clear()).catch(() => {});   // (and out of the page the worker hands out)
 }
 
 // ============================================
@@ -30786,6 +30800,12 @@ if ('serviceWorker' in navigator) {
       });
     });
   }).catch(() => {});
+
+  // The browser may have taken the page out of the cache by itself ("straight" in sw.js): the
+  // worker hears that it was opened, once nothing else is going on.
+  _firstPaint.then(() => setTimeout(() => _whenIdle(() => {
+    navigator.serviceWorker.ready.then(reg => { if (reg.active) reg.active.postMessage({ type: 'CADE_OPENED' }); }).catch(() => {});
+  }, 5000), 5000));
 
   // On reconnect: refresh the cached HTML in the background (do NOT delete the
   // cache). "Reconnect" is measured (see _onNetChange), so it also fires when
