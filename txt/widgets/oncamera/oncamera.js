@@ -133,12 +133,12 @@
     table: { w: 1.8, h: 0.78 }, ribbon: { w: 3.2, h: 1.1 }, float: { w: 7, h: 3.4 }, car: { w: 4.2, h: 1.45 }, van: { w: 5, h: 2.2 }, truck: { w: 8, h: 3 }, bus: { w: 11, h: 3.2 },
     boat: { w: 5, h: 1.6 }, eight: { w: 17, h: 1.2 }, ferry: { w: 40, h: 12 }, liner: { w: 140, h: 38 }, balloon: { w: 16, h: 21 }, rocket: { w: 4, h: 52 }, crane: { w: 3, h: 30 },
     rex: { w: 9, h: 4.2 }, whale: { w: 13, h: 4 }, capsule: { w: 4, h: 3.4 }, chute: { w: 22, h: 18 }, jet: { w: 14, h: 4 }, ramp: { w: 6, h: 2.2 }, goalnet: { w: 7.3, h: 2.44 },
-    plate: { w: 0.45, h: 0.05 }, crate: { w: 1.4, h: 1.1 }, chess: { w: 1.2, h: 0.85 }, cup: { w: 0.45, h: 0.6 }, lantern: { w: 0.5, h: 0.7 }, kite: { w: 1, h: 1.2 }, sign: { w: 1.1, h: 1.9 },
+    plate: { w: 0.45, h: 0.05 }, crate: { w: 1.4, h: 1.1 }, chess: { w: 1.2, h: 0.85 }, cup: { w: 0.45, h: 0.6 }, lantern: { w: 0.5, h: 0.7 }, clock: { w: 1.2, h: 4.4 }, veil: { w: 1.8, h: 4.6 }, kite: { w: 1, h: 1.2 }, sign: { w: 1.1, h: 1.9 },
     tape: { w: 3, h: 1.2 }, hurdle: { w: 1.3, h: 0.7 }, wave: { w: 18, h: 6 }, plow: { w: 7, h: 3.2 }, press: { w: 7, h: 3.6 }, bike: { w: 1.8, h: 1.1 }, shovel: { w: 0.3, h: 1.3 },
     burst: { w: 30, h: 30 }, roof: { w: 9, h: 3 }, bridge: { w: 40, h: 14 }, stool: { w: 0.5, h: 0.7 }, horse: { w: 2.3, h: 2.3, head: [1.1, 2.1, 0.25] }, gantry: { w: 9, h: 70 }, flare: { w: 0.4, h: 0.4 }
   };
   const PEOPLE = { person: 1, kid: 1 };
-  const THIN = { tape: 1, ribbon: 1, hurdle: 1, goalnet: 1, kite: 1, flare: 1, burst: 1, chute: 1 };   // things you see through
+  const THIN = { tape: 1, ribbon: 1, hurdle: 1, goalnet: 1, kite: 1, flare: 1, burst: 1, chute: 1, veil: 1 };   // things you see through
 
   // the angles of a pose: a1 from straight down (forward / outward), a2 the bend at the elbow or knee
   function angles(A, s, t) {
@@ -1034,6 +1034,7 @@
     // ---- where things are: the viewfinder as large as the room allows, the ring under it
     function layout() {
       const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
+      F.root.classList.toggle('oc-short', F.root.classList.contains('ck-wide') && F.root.clientHeight < 560);   // a phone on its side: the card floats over the picture
       if (!w || !h || !G) return;
       C.size(w, h);
       const rh = Math.max(44, Math.min(60, h * 0.1)), info = 22, pad = 8;
@@ -1109,7 +1110,7 @@
       g.fillStyle = 'rgba(255,179,71,.22)'; g.fillRect(Math.min(a, b), y + 4, Math.abs(a - b), h - 18);
       const fs = Math.round((P.big ? 14 : 12.5));
       g.font = '700 ' + fs + 'px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      [1.2, 1.5, 2, 3, 5, 10, 20, 50].concat([1e9]).forEach(d => { const x = mid + (1 / d - c.f) * k; if (x < x0 - 30 || x > x0 + w + 30) return; g.fillStyle = '#e9e4d8'; g.fillText(d > 1e8 ? '∞' : String(d), x, y + h * 0.36); g.fillRect(x - 0.5, y + h * 0.62, 1, 6); });
+      let lx = 1e9; [1.2, 1.5, 2, 3, 5, 10, 20, 50].concat([1e9]).forEach(d => { const x = mid + (1 / d - c.f) * k; if (x < x0 - 30 || x > x0 + w + 30) return; g.fillStyle = '#e9e4d8'; if (lx - x > 26) { g.fillText(d > 1e8 ? '∞' : String(d), x, y + h * 0.36); lx = x; } g.fillRect(x - 0.5, y + h * 0.62, 1, 6); });
       for (let d = 1.2; d < 80; d *= 1.12) { const x = mid + (1 / d - c.f) * k; if (x > x0 && x < x0 + w) { g.fillStyle = 'rgba(233,228,216,.35)'; g.fillRect(x - 0.5, y + h * 0.66, 1, 3); } }
       g.restore();
       g.fillStyle = '#ffb347'; g.beginPath(); g.moveTo(mid - 6, y - 1); g.lineTo(mid + 6, y - 1); g.lineTo(mid, y + 7); g.closePath(); g.fill();

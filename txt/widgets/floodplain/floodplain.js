@@ -292,7 +292,7 @@
     return out;
   }
   // Somewhere here a field will go, where the fix brings water and the plain rain does not
-  function fieldZone(G, x0, y0, x1, y1, o) { const z = []; each(G, x0, y0, x1, y1, (x, y, i) => z.push(i)); (G.zones.fields = G.zones.fields || []).push({ z, who: (o && o.who) || '', any: (o && o.any) || '', alt: (o && o.alt) || 0, w: (o && o.fw) || 3, h: (o && o.fh) || 2 }); }
+  function fieldZone(G, x0, y0, x1, y1, o) { const z = []; each(G, x0, y0, x1, y1, (x, y, i) => z.push(i)); (G.zones.fields = G.zones.fields || []).push({ z, who: (o && o.who) || '', any: (o && o.any) || '', alt: (o && o.alt) || 0, terrace: (o && o.terrace) || 0, w: (o && o.fw) || 3, h: (o && o.fh) || 2 }); }
   function zone(G, name, x0, y0, x1, y1) { const z = G.zones[name] = G.zones[name] || [], own = []; each(G, x0, y0, x1, y1, (x, y, i) => { own.push(i); if (!z.includes(i)) z.push(i); }); if (name === 'village') (G.zl = G.zl || []).push(own); return z; }
   function spot(G, x, y, why) { G.L.marks.push({ i: ix(cl(x), K.clamp(Math.round(y), 0, H - 1)), why: why || '' }); }
 
@@ -419,11 +419,14 @@
       });
       // the reservoir behind it
       each(G, cx - 9, yd - 9, cx + 9, yd - 1, (x, y, i) => { const d = Math.sqrt((x - cx) * (x - cx) * 0.5 + (y - yd + 4) * (y - yd + 4)); G.hf[i] = Math.min(G.hf[i], base + 4 + d * 1.3 - 6 * bump(d, 6)); });
-      G.L.lakes.push(ix(cl(cx), yd - 4));
-      const g = { c: [ix(cl(cx), yd)], up: 0, x: cl(cx), y: yd }, low = base - 3;
-      G.hf[g.c[0]] = low; g.up = Math.round(crest - low + 3);
+      if (!o.empty) G.L.lakes.push(ix(cl(cx), yd - 4));
+      const gw = o.empty ? 1 : 0, g = { c: [], up: 0, x: cl(cx), y: yd }, low = base - 3;
+      for (let d = -gw; d <= gw; d++) g.c.push(ix(cl(cx + d), yd));
+      g.c.forEach(i => { G.hf[i] = low; }); g.up = Math.round(crest - low + 3);
       each(G, cx - 1, yd + 1, cx + 1, yd + 3, (x, y, i) => { G.hf[i] = Math.min(G.hf[i], low - (y - yd) * 1.5 - Math.abs(x - cx)); });
-      G.L.gates.push(g); G.L.gate[g.c[0]] = G.L.gates.length - 1; G.L.lock[g.c[0]] = 1;
+      G.L.gates.push(g); g.c.forEach(i => { G.L.gate[i] = G.L.gates.length - 1; G.L.lock[i] = 1; });
+      // an empty lake: terraces on its shore want it to rise, the village below the spillway doesn't
+      if (o.empty) fieldZone(G, cx - 9, yd - 9, cx + 9, yd - 2, { terrace: 1, fw: 2, fh: 2 });
       G.L.objs.push({ t: 'sluice', c: g.c, k: G.L.gates.length - 1 });
       // the spillway runs down to a hollow with the village in it
       const pa = runoff(G, sx, yd + 1, 8), va = pa[Math.min(pa.length - 1, 3)] || [sx, yd + 4];
@@ -555,7 +558,7 @@
     const moves = pairUp(G.fix); if (!moves) return no(1);
     const alt = G.alt ? pairUp(G.alt) : null;
     if (moves.concat(alt || []).some(m => shovelNo(L, L.h, L.mat, m))) return no(3);
-    const times = G.fix.open ? (R.when != null ? [R.when] : [200, 150, 250]) : [null];
+    const times = G.fix.open ? (R.when != null ? [R.when] : [150, 125, 175, 100]) : [null];
     const base = { objs: L.objs.length, lock: Uint8Array.from(L.lock), marks: L.marks.length };
     for (const when of times) {
       L.objs.length = base.objs; L.lock.set(base.lock); L.marks.length = base.marks; L.trees = [];
@@ -636,9 +639,9 @@
     const wetB = i => B.mx[i] >= 12 || (Xn && Xn.mx[i] >= 12);
     // every motif's own village has a house its fix keeps dry
     for (const z of (G.zl || [])) { const c = z.filter(i => free(i) && wetB(i) && dryX(i) && far(i)).sort((a, b) => B.mx[b] - B.mx[a] || a - b); if (c.length) houses.push(c[0]); }
-    if ((G.zl || []).length && !houses.length) return !!no(4);
     // a sluice: a house that opening before the rain floods
-    if (X0) { const c = []; for (let i = 0; i < N; i++) if (free(i) && X0.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2) c.push(i); if (!c.length) return !!no(18); c.sort((a, b) => X0.mx[b] - X0.mx[a] || a - b); houses.push(c[0]); }
+    if (Xn) { const c = []; for (let i = 0; i < N; i++) if (free(i) && Xn.mx[i] >= 12 && B.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2 && ((i / W) | 0) > 1) c.push(i); if (!c.length) return !!no(19); c.sort((a, b) => Xn.mx[b] - Xn.mx[a] || a - b); houses.push(c[0]); }
+    if (X0) { const c = []; for (let i = 0; i < N; i++) if (free(i) && X0.mx[i] >= 12 && dryX(i) && far(i) && i % W > 1 && i % W < W - 2) c.push(i); if (c.length) { c.sort((a, b) => X0.mx[b] - X0.mx[a] || a - b); houses.push(c[0]); } }
     const vz = (G.zones.village || []).concat(G.zones.hamlet || []).filter(i => free(i) && wetB(i) && dryX(i));
     vz.sort((a, b) => B.mx[b] - B.mx[a] || a - b).forEach(i => { if (houses.length < want && far(i)) houses.push(i); });
     if (G.zones.village && !houses.length) return !!no(4);
@@ -649,19 +652,19 @@
     houses.forEach(i => { L.objs.push({ t: 'house', c: [i] }); L.lock[i] = 1; });
     // fields in their zones: the patch where the fix brings the most water that the plain rain doesn't
     for (const fz of (G.zones.fields || [])) {
-      const XX = fz.alt && X2 ? X2 : X;
+      const XX = fz.alt && X2 ? X2 : X, BB = fz.terrace && X0 ? X0 : B;
       let best = -1, at = null;
       const inz = new Set(fz.z), taken = new Set(); L.objs.forEach(o => o.c.forEach(i => taken.add(i)));
       for (const [fw, fh] of [[fz.w, fz.h], [fz.h, fz.w], [2, 2]]) for (const i0 of fz.z) {
         const x0 = i0 % W, y0 = (i0 / W) | 0, c = [];
         let ok = x0 + fw <= W - 1 && y0 + fh <= H - 1, sum = 0;
-        for (let y = y0; ok && y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) { const i = ix(x, y); if (!inz.has(i) || !free(i) || taken.has(i) || (G.zones.village || []).includes(i)) { ok = false; break; } c.push(i); sum += XX.soak[i] - 2 * B.soak[i]; }
+        for (let y = y0; ok && y < y0 + fh; y++) for (let x = x0; x < x0 + fw; x++) { const i = ix(x, y); if (!inz.has(i) || !free(i) || taken.has(i) || (G.zones.village || []).includes(i)) { ok = false; break; } c.push(i); sum += XX.soak[i] - 2 * BB.soak[i]; }
         const v = ok ? sum / c.length * (c.length >= 6 ? 1.15 : 1) : -1;
         if (ok && v > best) { best = v; at = c; }
       }
       if (!at || best < 2000) return !!no(11);
       at.forEach(i => { L.lock[i] = 1; });
-      L.objs.push({ t: 'field', c: at, who: fz.who, any: fz.any, alt: fz.alt ? 1 : 0, need: 0, drown: 0 });
+      L.objs.push({ t: 'field', c: at, who: fz.who, any: fz.any, alt: fz.alt ? 1 : 0, need: 0, drown: 0, terrace: fz.terrace && X0 ? 1 : 0 });
     }
     // what fields and ponds need lies between what each rain gives them
     for (const o of L.objs) {
@@ -669,7 +672,7 @@
       const XX = o.alt && X2 ? X2 : X;
       const avg = S => Math.floor(o.c.reduce((s, i) => s + S.w[i], 0) / o.c.length), top = S => o.c.reduce((m, i) => Math.max(m, S.mx[i]), 0);
       if (o.t === 'pond') { const x = Math.min(avg(X), X2 ? avg(X2) : 1e9); if (x < 12) return !!no(5); o.need = Math.max(6, Math.floor(x * 0.6)); continue; }
-      const b = soakOf(B, o), x = soakOf(XX, o);
+      const b = soakOf(o.terrace ? X0 : B, o), x = soakOf(XX, o);
       if (x < b * 1.5 + 20) return !!no(6);
       o.need = Math.floor(b + (x - b) * 0.5);
       o.drown = Math.max(top(XX) + 25, 60);

@@ -1333,7 +1333,7 @@
         const fs = Math.max(12, Math.round(h * 0.1)), x0 = 16 + h * 0.4;
         g.font = '700 ' + fs + 'px ' + K.colors().font; g.textBaseline = 'top'; g.textAlign = 'left';
         const third = (G.m === 'endless' ? K.plural(hudData.err, 'notice') + ' of 3 · ' : '') + 'Ship ' + hudData.ship + (hudData.q ? ' · ' + hudData.q + ' waiting' : '');
-        const lines = h < 112 ? [[hudData.clock, 1], [hudData.lbl.replace(/ · .*/, '') + ' · ' + third, 0]] : [[hudData.clock, 1], [hudData.lbl, 0], [third, 0]];
+        const lines = h < 112 ? [[hudData.clock, 1], [hudData.lbl.replace(/ · .*/, '') + (h < 80 ? '' : ' · ' + third), 0]] : [[hudData.clock, 1], [hudData.lbl, 0], [third, 0]];
         lines.forEach((l, i) => { g.font = (l[1] ? '700 ' + Math.round(fs * 1.25) : '600 ' + fs) + 'px ' + K.colors().font; const y = 8 + (i ? fs * 1.35 + (i - 1) * fs * 1.25 : 0); g.fillStyle = K.alpha('#0d1418', 0.55); g.fillText(l[0], x0 + 1, y + 1); g.fillStyle = '#fbf6ea'; g.fillText(l[0], x0, y); });
       }
     }

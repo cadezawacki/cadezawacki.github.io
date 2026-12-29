@@ -1772,8 +1772,8 @@
           ['facades', { x0: 0, d: 60, list: [[14, 7.5, '#3f6f5a', 'PRUITT HARDWARE', null, '#f2ead8', '#2a2622', '#c4352a'], [7, 8, '#d8cfbd', 'THE LEDGER', null, '#2a2622', '#f2ead8'], [10, 8.5, '#7a8a9a', 'DINER', null, '#c4352a', '#f8f2e4']] }],
           ['bunting', { x0: 500, x1: 1200, d: 17, h: 5 }], ['ground', { d0: 0.5, d1: 1e4, c: '#7fa060' }]],
         cast: [
-          H.a('clock', 'sign', { c: ['#2a2622'], text: '100', s: 2.2, p: [[0, 860, 18]], a: [[0, 'stand']] }),
-          H.a('sheet', 'roof', { c: ['#f0ece2'], s: 0.4, p: [[0, 860, 17.8, 1.8], [21 + s, 860, 17.8, 1.8], [22.4 + s, 1000, 17.6, -2]], a: [[0, 'stand']], on: [0, 22.4 + s], thin: 1 }),
+          H.a('clock', 'clock', { c: ['#b3302a'], text: '1926 · 2026', p: [[0, 860, 18]], a: [[0, 'stand']] }),
+          H.a('sheet', 'veil', { c: ['#f0ece2'], p: [[0, 860, 17.9]], a: [[0, 'stand'], [21.2 + s, 'fall']], thin: 1 }),
           H.a('junie', 'person', { c: ['#2f5a8a', '#2f5a8a', '#7b4a24', '#c98d62'], dress: '#2f5a8a', badge: '#e3b23c', hs: 1, h: 1.66, p: [[0, 790, 17.6]], a: [[0, 'speak'], [20.6 + s, 'tug'], [21.4 + s, 'cheer'], [23.4 + s, 'clap']], f: [[0, 'c']] }),
           H.a('walt', 'person', { c: ['#e9e2d0', '#4a4a4a', '#e8e2d6', '#e5b48e'], vest: '#c4352a', hs: 2, glasses: 1, h: 1.66, p: [[0, 930, 17.6]], a: [[0, 'stand'], [20.6 + s, 'tug'], [21.4 + s, 'wave'], [23.4 + s, 'clap']], f: [[0, 'c']] }),
           H.a('gus', 'person', { c: ['#e8e2d6', '#2a3140', '#e8e2d6', '#a56b45'], vest: '#5c6470', glasses: 1, beard: '#e8e2d6', p: [[0, 640, 18.4]], a: [[0, 'stand'], [21.4 + s, 'clap']], f: [[0, 'r']] }),
@@ -1787,7 +1787,7 @@
           { id: 'reveal', t: 21.9 + s, w: 0.9, cue: 19 + s, who: ['junie', 'walt', 'clock'], tip: 'Junie and Walt take the cord', snd: 'cheer', loud: 1 },
           { id: 'dog', t: 21.8 + s, w: 0.6, cue: 21 + s, who: ['biscuit'], tip: 'Biscuit is here too' },
           { id: 'cord', t: 21.0 + s, w: 1.6, who: ['dot'] }],
-        want: { m: 'reveal', in: ['clock', 'junie', 'walt'], face: ['junie', 'walt'], txt: 'The clock revealed, both their faces.' },
+        want: { m: 'reveal', in: ['clock', 'junie', 'walt'], face: ['junie', 'walt'], min: 0.3, txt: 'The clock revealed, both their faces.' },
         scoop: { m: 'dog', in: ['biscuit', 'clock'] },
         clue: { who: 'dot', m: 'cord', note: 'The cord under the sheet runs past Junie’s hand to a woman in a mustard coat, who pulls it a moment before the mayor does, and turns, and smiles at me.' }
       };

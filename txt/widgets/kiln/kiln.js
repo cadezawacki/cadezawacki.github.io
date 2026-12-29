@@ -1793,7 +1793,8 @@
       g.beginPath(); g.moveTo(V.x - ro * k - 14, y); g.lineTo(V.x + ro * k + 14, y); g.stroke();
       g.fillStyle = 'rgba(200,60,40,.95)'; [[V.x - ro * k, 1], [V.x + ro * k, -1]].forEach(q => { g.beginPath(); g.moveTo(q[0], y); g.lineTo(q[0] - q[1] * 8, y - 5); g.lineTo(q[0] - q[1] * 8, y + 5); g.fill(); });
       const s = shrinkKnown(clayOf()), lines = ['Ø ' + unit(ro * 2), 'h ' + unit(ym)].concat(w != null ? ['wall ' + unit(w, 1)] : []).concat(s ? ['fired ≈ Ø ' + unit(ro * 2 * (1 - s))] : []);
-      g.font = '600 12px system-ui,sans-serif'; const tw = Math.max.apply(null, lines.map(l => g.measureText(l).width)) + 14, bx = Math.min(C.w - tw - 6, V.x + ro * k + 18), by = Math.max(6, Math.min(y - 8 - lines.length * 15, C.h - lines.length * 15 - 50));
+      g.font = '600 12px system-ui,sans-serif'; const tw = Math.max.apply(null, lines.map(l => g.measureText(l).width)) + 14, bx = Math.min(C.w - tw - 6, V.x + ro * k + 18), bh = lines.length * 15 + 8, up = Math.max(6, Math.min(y - bh, C.h - bh - 42)),
+        by = bx + tw > C.w - 54 && up < 156 ? Math.max(156, Math.min(y + 12, C.h - bh - 42)) : up;   // not under the round buttons
       g.fillStyle = 'rgba(255,250,240,.92)'; K.rr(g, bx, by, tw, lines.length * 15 + 8, 6); g.fill();
       g.fillStyle = '#5a2418'; g.textBaseline = 'top'; lines.forEach((l, i) => g.fillText(l, bx + 7, by + 5 + i * 15));
       // the grip at the side, to drag the height

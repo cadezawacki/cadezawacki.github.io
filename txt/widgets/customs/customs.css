@@ -259,6 +259,8 @@
 /* ---- little room: a small phone, or a phone on its side */
 .ck.customs.cu-short > .cu-win { height: 70px; }
 .ck.customs.cu-short .ck-tool { min-height: 46px; }
+.ck.customs.cu-short:not(.ck-wide) .cu-say { left: 106px; }
+.ck.customs.cu-short:not(.ck-wide) .cu-say:not(.open) b { display: none; }
 .ck.customs.cu-short .cu-paper { padding: 10px 12px 14px; }
 .ck.customs.cu-short .cu-paper > header .cr { width: 30px; height: 30px; }
 .ck.customs.cu-short .cu-paper > header .cr svg { width: 20px; height: 20px; }

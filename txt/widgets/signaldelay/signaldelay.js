@@ -1222,7 +1222,7 @@
       g.strokeStyle = FAINT; g.lineWidth = 1; g.setLineDash([2, 4]);
       g.beginPath(); g.moveTo(x0, yU); g.lineTo(x1, yU); g.moveTo(x0, yD); g.lineTo(x1, yD); g.stroke(); g.setLineDash([]);
       g.fillStyle = DIM; g.beginPath(); g.moveTo(x1 + 4, yU); g.lineTo(x1 - 2, yU - 4); g.lineTo(x1 - 2, yU + 4); g.fill(); g.beginPath(); g.moveTo(x0 - 4, yD); g.lineTo(x0 + 2, yD - 4); g.lineTo(x0 + 2, yD + 4); g.fill();
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = FAINT; g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 24 * b, yU - 10 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 11 * b);
+      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = FAINT; if (W >= 390) { g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 24 * b, yU - 11 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 12 * b); }
       const tNow = tauOf(run, c);
       if (s.storm && tNow >= s.storm[0] - 2 && tNow <= s.storm[1]) {                    // the storm sits between us
         g.save(); g.beginPath(); g.rect(x0 + len * 0.3, yU - 12, len * 0.4, yD - yU + 24); g.clip();

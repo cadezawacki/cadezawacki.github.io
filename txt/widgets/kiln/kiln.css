@@ -4,6 +4,9 @@
 .kiln .kiln-stage.kiln-dark { background: #2d2622; }
 .kiln .kiln-stage > canvas { position: absolute; inset: 0; display: block; touch-action: none; }
 .kiln .kiln-stats .ck-v { font-size: 15px; }
+.kiln:not(.ck-wide) .kiln-stats .ck-stat { flex: none; }
+.kiln:not(.ck-wide) .kiln-stats .ck-stat:first-child { flex: 1 1 0; }
+.kiln .kiln-stats .ck-stat:first-child .ck-v { overflow: hidden; text-overflow: ellipsis; }
 .kiln .kiln-meter { display: block; width: 100%; min-width: 46px; height: 8px; margin-top: 4px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
 .kiln .kiln-meter > i { display: block; height: 100%; background: #5a8fb0; border-radius: 3px; transition: width .2s; }
 .kiln .kiln-meter.warm > i { background: repeating-linear-gradient(135deg, #c0703a 0 4px, #a85a2a 4px 8px); }
@@ -107,8 +110,8 @@
 .kiln .kiln-wire { display: none; min-height: 44px; }
 .kiln.kiln-narrow .kiln-tools > [data-tool="wire"] { display: none !important; }
 .kiln.kiln-narrow .kiln-low .kiln-wire { display: inline-flex; }
-.kiln.kiln-narrow .kiln-tools { gap: 3px; }
-.kiln.kiln-narrow .kiln-tools .ck-tool { min-width: 0; padding: 5px 1px; }
+.kiln:not(.ck-wide) .kiln-tools { gap: 4px; }
+.kiln:not(.ck-wide) .kiln-tools .ck-tool { min-width: 0; padding: 5px 1px; }
 .kiln.ck-wide.ck-low .kiln-brief { display: none !important; }
 .kiln.ck-wide.ck-low .kiln-card:not([hidden]) { display: block; }
 .kiln.ck-wide.ck-low .ck-bar > .ck-tool { flex-basis: 30%; min-height: 40px; }
