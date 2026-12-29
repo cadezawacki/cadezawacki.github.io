@@ -711,17 +711,19 @@
       if (bar) { const b = bar.getBoundingClientRect(); if (b.left > R.left + 60) n.style.right = R.right - b.left + 8 + 'px'; else n.style.bottom = R.bottom - b.top + 8 + 'px'; }
       return gone;
     }
-    // One line of help over the widget, once in a lifetime: F.coach('Tap a tube, then another'); F.coach.done() when it was understood
+    // One line of help over the widget, once in a lifetime: F.coach('Tap a tube, then another'); F.coach.done() when it was understood.
+    // F.coach(text, key, { at: 'top' }): at the upper edge of the stage, where the lower part is played on
     let coachEl = null;
-    function coach(text, key) {
+    function coach(text, key, o) {
       const k = 'coach' + (key || '');
       if (prefs[k]) return;
       coach.done();
-      coachEl = el('div', { class: 'ck-coach' }, text); coachEl.dataset.k = k; rootEl.append(coachEl); F.say(text); seat();
+      coachEl = el('div', { class: 'ck-coach' }, text); coachEl.dataset.k = k; if (o && o.at === 'top') coachEl.classList.add('top'); rootEl.append(coachEl); F.say(text); seat();
     }
     function seat() {                                                                  // a wide panel: beside the board, where the column has room between the numbers and the buttons
       if (!coachEl) return;
       coachEl.classList.remove('side'); coachEl.removeAttribute('style');
+      if (coachEl.classList.contains('top')) { const st = rootEl.querySelector(':scope > .ck-stage'); if (st) coachEl.style.top = st.getBoundingClientRect().top - rootEl.getBoundingClientRect().top + 10 + 'px'; return; }
       const bar = rootEl.querySelector(':scope > .ck-bar'), st = rootEl.querySelector(':scope > .ck-stage');
       if (!bar || !st || !rootEl.classList.contains('ck-wide') || view().getComputedStyle(coachEl).bottom !== '84px') return;
       const R = rootEl.getBoundingClientRect(), b = bar.getBoundingClientRect(), S = st.getBoundingClientRect();
