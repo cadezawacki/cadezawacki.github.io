@@ -804,7 +804,12 @@ What keeps every line:
   both stay, also when one looks like a part of the other.
 - **Merged again, nothing changes**: `_mergeHas` sees by that whether the server's text has
   what was typed here. If it doesn't see it, the base stays older than it could be, and the
-  same words count as typed twice.
+  same words count as typed twice. For what is sent, `_mergeHere` looks after that: a line
+  that is new on the server isn't put in again when it was in a text that went up from this
+  device after the base (`had` in `_ours`; the window that sent it tells the others) and was
+  changed or taken out here since. It has to be the same one for sure: next to the same line,
+  there once, and without it no word of the base may be gone. So "- milk", typed into two
+  lists on two devices, stays in both.
   When a room is compared after being offline and the same line was changed two ways, the
   merge screen asks (about a room that isn't open: when it is opened); until then the
   server keeps its text and this device its own. Closed without an answer, the other
@@ -829,5 +834,7 @@ stand-in for the database, delays in every order and connections that go at any 
 all into the same one, and looks for each of them at the end. With one window on each device
 none was there twice. With two windows on one of them, a new line that is typed on in one of
 the two can be (1 to 2 of 100 rounds in which everybody types into the same line at the same
-time; before `_mergeWords`: more than 60). With connections that keep dropping, a copy of the
-room can be made that wasn't needed. No word was lost.
+time; before `_mergeWords`: more than 60). `filing()` types in one window while links are filed
+in the other one and on another device: something is there twice in 1 of 1,000 rounds (before
+`_mergeHere`: 11). With connections that keep dropping, a copy of the room can be made that
+wasn't needed. No word was lost.
