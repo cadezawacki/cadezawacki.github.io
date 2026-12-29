@@ -120,7 +120,7 @@
 }
 .ck-seg button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ck-seg button .ck-i { width: 16px; height: 16px; }
-.ck-seg button[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 1px var(--border); }
+.ck-seg button[aria-checked="true"], .ck-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 1px var(--border); }
 /* the same as the pages of a widget: under the title bar, across all of it */
 .ck-seg.tabs { margin: -10px -10px 0; padding: 0 6px; gap: 0; border: 0; border-bottom: var(--ck-line); border-radius: 0; background: transparent; }
 .ck-seg.tabs button { min-height: calc(var(--ck-hit) - 2px); border-radius: 0; border-bottom: 2px solid transparent; }

@@ -499,6 +499,10 @@ What comes with the frame is gone when the panel closes:
 - `K.toast(text, kind)`, `K.copy(text)`, `K.share({ title, text, url, files })`, `K.give(blob, name)` (a file for the
   user), `K.pick({ accept, camera, many })` → files; `K.motion()` (from a tap: iOS asks) → `'granted'`; `K.still()`
   (no motion wanted), `K.coarse()` (a finger).
+- A link that opens a widget with something in it is `…/txt.html?widget=<id>#<letters of its own>=<data>`. Read
+  `location.hash` when the panel opens, then take it out of the address with
+  `window.history.replaceState(null, '', location.pathname + location.search)`. Write `window.history`: in `txt.html`
+  the plain name `history` is the editor's, the call fails, and a `try` around it hides that.
 
 ### Classes
 

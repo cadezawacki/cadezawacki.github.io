@@ -555,7 +555,8 @@
         });
       }
       if (code) {
-        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+        // window.history: in txt.html the plain name is the editor's
+        try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
         return openCode(code);
       }
       reconnectHosts();
