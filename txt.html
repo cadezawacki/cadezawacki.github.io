@@ -16686,6 +16686,22 @@ function _oursHad(room, key) {
   const p = (_ours.get(room) || []).find(p => p.text != null && (p.key || (p.key = _textKey(p.text))) === key);
   if (p) p.had = true;
 }
+// What to merge from when a text of the server goes along with what is sent. That is
+// written only over the text the server has at that moment, and the last text from here
+// that it got is in that one. (Another window may have sent it; the base here didn't move
+// then.) From an older one, a word that was half typed at the time looks like somebody
+// else's. It has to have what is still here of `base`: another window may not have had it.
+function _oursFrom(room, base, mine) {
+  const list = _ours.get(room) || [], at = list.findIndex(p => p.text === base);
+  if (at < 0 || !list.slice(at + 1).some(p => p.had)) return base;
+  const now = new Set(mine.split('\n')), still = base.split('\n').filter(l => now.has(l));
+  for (let i = list.length - 1; i > at; i--) {
+    if (!list[i].had || list[i].text == null) continue;
+    const has = new Set(list[i].text.split('\n'));
+    if (still.every(l => has.has(l))) return list[i].text;
+  }
+  return base;
+}
 // The server has `serverText` now, in the node with `sig`: how much of it is from
 // this device? That becomes the synced base. Returns true when there's nothing else
 // in it.
@@ -17307,7 +17323,7 @@ function _minimalRemoteChange(cur, newText) {
 // The same as one small change for each place that differs, line by line and in a
 // line word by word: a single one from the first to the last of them takes the caret
 // to its start when somebody is typing in between.
-function _remoteChanges(cur, newText) {
+function _remoteChanges(cur, newText, head = editor.state.selection.main.head) {
   const c = _minimalRemoteChange(cur, newText), out = [];
   const split = (a, b, at, [parts, ...finer]) => {
     const d = _minimalRemoteChange(a, b);
@@ -17322,8 +17338,54 @@ function _remoteChanges(cur, newText) {
     }
   };
   const start = c.from && cur.lastIndexOf('\n', c.from - 1) + 1, next = cur.indexOf('\n', c.to), end = next < 0 ? cur.length : next;
-  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\s*\S+|\s+/g]);
-  return out.length > 200 ? c : out;      // (another text altogether)
+  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\n|[^\S\n]*\S+|[^\S\n]+/g]);
+  return out.length > 200 ? c : _aroundCaret(cur, out, head);      // (another text altogether)
+}
+// Whole lines put into the line the caret is in go above and below that one, and a word
+// put in right at the caret goes in front of it: what is typed next would else stand in
+// front of what came in, on the same line. (A new "- eggs" above "- milk" is as well an
+// "eggs\n- " behind the bullet that's there.)
+function _aroundCaret(cur, out, head) {
+  const from = head && cur.lastIndexOf('\n', head - 1) + 1, next = cur.indexOf('\n', head), end = next < 0 ? cur.length : next;
+  const k = out.findIndex(c => c.from === c.to && c.from >= head && c.from <= end && (c.from === head || c.insert.includes('\n')));
+  if (k < 0 || !head) return out;
+  const { from: p, insert: s } = out[k], before = cur[head - 1], free = (from) => !k || out[k - 1].to <= from;
+  if (!s.includes('\n')) {
+    if (/\s/.test(before) && s.endsWith(before) && free(head - 1)) out[k] = { from: head - 1, to: head - 1, insert: before + s.slice(0, -1) };
+    return out;
+  }
+  const lines = (cur.slice(from, p) + s + cur.slice(p, end)).split('\n'), at = lines.indexOf(cur.slice(from, end)), top = from && from - 1;
+  if (at < 0 || (at && !free(top)) || (out[k + 1] && out[k + 1].from < end)) return out;
+  const above = lines.slice(0, at).join('\n'), below = lines.slice(at + 1).join('\n'), put = [];
+  if (at) put.push({ from: top, to: top, insert: from ? '\n' + above : above + '\n' });
+  if (at + 1 < lines.length) put.push({ from: end, to: end, insert: '\n' + below });
+  out.splice(k, 1, ...put);
+  return out;
+}
+
+// Is there nothing in the line yet? (A bullet, a number or a box to tick may be there.)
+function _lineIsEmpty(line) {
+  return !/[\p{L}\p{N}]/u.test(line.replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\])?(?=\s|$)/, ''));
+}
+// The empty line somebody is about to fill here (Enter was pressed) stays when the text
+// from elsewhere doesn't have it or has something in it. Two people who add to the same
+// list at the same time both start from the same empty line; else the second one's words
+// would go into the first one's.
+function _keepCaretLine(cur, newText) {
+  if (newText === cur || !editor.hasFocus || Date.now() - (syncState.lastLocalEdit || 0) > 120000 || !/\S/.test(cur) || !/\S/.test(newText)) return newText;
+  const head = editor.state.selection.main.head, from = head && cur.lastIndexOf('\n', head - 1) + 1, next = cur.indexOf('\n', head);
+  const line = cur.slice(from, next < 0 ? cur.length : next);
+  if (!_lineIsEmpty(line)) return newText;
+  const A = cur.split('\n'), B = newText.split('\n'), at = cur.slice(0, from).split('\n').length - 1, ops = [];
+  let a = 0, z = 0;                    // (the same lines at the top and at the bottom)
+  while (a < A.length && a < B.length && A[a] === B[a]) a++;
+  while (z < Math.min(A.length, B.length) - a && A[A.length - 1 - z] === B[B.length - 1 - z]) z++;
+  if (at < a || at >= A.length - z) return newText;
+  _patience(A, B, a, A.length - z, a, B.length - z, ops, 0);
+  const o = ops.find(o => o.t !== '=' && o.a0 <= at && at < o.a1);
+  if (!o) return newText;
+  B.splice(o.b0 + Math.min(at - o.a0, o.b1 - o.b0), 0, line);
+  return B.join('\n');
 }
 
 // Dispatch `newText` into the editor as a remote-origin change: suppressed from
@@ -17331,11 +17393,12 @@ function _remoteChanges(cur, newText) {
 // inserted above the caret shifts it with the content instead of stranding it
 // at an absolute offset).
 function dispatchRemoteDoc(newText) {
-  const cur = editor.state.doc.toString();
-  if (newText === cur) return;
+  const cur = editor.state.doc.toString(), all = _keepCaretLine(cur, newText);
+  if (all !== newText) window.broadcastText();        // (the line that stays goes up)
+  if (all === cur) return;
   syncState.suppressUpdate = true;
   try {
-    editor.dispatch({ changes: _remoteChanges(cur, newText) });
+    editor.dispatch({ changes: _remoteChanges(cur, all) });
   } finally {
     syncState.suppressUpdate = false;
   }
@@ -17725,7 +17788,12 @@ async function _doBroadcast() {
     // taken the last words out.
     _flushPendingSave();
     // (A text that was emptied elsewhere doesn't take what is typed here with it.)
-    const out = held ? _merge3(base, raw, held, _mergeHere(roomName, base, raw, held)) : raw;
+    const merge = (from) => _merge3(from, raw, held, _mergeHere(roomName, from, raw, held));
+    const from = held ? _oursFrom(roomName, base, raw) : base;
+    let out = held ? merge(from) : raw;
+    // Nothing to send: only when that's so from the base as well (`held` may be from
+    // before `from` got there, and nothing is written that would show it).
+    if (from !== base && out === held) out = merge(base);
     let sig = expect;
     if (out !== held) {   // else the server has all of it already
       __mark('sync:broadcast(' + out.length + 'ch)');
@@ -18360,6 +18428,7 @@ async function applyResolvedMerge(roomName, merged, seen, from) {
   }
   const cur = editor.state.doc.toString();
   if (cur !== from) merged = _merge3(from, cur, merged, _mergeClash);
+  merged = _keepCaretLine(cur, merged);
   if (cur !== merged) {
     syncState.suppressUpdate = true;   // pushed below, not by the broadcast path
     try { editor.dispatch({ changes: _remoteChanges(cur, merged), userEvent: 'input.merge' }); }
@@ -18555,10 +18624,11 @@ function _mergeSameLines(base, x) {
   const few = A.reduce((s, l) => s + l.length, 0) * X.reduce((s, l) => s + l.length, 0) < 1e7;
   // Those of `a` that are in `b` as well (each counts once), and the rest.
   const common = (a, b) => { const left = b.slice(), rest = [], both = a.filter((y) => { const i = left.indexOf(y); if (i < 0) rest.push(y); else left.splice(i, 1); return i >= 0; }); return { both: size(both), rest, left }; };
+  const none = [base.map(_lineIsEmpty), x.map(_lineIsEmpty)];
   const like = (i, j) => {
     const a = base[i], b = x[j];
     if (a === b) return 2;
-    if (!/[\p{L}\p{N}]/u.test(a) || !/[\p{L}\p{N}]/u.test(b)) return 0;
+    if (none[0][i] || none[1][j]) return 0;
     const c = _minimalRemoteChange(a, b), ends = (c.from + a.length - c.to) / Math.min(a.length, b.length);
     const same = few ? Math.max(ends, common(A[i], X[j]).both / Math.min(size(A[i]), size(X[j]))) : ends;
     return same < 0.5 ? 0 : Math.min(1, same);

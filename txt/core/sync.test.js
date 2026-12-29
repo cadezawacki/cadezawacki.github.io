@@ -21,9 +21,9 @@ const fun = (name) => cut((html.includes('\nasync function ' + name + '(') ? 'as
 const NAMES = {
   const: ['FB_CHUNK_SIZE', 'SPLIT_LCS_MAX', '_streamServer', '_lastPushAt', 'WRITE_STALL_MS', '_RECENT_PUSH_MAX', '_recentPushSigs', 'ROOM_LOCK_SENTINEL', '_fbLink', '_verOwed', '_ours', '_roomPushQ', '_roomOps', '_roomUnsent', 'DIVERGENCE_IDLE_MS', 'DIVERGENCE_REPAIR_MIN_GAP'],
   let: ['_inHere', 'saveTimer', 'broadcastTimer', '_broadcastEpoch', '_broadcastAgain', '_sendRefused', '_sendBeaten', '_sendAsking', '_switchEpoch', '_textEventSeq', '_textMissed', '_reconBeaten', '_divergenceTimer', '_lastDivergenceRepair', '_roomSendTimer', '_goneTimer'],
-  fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_oursHad', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
+  fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_oursHad', '_oursFrom', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
     '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_fbHoldText', '_sentArrived', '_writeRoomText', '_serializeRoomPush', 'pushTextToServer', 'pushRoomTextQuiet', '_servicePendingBroadcast', '_doBroadcast', '_holdServerText', 'flushIfDirty',
-    '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', '_remoteChanges', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
+    '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', '_remoteChanges', '_aroundCaret', '_lineIsEmpty', '_keepCaretLine', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
     '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeHere', '_mergeSameLines', '_mergeWords', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
     '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomFreshen', '_roomSendLater', '_roomSendUnsent'],
 };
@@ -60,7 +60,7 @@ const SRC = [
     attachConnListener(db);
     syncState.idleCheckTimer = setInterval(tryApplyPendingRemote, 500);
   };`,
-  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, here: _mergeHere, ours: _ours, changes: _remoteChanges, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), freshen: () => _roomFreshen("note", true), list(r, read) { rooms.splice(0, 9, ...r); _wsPulledOnce = read; }, beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
+  'return { changed, leave, enter, open: () => _openText("note"), flush: _flushPendingSave, merge3: _merge3, clash: _mergeClash, here: _mergeHere, ours: _ours, from: _oursFrom, changes: _remoteChanges, take: dispatchRemoteDoc, send: (t) => pushTextToServer("note", t).then((r) => saveRoomSynced("note", t, r.sig)), reconcileRoom, pushOther: () => _roomSerial("note", () => _roomPushOther("note")), freshen: () => _roomFreshen("note", true), list(r, read) { rooms.splice(0, 9, ...r); _wsPulledOnce = read; }, beaten: (n) => { _reconBeaten = n; }, base: loadRoomSynced, synced(t, v) { saveRoomSynced("note", t); saveRoomVersion("note", v); } };',
 ].join('\n');
 
 // ---- time, the database, a device ------------------------------------------------
@@ -138,7 +138,7 @@ function world(seed, core = CORE) {
     };
     const D = {
       name, open, link, out: { copies: [] }, kept: kept || {}, dead: false,
-      editor: { text: '', state: { readOnly: false, doc: { toString: () => D.editor.text } }, dispatch(o) {      // (the cursor as CodeMirror moves it: text put in there goes behind it, a replaced stretch takes it to its start)
+      editor: { text: '', get hasFocus() { return D.cursor != null; }, state: { readOnly: false, selection: { main: { get head() { return D.cursor == null ? -1 : D.cursor; } } }, doc: { toString: () => D.editor.text } }, dispatch(o) {      // (the cursor as CodeMirror moves it: text put in there goes behind it, a replaced stretch takes it to its start)
         let text = D.editor.text, p = D.cursor, by = 0, past = p == null;
         for (const c of [].concat(o.changes)) {
           if (!past) { if (p > c.to || (p === c.to && c.to > c.from)) by += c.insert.length - (c.to - c.from); else { past = true; if (p > c.from) p = c.from; } }
@@ -409,6 +409,8 @@ test('a line that both have changed has both changes, in whole words and once ea
     ['one / two', 'one two', 'one x / two', 'one x two'],
     ['- ', '- milk', '- eggs', '- milk / - eggs'],                                         // what was empty is two entries
     ['', 'milk', 'eggs', 'milk / eggs'],
+    ['2. ', '2. milk', '2. eggs', '2. milk / 2. eggs'],
+    ['- [ ] ', '- [ ] milk', '- [ ] eggs', '- [ ] milk / - [ ] eggs'],
     ['milk', 'milk / tea', 'milk / tea with lemon', 'milk / tea / tea with lemon'],
     ['call mom', 'buy bread and milk', 'call mom today', 'call mom today / buy bread and milk'],      // another line altogether
   ]) {
@@ -487,6 +489,47 @@ test('the caret stays where somebody is typing when changes come in above and be
   assert.strictEqual(at('milk, eg| and tea', 'oat milk, eg and green tea'), 'oat milk, eg| and green tea');                // in the same line
   assert.strictEqual(at('one\ntwo mi|', 'two mi\nthree'), 'two mi|\nthree');                                            // the line above is gone
   assert.strictEqual(at('mi|', 'something else'), 'something else|');                                                   // its own word is gone
+  // Lines that come in right where the caret is: above and below the one it is in, also when they begin
+  // like that one. And a word in front of it.
+  assert.strictEqual(at('- a\n- |\n- z', '- a\n- b\n- c\n- \n- d\n- z'), '- a\n- b\n- c\n- |\n- d\n- z');
+  assert.strictEqual(at('- a\n-| x', '- a\n- b\n- x'), '- a\n- b\n-| x');
+  assert.strictEqual(at('one\n|two', 'one\nnew\ntwo'), 'one\nnew\n|two');
+  assert.strictEqual(at('one\n|\ntwo', 'one\nnew\n\nand\ntwo'), 'one\nnew\n|\nand\ntwo');
+  assert.strictEqual(at('- |', '- b\n- '), '- b\n- |');
+  assert.strictEqual(at('milk |', 'milk eggs '), 'milk eggs |');
+  assert.strictEqual(at('one\na|\n\nend', 'one\nb\na\n\n\nend'), 'one\nb\na|\n\n\nend');                              // (typed just now)
+  assert.strictEqual(at('one\na|', 'one\nb\na\nc'), 'one\nb\na|\nc');
+  assert.strictEqual(at('two mi| end\nx y', 'two\nnew\nand mi end\nx y z'), 'two\nnew\nand mi| end\nx y z');            // (Enter in front of it)
+});
+
+test('the empty line somebody is about to fill stays theirs', () => {
+  const D = world(1).device('A', true), at = (was, now, typing = true) => {
+    D.cursor = was.indexOf('|'); D.type(() => was.replace('|', ''));
+    if (!typing) D.cursor = null;
+    D.X.take(now);
+    return D.cursor == null ? D.text : D.text.slice(0, D.cursor) + '|' + D.text.slice(D.cursor);
+  };
+  assert.strictEqual(at('- a\n- |\n\nend', '- a\n- b\n\nend'), '- a\n- |\n- b\n\nend');             // somebody else has filled it
+  assert.strictEqual(at('- a\n- |', '- a\n- b\n- c'), '- a\n- |\n- b\n- c');
+  assert.strictEqual(at('- a\n- |', '- a\n- b\n- '), '- a\n- b\n- |');                             // or it is there
+  assert.strictEqual(at('- a\n- |\n- c', '- a\n- c'), '- a\n- |\n- c');                           // taken out
+  assert.strictEqual(at('1. a\n2. |', '1. a\n2. b'), '1. a\n2. |\n2. b');
+  assert.strictEqual(at('- [x] a\n- [ ] |', '- [x] a\n- [ ] b'), '- [x] a\n- [ ] |\n- [ ] b');
+  assert.strictEqual(at('one\n|\ntwo', 'one\nnew\ntwo'), 'one\n|\nnew\ntwo');
+  // Not when nobody is typing there, when there is something in it, or when the note was emptied.
+  assert.strictEqual(at('- a\n- |', '- a\n- b', false), '- a\n- b');
+  assert.strictEqual(at('- a\n- x|', '- a\n- xb'), '- a\n- x|b');
+  assert.strictEqual(at('- a\n- |', ''), '|');
+});
+
+test('what is sent is merged from the last text of this device that the server got', () => {
+  const X = world(1).device('A', true).X, from = (ours, mine) => { X.ours.set('note', ours.map(([text, had]) => ({ text, had: !!had }))); return X.from('note', ours[0][0], mine); };
+  assert.strictEqual(from([['a\nb'], ['a\nb c']], 'a\nb c d'), 'a\nb');                             // it got none since
+  assert.strictEqual(from([['a\nb'], ['a\nb c', true], ['a\nb c d']], 'a\nb c d e'), 'a\nb c');
+  assert.strictEqual(from([['a\nb'], ['a\nb c', true], ['a\nb c d', true]], 'a\nb c d e'), 'a\nb c d');
+  // One from another window that doesn't have a line of the base that is still here isn't it.
+  assert.strictEqual(from([['a\nb'], ['a\nc', true]], 'a\nb\nc'), 'a\nb');
+  assert.strictEqual(from([['a\nb'], ['a\nc', true]], 'a\nc d'), 'a\nc');
 });
 
 // ---- nothing at all under the room's name: another database, or a room just deleted elsewhere ----
@@ -674,17 +717,17 @@ for (const same of [false, true]) for (const how of [['open', 'open'], ['open', 
 }
 
 // Somebody types in one window; a second one on that device and another device each put in lines
-// of their own meanwhile, as filing a link does.
-async function filing(seed) {
-  const W = world(seed), r = W.rnd, at = W.living('top\n- one\n\nbox\n- two', 'windows', r() < 0.5 ? 'open' : 'closed'), [A, X] = at[0], o = at[1][0], said = [];
+// of their own meanwhile, as filing a link does. `mid`: in the middle of a line.
+async function filing(seed, mid) {
+  const was = 'top\n- one\n\nbox\n- two' + (mid ? ' and more\nend' : '');
+  const W = world(seed), r = W.rnd, at = W.living(was, 'windows', r() < 0.5 ? 'open' : 'closed'), [A, X] = at[0], o = at[1][0], said = [];
   const types = async () => {
-    let last = '- two';
+    A.cursor = A.text.indexOf('- two') + 5;
     await W.sleep(r() * 1500);
     for (let n = 1; n <= 10; n++) {
-      const word = 'w' + n + 'x', put = (r() < 0.25 ? '\n' : ' ') + word;
-      let e = A.text.indexOf(last) + last.length, k = 0;
-      for (const c of put) { if (k++) { await W.sleep(28 + r() * 70); e = A.cursor; } A.type(t => t.slice(0, e) + c + t.slice(e)); A.cursor = ++e; }
-      said.push(word); A.cursor = null; last = word;
+      const word = 'w' + n + 'x', put = (r() < 0.25 ? (mid ? '\n- ' : '\n') : ' ') + word;
+      for (const c of put) { const e = A.cursor; A.type(t => t.slice(0, e) + c + t.slice(e)); A.cursor = e + 1; await W.sleep(28 + r() * 70); }
+      said.push(word);
       if (r() < 0.4) await W.sleep(300 + r() * 1200);
     }
   };
@@ -700,12 +743,45 @@ async function filing(seed) {
   const t = W.text(), all = [t, ...[A, X, o].flatMap(d => d.out.copies)].join('\n');
   for (const w of said) assert.ok(all.includes(w), 'round ' + seed + ': “' + w + '” is lost:\n' + t);
   for (const d of [A, X, o]) assert.strictEqual(d.text, t, 'round ' + seed);
-  return said.filter(w => t.split(w).length > 2).length;
+  return t.split(/\s+/).sort().join(' ') === (was + '\n' + said.join('\n')).split(/\s+/).concat(Array(t.split('\n- w').length - 1).fill('-')).sort().join(' ');
 }
-test('typing in one window while links are filed in the other one and on the phone, 400 rounds', async () => {
+for (const mid of [false, true]) test('typing ' + (mid ? 'in the middle of a line' : 'in one window') + ' while links are filed in the other one and on the phone, 400 rounds', async () => {
+  // (A word can be there twice, or a letter of it be left over, when both windows change the note in the same moment.)
+  const odd = [];
+  for (const seed of Array.from({ length: 400 }, (_, i) => i + 1)) if (!await filing(seed, mid)) odd.push(seed);
+  assert.ok(odd.length <= 2, 'something else is there in ' + odd.length + ': ' + odd);
+});
+
+// Two people add to one list at the same place: Enter, a pause to think, the item. Each item is on a
+// line of its own then, once.
+async function adding(seed, how, mark) {
+  const W = world(seed), r = W.rnd, was = 'Shopping\n' + mark + 'bread\n' + mark + 'butter\n\nLater\n' + mark + 'tea', at = W.living(was, ...how).map(all => all[0]), said = [];
+  await W.run((async () => {
+    await Promise.all(at.map(async (d, i) => {
+      const put = (t) => { const e = d.cursor; d.type(x => x.slice(0, e) + t + x.slice(e)); d.cursor = e + t.length; };
+      d.cursor = d.text.indexOf('butter') + 6;
+      await W.sleep(r() * 3000);
+      for (let n = 1; n <= 5; n++) {
+        const item = 'ab'[i] + n + 'x';
+        put('\n' + mark);
+        await W.sleep(r() < 0.5 ? 200 + r() * 800 : 1500 + r() * 6000);
+        for (const c of item) { put(c); await W.sleep(40 + r() * 90); }
+        said.push(mark + item);
+        await W.sleep(r() < 0.5 ? r() * 500 : r() * 5000);
+      }
+    }));
+    await W.sleep(60000);
+  })());
+  const t = W.text(), there = t.split('\n').filter(l => l && l !== mark).sort();
+  at.forEach(d => assert.strictEqual(d.text, t, 'round ' + seed + ', ' + d.name));
+  assert.deepStrictEqual([...new Set(there)], (was.replace('\n\n', '\n') + '\n' + said.join('\n')).split('\n').sort(), 'round ' + seed + ':\n' + t);
+  return there.length - new Set(there).size;
+}
+for (const mark of ['- ', '', '1. ']) test('two people add to the same list, 200 rounds, ' + (mark ? '“' + mark + '”' : 'no bullets'), async () => {
+  // (With a second window open, which hands over what it got from the server, an item can be there twice.)
   let twice = 0;
-  for (const seed of Array.from({ length: 400 }, (_, i) => i + 1)) if (await filing(seed)) twice++;
-  assert.ok(twice <= 1, 'something twice in ' + twice);
+  for (let seed = 1; seed <= 200; seed++) { const n = await adding(seed, seed % 4 ? ['open', 'open'] : ['windows', 'open'], mark); if (seed % 4) assert.strictEqual(n, 0, 'twice in round ' + seed); else if (n) twice++; }
+  assert.ok(twice <= 1, 'twice in ' + twice);
 });
 
 (async () => {
