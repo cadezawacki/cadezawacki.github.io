@@ -20516,13 +20516,26 @@ function renderManagerTabs() {
 }
 
 // Archive tab (item 9): ALL archived rooms across every workspace.
+// The manager's lists are drawn anew at every change, also at one from another
+// device: what is being typed in a field of theirs stays there, and the caret.
+function _drawList(list, html) {
+  const at = document.activeElement, typing = at && at.id && at.tagName === 'INPUT' && list.contains(at);
+  if (typing && list._drawn === html) return;
+  const typed = [...list.querySelectorAll('input[id]')].filter(i => i.value !== i.defaultValue).map(i => [i.id, i.value]);
+  const caret = typing && [at.selectionStart, at.selectionEnd];
+  list.innerHTML = list._drawn = html;
+  typed.forEach(([id, v]) => { const i = document.getElementById(id); if (i) i.value = v; });
+  const now = typing && document.getElementById(at.id);
+  if (now) { now.focus({ preventScroll: true }); now.setSelectionRange(...caret); }
+}
+
 function renderArchiveList() {
   const list = document.getElementById('archive-manager-list');
   if (!list || !_rmShows('archive')) return;
   const archived = orderRooms(rooms.filter(r => roomIsArchived(r)));
-  list.innerHTML = archived.length
+  _drawList(list, archived.length
     ? archived.map(name => renderRoomRow(name, true)).join('')
-    : '<div style="color:var(--text-faint);font-size:var(--text-sm);padding:8px 0;">Nothing archived. Use a room’s ⚙ menu → Archive to tuck it away.</div>';
+    : '<div style="color:var(--text-faint);font-size:var(--text-sm);padding:8px 0;">Nothing archived. Use a room’s ⚙ menu → Archive to tuck it away.</div>');
 }
 
 // Item 16: find rooms with no content and offer an account-wide remove.
@@ -20602,7 +20615,7 @@ function renderRoomManagerList() {
   if (archivedRooms.length) {
     html += `<div class="ws-dd-section" style="padding:14px 0 4px;color:var(--text-faint);cursor:pointer;" onclick="switchManagerTab('archive')">🗄 ${archivedRooms.length} archived — see the Archive tab</div>`;
   }
-  list.innerHTML = html;
+  _drawList(list, html);
 }
 
 function renderManagerContextBar() {
@@ -21485,6 +21498,7 @@ window.__evictStaleRoomCaches = function(full) {
   if (!store.ok) return;
   if (full) _startPicDrop();   // the notes come first
   const keep = new Set(rooms);
+  try { (JSON.parse(store.get('cade-rooms')) || []).forEach(r => keep.add(r)); } catch {} // another tab may have added some this one hasn't heard of
   keep.add('__local__'); // pseudo-room for no-room snapshots/autocolor rules
   if (activeRoom) keep.add(activeRoom);
   if (syncState.roomName) keep.add(syncState.roomName);
@@ -23423,7 +23437,7 @@ function renderWorkspaceManagerList() {
       </div>`;
     }
   }
-  list.innerHTML = html;
+  _drawList(list, html);
   if (_wsEditingId) {
     const inp = document.getElementById('ws-edit-name-' + _wsEditingId);
     if (inp) inp.focus();

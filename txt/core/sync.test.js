@@ -471,6 +471,36 @@ test('a room that isn’t open: its changes go up with all the rest, and reading
   assert.deepStrictEqual([a.text, W.text()], [after(BASE, 'one', 'from A'), a.text]);
 });
 
+// ---- what goes from the device by itself ------------------------------------------------
+const TIDY = cut('const ROOM_CONTENT_PREFIXES = ', '\nwindow.__evictStaleRoomCaches = ') + cut('window.__evictStaleRoomCaches = ', '\n};\n').replace('window.__evictStaleRoomCaches = ', '');
+// kept: what the device has. rooms: the list this tab knows; told: rooms another tab has added to it since.
+// Those in fresh were opened today, the others a month ago. server: the rooms the database lists (null: no answer)
+function tidy(kept, { rooms, told = [], fresh = [], server, full }) {
+  const m = new Map(Object.entries(kept)), DAY = 86400000, now = 1000 * DAY, all = rooms.concat(told);
+  const store = { ok: true, get: k => m.has(k) ? m.get(k) : null, set: (k, v) => { m.set(k, String(v)); }, remove: k => { m.delete(k); }, keys: () => [...m.keys()], sizeOf: k => (m.get(k) || '').length };
+  store.set('cade-firebase-url', 'https://db.example'); store.set('cade-sync-key', 'k'); store.set('cade-rooms', JSON.stringify(all));
+  store.set('cade-room-lastopen', JSON.stringify(Object.fromEntries(all.map(r => [r, fresh.includes(r) ? now : now - 30 * DAY]))));
+  const X = new Function('env', `const { store, Date, rooms, server, full } = env, navigator = { onLine: true }, window = { __roomsApi: {} }, document = { addEventListener() {} }, syncState = { roomName: '' }, roomMeta = {}, activeRoom = 'open',
+    showToast = () => {}, _fmtKB = String, _startPicDrop = () => {}, _syncConfigured = () => true, roomIsSyncOnly = () => false, setTimeout = () => {},
+    _restGetJson = async () => { if (!server) throw new Error('no list'); return Object.fromEntries(server.map(r => [r, true])); }, _restFetchRoomVal = async () => { throw new Error('no answer'); };
+    ${TIDY.replace(/\nfunction _syncConfigured\(.*/, '')}
+    return async () => { await _askServerRooms(); window.__offloadIdleRooms(); window.__evictStaleRoomCaches(full); };`)({ store, Date: { now: () => now }, rooms, server, full });
+  return X().then(() => [...m.keys()].filter(k => k.startsWith('cade-room-cache:')).map(k => k.slice(16)).sort().join(' '));
+}
+const same = (...names) => Object.fromEntries(names.flatMap(r => [['cade-room-cache:' + r, 'text of ' + r], ['cade-room-synced:' + r, 'text of ' + r]]));
+
+test('the clean-up: only what is on the server and has been idle goes', async () => {
+  const kept = Object.assign(same('open', 'idle', 'fresh', 'gone'), { 'cade-room-cache:typed': 'text of typed, and more', 'cade-room-synced:typed': 'text of typed', 'cade-room-cache:never': 'never sent' }), rooms = ['open', 'idle', 'fresh', 'typed', 'never', 'gone'];
+  assert.strictEqual(await tidy(kept, { rooms, fresh: ['fresh'], server: ['open', 'idle', 'fresh', 'typed'] }), 'fresh gone never open typed');
+  assert.strictEqual(await tidy(kept, { rooms, fresh: ['fresh'], server: [] }), 'fresh gone idle never open typed', 'an emptied database: all stay');
+  assert.strictEqual(await tidy(kept, { rooms, fresh: ['fresh'], server: null }), 'fresh gone idle never open typed', 'no answer: all stay');
+});
+
+test('the clean-up: texts of removed rooms go, those of a room from another tab stay', async () => {
+  const kept = same('open', 'here', 'removed', 'other');
+  for (const full of [false, true]) assert.strictEqual(await tidy(kept, { rooms: ['open', 'here'], told: ['other'], fresh: ['open', 'here', 'other'], server: ['open', 'here', 'other'], full }), 'here open other');
+});
+
 // ---- people typing while all this goes on -----------------------------------------------
 // One person per device types some words, one after the other, into a line of their own, or both into
 // the same one. Meanwhile connections go and come back, the room is left and opened again, and the app
