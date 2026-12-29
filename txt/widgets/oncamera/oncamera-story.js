@@ -153,7 +153,7 @@
     blank: part => ['An empty roll. I’ve seen braver things from a pigeon.', 'You came back with nothing. Even Lutterby comes back with something.', 'No frames. The city doesn’t wait.', 'Deadline is in an hour and you have no pictures. Go back out.', 'An empty roll from a national story. Once.', 'Nothing moved on the wire. Shoot something.'][(Math.max(1, part | 0) - 1) % 6],
     verdict: (part, v) => (v === 'front' ? ['Front page, kid.', 'Front. Good.', 'That’s the front.', 'Front, every edition.', 'Front page.', 'Moved, and everybody took it.'] : v === 'inside' ? ['Inside, kid.', 'Inside page.', 'Inside. Next time.', 'Page three.', 'Inside.', 'Moved. Some took it.'] : ['Spiked.', 'I can’t run that.', 'Spiked.', 'No.', 'Spiked.', 'Not moving that.'])[(Math.max(1, part | 0) - 1) % 6],
     mail, journalTitle, journal, notes, ending,
-    dateline: (E, part) => DAYS[(E.id.length + E.title.length) % 7] + ' · ' + PRICE[((part && part.year) || 1) - 1],
+    dateline: (E, part) => ((part && part.year) === 1 ? 'Thursday' : DAYS[(E.id.length + E.title.length) % 7]) + ' · ' + PRICE[((part && part.year) || 1) - 1],   // the Ledger only comes out on Thursdays
     others: (E, part) => { const l = OTHER[(((part && part.year) || 1) - 1) % 6], k = (E.id.charCodeAt(0) + E.id.length) % l.length; return [l[k], l[(k + 3) % l.length]]; }
   };
   if (typeof module === 'object' && module.exports) module.exports = X; else window.__OnCameraStory = X;

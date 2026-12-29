@@ -31,7 +31,7 @@
       cat: TITLE[c.category] ? c.category : /(^|,)\s*(game|toy)\s*(,|$)/i.test(c.tags || '') ? 'action' : 'home', since: c.since || '', prefs: !!c.prefs
     })).sort((a, b) => order.compare(sorted(a.name), sorted(b.name)));
   }
-  const isNew = (r, day) => !!r.since && day - K.dayNo(r.since) < NEW_DAYS;
+  const isNew = (r, day) => !!r.since && day - K.dayNo(r.since.slice(0, 10)) < NEW_DAYS;   // since: '2026-12-29', or with a time for a second lot of the day
 
   // Top to bottom: [{ id, title, rows }]. Only the favorites are there without any. New: the latest first.
   // used: { key: when it was last opened here }, day: today's number (K.dayNo)

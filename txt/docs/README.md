@@ -522,7 +522,7 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "category": "action",          // widget: its shelf in the Widget Library, and for a
                                      // game in the Arcade (the ids: CATS in
                                      // widgets/library/library.js; “command”: not listed)
-      "since": "2026-12-29",         // widget: the day it came; shown under New for a while
+      "since": "2026-12-29",         // widget: the day it came; shown under New for a while (a second lot on the same day: "2026-12-29T18:00")
       "entry": "widgets/snake/snake.js",   // REQUIRED. path RELATIVE to ./txt/
       "css": "widgets/snake/snake.css",    // optional, precached for offline
       "precache": ["widgets/snake/assets/x.png"], // optional extra files for offline

@@ -469,7 +469,27 @@
       logged('mahjong', 'Mahjong Solitaire', '🀄', 'puzzle', 'Daily deal', 'Cleared'),
       logged('patience', 'FreeCell & More', '♦️', 'game', 'Daily deal', 'Won'),
       logged('fivedice', 'Five Dice', '🎲', 'game', 'Same rolls for everybody', 'Played'),
-      logged('flashcards', 'Flashcards', '🎴', 'word', 'Cards due today', 'Studied')
+      logged('flashcards', 'Flashcards', '🎴', 'word', 'Cards due today', 'Studied'),
+      logged('borrowedtime', 'Borrowed Time', '⛏️', 'game', 'Daily dig', 'Played'),
+      logged('crows', 'Council of Crows', '🐦‍⬛', 'game', 'Daily field', 'Played'),
+      logged('customs', 'Customs at Dawn', '🛃', 'game', 'Daily shift', 'Worked'),
+      logged('enemydraft', 'Enemy Draft', '🛡️', 'game', 'Daily pool', 'Played'),
+      logged('erratum', 'The Erratum', '🎪', 'puzzle', 'Daily docket', 'Solved'),
+      logged('estatesale', 'Estate Sale', '🕰️', 'game', 'Daily sale', 'Played'),
+      logged('floodplain', 'Floodplain', '🌊', 'puzzle', 'Daily valley', 'Solved'),
+      logged('ghostkeys', 'Ghost Keys', '👻', 'puzzle', 'Daily night shift', 'Solved'),
+      logged('indentkingdom', 'Indent Kingdom', '🤴', 'puzzle', 'Today\'s page', 'Solved'),
+      logged('kiln', 'Kiln', '🏺', 'game', 'Daily order', 'Fired'),
+      logged('lastedition', 'Last Edition', '🗞️', 'word', 'Daily wire', 'Printed'),
+      logged('linguist', 'Pocket Linguist', '🗣️', 'word', 'Errand of the day', 'Solved'),
+      logged('marque', 'Letters of Marque', '🏴‍☠️', 'puzzle', 'Daily exercise', 'Solved'),
+      logged('museumtraffic', 'Museum Traffic', '🏛️', 'puzzle', 'Daily exhibition', 'Opened'),
+      logged('nightgrid', 'The Night Grid', '💡', 'game', 'Daily storm', 'Played'),
+      logged('nightwatch', 'Night Watch', '🔦', 'game', 'Tonight\'s job', 'Played'),
+      logged('oncamera', 'On Camera', '📷', 'game', 'Today\'s assignment', 'Shot'),
+      logged('shadowcarver', 'Shadow Carver', '🗿', 'puzzle', 'Daily block', 'Carved'),
+      logged('sheepdog', 'Sheepdog', '🐕', 'game', 'Daily field', 'Penned'),
+      logged('signaldelay', 'Signal Delay', '🤖', 'puzzle', 'Daily site', 'Solved')
     ];
     function logged(id, name, icon, kind, what, done) {
       return { id: id, name: name, title: name, icon: icon, kind: kind, core: false, done: done, what: typeof what === 'function' ? what : function () { return what; }, read: function () { return blank(); } };

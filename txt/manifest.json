@@ -5720,6 +5720,478 @@
       "entry": "widgets/currency/currency.js",
       "css": "widgets/currency/currency.css",
       "kit": true
+    },
+    {
+      "id": "erratum",
+      "type": "widget",
+      "name": "The Erratum",
+      "description": "Change one word of a town ordinance a day and watch the residents read it literally: keep the carts moving, keep the circus out",
+      "icon": "🎪",
+      "tags": "game,puzzle,words,law,town,story,ordinance,circus,logic,loophole,gazette,daily",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/erratum/erratum.js",
+      "css": "widgets/erratum/erratum.css",
+      "precache": [
+        "widgets/erratum/erratum-book.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "ghostkeys",
+      "type": "widget",
+      "name": "Ghost Keys",
+      "description": "Record a few seconds of keystrokes in one terminal, then play beside the tape in another to open gates at once — 77 levels, a night-shift story, a daily",
+      "icon": "👻",
+      "tags": "game,puzzle,ascii,terminal,time,story,tape,record,replay,loop,crt,retro,1983,ghost,levels,daily",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/ghostkeys/ghostkeys.js",
+      "css": "widgets/ghostkeys/ghostkeys.css",
+      "precache": [
+        "widgets/ghostkeys/ghostkeys-levels.js",
+        "widgets/ghostkeys/ghostkeys-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "indentkingdom",
+      "type": "widget",
+      "name": "Indent Kingdom",
+      "description": "Indent and outdent the rows of a royal family tree until the crown, the debt and the curse fall to the right heirs",
+      "icon": "🤴",
+      "tags": "game,puzzle,outline,family tree,logic,story,daily,indent,inheritance,royal,manuscript,chronicle,levels",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/indentkingdom/indentkingdom.js",
+      "css": "widgets/indentkingdom/indentkingdom.css",
+      "precache": [
+        "widgets/indentkingdom/indentkingdom-levels.js",
+        "widgets/indentkingdom/indentkingdom-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "lastedition",
+      "type": "widget",
+      "name": "Last Edition",
+      "description": "Night editor of a small city paper: cut each breaking story to fit the front page without bending a fact, then read the morning’s corrections — a season of 45 stories and four endings",
+      "icon": "🗞️",
+      "tags": "game,words,news,editing,reading,story,newspaper,journalism,press,deadline,corrections,mystery",
+      "category": "word",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/lastedition/lastedition.js",
+      "css": "widgets/lastedition/lastedition.css",
+      "precache": [
+        "widgets/lastedition/lastedition-stories.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "linguist",
+      "type": "widget",
+      "name": "Pocket Linguist",
+      "description": "Watch tiny paper folk act out sentences in six invented languages, work out the grammar and direct the rescues nobody has shown you",
+      "icon": "🗣️",
+      "tags": "game,puzzle,language,grammar,deduction,story,linguistics,conlang,words,notebook,adventure",
+      "category": "word",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/linguist/linguist.js",
+      "css": "widgets/linguist/linguist.css",
+      "precache": [
+        "widgets/linguist/linguist-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "betweenlines",
+      "type": "widget",
+      "name": "Between the Lines",
+      "description": "Walk a little ink creature through the gaps of a paragraph; resize the type to reflow the words and open the way — 84 pages, a whole novel",
+      "icon": "🐜",
+      "tags": "game,puzzle,words,typography,book,story,reflow,font size,ink,levels,novel,relax",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/betweenlines/betweenlines.js",
+      "css": "widgets/betweenlines/betweenlines.css",
+      "precache": [
+        "widgets/betweenlines/betweenlines-book.js",
+        "widgets/betweenlines/betweenlines-levels.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "shadowcarver",
+      "type": "widget",
+      "name": "Shadow Carver",
+      "description": "Chisel a block of stone until three lamps throw three pictures — 121 commissions in a canal town, a daily, a workshop and a gallery",
+      "icon": "🗿",
+      "tags": "game,puzzle,3d,voxel,sculpture,shadow,daily,story,levels,carve,stone,silhouette,workshop",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/shadowcarver/shadowcarver.js",
+      "css": "widgets/shadowcarver/shadowcarver.css",
+      "precache": [
+        "widgets/shadowcarver/shadowcarver-levels.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "floodplain",
+      "type": "widget",
+      "name": "Floodplain",
+      "description": "Read a contour map, move a few shovelfuls of earth, then let it rain: keep the village dry and the rice fields wet — 70 valleys down one river, a daily valley and a story",
+      "icon": "🌊",
+      "tags": "game,puzzle,map,water,terrain,simulation,story,daily,contour,topography,river,flood,rice,shovel,dam,levels",
+      "category": "puzzle",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/floodplain/floodplain.js",
+      "css": "widgets/floodplain/floodplain.css",
+      "precache": [
+        "widgets/floodplain/floodplain-valleys.js",
+        "widgets/floodplain/floodplain-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "sheepdog",
+      "type": "widget",
+      "name": "Sheepdog",
+      "description": "Herd a woolly flock with one shelter dog through a farm year: 75 fields, lambs, rams, geese, fog, snow, a wolf and the National trial",
+      "icon": "🐕",
+      "tags": "game,arcade,sheep,herding,farm,relaxing,story,dog,trial,flock,seasons,daily,endless",
+      "category": "action",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/sheepdog/sheepdog.js",
+      "css": "widgets/sheepdog/sheepdog.css",
+      "precache": [
+        "widgets/sheepdog/sheepdog-fields.js",
+        "widgets/sheepdog/sheepdog-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "kiln",
+      "type": "widget",
+      "name": "Kiln",
+      "description": "Throw pots on a turning wheel to match each customer's sketch, then fire them: the clay shrinks and sags, the glazes run — seven seasons in your grandmother's workshop",
+      "icon": "🏺",
+      "tags": "game,simulation,pottery,clay,craft,relaxing,story,wheel,ceramics,glaze,firing,sculpt",
+      "category": "sims",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/kiln/kiln.js",
+      "css": "widgets/kiln/kiln.css",
+      "precache": [
+        "widgets/kiln/kiln-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "belldiver",
+      "type": "widget",
+      "name": "Bell Diver",
+      "description": "Sound is sight: dive a black wreck by sonar while something listens — a long mystery with a chart you draw by ear, four endings",
+      "icon": "🤿",
+      "tags": "game,adventure,horror,mystery,sonar,underwater,story,exploration,stealth,wreck,diving,echo,lore,endings",
+      "category": "story",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/belldiver/belldiver.js",
+      "css": "widgets/belldiver/belldiver.css",
+      "precache": [
+        "widgets/belldiver/belldiver-world.js",
+        "widgets/belldiver/belldiver-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "oncamera",
+      "type": "widget",
+      "name": "On Camera",
+      "description": "A press photographer’s career through a tiny viewfinder: focus, freeze the decisive moment, make the front page",
+      "icon": "📷",
+      "tags": "game,arcade,photography,news,camera,story,newspaper,career,focus,moment,journalism",
+      "category": "action",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/oncamera/oncamera.js",
+      "css": "widgets/oncamera/oncamera.css",
+      "precache": [
+        "widgets/oncamera/oncamera-events.js",
+        "widgets/oncamera/oncamera-story.js",
+        "widgets/oncamera/oncamera-art.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "signaldelay",
+      "type": "widget",
+      "name": "Signal Delay",
+      "description": "Drive a rover on a far moon with a three-turn delay on every order and every picture — 64 sites in eight parts, a second set of tracks, four endings",
+      "icon": "🤖",
+      "tags": "game,strategy,space,rover,mystery,turn-based,story,puzzle,delay,planning,camera,daily,endless",
+      "category": "story",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/signaldelay/signaldelay.js",
+      "css": "widgets/signaldelay/signaldelay.css",
+      "precache": [
+        "widgets/signaldelay/signaldelay-sites.js",
+        "widgets/signaldelay/signaldelay-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "nightgrid",
+      "type": "widget",
+      "name": "The Night Grid",
+      "description": "Keep a river town's lights on from dusk to dawn through forty stormy nights: forecast the peak, warm the coal in time, mind the frequency",
+      "icon": "💡",
+      "tags": "game,simulation,strategy,electricity,storm,management,story,daily,power grid,dispatcher,frequency,battery,weather,night,endless",
+      "category": "sims",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/nightgrid/nightgrid.js",
+      "css": "widgets/nightgrid/nightgrid.css",
+      "precache": [
+        "widgets/nightgrid/nightgrid-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "customs",
+      "type": "widget",
+      "name": "Customs at Dawn",
+      "description": "A harbor desk between two closing borders: check manifests against permits, stamps and rules that change mid-shift — 36 days, a crate that keeps coming back, nine endings",
+      "icon": "🛃",
+      "tags": "game,simulation,documents,inspection,harbor,deduction,story,papers,customs,stamps,rules,mystery,daily,endless",
+      "category": "sims",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/customs/customs.js",
+      "css": "widgets/customs/customs.css",
+      "precache": [
+        "widgets/customs/customs-world.js",
+        "widgets/customs/customs-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "museumtraffic",
+      "type": "widget",
+      "name": "Museum Traffic",
+      "description": "Arrange an exhibition around how visitors really move: sightlines, landmarks, quiet pieces and crowds — 50 exhibitions in 7 chapters, a town museum’s story, a daily and free design",
+      "icon": "🏛️",
+      "tags": "game,puzzle,simulation,museum,crowd,design,story,sightlines,visitors,exhibition,heat map,daily,sandbox",
+      "category": "sims",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/museumtraffic/museumtraffic.js",
+      "css": "widgets/museumtraffic/museumtraffic.css",
+      "precache": [
+        "widgets/museumtraffic/museumtraffic-levels.js",
+        "widgets/museumtraffic/museumtraffic-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "borrowedtime",
+      "type": "widget",
+      "name": "Borrowed Time",
+      "description": "A dig-site race on a time track: whoever has spent the least time goes next — 42 expeditions in six regions, ten rivals, a relic hidden in the wrong centuries",
+      "icon": "⛏️",
+      "tags": "game,board game,strategy,dig,relic,ai,story,archaeology,time track,campaign,pass and play,daily,tabletop",
+      "category": "board",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/borrowedtime/borrowedtime.js",
+      "css": "widgets/borrowedtime/borrowedtime.css",
+      "precache": [
+        "widgets/borrowedtime/borrowedtime-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "crows",
+      "type": "widget",
+      "name": "Council of Crows",
+      "description": "Plot every crow’s three legs at once, then all fly: birds that meet trade what they carry. 48 sittings in six seasons before the Council, twelve rivals with habits, hot seat and a daily field",
+      "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 7.5L17.5 6c-2.5-1-4.5.5-5 3C9 9.5 6.5 12 5 15l-2.5 2.5 4.5-1c2 .5 5 .5 7-1s3-4.5 2.8-6.5z'/><path d='M10 17v3.5M13.2 16.6l1 3.9'/><circle cx='16' cy='7.6' r='.4'/></svg>",
+      "tags": "game,board game,strategy,simultaneous,birds,ai,story,crows,campaign,hot seat,daily,trading,dusk",
+      "category": "board",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/crows/crows.js",
+      "css": "widgets/crows/crows.css",
+      "precache": [
+        "widgets/crows/crows-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "enemydraft",
+      "type": "widget",
+      "name": "Enemy Draft",
+      "description": "Pick the enemy’s squad from a common pool; the leftovers fight for you on a sand table that uncovers itself pick by pick — 51 battles in 6 lands, a run mode, a daily and two players",
+      "icon": "🛡️",
+      "tags": "game,strategy,auto battler,draft,units,roguelike,ai,story,tin soldiers,sand table,campaign,daily,two players",
+      "category": "board",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/enemydraft/enemydraft.js",
+      "css": "widgets/enemydraft/enemydraft.css",
+      "precache": [
+        "widgets/enemydraft/enemydraft-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "marque",
+      "type": "widget",
+      "name": "Letters of Marque",
+      "description": "Commit ships to escort, raid or salvage across three lanes; the gazette’s losses are your only clue to the rival — six wars, 45 engagements, a daily deduction",
+      "icon": "🏴‍☠️",
+      "tags": "game,strategy,ships,bluff,deduction,war,ai,story,naval,campaign,puzzle,daily,newspaper,admirals",
+      "category": "board",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/marque/marque.js",
+      "css": "widgets/marque/marque.css",
+      "precache": [
+        "widgets/marque/marque-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "nightwatch",
+      "type": "widget",
+      "name": "Night Watch",
+      "description": "Record a guard’s flashlight patrol and send it to a friend to steal against, then watch both replays; or rob six museums in a story of fifty-four jobs",
+      "icon": "🔦",
+      "tags": "game,stealth,heist,museum,multiplayer,friends,link,story,guard,thief,flashlight,patrol,replay,campaign,daily,puzzle",
+      "category": "party",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/nightwatch/nightwatch.js",
+      "css": "widgets/nightwatch/nightwatch.css",
+      "precache": [
+        "widgets/nightwatch/nightwatch-jobs.js",
+        "widgets/nightwatch/nightwatch-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "estatesale",
+      "type": "widget",
+      "name": "Estate Sale",
+      "description": "Bid on a dead town's junk for a secret collection: every winning bid is split among the losers. Six houses, 36 sales, a stopped courthouse clock, five endings",
+      "icon": "🕰️",
+      "tags": "game,auction,bluff,collecting,economy,ai,story,bidding,antiques,junk,mystery,campaign,daily,pass and play,board",
+      "category": "board",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/estatesale/estatesale.js",
+      "css": "widgets/estatesale/estatesale.css",
+      "precache": [
+        "widgets/estatesale/estatesale-items.js",
+        "widgets/estatesale/estatesale-art.js",
+        "widgets/estatesale/estatesale-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "prereq",
+      "type": "widget",
+      "name": "Prerequisite Trail",
+      "description": "Name a skill you want to learn and connect what it needs; check off what you know to see the lessons you can take next",
+      "icon": "🌳",
+      "tags": "learning,skills,tree,prerequisites,study,plan,progress,roadmap,curriculum,graph,dependencies,goals,lessons,path",
+      "category": "learn",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/prereq/prereq.js",
+      "css": "widgets/prereq/prereq.css",
+      "precache": [
+        "widgets/prereq/prereq-trails.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "cameramatch",
+      "type": "widget",
+      "name": "Camera Match",
+      "description": "Repeat a photo from the same spot with the last one laid over the camera, then slide between before and after or play the time lapse",
+      "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='4' width='13' height='10' rx='2' opacity='.55'/><rect x='8.5' y='9' width='13' height='11' rx='2'/><circle cx='15' cy='14.5' r='3'/><path d='M11 9V7.5h3V9'/></svg>",
+      "tags": "camera,photo,before and after,time lapse,overlay,progress,repeat photo,same angle,rephotography,align,ghost,onion skin,slider,growth,renovation,garden,plant,beard,haircut,fitness,construction,compare,gif,video",
+      "category": "design",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/cameramatch/cameramatch.js",
+      "css": "widgets/cameramatch/cameramatch.css",
+      "kit": true
+    },
+    {
+      "id": "dnd",
+      "type": "widget",
+      "name": "DnD Encyclopedia 5e",
+      "description": "Spells, monsters, items and rules of 5e, characters with a reference card, notes and Dungeon Master tools",
+      "icon": "🐉",
+      "tags": "dnd,5e,tabletop,rpg,spells,monsters,character,dungeon master,initiative,dice,srd,d20,stat block,encounter,campaign,notes,d&d,dungeons,dragons,roll",
+      "category": "party",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/dnd/dnd.js",
+      "css": "widgets/dnd/dnd.css",
+      "precache": [
+        "widgets/dnd/dnd-rules-14.js",
+        "widgets/dnd/dnd-rules-24.js",
+        "widgets/dnd/dnd-spells-14.js",
+        "widgets/dnd/dnd-spells-24.js",
+        "widgets/dnd/dnd-beasts-14.js",
+        "widgets/dnd/dnd-beasts-24.js",
+        "widgets/dnd/dnd-magic-14.js",
+        "widgets/dnd/dnd-magic-24.js",
+        "widgets/dnd/dnd-text-14.js",
+        "widgets/dnd/dnd-text-24.js",
+        "widgets/dnd/dnd-tables.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "maptable",
+      "type": "widget",
+      "name": "Map Table",
+      "description": "Run a tabletop adventure from a private map — move tokens and uncover only what was explored on a second screen",
+      "icon": "🧙",
+      "tags": "dnd,rpg,tabletop,map,fog of war,dungeon,tokens,battle map,second screen,game master,dungeon master,initiative,dice,vtt,party",
+      "category": "party",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/maptable/maptable.js",
+      "css": "widgets/maptable/maptable.css",
+      "precache": [
+        "widgets/maptable/maptable-maps.js",
+        "widgets/partynet/partynet.js",
+        "widgets/qr/qr-core.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "secretexchange",
+      "type": "widget",
+      "name": "Secret Exchange",
+      "description": "Draw gift partners around households, rules and last year's pairs — everyone unwraps their own name, and the organizer stays surprised",
+      "icon": "🎁",
+      "tags": "party,gift,secret santa,exchange,draw names,family,holiday,christmas,white elephant,kris kringle,pollyanna,wichteln,gift exchange,names in a hat,office party,household,wish list,budget,birthday",
+      "category": "party",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/secretexchange/secretexchange.js",
+      "css": "widgets/secretexchange/secretexchange.css",
+      "precache": [
+        "widgets/secretexchange/secretexchange-paper.js",
+        "widgets/qr/qr-core.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "whoknows",
+      "type": "widget",
+      "name": "Who Knows What?",
+      "description": "Track when your characters learn each secret and catch dialogue that gives it away too soon",
+      "icon": "🤫",
+      "tags": "writing,fiction,characters,secrets,continuity,plot,timeline,novel,manuscript,dialogue,dramatic irony,mystery,reveal,story",
+      "category": "write",
+      "since": "2026-12-29T18:00",
+      "entry": "widgets/whoknows/whoknows.js",
+      "css": "widgets/whoknows/whoknows.css",
+      "precache": [
+        "widgets/whoknows/whoknows-sample.js"
+      ],
+      "kit": true
     }
   ]
 }

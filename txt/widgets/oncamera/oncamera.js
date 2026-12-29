@@ -642,7 +642,7 @@
       const c = F.q('.oc-card'), E = G.E, part = LIB.EV.parts[E.part - 1];
       c.hidden = G.phase !== 'ready';
       if (c.hidden) return;
-      c.querySelector('.oc-card-t').innerHTML = (G.daily ? 'Today · ' : part.paper + ' · ') + '<b>' + K.esc(E.title) + '</b>';
+      c.querySelector('.oc-card-t').innerHTML = K.esc(G.daily ? 'Today' : part.paper) + '<b>' + K.esc(E.title) + '</b>';
       c.querySelector('.oc-card-d').textContent = E.brief;
       const hint = c.querySelector('.oc-card-h'); hint.hidden = G.i !== 0 || !!G.daily || !!D.state.done[E.id]; hint.textContent = LIB.ST.firstHint || '';
       const gear = gearList();
@@ -826,7 +826,8 @@
       const cells = shots.map((sh, i) => { const b = K.el('button', { type: 'button', class: 'oc-frame', 'aria-label': 'Frame ' + (i + 1) }); b.innerHTML = '<canvas></canvas><span>' + (i + 1) + '</span>'; b.onclick = () => { pick = i; show(); }; strip.append(b); return b; });
       function show() {
         cells.forEach((b, i) => b.setAttribute('aria-pressed', i === pick ? 'true' : 'false'));
-        const j = js[pick], m = j.marks, w = Math.min(wrapN.clientWidth || 340, 620), dpr = Math.min(2, window.devicePixelRatio || 1);
+        const j = js[pick], m = j.marks, ww = wrapN.clientWidth || 340, hmax = Math.max(130, (F.root.clientHeight || 700) - 230), side = ww > 480 && hmax * 1.5 < ww * 0.62, w = Math.min(side ? ww * 0.55 : ww, 620, hmax * 1.5 * (side ? 1.25 : 1)), dpr = Math.min(2, window.devicePixelRatio || 1);
+        wrapN.classList.toggle('side', side);
         big.style.width = w + 'px'; big.style.height = Math.round(w / 1.5) + 'px';
         const sh = shots[pick]; photo(sh.hc ? withLadder(S) : S, sh, Math.round(w * dpr), Math.round(w / 1.5 * dpr), big);
         const rows = [['Subjects', m.subj], ['Sharp', m.sharp], ['Moment', m.mom], ['Composition', m.comp], ['Clear', m.clear], ['Light', m.light]];
@@ -863,9 +864,8 @@
       if (!G.daily) D.save();
       P.set('game', null);
       const say = (E.say && E.say[j.verdict]) || LIB.ST.verdict(E.part, j.verdict), hd = headline(S, j);
-      const page = K.el('canvas', { class: 'oc-page' }), box = K.el('div', { class: 'oc-desk-res' });
-      box.append(page);
-      box.insertAdjacentHTML('beforeend', '<p class="oc-say"><b>' + K.esc(part.editor) + ':</b> “' + K.esc(j.why === 'scoop' && E.say && E.say.scoop ? E.say.scoop : say) + '”</p>');
+      const page = K.el('canvas', { class: 'oc-page' }), quote = K.el('div');
+      quote.insertAdjacentHTML('beforeend', '<p class="oc-say"><b>' + K.esc(part.editor) + ':</b> “' + K.esc(j.why === 'scoop' && E.say && E.say.scoop ? E.say.scoop : say) + '”</p>');
       const last = G.i === EVS().length - 1;
       const buttons = [{ label: 'Again', icon: 'restart', run: () => { again(); } }];
       if (!G.daily && j.verdict !== 'spike' && !last) buttons.push({ label: 'Next', icon: 'next', go: true, run: () => { begin(G.i + 1); } });
@@ -873,10 +873,13 @@
       else if (last && j.verdict !== 'spike') buttons.push({ label: 'The end', go: true, run: () => { ending(); return false; } });
       else buttons.push({ label: 'Contact sheet', go: true, run: () => { contact(pick); } });
       F.unsheet();
-      const s = F.result({ title: VERD[j.verdict] + (j.why === 'scoop' ? ' · ' + LIB.ST.scoopWord : ''), stars: j.stars, html: '', rows: [['Score', j.total, newBest], ['Frame', pick + 1 + ' of ' + G.shots.length]], buttons, party: j.verdict === 'front', stay: true });
-      s.body.prepend(box);
+      const s = F.result({ cls: 'oc-res', title: VERD[j.verdict] + (j.why === 'scoop' ? ' · ' + LIB.ST.scoopWord : ''), stars: j.stars, html: '', rows: [['Score', j.total, newBest], ['Frame', pick + 1 + ' of ' + G.shots.length]], buttons, party: j.verdict === 'front', stay: true });
+      s.body.prepend(page, quote.firstChild);
       F.play(j.verdict === 'front' ? 'win' : j.verdict === 'inside' ? 'star' : 'lose');
-      F.later(() => frontPage(page, { E, S: sh.hc ? withLadder(S) : S, sh, hd, part, j }, Math.min(s.body.clientWidth || 340, 520)), 20);
+      F.later(() => {                                                                  // in a wide window the words stand beside the page
+        const room = (s.body.clientWidth || 340) - 32, side = getComputedStyle(s.body).display === 'grid', high = (s.body.closest('.ck-shade') || s.body).clientHeight - 150;
+        frontPage(page, { E, S: sh.hc ? withLadder(S) : S, sh, hd, part, j }, Math.round(side ? Math.max(210, Math.min(room * 0.58, high / 1.18)) : Math.min(room, 520)));
+      }, 20);
       if (mail.length) F.later(() => F.snack(mail.length > 1 ? mail.length + ' letters came' : 'A letter came', 'Read', () => letters(mail[0])), 900);
       if (unlocked && LIB.EV.list[G.i + 1] && LIB.EV.list[G.i + 1].part !== E.part) F.later(() => F.flash(LIB.EV.parts[E.part].paper, 2200, 0.2), 400);
     }
@@ -908,13 +911,13 @@
       // caption
       g.font = 'italic 600 ' + Math.max(12, Math.round(w * 0.03)) + 'px Georgia, serif'; g.fillStyle = ink;
       const cap = wrap(g, o.hd.cap + ' ' + LIB.ST.credit, cw); cap.slice(0, 3).forEach(l => { y += Math.max(13, w * 0.036); g.fillText(l, pad, y); });
-      y += 10; g.fillStyle = ink; g.fillRect(pad, y, cw, 1); y += 6;
-      // the rest of the page: other news of the day in short columns
-      const others = LIB.ST.others(o.E, o.part), col = (cw - 12) / 2;
+      // the rest of the page, as far as there is room: other news of the day in short columns
+      const line = Math.max(13, w * 0.036), room = h - pad - y - 16, others = room < line ? [] : LIB.ST.others(o.E, o.part), col = (cw - 12) / 2;
+      if (others.length) { y += 10; g.fillStyle = ink; g.fillRect(pad, y, cw, 1); y += 6; }
       others.slice(0, 2).forEach((txt, i) => {
         const x = pad + i * (col + 12); let yy = y;
         g.font = '700 ' + Math.max(12, Math.round(w * 0.031)) + 'px Georgia, serif'; g.fillStyle = ink;
-        wrap(g, txt, col).slice(0, 2).forEach(l => { yy += Math.max(13, w * 0.036); g.fillText(l, x, yy); });
+        wrap(g, txt, col).slice(0, Math.min(2, Math.floor(room / line))).forEach(l => { yy += line; g.fillText(l, x, yy); });
         g.fillStyle = 'rgba(29,27,24,.32)'; for (let r = 0; yy + 9 < h - pad; r++) { yy += 7; g.fillRect(x, yy, col * (r % 5 === 4 ? 0.6 : 1), 3); }
       });
       g.fillStyle = 'rgba(80,60,30,.06)'; for (let i = 0; i < 40; i++) { g.fillRect((i * 97) % w, (i * 173) % h, 2, 2); }
@@ -941,7 +944,7 @@
       const box = K.el('div', { class: 'oc-pv' }), cv = K.el('canvas', { class: 'oc-page' });
       box.append(cv);
       const s = F.sheet({ title: x.E.title, node: box, full: true, buttons: [{ label: 'Contact sheet', icon: 'grid', run: () => { rollView(x, S, js); return false; } }, { label: 'Share', icon: 'share', go: true, run: () => { share(cv, x.E); return false; } }] });
-      F.later(() => frontPage(cv, { E: x.E, S: sh.hc ? withLadder(S) : S, sh, hd: headline(S, j), part, j }, Math.min(s.body.clientWidth || 340, 560)), 20);
+      F.later(() => frontPage(cv, { E: x.E, S: sh.hc ? withLadder(S) : S, sh, hd: headline(S, j), part, j }, Math.min((s.body.clientWidth || 340) - 32, 560)), 20);
     }
     // every frame of a roll, large, so that a sharp eye can look into the back of them
     function rollView(x, S, js) {

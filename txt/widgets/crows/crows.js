@@ -1859,7 +1859,7 @@
 
   Cade.registerWidget({
     name: 'Council of Crows',
-    description: 'Plot every crow\u2019s three legs at once, then all fly: birds that meet trade what they carry. 48 sittings in six seasons before the Council, twelve rivals with habits, hot seat and a daily field',
+    description: 'Plot every crow’s three legs at once, then all fly: birds that meet trade what they carry. 48 sittings in six seasons before the Council, twelve rivals with habits, hot seat and a daily field',
     icon: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 7.5L17.5 6c-2.5-1-4.5.5-5 3C9 9.5 6.5 12 5 15l-2.5 2.5 4.5-1c2 .5 5 .5 7-1s3-4.5 2.8-6.5z'/><path d='M10 17v3.5M13.2 16.6l1 3.9'/><circle cx='16' cy='7.6' r='.4'/></svg>",
     tags: 'game,board game,strategy,simultaneous,birds,ai,story,crows,campaign,hot seat,daily,trading,dusk',
     open
