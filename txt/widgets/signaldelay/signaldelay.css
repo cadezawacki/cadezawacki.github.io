@@ -25,7 +25,8 @@
 .signaldelay .sd-feed { display: none; }
 .signaldelay.ck-wide { display: grid; grid-template-columns: minmax(0, 1fr) min(420px, 42%); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 6px 10px; min-height: 0; }
 .signaldelay.ck-wide .sd-mapbox { grid-column: 1; grid-row: 1 / span 5; min-height: 0; }
-.signaldelay.ck-wide .sd-tapebox { grid-column: 2; grid-row: 1; }
+.signaldelay.ck-wide .sd-tapebox { grid-column: 2; grid-row: 1; height: 92px; }
+.signaldelay.sd-big.ck-wide .sd-tapebox { height: 110px; }
 .signaldelay.ck-wide .sd-cambox { grid-column: 2; grid-row: 2; max-height: none; }
 .signaldelay.ck-wide .sd-feed { display: block; grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; padding: 8px 12px; border-radius: 10px; background: #0c110f; color: #b9bfae; font: 500 12px/1.55 ui-monospace, Menlo, monospace; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
 .signaldelay .sd-feed p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -49,7 +50,7 @@
   .signaldelay:not(.ck-wide) .sd-cambox { aspect-ratio: 3.4; }
   .signaldelay:not(.ck-wide) .sd-q { height: 40px; }
 }
-.signaldelay.sd-big .sd-tapebox { height: 90px; }
+.signaldelay.sd-big:not(.ck-wide) .sd-tapebox { height: 90px; }
 
 /* story cards: a printout from the desk */
 .sd-story .sd-card { font-size: 15px; line-height: 1.45; }
@@ -80,7 +81,7 @@
 .sd-set .sd-over { margin-top: 16px; }
 .sd-logrow { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); min-height: 44px; }
 .sd-logrow b { font: 700 12px ui-monospace, Menlo, monospace; color: var(--text-muted); }
-.sd-logrow span { font-size: 13.5px; }
+.sd-logrow span { max-width: 100%; overflow: hidden; font-size: 13.5px; white-space: nowrap; text-overflow: ellipsis; }
 .sd-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .sd-thumb { padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #050606; color: #d9ddcc; text-align: left; }
 .sd-thumb canvas { display: block; width: 100%; image-rendering: pixelated; }

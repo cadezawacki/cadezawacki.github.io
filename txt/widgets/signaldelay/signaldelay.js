@@ -1213,7 +1213,10 @@
       if (!G || !TC.w) return;
       const g = TC.clear(), W = TC.w, H = TC.h, run = G.run, s = G.s, c = run.c, Dl = run.D, b = big(), p = ease(anim);
       g.fillStyle = BG; K.rr(g, 0, 0, W, H, 10); g.fill();
-      const x0 = 64 * b, x1 = W - 60 * b, yU = H * 0.36, yD = H * 0.63, len = x1 - x0;
+      // room on the left for the clock and the next order, on the right for the orders carried out and not seen yet
+      g.font = '700 ' + Math.round(17 * b) + 'px ' + MONO;
+      const low = H < 72 * b, slots = Math.min(4, Dl), x0 = Math.max(64 * b, g.measureText('T+' + Math.max(10, c)).width + 28 * b), x1 = W - (40 + (slots - 1) * 20) * b;
+      const yU = H * (low ? 0.34 : 0.36), yD = H * (low ? 0.585 : 0.63), len = x1 - x0;
       g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = DIM;
       g.fillText('DESK', 10, yU - 12 * b);
       g.font = '700 ' + Math.round(17 * b) + 'px ' + MONO; g.fillStyle = INK; g.fillText('T+' + c, 10, yU + 8 * b);
@@ -1222,15 +1225,15 @@
       g.strokeStyle = FAINT; g.lineWidth = 1; g.setLineDash([2, 4]);
       g.beginPath(); g.moveTo(x0, yU); g.lineTo(x1, yU); g.moveTo(x0, yD); g.lineTo(x1, yD); g.stroke(); g.setLineDash([]);
       g.fillStyle = DIM; g.beginPath(); g.moveTo(x1 + 4, yU); g.lineTo(x1 - 2, yU - 4); g.lineTo(x1 - 2, yU + 4); g.fill(); g.beginPath(); g.moveTo(x0 - 4, yD); g.lineTo(x0 + 2, yD - 4); g.lineTo(x0 + 2, yD + 4); g.fill();
-      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = FAINT; if (W >= 390) { g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 24 * b, yU - 11 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 12 * b); }
-      const tNow = tauOf(run, c);
+      g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = DIM; if (W >= 390 && H >= 88 * b) { g.globalAlpha = 0.6; g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 14 * b, yU - 16 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 14 * b); g.globalAlpha = 1; }
+      const tNow = tauOf(run, c); let word = null;
       if (s.storm && tNow >= s.storm[0] - 2 && tNow <= s.storm[1]) {                    // the storm sits between us
         g.save(); g.beginPath(); g.rect(x0 + len * 0.3, yU - 12, len * 0.4, yD - yU + 24); g.clip();
         g.strokeStyle = 'rgba(238,106,91,.35)'; g.lineWidth = 1; for (let x = x0; x < x1 + 40; x += 7) { g.beginPath(); g.moveTo(x, yU - 14); g.lineTo(x - 30, yD + 14); g.stroke(); }
         g.restore();
-        g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = RED; g.textAlign = 'center'; g.fillText('STORM', x0 + len / 2, (yU + yD) / 2);
+        word = ['STORM', RED];
       }
-      if (relayOn(s, tNow)) { g.font = '600 ' + Math.round(12 * b) + 'px ' + MONO; g.fillStyle = CYAN; g.textAlign = 'center'; g.fillText('RELAY', x0 + len / 2, yD + 12 * b); }
+      if (relayOn(s, tNow)) word = ['RELAY', CYAN];
       // orders on their way out: a packet stamped st reaches Mule at st + D
       for (let st = Math.max(0, c - Dl); st < c; st++) {
         const fr = clamp((c - st - (1 - p)) / Dl, 0, 1), o = run.sent[st];
@@ -1241,7 +1244,7 @@
       // carried out, not seen yet (or seen missing: torn out by the storm)
       const done2 = [];
       for (let st = Math.max(0, c - 2 * Dl - 2); st <= c - Dl; st++) { const k = st + Dl, o = run.sent[st]; if (o === 'H') continue; if (k > G.last) done2.push({ o, gone: false }); else if (stormLost(s, st + 3) && k > G.last - 3) done2.push({ o, gone: true }); }
-      done2.slice(-4).forEach((q, i, a) => tag(g, W - 16 * b - (a.length - 1 - i) * 20 * b, yU + 14 * b, short(q.o), { a: 0.5, s: 0.82, cross: q.gone }));
+      done2.slice(-slots).forEach((q, i, a) => tag(g, W - 16 * b - (a.length - 1 - i) * 20 * b, yU + 14 * b, short(q.o), { a: 0.5, s: 0.82, cross: q.gone }));
       // pictures on their way down
       for (let k = Math.max(1, c - Dl - 1); k <= c; k++) {
         const ar = arrives(run, k); if (ar <= c - (1 - p) * 0 && ar <= c) continue;
@@ -1258,6 +1261,7 @@
       if (r.prog) bits.push(['PROG', '×' + r.prog[0], AMBER]);
       let x = 10;
       bits.forEach(q => { g.fillStyle = DIM; g.fillText(q[0], x, yS); x += g.measureText(q[0] + ' ').width; g.fillStyle = q[2]; g.fillText(q[1], x, yS); x += g.measureText(q[1]).width + 12 * b; });
+      if (word && x + g.measureText(word[0]).width <= W - 10) { g.textAlign = 'right'; g.fillStyle = word[1]; g.fillText(word[0], W - 10, yS); }
       TC.el.setAttribute('aria-label', 'Clock T+' + c + '. ' + Math.max(0, Math.min(Dl, c)) + ' orders on the way. Power ' + left + ' of ' + s.budget + '. Tasks ' + tasks(r) + '.');
     }
     function tasks(r) {
@@ -1531,7 +1535,7 @@
       if (!seen.length) { F.sheet({ title: 'Log', html: '<div class="ck-empty">' + K.icon('book') + '<b>Nothing logged yet</b></div>' }); return; }
       const parts = {};
       seen.forEach(b => { const p = /^end:/.test(b.at) ? 9 : b.part || partOf(b.site); (parts[p] = parts[p] || []).push(b); });
-      const html = Object.keys(parts).sort((a, b) => a - b).map(p => `<div class="sd-ph">${p == 9 ? 'Endings' : p + ' · ' + K.esc(PARTS[p - 1])}</div>` + parts[p].map(b => `<button class="sd-logrow" data-b="${b.id}"><b>${K.esc(cast(b.who).name)}</b><span>${K.esc(b.text.slice(0, 64))}…</span></button>`).join('')).join('');
+      const html = Object.keys(parts).sort((a, b) => a - b).map(p => `<div class="sd-ph">${p == 9 ? 'Endings' : p + ' · ' + K.esc(PARTS[p - 1])}</div>` + parts[p].map(b => `<button class="sd-logrow" data-b="${b.id}"><b>${K.esc(cast(b.who).name)}</b><span>${K.esc(b.text.slice(0, 160))}</span></button>`).join('')).join('');
       const sh = F.sheet({ title: 'Log · ' + seen.length + ' entries', html, full: true });
       sh.body.addEventListener('click', e => { const q = e.target.closest('[data-b]'); if (q) readBeat(STORY.beats.find(b => b.id === q.dataset.b)); });
       const last = sh.body.lastElementChild; if (last) last.scrollIntoView({ block: 'end' });

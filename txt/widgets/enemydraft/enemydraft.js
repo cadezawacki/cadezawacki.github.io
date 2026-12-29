@@ -1660,7 +1660,7 @@
     function journal() {
       if (!S) { K.load(STORY_URL).then(() => { S = window.__enemydraftStory; journal(); }); return; }
       const read = D.state.camp.read, ends = D.state.camp.end;
-      const items = S.order.filter(id => read[id]).map(id => { const l = S.letters[id], who = S.people[l.from] || { name: l.from }; return '<button class="ck-row" data-l="' + id + '"><span class="main">' + K.esc(who.name) + '</span><span class="sub ck-cut">' + K.esc(l.text.slice(0, 70)) + '…</span></button>'; });
+      const items = S.order.filter(id => read[id]).map(id => { const l = S.letters[id], who = S.people[l.from] || { name: l.from }; return '<button class="ck-row" data-l="' + id + '"><span class="main">' + K.esc(who.name) + '</span><span class="sub ck-cut">' + K.esc(l.text.slice(0, 160)) + '</span></button>'; });
       const sh = F.sheet({ title: 'Journal', full: true, html: '<p class="ck-p">Letters: ' + items.length + ' of ' + S.order.length + ' · endings: ' + Object.keys(ends).length + ' of ' + Object.keys(S.endings).length + (Object.keys(ends).length ? ' (' + Object.keys(ends).map(e => K.esc(S.endings[e].name)).join(', ') + ')' : '') + '</p><div class="ck-list">' + (items.reverse().join('') || '<p class="ck-empty">No letters yet</p>') + '</div>' });
       sh.body.addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) letters([b.dataset.l], null, 'Journal'); });
     }
