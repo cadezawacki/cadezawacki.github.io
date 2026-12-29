@@ -7,6 +7,8 @@
  *   - With no connection a download waits, and goes on by itself when there is one again. Only a file
  *     that can't be had from a server that does answer counts as failed.
  *   - Stop means stop: nothing it was waiting for holds it, and the next download starts afresh.
+ * The app is on two addresses. On GitHub's, recordings come from GitLab's as well, which makes it
+ * faster. Never the other way round: on GitLab's nothing may be asked of GitHub.
  * Plain browser script (UMD), registers window.__KeepersLoad:
  *   job(moved)     → what a download belongs to: { stopped, stop() }; moved(n) is told of every n bytes
  *   file(job, cache, url, look) → Promise, once url is in the cache. look: another download may have
@@ -20,7 +22,33 @@
   'use strict';
   var SLOTS = 12, EACH = 4;     // requests at a time: of all downloads together, and of one list of files
   var TRIES = 4, ROW = 12;      // for one file; so many files in a row that can't be had, and the rest isn't asked for
-  var T = { quiet: 15000, rest: 500, away: 10000, busy: 8000, store: 30000, probe: 8000, stale: 4000 };   // ms
+  var T = { quiet: 15000, rest: 500, away: 10000, busy: 8000, store: 30000, probe: 8000, stale: 4000, twin: 60000 };   // ms
+
+  // The second address, only when this is the first. Only for recordings: they are named after what is
+  // in them, so a copy that is a version behind has the right one or none.
+  var HERE = 'https://cadezawacki.github.io/', TWIN = 'https://cadezawacki-github-io-019f55.gitlab.io/';
+  var two = !!(root && root.location && String(root.location.href).indexOf(HERE) === 0), lent = 0, off = 0, miss = 0;
+  if (two) { SLOTS = 20; EACH = 8; }
+  function twin(url) {
+    if (!two || Date.now() < off || lent * 2 >= busy) return '';   // (the quicker of the two gets more to do)
+    var u = new URL(url, root.location.href).href;
+    return u.indexOf(HERE) === 0 && /\/vo\/\w+\/[0-9a-f]{10}\.mp3$/.test(u) ? TWIN + u.slice(HERE.length) : '';
+  }
+  function bring(j, url) {
+    var u = twin(url);
+    if (!u) return ask(j, url);
+    lent++;
+    return ask(j, u, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(function (r) {
+      if (!/^audio\//.test(r.headers.get('content-type') || '')) throw err('not a recording');
+      lent--; miss = 0;
+      return r;
+    }).catch(function (e) {
+      lent--;
+      if (j.stopped) throw e;
+      off = Date.now() + (T.twin << Math.min(miss++, 5));   // it is left alone for a while
+      return ask(j, url);
+    });
+  }
 
   function err(text, name) { var e = new Error(text); if (name) e.name = name; return e; }
   // storage can take its time, too, or never answer
@@ -157,7 +185,7 @@
       return turn(j).then(function (go) {
         if (!go) throw err('stopped');
         return (look ? within(cache.match(url), T.store) : Promise.resolve()).then(function (hit) {
-          return hit ? null : ask(j, url).then(function (r) { return within(Promise.resolve(cache.put(url, r)), T.store); });
+          return hit ? null : bring(j, url).then(function (r) { return within(Promise.resolve(cache.put(url, r)), T.store); });
         }).then(leave, function (e) { leave(); throw e; });
       }).then(land, function (e) { land(); return sorry(e); });
     }
