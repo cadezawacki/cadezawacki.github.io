@@ -24,7 +24,7 @@ const NAMES = {
   fun: ['persistContent', 'saveContentDebounced', '_flushPendingSave', 'loadRoomSynced', 'saveRoomSynced', '_storeSynced', '_openText', 'loadRoomCache', '_oursAdd', '_oursThere', '_dropRoomSent', '_textKey', 'loadRoomVersion', 'saveRoomVersion', 'saveRoomSent', 'loadRoomSent', 'packRoomText', 'unpackRoomText', '_pushSig', '_nodeSig', '_notePushedPayload', '_isSelfEcho',
     '_fbLinkWatch', '_raiseRoomVersion', '_fbPutText', '_fbHoldText', '_sentArrived', '_writeRoomText', '_serializeRoomPush', 'pushTextToServer', 'pushRoomTextQuiet', '_servicePendingBroadcast', '_doBroadcast', '_holdServerText', 'flushIfDirty',
     '_remoteSnapshotSuperseded', '_onRemoteDecodeError', '_minimalRemoteChange', '_remoteChanges', 'dispatchRemoteDoc', 'safeApplyRemote', 'tryApplyPendingRemote', '_onRoomText', 'localHasUnsyncedEdits', 'isStreamLive', 'attachConnListener', 'scheduleDivergenceRepair', 'reconcileOnLive', 'cleanupFirebase', '_unsentOnLeave',
-    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeLine', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
+    '_pushOp', '_patience', '_lisIndices', '_lcsOps', '_merge3', '_mergeUnionLines', '_mergeClash', '_mergeSameLines', '_mergeWords', '_mergeHas', '_computeMerge', '_mergeLabels', '_mergeTime', '_pushSeen', '_sendGone', 'reconcileRoom', 'applyResolvedLocal', 'applyResolvedServer', 'applyResolvedMerge', '_reconcileDivergent',
     '_roomSerial', '_roomMerge', '_roomServerText', '_roomPushOther', '_roomFreshen', '_roomSendLater', '_roomSendUnsent'],
 };
 const SRC = [
@@ -380,15 +380,55 @@ test('two entries at the same place stay two, also when one looks like a part of
   }
 });
 
-test('words stay whole when both have changed a line', () => {
-  const { clash } = world(1).device('A', true).X, line = (a, b, c) => clash([a], [b], [c]).join(' / ');
-  assert.strictEqual(line('two', 'two milk', 'two mint'), 'two milk mint');
-  assert.strictEqual(line('two B', 'two B8.', 'two B A7.'), 'two B8. A7.');
-  assert.strictEqual(line('two B', 'two B A7.', 'two B8.'), 'two B8. A7.');
-  assert.strictEqual(line('two B', 'two B8.', 'two B9.'), 'two B8. / two B9.');
-  assert.strictEqual(line('mail', 'email', 'mails'), 'email / mails');
-  assert.strictEqual(line('call mom', 'please call mom', 'call mom today'), 'please call mom today');
-  assert.strictEqual(line('call mom', 'call moms', 'call dad'), 'call moms / call dad');
+test('a line that both have changed has both changes, in whole words and once each', () => {
+  const { clash } = world(1).device('A', true).X;
+  const line = (a, b, c) => clash(a.split(' / '), b.split(' / '), c.split(' / ')).join('\n').replace(/\n/g, ' / ');
+  for (const [was, mine, theirs, now] of [
+    ['two', 'two milk', 'two mint', 'two milk mint'],                                      // at the same place: this device's first
+    ['two B', 'two B8.', 'two B A7.', 'two B8. A7.'],                                      // in the middle of a word
+    ['two B', 'two B A7.', 'two B8.', 'two B8. A7.'],
+    ['two B', 'two B8.', 'two B9.', 'two B8. B9.'],
+    ['two B', 'two B9. B', 'two B9.', 'two B9. B'],                                        // the next one starts with the same letter
+    ['two B', 'two B9.', 'two B9. B', 'two B9. B'],
+    ['call mom', 'please call mom', 'call mom today', 'please call mom today'],
+    ['call mom', 'call moms', 'call dad', 'call moms dad'],
+    ['call mom', 'call mom. Then eat', 'call moms', 'call moms. Then eat'],                // in different parts of a word
+    ['mom', 'mom!', 'mom?', 'mom!?'],
+    ['two A9. A8.', 'two B4. A9. A8. B3.', 'two A7. A9. A8. A6.', 'two B4. A7. A9. A8. B3. A6.'],      // at several places
+    ['two B4. B3.', 'two B4. B3. B2. B1.', 'two A2. A1. B4. B3. B2. B1.', 'two A2. A1. B4. B3. B2. B1.'],  // theirs has mine already
+    ['two', 'two B4. B3.', 'two A1. B4.', 'two A1. B4. B3.'],                              // … a part of it
+    ['a b c d e', 'a e', 'a b c x d e', 'a x e'],                                          // taken out in between
+    ['- [ ] milk', '- [x] milk', '- [ ] milk 2', '- [x] milk 2'],
+    ['milk', '**milk**', 'milk 2', '**milk** 2'],
+    ['| a | b |', '| a1 | b |', '| a | b2 |', '| a1 | b2 |'],
+    ['  - a b', '  - x a b', '  - a b y', '  - x a b y'],
+    ['one two three four', 'one two / three four', 'one two three four five', 'one two / three four five'],     // Enter in the middle of it
+    ['two milk', 'two / eggs / milk', 'two milk bread', 'two / eggs / milk bread'],
+    ['two B3. B6. B5.', 'two B3. / B2. B1. B6. B5.', 'two A2. B3. / B2. B1. B6. B5. A6. A5. A4.', 'two A2. B3. / B2. B1. B6. B5. A6. A5. A4.'],
+    ['one / two', 'one two', 'one / two x', 'one two x'],                                  // two lines made one
+    ['one / two', 'one two', 'one x / two', 'one x two'],
+    ['- ', '- milk', '- eggs', '- milk / - eggs'],                                         // what was empty is two entries
+    ['', 'milk', 'eggs', 'milk / eggs'],
+    ['milk', 'milk / tea', 'milk / tea with lemon', 'milk / tea / tea with lemon'],
+    ['call mom', 'buy bread and milk', 'call mom today', 'call mom today / buy bread and milk'],      // another line altogether
+  ]) {
+    assert.strictEqual(line(was, mine, theirs), now, [was, mine, theirs].join(' + '));
+    assert.strictEqual(line(was, mine, mine), mine);
+    // Merged again with one of the two, nothing changes: that's how a device sees that the server has its text.
+    assert.strictEqual(line(was, mine, now), now, 'mine again, ' + now);
+  }
+  assert.strictEqual(line('mail', 'email', 'mails'), 'email mails');
+});
+
+test('a lot of lines that both have changed: fast, and each once', () => {
+  const { merge3, clash } = world(1).device('A', true).X, n = 1500, L = (f) => Array.from({ length: n }, (_, i) => f(i)).join('\n');
+  const base = L(i => 'line ' + i + ' has some words in it, number ' + i % 7), t0 = process.hrtime.bigint();
+  const got = merge3(base, L(i => 'line ' + i + ' has some more words in it, number ' + i % 7), L(i => 'line ' + i + ' has some words in it, number ' + i % 7 + (i % 3 ? '' : ' or so')), clash);
+  const long = 'word '.repeat(20000), one = clash([long + 'end'], ['start ' + long + 'end'], [long + 'end of it']);
+  assert.deepStrictEqual(one, ['start ' + long + 'end of it']);
+  assert.ok(got.split('\n').length <= 2 * n, 'lines: ' + got.split('\n').length);
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  assert.ok(ms < 1500, 'took ' + Math.round(ms) + ' ms');
 });
 
 test('the caret stays where somebody is typing when changes come in above and below', () => {
@@ -505,9 +545,10 @@ test('the clean-up: texts of removed rooms go, those of a room from another tab 
 // One person per device types some words, one after the other, into a line of their own, or both into
 // the same one. Meanwhile connections go and come back, the room is left and opened again, and the app
 // is closed and started again. Then it gets quiet, and everything is there, on the server and on each
-// screen. (Of a line that both have changed in the same place both versions may stay.) `letters`:
+// screen. (Typed into the same line: once each unless both versions of a conflict were kept.) `calm`:
+// the connection stays and nobody closes anything. `letters`:
 // they type letter by letter, so that things also happen in the middle of a word.
-async function people(seed, core, how, same, letters) {
+async function people(seed, core, how, same, letters, calm) {
   const W = world(seed, core), at = W.living(BASE, ...how), r = W.rnd, said = [], bits = [];
   const types = async (i) => {
     const all = at[i];
@@ -557,7 +598,7 @@ async function people(seed, core, how, same, letters) {
     }
   };
   await W.run((async () => {
-    await Promise.all(at.flatMap((_, i) => [types(i), trouble(i)]));
+    await Promise.all(at.flatMap((_, i) => (calm ? [types(i)] : [types(i), trouble(i)])));
     at.flat().forEach(d => { d.cutAfter = false; d.back(); });
     await W.sleep(60000);
     for (const d of at.flat()) if (!d.open) { d.enter(); await W.sleep(30000); }      // (a conflict waits for that)
@@ -566,7 +607,7 @@ async function people(seed, core, how, same, letters) {
   said.forEach((w) => {
     const n = t.split(w).length - 1, all = letters ? new RegExp(w.slice(0, -1) + '(?!\\d)') : null;     // (its period may be somewhere else then)
     assert.ok(n || copies.some(c => c.includes(w)) || (all && [t, ...copies].some(x => all.test(x))), '“' + w + '” is lost:\n' + t);
-    if (!same) assert.ok(n < 2, '“' + w + '” is there ' + n + ' times:\n' + t);
+    if (!same || !copies.length) assert.ok(n < 2, '“' + w + '” is there ' + n + ' times:\n' + t);
   });
   if (!same) assert.strictEqual(t.split(/\n| /).length, 4 + said.length + bits.length, 'and nothing else' + (copies.length ? ', in one room' : '') + ':\n' + t);
   at.flat().forEach(d => assert.strictEqual(d.text, t, d.name + ' shows it too'));
@@ -574,16 +615,18 @@ async function people(seed, core, how, same, letters) {
 // (Later rounds that notice something the first 200 don't.)
 const LATER = { 'windows,open': [635, 1300, 2781], 'windows,windows': [294, 563, 684], 'windows,open,same': [891, 1300], 'windows,windows,same': [1275] };
 for (const same of [false, true]) for (const how of [['open', 'open'], ['open', 'closed'], ['windows', 'open'], ['windows', 'windows']]) {
-  test('typing, 200 rounds, ' + how.join(' and ') + (same ? ', in the same line' : ''), async () => {
-    for (const seed of Array.from({ length: 200 }, (_, i) => i + 1).concat(LATER[how + (same ? ',same' : '')] || [])) {
-      try { await people(seed, CORE, how, same); } catch (e) { throw new Error('round ' + seed + ': ' + e.message); }
+  // (What one of two windows types on, in a line of its own that is new, can be there twice at the end:
+  // nothing tells it from two entries. `seldom`: that often at most.)
+  const rounds = async (seeds, seldom, ...as) => {
+    let twice = how[0] === 'windows' && same ? seldom : 0;
+    for (const seed of seeds) {
+      try { await people(seed, CORE, how, same, ...as); } catch (e) { if (/ is there 2 times:/.test(e.message) && twice-- > 0) continue; throw new Error('round ' + seed + ': ' + e.message); }
     }
-  });
-  if (same || how[0] === 'open') test('typing letter by letter, 100 rounds, ' + how.join(' and ') + (same ? ', in the same line' : ''), async () => {
-    for (let seed = 1; seed <= 100; seed++) {
-      try { await people(seed, CORE, how, same, true); } catch (e) { throw new Error('round ' + seed + ': ' + e.message); }
-    }
-  });
+  };
+  const first = (n) => Array.from({ length: n }, (_, i) => i + 1), name = how.join(' and ') + (same ? ', in the same line' : '');
+  test('typing, 200 rounds, ' + name, () => rounds(first(200).concat(LATER[how + (same ? ',same' : '')] || []), 1));
+  if (same || how[0] === 'open') test('typing letter by letter, 100 rounds, ' + name, () => rounds(first(100), 1, true));
+  if (same) test('typing letter by letter, 150 rounds without a hitch, ' + name, () => rounds(first(150), 2, true, true));
 }
 
 (async () => {
