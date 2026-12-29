@@ -31,7 +31,7 @@ tspicy | {Is} spicy, hot like chili? | spicy hot chili pepper taste
 tbitter | {Is} bitter? | taste | fuzzy
 crunchy | {Is} crunchy? | crisp crispy
 creamy | {Is} creamy? | smooth cream
-sticky | {Is} sticky? | gooey
+sticky | {Is} sticky? | gooey glue sticky | in.nature
 juicy | {Is} juicy? | juice
 chewy | {Is} chewy? | chew
 = Food: how it grows
@@ -204,8 +204,6 @@ an artichoke | 3 | s2 green ~purple ~spiky ~point layers cookedf ~it ~fancy -tsw
 Brussels sprouts | 3 | s1 green round ~leafy cookedf -liked ~christmas ~uk ~nl ~tbitter -tsweet ~smell ~layers ~thanksgiving
 kale | 2 | s2 green leafy ~insalad ~eatraw ~cookedf ~tbitter -tsweet ~crunchy ~liked
 a leek | 2 | s3 green white long cookedf ~uk layers ~garden -tsweet ~smell bigapple
-a mushroom / mushrooms | 4 | s1 white ~brown -plant ~plant ~vegk ~eatraw pizzatop ~insalad ~cookedf forest ~danger ~soft ~smell -tsweet ~magic ~garden ~fried ~liked ~it ~fr
-seaweed / nori | 1 | s2 green ~black ~plant dried ~tsalty sea water japan asia ~chopsticks ~crunchy -tsweet -vegk ~vegk ~flat ~snack ~bagged
 beans / kidney beans / black beans | 3 | s1 ~brown ~red ~black bean cookedf canned ~spoon ~mexico latin -eatraw ~bagged ~dried -tsweet ~handful
 lentils | 2 | s0-1 brown ~orange ~green bean cookedf ~india dried bagged -eatraw -tsweet ~spoon ~mideast ~vegk
 chickpeas / garbanzo beans | 2 | s1 ~yellow ~brown round bean cookedf canned mideast ~india ~insalad -eatraw -tsweet ~handful ~dried ~vegk
@@ -290,15 +288,9 @@ frog legs | 1 | s1 white ~brown fr ~fried ~fancy ~funny ~green -cheap ~asia ~mad
 snails / escargot | 2 | s1 brown ~green fr fancy ~shellk ~smell ~funny -cheap -meatk ~meatk -hasmeat ~hasmeat ~garden ~animal ~made
 @ food eat alive seafood ~animal water sea shop old1000 old1900 cookedf ~kitchen
 fish sticks / fish fingers | 3 | s1 ~yellow ~orange ~gold long fried crunchy frozenf made kids ~uk ~us -animal ~alive boxed fingerfood -old1900 -old1000 hot ~baked cheap ~flat ~fish
-tuna / a can of tuna | 3 | s2 ~pink ~gray ~red canned ~inbun ~eatraw ~insalad ~cookedf ~japan cheap fish ~fridge ~sliced -hot ~healthy ~smell
-salmon / smoked salmon | 3 | s2-3 pink orange ~eatraw ~grilled ~fancy healthy ~nordic ~canada ~us ~fridge ~sliced ~baked -cheap ~japan ~hot fish bigapple
 sardines | 3 | s1 gray gold canned tsalty smell ~es ~it ~fr ~liked long -hot -cookedf ~grilled fish ~healthy
-shrimp / prawns | 4 | s1 pink ~orange ~white ~shellk ~fried ~grilled ~bbq ~asia ~fingerfood liked ~hot ~aus ~cheap ~frozenf ~peeled ~fridge animal
-a lobster | 4 | s2-3 red shellk fancy -cheap ~us ~canada hot ~fr ~point ~dish ~juicy ~fingerfood animal ~long bigapple
-a crab / crab legs | 3 | s2 red ~orange ~white shellk ~fancy hot -cheap ~us ~asia ~fingerfood ~point animal ~round ~bigapple
 oysters | 3 | s1 gray ~white shellk eatraw -cookedf fancy -cheap ~fr ~uk ~us tsalty ~liked -hot ~cold ~round ~flat ~shiny ~fingerfood animal
 mussels | 2 | s1 black ~blue ~orange shellk ~fr nl hot ~spoon ~es ~it ~fancy animal
-squid / calamari | 3 | s1-2 white ~gold ~fried ~crunchy chewy ~it ~es ~greece ~holes ~japan round hot ~fingerfood animal
 caviar | 3 | s0 black ~orange ~gray round fancy -cheap russia tsalty ~eatraw -cookedf ~hasegg ~spoon ~canned ~pricey ~shiny -hot ~mideast ~fish
 anchovies | 2 | s1 brown ~gray tsalty smell pizzatop ~canned ~it ~es -liked long -hot -cookedf ~insalad fish
 fish and chips | 3 | s2 ~yellow ~gold ~brown fried crunchy haspotato hot uk ~fastfood dish ~wrapper made -animal -alive ~alive ~fingerfood ~paper liked ~fish ~tsalty -old1000
@@ -542,7 +534,6 @@ saffron | 2 | s0 red ~orange ~yellow fancy -cheap ~es ~india ~mideast dried ~lon
 turmeric | 1 | s0 yellow ~orange india ~asia grunder dried ~healthy ~eat ~bottled
 sugar | 4 | s0-1 white ~brown tsweet -plant ~plant -alive -nature made home ~daily bagged ~boxed ~eat ~crunchy -spice ~spice
 @ food drink made wet shop old1900 ~kitchen
-water / a glass of water | 5 | s2-3 clear ~blue -made nature daily home kitchen ~bottled healthy cheap old1000 ~cold liked -tsweet ~sea ~iced ?bigapple
 coffee / a cup of coffee | 5 | s2-3 brown ~black hot caffeine coffeek tbitter smell daily home ~kitchen breakfast ~latin ~mideast ~it ~us -kids ~liked cheap ~bagged -tsweet ~iced ~plant ~fastfood office ~tropic ?bigapple
 tea / a cup of tea | 5 | s2-3 brown ~green ~red hot teak caffeine uk china india japan asia ~daily home kitchen ~boxed ~leafy ~plant old1000 cheap ~tbitter ~healthy -tsweet ~tsweet ~iced liked bagged ~breakfast ~office ?bigapple
 orange juice / OJ | 4 | s2-3 orange fruitin ~juicy breakfast ~cold fridge boxed ~bottled tsweet ~tsour healthy ~kitchen ~home ~us cheap liked ?bigapple

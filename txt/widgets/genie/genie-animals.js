@@ -66,7 +66,6 @@ ascales | {Does} have scales? | scaly skin
 atentacle | {Does} have tentacles? | tentacles arms suckers
 aflippers | {Does} have flippers? | flipper paddle
 awebbed | {Does} have webbed feet? | web feet paddle
-aears | {Does} have very big or very long ears? | ears big
 afloppy | {Does} have floppy ears? | ears droopy hanging
 acurltail | {Does} have a curly tail? | tail curled
 abigbeak | {Does} have a huge or colorful beak? | beak bill
@@ -92,7 +91,6 @@ atalk | {Can} learn to say words? | talk mimic speak parrot
 asting | {Can} sting? | sting stinger
 avenom | {Is} venomous or poisonous? | venom poison bite toxic
 aqueen | {Does} live in a colony with a queen? | colony hive nest queen
-aweb | {Does} spin silk or a web? | web silk spin thread
 ametamorph | {Does} change {its} whole body as {it} grows up, like a caterpillar? | metamorphosis tadpole larva
 ahibern | {Does} sleep through the winter? | hibernate hibernation winter
 amigrate | {Does} travel far away and back again every year? | migrate migration seasons
@@ -176,11 +174,11 @@ a goat | 4 | s4 farm alivestock amilk horns ahooves ~agrass ~eat beard white bro
 a mountain goat | 3 | s4 mountain snow us canada white horns ahooves agrass ajump beard
 a bighorn sheep | 2 | s4 mountain us canada brown horns ahooves agrass ajump ~agroup ~ahunted
 a horse / pony / stallion | 5 | s5 horsek farm aride awork ahooves amane agrass fast strong brown black white liked ~cute sport travel war film book tv ~agroup ~clever ~colorful ~street pricey ~alonglegs
-a donkey / mule / burro | 4 | s4-5 horsek farm aride awork ahooves agrass aears gray brown ~white ~funny film ~mexico ~amane
+a donkey / mule / burro | 4 | s4-5 horsek farm aride awork ahooves agrass bigears gray brown ~white ~funny film ~mexico ~amane
 a zebra | 4 | s5 horsek asavanna astripes black white agrass agroup ahooves amane azoo ~fast liked ~amigrate ~film
-a rabbit / bunny | 5 | s2-3 apet ~farm garden aears ajump aplants cute liked soft ~eat ~alivestock aunder white brown gray ~black film book tv -tail ~ahunted ~afloppy ~home ~magic ~comic ~mousek acage forest -noise fast apaws agrass
-a hare / jackrabbit | 3 | s2-3 aears ajump fast aplants ~forest ~farm ~desert brown gray ~white tale book ~ahunted ~snow ~tail ~soft ~mousek apaws
-an arctic hare / snowshoe hare | 2 | s2-3 aears ajump aarctic snow white acolor aplants ~canada ~tail ~fast ~mousek apaws
+a rabbit / bunny | 5 | s2-3 apet ~farm garden bigears ajump aplants cute liked soft ~eat ~alivestock aunder white brown gray ~black film book tv -tail ~ahunted ~afloppy ~home ~magic ~comic ~mousek acage forest -noise fast apaws agrass
+a hare / jackrabbit | 3 | s2-3 bigears ajump fast aplants ~forest ~farm ~desert brown gray ~white tale book ~ahunted ~snow ~tail ~soft ~mousek apaws
+an arctic hare / snowshoe hare | 2 | s2-3 bigears ajump aarctic snow white acolor aplants ~canada ~tail ~fast ~mousek apaws
 a hamster | 4 | s1-2 mousek apet acage cute soft brown ~white ~orange ~gold ~night ~aunder ~tail ~kids ~aplants ~home ~cheap apaws aseeds
 a guinea pig | 4 | s2-3 mousek apet acage cute soft brown white black ~orange -tail ~latin ~eat ~alonghair aplants ~agrass ~home apaws
 a gerbil | 3 | s1-2 mousek apet acage brown desert aunder ~africa ~asia cute ~aplants ~soft apaws aseeds
@@ -188,7 +186,7 @@ a chinchilla | 3 | s2 mousek apet acage gray soft latin mountain cute aplants ap
 a mouse | 5 | s1 mousek farm ~garden ~forest ~apet ~acage apest gray brown ~white ~night cute film tv comic ~aunder ~anaforest ~soft ~home ~fast ~book ~disney apaws ~aseeds
 a rat | 4 | s2 mousek apest street ~home farm ~apet ~acage gray brown ~black ~smell clever ~scary ~danger ~night ~aunder ~film ~fast apaws ~aseeds
 a ferret | 3 | s2-3 apet ~acage long brown white ~aunder ameat ~cute ~smell ~soft apaws
-an elephant | 5 | s6 -furry gray asavanna africa asia ~india ~ajungle atrunk atusks aears agroup aplants ~agrass azoo strong clever liked ~cute ~aride ~awork aendanger awrinkly film disney ~danger ~afloppy
+an elephant | 5 | s6 -furry gray asavanna africa asia ~india ~ajungle atrunk atusks bigears agroup aplants ~agrass azoo strong clever liked ~cute ~aride ~awork aendanger awrinkly film disney ~danger ~afloppy
 a giraffe | 5 | s6 asavanna africa aneck aplants azoo yellow brown aspots ~horns ahooves ~noise ~agroup ~cute liked ~atongue ~orange ~film alonglegs
 a lion | 5 | s5 catk asavanna africa amane ameat aroar yellow ~brown danger scary strong ~fast agroup azoo disney ~aendanger ~abigteeth ~orange ~gold ~book liked film apaws
 a tiger | 5 | s5 catk asia india ~china ~russia ~ajungle ~tropic forest astripes orange black white ameat aroar danger scary strong ~fast azoo aendanger liked book film ~water ~night ~abigteeth apaws
@@ -199,7 +197,7 @@ a jaguar | 3 | s4 catk latin ajungle aspots yellow ~orange ameat danger scary ~a
 a black panther / panther | 3 | s4 catk black ajungle ameat danger scary ~night azoo book ~film ~latin ~asia ~africa atrees apaws
 a snow leopard | 3 | s4 catk mountain snow asia ~china ~india aspots white gray aendanger ameat azoo ~apurr apaws
 a cougar / mountain lion / puma | 3 | s4 catk us ~canada ~latin mountain forest anaforest brown yellow ameat danger scary ~night ~desert ~azoo ~apurr ~fast apaws
-a lynx / bobcat | 3 | s3 catk forest ~snow ~canada ~nordic ~europe ~russia gray brown ~aspots ~aears ameat ~night us ~azoo anaforest ~apurr apaws
+a lynx / bobcat | 3 | s3 catk forest ~snow ~canada ~nordic ~europe ~russia gray brown ~aspots ~bigears ameat ~night us ~azoo anaforest ~apurr apaws
 an ocelot | 1 | s3 catk latin ajungle aspots yellow ameat night ~apurr apaws
 a hyena | 3 | s4 ~dogk africa asavanna aspots brown ameat acarrion agroup scary ~danger night film disney ~funny noise azoo ~abigteeth apaws
 a hippopotamus / hippo | 4 | s5-6 asavanna africa ariver -furry gray ~pink ~brown danger aplants agrass agroup azoo ~cute ~funny ~atusks abigteeth ~strong ~aendanger ~ahooves ~aroar ~scary ~film
@@ -219,13 +217,13 @@ a gibbon | 2 | s3 apek asia ajungle atrees -tail ~ahang noise aplants azoo aenda
 a howler monkey | 2 | s3 apek latin ajungle atrees black brown noise ahowl agroup aplants ~aroar
 a snow monkey / Japanese macaque | 2 | s3 apek japan snow mountain gray brown red agroup
 a lemur | 3 | s2-3 ~apek africa ajungle astripes gray black white film cute ~night agroup aplants ~azoo aendanger atrees ~abugs ~apaws
-an aye-aye | 1 | s2-3 ~apek africa ajungle atrees night aears brown black aendanger ~scary abugs
+an aye-aye | 1 | s2-3 ~apek africa ajungle atrees night bigears brown black aendanger ~scary abugs
 a tarsier | 1 | s1 ~apek asia ajungle night brown abugs cute atrees
 a slow loris | 2 | s2 ~apek asia ajungle atrees night aslow brown avenom cute aendanger
 a sloth | 4 | s3 ajungle latin aslow ahang brown aplants cute liked ~tail ~noise film ~funny ~azoo atrees ~soft ~apaws
-a koala | 4 | s2-3 aus apouch gray aplants cute liked soft ~bearish -tail azoo ~aendanger ~night atrees ~aears ~aslow ~forest ~apaws
-a kangaroo | 5 | s4-5 aus apouch ajump brown ~gray agroup agrass ~atwolegs ~legs4 fast ~strong azoo liked ~desert legs ~aears ~cute ~apaws ~alonglegs
-a wallaby | 3 | s3 aus apouch ajump brown gray agrass ~legs4 cute legs ~azoo ~aears ~apaws
+a koala | 4 | s2-3 aus apouch gray aplants cute liked soft ~bearish -tail azoo ~aendanger ~night atrees ~bigears ~aslow ~forest ~apaws
+a kangaroo | 5 | s4-5 aus apouch ajump brown ~gray agroup agrass ~atwolegs ~legs4 fast ~strong azoo liked ~desert legs ~bigears ~cute ~apaws ~alonglegs
+a wallaby | 3 | s3 aus apouch ajump brown gray agrass ~legs4 cute legs ~azoo ~bigears ~apaws
 a wombat | 3 | s3-4 aus apouch aunder brown gray aplants ~tail cute ~night ~strong apaws
 a Tasmanian devil | 3 | s3 aus apouch black ameat acarrion noise scary comic tv aendanger night ~azoo ~abigteeth ~smell apaws
 a quokka | 2 | s3 aus apouch brown aplants cute ~night ~funny liked ~apaws
@@ -277,7 +275,7 @@ a tapir | 2 | s4-5 latin asia ajungle ~atrunk black white ~brown ~ariver aplants
 an anteater | 3 | s4 latin ~ajungle atongue abugs brown gray long ~azoo ~forest ~tropic ~apaws
 an armadillo | 3 | s3 aarmor us ~mexico latin ~desert gray brown aunder ~ashell ~round ~night ~azoo abugs -furry ~apaws
 a pangolin | 2 | s2-3 aarmor ascales africa asia brown abugs atongue aendanger ~round ~azoo -furry ~apaws
-an aardvark | 2 | s4 africa aunder abugs atongue aears night brown gray ~tv ~book ~azoo ~apaws
+an aardvark | 2 | s4 africa aunder abugs atongue bigears night brown gray ~tv ~book ~azoo ~apaws
 a red panda | 3 | s3 asia mountain forest red orange astripes cute aplants aendanger ~film azoo atrees ~soft ~redhair apaws ~china
 a giant panda / panda | 5 | s4-5 bearish china asia mountain forest black white aplants aendanger azoo cute liked film ~soft ~tail ~noise ~strong apaws
 a polar bear | 5 | s5 bearish aarctic snow white sea water ameat danger scary strong aendanger azoo ~canada ~nordic ~russia ~cute ~ahibern ~tail ~afisheat ~abigteeth ~aroar ~winter liked apaws
@@ -287,7 +285,7 @@ a wolf | 5 | s4 dogk forest anaforest ~snow ~mountain gray ~white ~black ahowl a
 a coyote | 3 | s3 dogk us desert ~anaforest gray brown night ameat ~street ~apest comic tv ~acarrion ~abark ahowl ~fast apaws ~mexico
 a fox / red fox | 4 | s3 dogk forest anaforest ~garden ~farm ~street orange red white clever ameat aunder ~night ~ahunted ~uk book tale film ~cute ~liked ~soft ~game ~redhair fast apaws
 an arctic fox | 3 | s2-3 dogk aarctic snow white ~gray acolor ameat cute ~canada ~nordic ~azoo ~soft ~winter apaws
-a fennec fox | 2 | s2 dogk desert africa aears ~yellow ~brown cute night ~abugs ~apet ~azoo apaws
+a fennec fox | 2 | s2 dogk desert africa bigears ~yellow ~brown cute night ~abugs ~apet ~azoo apaws
 a dingo | 3 | s3 dogk aus orange ~yellow brown ameat ~ahowl ~desert ~agroup apaws
 a jackal | 2 | s3 dogk africa ~asia ~egypt desert ~asavanna brown ameat acarrion ahowl night apaws
 a walrus | 3 | s5 aarctic snow sea water aflippers atusks brown -legs4 ~legs -tail ~beard -furry agroup ~awrinkly ~canada ~azoo ~aocean ~danger ~strong
@@ -309,30 +307,30 @@ a Tasmanian tiger / thylacine | 2 | s3-4 ~dogk apouch aus astripes brown yellow 
 @ animal mammal dogk legs4 tail furry apaws nature noise old1000 adogbreed apet ~home ~street ~pricey liked
 a Labrador retriever / Labrador / lab | 4 | s4 yellow black brown ~uk adoghunt afloppy ~ariver ~awork clever cute ~awebbed ~soft ~water ~canada
 a golden retriever | 3 | s4 ~gold yellow ~orange adoghunt afloppy ~alonghair soft clever cute ~awork ~uk
-a German shepherd / Alsatian | 4 | s4 de adogguard adogherd brown black clever strong ~danger ~scary ~crime ~film ~tv ~aears
+a German shepherd / Alsatian | 4 | s4 de adogguard adogherd brown black clever strong ~danger ~scary ~crime ~film ~tv ~bigears
 a poodle | 4 | s2-4 fr ~de acurly white black ~gray ~brown clever ~fashion ~alapdog cute ~soft ~adoghunt ~afloppy
 a bulldog / English bulldog | 3 | s3-4 uk awrinkly white brown ~strong ~funny ~us ~cute
-a French bulldog / Frenchie | 3 | s2-3 fr ~awrinkly aears black white brown cute ~funny
+a French bulldog / Frenchie | 3 | s2-3 fr ~awrinkly bigears black white brown cute ~funny
 a beagle | 3 | s3 adoghunt afloppy brown white black ~ahowl comic tv cute ~uk
 a dachshund / wiener dog | 3 | s2-3 de long adoghunt afloppy brown black ~funny ~aunder cute
-a Chihuahua | 4 | s1-2 mexico alapdog aears brown ~black ~white ~yellow film ~funny cute
+a Chihuahua | 4 | s1-2 mexico alapdog bigears brown ~black ~white ~yellow film ~funny cute
 a pug | 3 | s2-3 awrinkly acurltail brown ~yellow black ~funny cute ~film ~alapdog ~china
 a Siberian husky / husky | 3 | s4 russia snow awork gray white black ahowl ~acurltail ~us ~canada strong ~fast ~agroup ~winter ~sport
 an Alaskan malamute / malamute | 1 | s4 us snow awork gray white black ~ahowl ~acurltail strong
 a Dalmatian | 4 | s4 aspots white black film disney ~europe ~fast afloppy
 a Rottweiler | 3 | s4 adogguard black brown strong ~danger ~scary afloppy ~cute ~de
-a Doberman | 3 | s4 adogguard black brown strong ~danger ~scary aears fast ~long ~de
+a Doberman | 3 | s4 adogguard black brown strong ~danger ~scary bigears fast ~long ~de
 a boxer | 3 | s4 brown ~white ~awrinkly strong ~funny ~adogguard ~de
 a Great Dane | 3 | s4-5 black ~gray ~white ~aspots comic tv film strong ~afloppy ~adogguard ~alonglegs ~de ~nordic
 a Saint Bernard | 3 | s4-5 mountain snow brown white awork film strong soft ~afloppy ~winter ~de
 a border collie | 3 | s3-4 adogherd farm black white clever fast ~alonghair ~uk
-a corgi / Welsh corgi | 3 | s3 uk adogherd aears orange brown white ~long cute ~rule
+a corgi / Welsh corgi | 3 | s3 uk adogherd bigears orange brown white ~long cute ~rule
 a Yorkshire terrier / Yorkie | 3 | s1-2 uk alapdog alonghair brown gray ~gold cute ~fashion ~soft
 a shih tzu | 3 | s2-3 alonghair ~alapdog white brown ~gold cute ~afloppy soft ~china acurltail
 a Pomeranian | 3 | s1-2 ~russia alapdog acurltail orange soft cute ~alonghair ~de
 a greyhound | 3 | s4 fast sport gray ~long ~adoghunt ~brown ~black ~alonglegs ~uk
-a basset hound | 3 | s3-4 afloppy aears adoghunt brown white black ~awrinkly ~aslow ~funny ~long ~fr
-a bloodhound | 3 | s4 ~nl adoghunt afloppy aears awrinkly brown ~crime ~adogguard ~uk
+a basset hound | 3 | s3-4 afloppy bigears adoghunt brown white black ~awrinkly ~aslow ~funny ~long ~fr
+a bloodhound | 3 | s4 ~nl adoghunt afloppy bigears awrinkly brown ~crime ~adogguard ~uk
 a cocker spaniel / spaniel | 3 | s3 ~us adoghunt afloppy ~alonghair brown ~gold film disney cute ~uk
 a chow chow | 3 | s3-4 acurltail ~alonghair orange red brown soft ~bearish ~redhair ~china
 a Shiba Inu | 3 | s3 japan acurltail orange white cute ~funny
@@ -474,8 +472,8 @@ a lionfish | 2 | s1-2 areef aocean avenom astripes red white abright ~danger ~az
 a pufferfish / blowfish | 3 | s1-2 ~aspines avenom ~areef tropic sea ~japan ~eat ~round ~yellow ~brown ~danger ~funny ~film ~azoo aocean ~point
 a seahorse | 4 | s1 sea ~areef ~tropic yellow orange brown ~colorful cute aslow ~acurltail ~apouch -ascales ~aarmor liked ~azoo aocean ~acolor
 a swordfish | 3 | s4-5 aocean point long gray ~blue ~gold fast ~eat ~shop ~ahunted afisheat ~shiny
-a salmon | 4 | s3 ariver sea amigrate eat shop pink gray ~gold ajump ahunted ~alivestock ~canada ~us ~nordic ~shiny ~red
-a tuna | 4 | s4-5 aocean eat shop fast blue gray ~gold agroup ~ahunted ~japan strong afisheat ~amigrate ~shiny
+a salmon / smoked salmon | 4 | s3 ariver sea amigrate eat shop pink gray ~gold ajump ahunted ~alivestock ~canada ~us ~nordic ~shiny ~red ~orange ~hot ~kitchen ~food ~japan seafood ~eatraw cookedf ~baked ~grilled ~fridge ~sliced bigapple healthy ~fancy
+a tuna / a can of tuna | 4 | s4-5 aocean eat shop fast blue gray ~gold agroup ~ahunted ~japan strong afisheat ~amigrate ~shiny ~red ~pink ~smell ~kitchen ~cheap ~food seafood ~eatraw ~inbun ~cookedf ~fridge canned ~sliced ~insalad ~healthy
 a cod | 3 | s3 aocean eat shop gray ~brown ~nordic ~uk ~canada agroup ~ahunted ~afisheat ~shiny
 a herring | 3 | s2 aocean eat shop gold ~gray ~blue agroup ~uk ~ahunted ~shiny ~nl ~nordic
 a sardine | 3 | s1 aocean eat shop gold agroup ~it ~shiny es ~cheap ~round
@@ -503,7 +501,7 @@ a flying fish | 2 | s1-2 aocean ~fly ~wings blue ~gold ~tropic agroup ~shiny
 a jellyfish | 4 | s1-3 aocean -face -legs atentacle asting avenom ~danger clear ~pink ~white ~purple ~blue ~light ~round soft ~moves ~agroup ~scary azoo ~fish
 a box jellyfish | 2 | s2 aocean -face -legs atentacle asting avenom danger aus tropic clear ~moves scary
 an octopus | 5 | s2-4 aocean atentacle ~aeight acolor clever ~legs red ~orange ~brown ~pink soft ~areef ~adeep ~eat ~scary alayeggs ~film ~azoo ameat
-a squid | 4 | s2-3 aocean atentacle ~legs eat ~shop ~white ~pink ~red soft agroup alayeggs ~adeep ~light ~azoo ~ameat ~acolor
+a squid / calamari | 4 | s2-3 aocean atentacle ~legs eat ~shop ~white ~pink ~red soft agroup alayeggs ~adeep ~light ~azoo ~ameat ~acolor ~round ~gold ~hot ~kitchen ~food ~it ~es ~greece ~japan seafood ~crunchy chewy cookedf ~fried ~fingerfood ~holes
 a giant squid | 3 | s6 aocean adeep atentacle ~legs red ~gray scary ~myth ~book alayeggs ~danger
 a cuttlefish | 1 | s2 aocean atentacle acolor brown ~eat ~europe ~clever alayeggs ~azoo
 a nautilus | 1 | s2 aocean ashell atentacle adeep white brown ~astripes ~round alayeggs ~azoo
@@ -522,10 +520,10 @@ a sand dollar | 1 | s1 flat round white -face -legs ~moves aocean
 a barnacle | 2 | s1 ashell -moves -face -legs gray white agroup aocean
 a krill | 2 | s0-1 aocean agroup pink aantarc ~aarctic ~clear ~legs amanyleg ~acrab alayeggs
 a horseshoe crab | 2 | s2-3 ashell ~aarmor tail ~acrab legs amanyleg brown ~us alayeggs ~aocean
-a crab | 4 | s1-3 acrab legs amanyleg ashell red ~orange ~brown eat ~shop ~point ~film ~disney ~areef alayeggs ~aocean ~azoo
+a crab / crab legs | 4 | s1-3 acrab legs amanyleg ashell red ~orange ~brown eat ~shop ~point ~film ~disney ~areef alayeggs ~aocean ~azoo ~round ~white ~hot ~kitchen ~food ~us ~asia seafood shellk cookedf ~fingerfood ~bigapple ~fancy
 a hermit crab | 3 | s1 acrab ~apet ~acage legs amanyleg ashell ~tropic ~orange ~brown alayeggs cute ~azoo ~cheap
-a lobster | 4 | s3 acrab ashell legs amanyleg tail red ~blue ~brown ~green eat ~shop ~us ~canada ~point aocean alayeggs ~azoo
-a shrimp / prawn | 4 | s1 acrab legs amanyleg tail ~ashell eat shop pink ~orange ~gray ~clear agroup ~asia ~areef alayeggs aocean
+a lobster | 4 | s3 acrab ashell legs amanyleg tail red ~blue ~brown ~green eat ~shop ~us ~canada ~point aocean alayeggs ~azoo ~long ~hot ~kitchen ~food ~fr seafood ~dish ~juicy shellk cookedf ~fingerfood bigapple fancy
+a shrimp / prawn / prawns | 4 | s1 acrab legs amanyleg tail ~ashell eat shop pink ~orange ~gray ~clear agroup ~asia ~areef alayeggs aocean ~white ~hot ~kitchen ~cheap ~liked ~food ~aus seafood ~peeled ~shellk cookedf ~fried ~grilled ~frozenf ~fridge ~fingerfood ~bbq
 a crayfish / crawfish | 2 | s1-2 acrab -sea ariver ~ashell legs amanyleg tail eat us red brown alayeggs
 @ animal insect asixlegs legs nature old1000 alayeggs
 an ant | 5 | s1 aqueen garden ~forest ~home ~apest black ~red ~brown strong ~asting film daily aunder ~ametamorph ~aclimbwall ~street ~tale
@@ -537,8 +535,8 @@ a hornet | 3 | s1-2 fly wings asting aqueen abuzz yellow ~orange brown black ast
 a butterfly | 5 | s1 fly wings abfly colorful abright ametamorph garden aplants liked cute summer ~orange ~yellow ~blue ~white ~aspots ~forest
 a monarch butterfly / monarch | 3 | s1 fly wings abfly orange black abright amigrate ametamorph us mexico ~canada garden aplants ~avenom ~aendanger
 a moth | 3 | s1 fly wings abfly night brown gray ~white ametamorph ~home ~apest ~furry ~anaforest ~garden ~forest
-a caterpillar | 4 | s1 -wings ~asixlegs ~amanyleg long green ~colorful aplants ~soft garden ~aweb book ~astripes ~furry ~aslow ~abfly -alayeggs cute ~atrees ametamorph
-a silkworm | 2 | s1 -wings aweb ametamorph white china ~asia aplants ~farm ~awork ~abfly -alayeggs ~fashion
+a caterpillar | 4 | s1 -wings ~asixlegs ~amanyleg long green ~colorful aplants ~soft garden ~webs book ~astripes ~furry ~aslow ~abfly -alayeggs cute ~atrees ametamorph
+a silkworm | 2 | s1 -wings webs ametamorph white china ~asia aplants ~farm ~awork ~abfly -alayeggs ~fashion
 a ladybug / ladybird | 4 | s1 fly wings abeetle red black aspots round garden cute liked abugs ametamorph ~shiny ~ahibern ~agroup abright ~aclimbwall
 a firefly / lightning bug | 4 | s1 fly wings ~abeetle light night summer ~garden ~forest ~us ~agroup black ~yellow liked cute ametamorph ~anaforest
 a beetle | 3 | s1 ~fly ~wings abeetle black ~brown ~shiny garden forest ~home ametamorph ~apest ~aarmor ~strong
@@ -565,10 +563,10 @@ an aphid | 1 | s0-1 garden green aplants ~apest agroup ~wings
 a silverfish | 1 | s0-1 apest gray shiny ~bath ~night ~home
 a maggot | 2 | s0-1 -legs -asixlegs white soft acarrion ametamorph ~smell ~farm -alayeggs
 @ animal insect aeight legs nature old1000 alayeggs
-a spider | 5 | s1 aweb home ~garden black brown ~avenom scary halloween ~night abugs ameat ~aclimbwall ~furry book -noise ~danger ~forest ~alonglegs
+a spider | 5 | s1 webs home ~garden black brown ~avenom scary halloween ~night abugs ameat ~aclimbwall ~furry book -noise ~danger ~forest ~alonglegs
 a tarantula | 3 | s2 furry brown black ~latin ~desert ~ajungle ~tropic scary ~avenom ~apet ~acage halloween ~night ameat ~azoo ~aunder abugs
-a black widow | 3 | s1 aweb black red avenom danger scary ~us ~shiny ~halloween ~garden ~home abugs
-a daddy longlegs | 3 | s1 long ~aweb home garden brown gray ~abugs alonglegs
+a black widow | 3 | s1 webs black red avenom danger scary ~us ~shiny ~halloween ~garden ~home abugs
+a daddy longlegs | 3 | s1 long ~webs home garden brown gray ~abugs alonglegs
 a scorpion | 4 | s1-2 asting avenom danger scary desert ~africa ~mideast ~mexico ~egypt brown black ~yellow tail point ~night ameat ~aunder abugs
 a tick | 3 | s0-1 ablood apest forest ~garden brown black ~danger ~round ~anaforest
 @ animal nature old1000 legs

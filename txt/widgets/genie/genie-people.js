@@ -37,7 +37,6 @@ inventor | {Is} known for inventing something? | invention invent build
 discoverer | {Is} known for a great discovery in science? | discovery theory found
 mathematician | {Is} known for mathematics? | math numbers geometry
 electricity | {Does} have to do with electricity? | electric current power
-computing | {Does} have to do with computers or the internet? | computer software internet tech
 vehiclemaker | {Is} known for cars, trains, ships or planes? | car automobile engine motor
 aviator | {Is} known for flying airplanes? | pilot plane flight aviation
 medic | {Was} a doctor or a nurse? | medicine hospital doctor nurse
@@ -56,7 +55,7 @@ impressionist | {Is} an Impressionist painter? | impressionism
 ballet | {Does} have to do with ballet? | ballet dancers
 oldcomposer | Did {they} write classical music? | composer symphony classical
 operas | Did {they} write operas? | opera
-pianist | {Is} known for playing the piano? | piano pianist keyboard
+pianist | {Is} known for playing the piano or the keyboard? | piano pianist keyboard | in.stars
 = Faith and thought
 founderfaith | Did {they} found a religion or a church? | religion founder
 saint | {Is} a saint? | saint holy church
@@ -253,12 +252,12 @@ Andrew Carnegie | 3 | man us ~uk money richest beard aged ~school ~usny photo er
 J. P. Morgan | 3 | man us money richest beard ~fnjohn usny photo era3 ~era4 -old1000 old1900 -modern fame1950
 Cornelius Vanderbilt | 2 | man us money richest ~vehiclemaker ~sea ~beard aged usny photo era3 -old1000 -old1900 -modern fame1850 fame1950
 Walt Disney | 5 | man us director film disney mickeymaker cartoonist ~comic namedbrand beard ~kids liked uscalif photo era4 -old1000 -old1900 -modern fame1950
-Steve Jobs | 5 | man us computing ~inventor ~richest glasses ~beard ~liked uscalif photo era4 -old1000 -old1900 -modern
-Steve Wozniak | 3 | man us computing inventor beard ~liked uscalif photo era4 -old1000 -old1900 -modern living
-Bill Gates | 5 | man us computing richest glasses fnwilliam ~liked ~money photo era4 -old1000 -old1900 -modern living
-Mark Zuckerberg | 4 | man us computing richest ~money ~usboston uscalif ~darkhair photo era5 -old1000 -old1900 modern living
-Jeff Bezos | 4 | man us stores ~computing richest bald ~astronaut ~space ~money photo ~era4 ~era5 -old1000 -old1900 -modern living
-Elon Musk | 5 | man us ~africa ~canada vehiclemaker space ~computing richest ~liked ~inventor ~electricity ~money ~uscalif photo era5 -old1000 -old1900 -modern living
+Steve Jobs | 5 | man us netq ~inventor ~richest glasses ~beard ~liked uscalif photo era4 -old1000 -old1900 -modern
+Steve Wozniak | 3 | man us netq inventor beard ~liked uscalif photo era4 -old1000 -old1900 -modern living
+Bill Gates | 5 | man us netq richest glasses fnwilliam ~liked ~money photo era4 -old1000 -old1900 -modern living
+Mark Zuckerberg | 4 | man us netq richest ~money ~usboston uscalif ~darkhair photo era5 -old1000 -old1900 modern living
+Jeff Bezos | 4 | man us stores ~netq richest bald ~astronaut ~space ~money photo ~era4 ~era5 -old1000 -old1900 -modern living
+Elon Musk | 5 | man us ~africa ~canada vehiclemaker space ~netq richest ~liked ~inventor ~electricity ~money ~uscalif photo era5 -old1000 -old1900 -modern living
 Warren Buffett | 3 | man us money richest glasses aged photo era4 -old1000 -old1900 -modern ?living
 Sam Walton | 2 | man us stores ~namedbrand ~richest ~money ~hat photo era4 -old1000 -old1900 -modern
 Ray Kroc | 3 | man us food photo era4 -old1000 -old1900 -modern
@@ -269,7 +268,7 @@ Levi Strauss | 2 | man us ~de fashion namedbrand beard uscalif photo era3 -old10
 Enzo Ferrari | 3 | man it vehiclemaker namedbrand ~sport glasses aged photo era4 -old1000 old1900 -modern fame1950
 Soichiro Honda | 1 | man japan vehiclemaker namedbrand photo era4 -old1000 -old1900 -modern ~fame1950
 Karl Benz | 2 | man de inventor vehiclemaker namedbrand -business beard photo era3 era4 -old1000 old1900 -modern fame1950
-Jack Ma | 2 | man china stores ~computing richest ~money darkhair photo era5 -old1000 -old1900 -modern living
+Jack Ma | 2 | man china stores ~netq richest ~money darkhair photo era5 -old1000 -old1900 -modern living
 Richard Branson | 3 | man uk ~vehiclemaker ~aviator ~astronaut ~space beard ~blond photo era4 -old1000 -old1900 -modern living
 Howard Hughes | 2 | man us aviator director film richest ~inventor ~vehiclemaker ~money uscalif ~beard photo era4 -old1000 -old1900 -modern fame1950
 P. T. Barnum | 3 | man us ~funny ~party ~usny photo era3 -old1000 -old1900 -modern fame1850 fame1950
@@ -311,10 +310,10 @@ Johannes Gutenberg | 3 | man de inventor ~read ~book beard ~clever era2 -old1000
 Eli Whitney | 2 | man us inventor farm era2 era3 -old1000 -old1900 -modern c1700s fame1850 fame1950
 George Washington Carver | 3 | man us inventor farm food nature fngeorge liked aged ~beard photo era3 era4 -old1000 old1900 -modern fame1950
 J. Robert Oppenheimer / Robert Oppenheimer | 3 | man us worldwar2 war hat ~film photo era4 -old1000 -old1900 -modern fame1950
-Alan Turing | 3 | man uk mathematician computing worldwar2 onbanknote ~film darkhair photo era4 -old1000 -old1900 -modern fame1950
-Ada Lovelace | 3 | woman uk mathematician computing darkhair photo era3 -old1000 -old1900 -modern fame1850 fame1950
-Tim Berners-Lee | 2 | man uk inventor computing photo era4 -old1000 -old1900 -modern living
-Grace Hopper | 1 | woman us computing ~inventor ~glasses aged ~war ~soldier photo era4 -old1000 -old1900 -modern ~fame1950
+Alan Turing | 3 | man uk mathematician netq worldwar2 onbanknote ~film darkhair photo era4 -old1000 -old1900 -modern fame1950
+Ada Lovelace | 3 | woman uk mathematician netq darkhair photo era3 -old1000 -old1900 -modern fame1850 fame1950
+Tim Berners-Lee | 2 | man uk inventor netq photo era4 -old1000 -old1900 -modern living
+Grace Hopper | 1 | woman us netq ~inventor ~glasses aged ~war ~soldier photo era4 -old1000 -old1900 -modern ~fame1950
 Katherine Johnson | 2 | woman us mathematician space glasses aged ~film photo era4 -old1000 -old1900 -modern
 Carl Sagan | 3 | man us space tv ~writer photo era4 -old1000 -old1900 -modern
 Neil deGrasse Tyson | 3 | man us space tv beard photo era5 -old1000 -old1900 -modern living

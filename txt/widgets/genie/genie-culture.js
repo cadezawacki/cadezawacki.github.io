@@ -20,7 +20,7 @@ ktime | {Is} a span of time, or a time of the day or the year? | clock calendar 
 kdance | {Is} a dance? | dancing steps
 kgenre | {Is} a kind of music? | genre style
 = When it began
-y1950 | {Was} around before 1950? | old history decade year
+y1950 | {Was} already around before 1950? | old history decade year classic black and white age | in.figures
 y1990 | {Was} around before 1990? | decade year
 y2000 | {Was} around before 2000? | decade year new
 = Films, shows and books
@@ -30,7 +30,7 @@ frombook | {Is} based on a book? | novel adaptation
 truestory | {Is} based on true events? | real history
 sadw | {Is} sad? | cry tragic tears | fuzzy
 musicalw | {Is} full of songs? | singing musical
-futureset | {Is} set in the future? | science fiction sci-fi
+futureset | {Does} have to do with the future? | science fiction sci-fi | in.legends
 pastset | {Is} set long ago? | history period old times
 nycset | {Is} set in New York? | city manhattan
 islandset | {Is} set on an island? | sea shipwreck
@@ -44,8 +44,7 @@ shipin | Is there a ship or a boat in {it}? | sail sea boat pirate
 dinosin | Are there dinosaurs in {it}? | dinosaur
 aliensin | Are there aliens in {it}? | space creatures extraterrestrial
 superw | {Is} about superheroes? | marvel dc powers
-timetravel | {Does} have time travel in {it}? | past future machine
-pixarw | {Was} made by Pixar? | animation studio
+timetravel | {Does} have to do with time travel? | past future machine time | in.legends
 schoolread | Do students often have to read {it} in school? | class assigned classic
 reality | {Is} a reality show, a contest or a game show? | competition quiz
 = Music
@@ -55,11 +54,10 @@ rapm | {Is} hip-hop or rap? | rapper beats
 classicm | {Is} classical music? | orchestra symphony composer
 dancefloor | Do people dance to {it}? | party club disco
 fewmem | Are there only two or three of them? | duo trio members
-korean | Do you link {it} with Korea? | korean seoul k-pop
+korean | Do you link {it} with Korea? | korean seoul k-pop | in.stars
 = Pictures
 portrait | {Does} show one person? | portrait face
 = Video games
-nintendog | {Is} from Nintendo? | mario console switch
 shooter | Do you shoot in {it}? | guns shooting
 mplayer | Do people play {it} with others over the internet? | multiplayer online
 faceq | Can you see {it} on somebody's face? | look expression
@@ -107,12 +105,10 @@ goalsp | Do players score by getting a ball or a puck into a goal? | goal net
 indoorsp | {Is} usually done indoors? | gym hall
 judgedsp | {Is} scored by judges? | points marks
 boardsp | Do you stand on a board? | surf skate
-aimsp | Do you aim at a target? | aim
+aimsp | Do you aim at a target? | aim target shoot | in.gear
 = Holidays
 giftsday | Do people give presents then? | gift
 fireworksday | Are there fireworks? | fireworks
-springsea | {Does} have to do with spring? | season march april may
-fallsea | {Does} have to do with fall? | autumn season october november
 = Ideas
 feelgood | {Does} feel good? | happy pleasant nice
 badfeel | {Does} feel bad? | unpleasant hurt
@@ -120,23 +116,23 @@ inhead | {Is} only in your head? | mind thought imagine
 told | Do you tell {it} to somebody? | say speak
 canlose | Can you lose {it}? | lost gone
 bodydo | {Is} something you do with your body? | move action exercise
-numq | {Does} have to do with numbers? | count math
-netq | {Does} have to do with computers or the internet? | online digital
+numq | {Does} have numbers on {it}, or to do with numbers? | count math numbers digits | in.home
+netq | {Does} have to do with computers or the internet? | online digital computer software internet tech | in.people
 = Dances
 pairdance | {Is} danced by two partners? | couple
 `, ents: `
 // ================= Films (decades: before 2000 and since 1976 unless said)
 @ work kfilm one film -touch ~screen y2000 modern us liked
-The Wizard of Oz | 5 | y1950 -modern musicalw music frombook ~book kidhero girlhero magic kids ~scary y1990 ~farm ~tale
+the film The Wizard of Oz / The Wizard of Oz | 5 | y1950 -modern musicalw music frombook ~book kidhero girlhero magic kids ~scary y1990 ~farm ~tale
 Star Wars | 5 | sequel space aliensin war ~futureset ~magic royalw prize ~disney ~kids y1990 ~shipin ~desert ~robot
 Jaws | 2 | -modern frombook ~book sea shipin islandset scary sequel prize summer y1990
 E.T. the Extra-Terrestrial / E.T. | 4 | aliensin kidhero kids sadw prize ~space ~funny y1990 ~famw
 Jurassic Park | 5 | dinosin islandset frombook ~book sequel scary science prize ~kids nature ~tropic
-Titanic | 5 | love sadw shipin sea truestory pastset prize ~girlhero ~snow ~cold
+the film Titanic / Titanic | 5 | love sadw shipin sea truestory pastset prize ~girlhero ~snow ~cold
 The Lion King | 5 | disney drawn animalstar kids musicalw music sadw prize africa royalw sequel nature ~kidhero ~rule ~comic famw ~cute
-Toy Story | 5 | pixarw disney drawn kids funny sequel ~prize ~dinosin ~aliensin ~space ~comic ~cute
+Toy Story | 5 | pixar disney drawn kids funny sequel ~prize ~dinosin ~aliensin ~space ~comic ~cute
 Frozen | 5 | -y2000 disney drawn kids musicalw music royalw girlhero snow winter cold sequel prize ~nordic magic ~pastset ~mountain ~funny ~love ~tale ~comic ~famw ~cute
-Finding Nemo | 5 | -y2000 pixarw disney drawn kids sea animalstar funny sequel prize ~aus ~sadw ~kidhero ~shipin ~cute ~nature ~comic famw
+Finding Nemo | 5 | -y2000 pixar disney drawn kids sea animalstar funny sequel prize ~aus ~sadw ~kidhero ~shipin ~cute ~nature ~comic famw
 The Godfather | 4 | -modern crime frombook ~book prize sequel ~it nycset ~sadw y1990 ~pastset famw ~danger
 Home Alone | 5 | christmas winter snow kidhero funny kids ~crime sequel ~cold famw
 Back to the Future | 4 | timetravel sequel funny ~science y1990 ~pastset ~famw
@@ -145,7 +141,7 @@ Avatar | 4 | -y2000 futureset aliensin space prize sequel nature ~war ~tropic
 The Avengers / Avengers: Endgame / Avengers | 5 | -y2000 superw sequel comic ~aliensin ~timetravel ~disney ~nycset ~space war
 The Dark Knight | 3 | -y2000 superw comic crime sequel prize ~scary night ~war
 Raiders of the Lost Ark / Indiana Jones | 4 | sequel pastset ~egypt prize ~faith y1990 ~desert ~war
-Ghostbusters | 2 | nycset funny ~scary sequel ~magic y1990 ~halloween ~science
+the film Ghostbusters / Ghostbusters | 2 | nycset funny ~scary sequel ~magic y1990 ~halloween ~science
 The Sound of Music | 4 | -modern musicalw music truestory pastset de prize love ~kids mountain ~war y1990 girlhero famw
 Gone with the Wind | 2 | y1950 -modern frombook ~book love war pastset prize sadw girlhero y1990
 Casablanca | 2 | y1950 -modern love war prize africa ~sadw y1990 ~pastset
@@ -153,21 +149,21 @@ Psycho | 3 | -modern scary crime y1990 ~frombook danger
 The Shining | 3 | frombook ~book scary snow winter y1990 ~cold ~mountain
 Grease | 4 | musicalw music love schoolset ~funny ~pastset dances y1990 ~girlhero ~kidhero ~summer ~wheels
 Dirty Dancing | 3 | love dances music ~pastset ~summer girlhero y1990 ~musicalw
-The Terminator | 2 | ~futureset timetravel sequel ~scary y1990 ~war robot danger
+the film The Terminator / The Terminator | 2 | ~futureset timetravel sequel ~scary y1990 ~war robot danger
 Alien (the film) / Alien | 3 | aliensin space scary sequel futureset girlhero y1990 ~shipin
 Pulp Fiction | 2 | crime ~prize ~funny ~danger ~food
 The Shawshank Redemption | 4 | crime frombook ~book ~sadw
 Schindler's List | 3 | war truestory pastset prize sadw ~de ~russia ~frombook danger black white
 Saving Private Ryan | 3 | war pastset prize ~fr sadw ~truestory danger ~sea
 Gladiator | 2 | -y2000 it pastset war prize sadw ~sport ~royalw
-The Incredibles | 4 | -y2000 pixarw disney drawn superw funny kids sequel prize ~war ~comic famw
-Up | 4 | -y2000 pixarw disney drawn sadw funny kids ~latin prize ~tropic ~love ~comic ~kidhero ~cute
-Inside Out | 4 | -y2000 pixarw disney drawn kids girlhero kidhero funny sequel prize ~sadw ~comic famw
-Monsters, Inc. | 4 | -y2000 pixarw disney drawn kids funny sequel ~kidhero ~scary ~comic ~cute
-Cars | 4 | -y2000 pixarw disney drawn kids racingw sequel ~sport fast ~wheels ~funny ~comic ~famw ~cute
-Coco | 4 | -y2000 pixarw disney drawn kids mexico kidhero musicalw music prize ~sadw ~magic ~comic famw
-WALL-E | 3 | -y2000 pixarw disney drawn futureset space love prize kids ~comic robot cute
-Ratatouille | 3 | -y2000 pixarw disney drawn fr food animalstar prize kids funny ~cute ~comic
+The Incredibles | 4 | -y2000 pixar disney drawn superw funny kids sequel prize ~war ~comic famw
+Up | 4 | -y2000 pixar disney drawn sadw funny kids ~latin prize ~tropic ~love ~comic ~kidhero ~cute
+Inside Out | 4 | -y2000 pixar disney drawn kids girlhero kidhero funny sequel prize ~sadw ~comic famw
+Monsters, Inc. | 4 | -y2000 pixar disney drawn kids funny sequel ~kidhero ~scary ~comic ~cute
+Cars | 4 | -y2000 pixar disney drawn kids racingw sequel ~sport fast ~wheels ~funny ~comic ~famw ~cute
+Coco | 4 | -y2000 pixar disney drawn kids mexico kidhero musicalw music prize ~sadw ~magic ~comic famw
+WALL-E | 3 | -y2000 pixar disney drawn futureset space love prize kids ~comic robot cute
+the film Ratatouille / Ratatouille | 3 | -y2000 pixar disney drawn fr food animalstar prize kids funny ~cute ~comic
 Snow White and the Seven Dwarfs | 3 | y1950 -modern disney drawn tale royalw girlhero musicalw music kids magic y1990 ~frombook ~pastset ~love ~comic ~de
 Beauty and the Beast | 4 | disney drawn tale royalw love girlhero musicalw music fr prize kids magic ~frombook ~pastset ~comic
 The Little Mermaid | 4 | disney drawn tale royalw sea girlhero musicalw music love kids magic y1990 ~frombook ~pastset ~shipin ~comic ~nordic
@@ -185,7 +181,7 @@ Pirates of the Caribbean | 4 | -y2000 disney sea shipin magic sequel funny ~lati
 Oppenheimer | 2 | -y2000 truestory pastset war science prize
 Inception | 3 | -y2000 ~crime prize ~futureset ~magic ~danger
 Interstellar | 3 | -y2000 space futureset science ~prize ~sadw ~robot ~famw
-The Karate Kid | 3 | sport kidhero sequel ~japan y1990 ~kids war
+the film The Karate Kid / The Karate Kid | 3 | sport kidhero sequel ~japan y1990 ~kids war
 Space Jam | 3 | sport ~drawn kids funny ~space aliensin comic ~animalstar
 The Princess Bride | 3 | royalw love funny frombook ~book ~magic pastset ~tale y1990
 Jumanji | 3 | ~game ~kidhero funny sequel tropic ~scary magic ~frombook ~kids ~famw
@@ -195,7 +191,7 @@ The Goonies | 3 | kidhero shipin funny ~sea kids y1990 ~famw
 A Christmas Story | 3 | christmas winter snow kidhero funny ~pastset y1990 ~kids famw
 Encanto | 3 | -y2000 disney drawn ~latin magic musicalw music girlhero kids prize ~tropic ~comic famw
 Tangled | 3 | -y2000 disney drawn tale royalw girlhero magic musicalw music kids ~frombook ~pastset ~love ~comic ~de
-The Notebook | 3 | -y2000 love sadw frombook ~book
+the film The Notebook / The Notebook | 3 | -y2000 love sadw frombook ~book
 La La Land | 3 | -y2000 musicalw music love dances prize ~sadw ~girlhero
 Parasite | 2 | -y2000 -us korean asia prize crime ~funny ~money
 Spirited Away | 3 | -y2000 -us drawn japan anime magic kidhero girlhero prize kids ~comic ~famw
@@ -203,15 +199,15 @@ Night at the Museum | 3 | -y2000 funny nycset sequel ~dinosin magic kids ~frombo
 2001: A Space Odyssey | 2 | -modern space futureset science ~uk y1990 ~frombook robot
 Ben-Hur | 1 | -modern pastset ~it prize ~faith racingw ~sport y1990 ~frombook
 Fantasia | 2 | y1950 -modern disney drawn music classicm kids magic y1990 ~musicalw ~dinosin ~comic
-Forrest Gump | 2 | love sadw ~pastset prize ~sport ~war ~funny ~frombook
+the film Forrest Gump / Forrest Gump | 2 | love sadw ~pastset prize ~sport ~war ~funny ~frombook
 Rocky | 4 | ~modern sport sequel prize y1990 war
-Mary Poppins | 3 | -modern disney musicalw music magic ~book kids uk ~drawn y1990 frombook ~pastset girlhero famw
+the film Mary Poppins / Mary Poppins | 3 | -modern disney musicalw music magic ~book kids uk ~drawn y1990 frombook ~pastset girlhero famw
 // ================= TV shows
 @ work kshow one tv -touch ~screen y2000 modern us liked
 The Simpsons | 5 | drawn funny yellow comic ~kids ~film y1990 ~disney famw kidhero ~nightj
 Friends | 5 | funny love nycset prize ~food
 Seinfeld | 4 | funny nycset y1990 prize ~food
-The Office | 4 | -y2000 funny ~uk prize office ~love
+the show The Office / The Office | 4 | -y2000 funny ~uk prize office ~love
 Game of Thrones | 4 | -y2000 frombook ~book magic war royalw ~pastset ~scary ~uk rule ~famw
 Breaking Bad | 4 | -y2000 crime science desert prize ~money ~famw ~danger
 Stranger Things | 4 | -y2000 kidhero scary ~pastset ~magic ~schoolset ~famw ~aliensin ~danger
@@ -238,7 +234,7 @@ Lost | 2 | -y2000 islandset ~scary ~magic ~sadw ~timetravel ~tropic ~danger ~shi
 The X-Files | 2 | aliensin scary crime ~science ~detective ~prize ~danger ~futureset
 The Sopranos | 3 | crime prize ~it famw ~food ~money ~danger
 Downton Abbey | 1 | -y2000 -us uk pastset ~love ~prize famw ~royalw ~money
-The Crown | 2 | -y2000 -us uk royalw truestory pastset rule prize girlhero famw
+the show The Crown / The Crown | 2 | -y2000 -us uk royalw truestory pastset rule prize girlhero famw
 Modern Family | 3 | -y2000 funny prize famw ~kidhero ~love
 How I Met Your Mother | 3 | -y2000 funny love nycset ~food ~sadw
 Glee | 1 | -y2000 schoolset musicalw music ~school ~sings ~love ~prize
@@ -273,11 +269,11 @@ The Chronicles of Narnia / The Lion, the Witch and the Wardrobe | 3 | -modern uk
 Alice's Adventures in Wonderland / Alice in Wonderland | 4 | old1900 y1950 -modern uk magic girlhero kidhero royalw kids ~film ~disney y1990 ~schoolread
 The Jungle Book | 3 | old1900 y1950 -modern uk ~india kidhero ~animalstar ~film ~disney tropic kids y1990 ~nature
 Treasure Island | 3 | old1900 y1950 -modern uk shipin sea islandset pastset kidhero ~film y1990 ~kids
-Moby-Dick | 2 | old1900 y1950 -modern us shipin sea schoolread sadw pastset y1990
+the book Moby-Dick / Moby-Dick | 2 | old1900 y1950 -modern us shipin sea schoolread sadw pastset y1990
 Pride and Prejudice | 3 | old1900 y1950 -modern uk love girlhero schoolread pastset y1990 famw
 Romeo and Juliet | 5 | old1900 y1950 -modern uk love sadw it schoolread pastset ~read ~film y1990 ~girlhero
-Hamlet | 3 | old1900 y1950 -modern uk royalw sadw nordic schoolread pastset ~read y1990 ~rule famw
-Macbeth | 3 | old1900 y1950 -modern uk royalw ~magic sadw schoolread pastset ~scary ~read y1990 ~rule
+the play Hamlet / Hamlet | 3 | old1900 y1950 -modern uk royalw sadw nordic schoolread pastset ~read y1990 ~rule famw
+the play Macbeth / Macbeth | 3 | old1900 y1950 -modern uk royalw ~magic sadw schoolread pastset ~scary ~read y1990 ~rule
 A Midsummer Night's Dream | 2 | old1900 y1950 -modern uk magic love funny ~greece pastset ~read y1990 royalw schoolread
 The Great Gatsby | 3 | y1950 -modern us love money sadw ~nycset schoolread pastset y1990
 To Kill a Mockingbird | 3 | -modern us crime schoolread kidhero prize pastset y1990 ~sadw ~girlhero
@@ -360,18 +356,18 @@ Girl with Balloon | 2 | -old1900 -y1950 -y2000 s3 flat uk red ~love ~street port
 the Discobolus / the discus thrower | 1 | old1000 s4 stone greece sport portrait ~man y1990 pricey ~white
 // ================= Video games
 @ work kvgame one game toy -touch ~screen ~electric ~netq ~drawn ~noise modern liked
-Super Mario Bros. | 5 | y2000 nintendog japan anime ~kids royalw red y1990 ~dinosin ~it
+Super Mario Bros. | 5 | y2000 nintendo japan anime ~kids royalw red y1990 ~dinosin ~it
 Tetris | 5 | y2000 russia blockbuild colorful y1990
 Minecraft | 5 | blockbuild mplayer kids nordic ~scary
 Fortnite | 4 | shooter mplayer ~islandset ~kids ~war ~funny ~dances
-The Legend of Zelda | 4 | y2000 nintendog japan anime magic royalw sequel y1990
-Pokémon / Pokémon games | 5 | y2000 nintendog japan anime kids ~animalstar sequel tv ~film comic cute ~kidhero ~mplayer ~magic ~drawn
+The Legend of Zelda | 4 | y2000 nintendo japan anime magic royalw sequel y1990
+Pokémon / Pokémon games | 5 | y2000 nintendo japan anime kids ~animalstar sequel tv ~film comic cute ~kidhero ~mplayer ~magic ~drawn
 Grand Theft Auto / GTA | 4 | y2000 shooter crime ~uk ~racingw ~mplayer ~street
 Call of Duty | 2 | shooter mplayer sequel war ~danger
 Halo (the game) / Halo | 3 | shooter space aliensin futureset mplayer sequel war
 The Sims | 3 | ~kids ~famw ~home
-Animal Crossing | 3 | nintendog japan anime animalstar kids ~islandset cute ~mplayer ~nature
-Mario Kart | 4 | y2000 nintendog japan anime racingw mplayer kids ~royalw ~wheels fast
+Animal Crossing | 3 | nintendo japan anime animalstar kids ~islandset cute ~mplayer ~nature
+Mario Kart | 4 | y2000 nintendo japan anime racingw mplayer kids ~royalw ~wheels fast
 Angry Birds | 2 | ~daily cheap nordic ~kids funny animalstar ~shooter ~cute
 Candy Crush | 3 | ~daily cheap food colorful ~uk ~cute
 Pong | 2 | y2000 -modern sport y1990
@@ -381,14 +377,14 @@ Mortal Kombat | 2 | y2000 scary war ~danger ~magic mplayer ~fightsp
 FIFA / EA Sports FC | 3 | y2000 sport mplayer
 Roblox | 4 | mplayer kids ~daily ~blockbuild
 Among Us | 3 | space mplayer ~daily ~crime ~aliensin ~kids
-Wii Sports | 3 | nintendog japan sport ~kids ~anime
+Wii Sports | 3 | nintendo japan sport ~kids ~anime
 World of Warcraft | 1 | magic mplayer war
 Red Dead Redemption | 1 | shooter pastset ~mplayer
 The Last of Us | 2 | shooter scary sadw tv
 Final Fantasy | 1 | y2000 japan anime magic sequel y1990
 Guitar Hero | 2 | music rockm
 Dance Dance Revolution | 2 | y2000 japan dances music dancefloor anime
-Pokémon GO | 3 | ~daily cheap ~japan ~anime ~nintendog ~travel ~street ~garden
+Pokémon GO | 3 | ~daily cheap ~japan ~anime ~nintendo ~travel ~street ~garden
 Doom | 1 | y2000 shooter scary ~space ~war ~danger ~electric
 // ================= Board games, card games and games of players
 @ work kbgame game toy touch old1900 y1950 y2000 liked
@@ -401,7 +397,7 @@ Candy Land | 3 | -old1900 ~one boardg kids food colorful y1990 s3 ~flat ~paper ~
 Chutes and Ladders / Snakes and Ladders | 3 | ~one boardg diceg kids india y1990 s3 ~flat ~paper ~home
 Trivial Pursuit | 2 | -old1900 -y1950 modern ~one boardg diceg ~school clever canada y1990 s3 ~flat ~paper
 Risk | 2 | -old1900 -y1950 ~one boardg diceg war y1990 s3 ~flat ~paper
-Battleship | 3 | -old1900 ~y1950 ~one twop war sea shipin y1990 ~boardg s3 ~plastic gray ~kids
+the game Battleship / Battleship | 3 | -old1900 ~y1950 ~one twop war sea shipin y1990 ~boardg s3 ~plastic gray ~kids
 Connect Four | 3 | -old1900 -y1950 ~one twop plastic kids red yellow y1990 ~boardg s3 blue ~home
 Jenga | 3 | -old1900 -y1950 modern ~one wood blockbuild y1990 s3 brown ~home ~kids
 Twister | 3 | -old1900 -y1950 ~one party colorful kids y1990 s3 ~plastic ~flat ~home ~funny bodydo
@@ -411,7 +407,6 @@ solitaire | 2 | -one cardg ~electric ~screen y1990 ~royalw ~netq s2 flat ~paper
 blackjack | 3 | -one cardg money y1990 ~royalw s2 flat ~paper ~held numq ~crime
 Yahtzee | 2 | -old1900 -y1950 ~one diceg y1990 ~numq s2-3 ~home
 backgammon | 1 | old1000 -one boardg diceg twop mideast y1990 s3 ~flat ~wood
-dominoes | 3 | -one ~china black white y1990 s2 ~wood ~home
 mahjong | 1 | -one china asia y1990 s3
 Go / the game of Go | 1 | old1000 -one boardg twop china japan black white clever y1990 s3 ~flat ~wood
 Operation (the game) / Operation | 2 | -old1900 -y1950 ~one health kids electric noise y1990 ~boardg s3 ~plastic ~red ~home
@@ -484,9 +479,8 @@ Tiffany & Co. | 1 | old1900 y1950 luxb fashion us blue love pricey y1990 ~deco
 IKEA | 2 | y1950 shopb nordic blue yellow home y1990
 Walmart | 4 | -modern shopb us blue yellow y1990 ~clothesb
 Target (the store) / Target | 3 | -modern shopb us red white y1990 ~clothesb
-Lego | 4 | y1950 -modern toy blockbuild kids nordic red yellow liked y1990 ~plastic ~home ~shop
 Crayola | 2 | y1950 write colorful kids us y1990 ~toy ~home shop ~old1900 yellow green cheap
-Nintendo | 4 | y1950 game toy techb nintendog japan red white y1990 ~old1900 ~kids ~anime
+Nintendo | 4 | y1950 game toy techb nintendo japan red white y1990 ~old1900 ~kids ~anime
 Sony / PlayStation | 3 | y1950 -modern techb game japan black blue y1990
 Samsung | 3 | y1950 techb korean asia blue y1990 ~netq
 Tesla | 4 | -y2000 modern carmaker electric us red logoletter ~wheels ~engine ~travel pricey ~fast ~street
@@ -512,7 +506,6 @@ KFC / Kentucky Fried Chicken | 3 | -y1950 -modern food us red white ~logoletter 
 Domino's | 2 | -y1950 -modern food us red blue y1990 street
 Taco Bell | 2 | -y1950 -modern food us purple ~mexico y1990 street ~pink
 Marvel | 3 | y1950 comic superw film us red white y1990 ~read ~tv ~disney
-Xbox | 2 | -y2000 modern techb game us green ~logoletter netq
 Wikipedia | 3 | -y2000 modern netq read school ~logoletter
 // ================= Jobs
 @ idea kjob human ~person alive touch moves legs face s4 -one ~man ~woman old1900 y1950 y2000
@@ -593,13 +586,13 @@ a news anchor | 1 | -old1900 tv host talk y1990 ~stagej camj ~nightj ~screen
 // ================= Sports
 @ idea ksport sport made bodydo old1900 y1950 y2000
 soccer / football (soccer) | 5 | ballsp teamspt goalsp olymp ~europe ~latin liked tv y1990 ~uk
-basketball | 5 | ballsp teamspt indoorsp olymp us tv liked ~goalsp y1990 ~aimsp
-baseball | 5 | ballsp teamspt clubsp us ~japan summer tv ~olymp liked y1990 hat
-American football / football | 5 | ballsp teamspt us tv hat ~danger strong ~goalsp y1990 ~fallsea
+the sport basketball / basketball | 5 | ballsp teamspt indoorsp olymp us tv liked ~goalsp y1990 ~aimsp
+the sport baseball / baseball | 5 | ballsp teamspt clubsp us ~japan summer tv ~olymp liked y1990 hat
+American football / football | 5 | ballsp teamspt us tv hat ~danger strong ~goalsp y1990 ~fallk
 tennis | 5 | ballsp racketsp olymp ~twop summer y1990 tv ~uk
 golf | 4 | ballsp clubsp aimsp olymp ~uk y1990 ~summer tv ~money
 ice hockey / hockey | 4 | icesp teamspt clubsp goalsp olymp winter cold canada us hat ~danger y1990 ~indoorsp snow ~fast ~strong ~tv
-volleyball | 2 | ballsp teamspt olymp ~summer ~sea y1990 ~indoorsp
+the sport volleyball / volleyball | 2 | ballsp teamspt olymp ~summer ~sea y1990 ~indoorsp
 swimming | 5 | old1000 water olymp summer ~sea y1990 ~racingw ~indoorsp ~wet
 boxing | 4 | fightsp olymp strong twop y1990 ~indoorsp ~judgedsp ~old1000 war ~held ~red ~danger
 wrestling | 3 | old1000 fightsp olymp strong indoorsp twop y1990 ~danger war ~tv ~costume
@@ -613,7 +606,7 @@ cycling | 3 | wheels olymp ~travel ~fr y1990 ~racingw ~fast ~hat
 bowling | 3 | ballsp aimsp indoorsp us y1990
 table tennis / ping-pong | 3 | ballsp racketsp indoorsp olymp china twop y1990
 badminton | 1 | racketsp olymp indoorsp ~asia y1990 ~china
-cricket | 2 | ballsp teamspt clubsp uk india aus y1990 ~olymp
+the sport cricket / cricket | 2 | ballsp teamspt clubsp uk india aus y1990 ~olymp
 rugby | 2 | ballsp teamspt uk aus ~danger strong y1990 ~olymp
 lacrosse | 1 | ballsp teamspt clubsp goalsp us canada y1990 ~olymp ~hat
 softball | 1 | ballsp teamspt clubsp us y1990 ~olymp old1900
@@ -640,27 +633,27 @@ yoga | 2 | old1000 ~ksport india ~health y1990 bodydo
 // ================= Holidays and days people celebrate
 @ idea kday made party old1900 y1950 y2000
 Christmas | 5 | old1000 christmas winter snow ~faith giftsday liked ~kids red green food ~night y1990 ~light ~cold ~deco ~magic ~white
-Halloween | 5 | halloween fallsea scary costume kids night food orange black ~us ~ie y1990 ~deco ~old1000 ~magic
-Thanksgiving | 4 | us food fallsea canada y1990 ~party
-Easter | 4 | old1000 springsea faith ~kids food colorful y1990 ~giftsday ~garden ~party
+Halloween | 5 | halloween fallk scary costume kids night food orange black ~us ~ie y1990 ~deco ~old1000 ~magic
+Thanksgiving | 4 | us food fallk canada y1990 ~party
+Easter | 4 | old1000 springk faith ~kids food colorful y1990 ~giftsday ~garden ~party
 New Year's Eve | 4 | fireworksday winter night y1990 ~noise ~light ~sky ~old1000
 Valentine's Day | 4 | love giftsday red pink winter y1990 ~party
 the Fourth of July / Independence Day | 4 | us fireworksday summer ~rule ~food red white blue y1990 ~noise ~light ~sky ~night
-St. Patrick's Day | 3 | ie green springsea ~faith y1990
+St. Patrick's Day | 3 | ie green springk ~faith y1990
 Hanukkah | 3 | old1000 faith winter light giftsday ~mideast y1990 ~night ~food blue white ~party
-Diwali | 1 | old1000 india asia faith light fireworksday fallsea y1990 ~giftsday ~night ~food
+Diwali | 1 | old1000 india asia faith light fireworksday fallk y1990 ~giftsday ~night ~food
 Chinese New Year / Lunar New Year | 3 | old1000 china asia fireworksday red winter y1990 ~giftsday ~light gold ~money ~food
-Mother's Day | 3 | -old1900 giftsday ~love y1990 ~party ~pink ~garden ~springsea famw ~woman ~food ~feelgood
+Mother's Day | 3 | -old1900 giftsday ~love y1990 ~party ~pink ~garden ~springk famw ~woman ~food ~feelgood
 Father's Day | 2 | -old1900 giftsday y1990 ~party ~summer famw ~man ~sport ~feelgood
 Mardi Gras / Carnival | 2 | old1000 costume music ~dances ~latin ~us ~fr y1990 ~faith ~food purple green gold
-Cinco de Mayo | 1 | mexico springsea y1990
-April Fools' Day | 3 | funny springsea -party y1990
+Cinco de Mayo | 1 | mexico springk y1990
+April Fools' Day | 3 | funny springk -party y1990
 Groundhog Day | 1 | winter us ~film y1990 ~timetravel ~snow -party
-Earth Day | 1 | -old1900 -y1950 nature springsea -party y1990 ~us green blue
-the Day of the Dead | 2 | mexico ~scary fallsea food colorful ~film y1990 ~halloween ~party ~faith ~costume
+Earth Day | 1 | -old1900 -y1950 nature springk -party y1990 ~us green blue
+the Day of the Dead | 2 | mexico ~scary fallk food colorful ~film y1990 ~halloween ~party ~faith ~costume
 a birthday | 5 | old1000 giftsday ~kids food liked y1990
 a wedding | 5 | old1000 love giftsday ~music ~dances white ~faith y1990 pricey ~food
-graduation | 3 | school ~springsea ~summer hat y1990 ~giftsday
+graduation | 3 | school ~springk ~summer hat y1990 ~giftsday
 @ idea kday made old1900 y1950 y2000
 a funeral | 2 | old1000 sadw badfeel ~faith black y1990
 a parade | 3 | old1000 music y1990 ~noise ~party street ~summer
@@ -684,7 +677,6 @@ the Renaissance | 1 | y1950 y2000 it europe ktime y1990 ~made
 the Wild West | 3 | old1900 y1950 y2000 us desert ~film y1990 ~danger ~crime
 the Ice Age | 2 | y1950 y2000 cold snow nature ktime y1990 ~winter ~science ~danger
 the Cold War | 1 | war russia us y2000 y1990 ~sadw ~made ~danger ~rule ~space
-the Big Bang | 2 | space science nature y1950 y2000 y1990 hot
 // ================= Feelings
 @ idea kfeel inhead old1000 old1900 y1950 y2000
 love | 5 | love feelgood liked red pink y1990 ~canlose ~faceq
@@ -703,12 +695,7 @@ time | 5 | measure numq ~one y1990 daily canlose
 a day | 4 | numq daily y1990 ~canlose light ~night
 a year | 4 | numq y1990 ~canlose ~party ~space ~science
 the weekend | 3 | feelgood liked y1990 -old1000 ~old1900 ~home ~sport ~party ~bedroom
-morning | 3 | daily ~light y1990 ~school ~bedroom
 the future | 3 | ~science y1990 ~futureset ~inhead ~timetravel ~space ~robot
-spring | 3 | springsea nature garden -made y1990 ~green
-summer | 4 | summer hot nature feelgood liked -made y1990
-fall / autumn | 3 | fallsea nature orange brown -made y1990
-winter | 4 | winter cold snow nature -made y1990 white
 // ================= School and learning
 @ idea ksubj school made old1900 y1950 y2000 office ~kids
 math / mathematics | 5 | old1000 numq clever y1990 ~science
@@ -716,7 +703,7 @@ history | 2 | old1000 ~war ~rule y1990
 science | 4 | science clever y1990 ~space
 English / language arts | 3 | read write wordsq ~uk ~us y1990 ~book
 geography | 3 | ~travel y1990
-gym / physical education / P.E. | 3 | sport y1990 ~health ~bodydo
+gym class / gym / physical education / P.E. | 3 | sport y1990 ~health ~bodydo
 art (class) | 3 | painter write deco ~old1000 y1990
 music (class) | 1 | music noise y1990
 @ idea school made old1900 y1950 y2000 kids
@@ -740,7 +727,6 @@ peace | 3 | feelgood war ~rule y1990 ~made ~canlose white
 freedom | 2 | feelgood ~rule y1990 canlose ~war ~us
 money | 5 | money touch made numq daily ~green ~paper ~metal ~home ~pocket hand y1990 canlose
 the internet / the web | 5 | -old1000 -old1900 -y1950 modern netq made electric talk daily y1990 ~home ~us ~science
-gravity | 2 | science space nature y1990
 a name | 3 | wordsq told made y1990 ~kids
 a number | 2 | numq school made y1990 ~measure
 zero | 1 | numq made ~round y1990

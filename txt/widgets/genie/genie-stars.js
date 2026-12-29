@@ -15,12 +15,10 @@ st.mfolk | {Is} known for folk songs? | acoustic songwriter
 st.mclassic | {Is} known for opera or classical music? | orchestra tenor
 st.spanish | {Does} sing in Spanish? | latin reggaeton salsa
 st.mdj | {Is} a DJ? | electronic dance music producer
-st.korea | Do you link {it} with South Korea? | korean k-pop seoul
 = Stars: making music
 st.inband | {Was} a member of a famous band? | group member rock band
 st.boyband | {Was} in a boy band or a girl group? | pop group
 st.guitar | {Is} known for playing the guitar? | guitarist
-st.piano | {Is} known for playing the piano or the keyboards? | pianist
 st.drums | {Does} play the drums? | drummer
 st.horn | {Does} play the trumpet or the saxophone? | jazz brass
 st.filmscore | {Does} write the music for films? | composer soundtrack score
@@ -31,7 +29,6 @@ st.bondsong | {Has} sung the song of a James Bond film? | bond theme 007
 = Stars: films
 st.oscar | {Has} won an Oscar? | academy award
 st.action | {Is} known for action films? | action star fights chases
-st.martial | {Is} known for kung fu or karate? | martial arts fighting
 st.western | {Has} starred in Westerns? | cowboy films
 st.horror | {Is} known for horror films? | scary movies
 st.romcom | {Is} known for romantic comedies? | romance love films
@@ -40,15 +37,12 @@ st.silent | {Was} a star of silent films? | black and white old films
 st.childstar | {Was} already famous as a child? | child actor child star young
 st.voice | {Has} been the voice of a cartoon character? | animated voice actor
 st.superrole | {Has} played a superhero? | marvel dc superhero
-st.marvel | {Has} been in a Marvel film? | avengers mcu x-men
 st.batman | {Has} played Batman? | bruce wayne
 st.spiderman | {Has} played Spider-Man? | peter parker
 st.joker | {Has} played the Joker? | batman villain
 st.bond | {Has} played James Bond? | 007 spy
-st.starwars | {Does} have to do with the Star Wars films? | jedi
-st.startrek | {Does} have to do with Star Trek? | spock enterprise
-st.hpfilm | {Does} have to do with the Harry Potter films? | hogwarts wizard
-st.lotr | {Does} have to do with The Lord of the Rings films? | hobbit
+st.starwars | {Does} have to do with Star Wars? | jedi sith skywalker galaxy | in.legends
+st.startrek | {Does} have to do with Star Trek? | spock enterprise starfleet vulcan | in.legends
 st.godfather | {Does} have to do with The Godfather films? | mafia gangster corleone
 st.pirates | {Was} in Pirates of the Caribbean? | pirate jack sparrow
 st.titanic | {Does} have to do with the film Titanic? | ship
@@ -56,9 +50,9 @@ st.fastf | {Was} in the Fast & Furious films? | cars fast and furious
 st.jurassic | {Does} have to do with the Jurassic Park films? | dinosaurs jurassic world
 = Stars: television
 st.sitcom | {Has} starred in a sitcom? | comedy series
-st.friends | {Was} in the TV show Friends? | friends sitcom
+st.friends | {Is} from the show Friends, or known from it? | friends sitcom new york | in.legends
 st.theoffice | {Was} in the TV show The Office? | office sitcom
-st.got | {Was} in Game of Thrones? | thrones
+st.got | {Is} from the show Game of Thrones, or known from it? | thrones westeros dragons | in.legends
 st.snl | {Was} in the cast of Saturday Night Live? | snl sketch comedy
 st.latenight | {Has} hosted a late-night talk show? | tonight show
 st.gameshow | {Has} hosted a game show? | quiz show
@@ -121,7 +115,7 @@ st.fam2015 | Did {they} become famous after 2015? | recent new when
 > st.boyband : st.inband
 > st.inband : music
 > st.guitar : plays
-> st.piano : plays
+> pianist : plays
 > st.drums : plays
 > st.horn : plays
 > st.mrock : music
@@ -137,7 +131,7 @@ st.fam2015 | Did {they} become famous after 2015? | recent new when
 > st.bondsong : sings
 > st.mdj : music
 > st.filmscore : music
-> st.korea : asia
+> korean : asia
 > st.basketball : athlete st.teamsport
 > st.nfl : athlete st.teamsport us
 > st.soccer : athlete st.teamsport
@@ -177,7 +171,7 @@ st.fam2015 | Did {they} become famous after 2015? | recent new when
 > st.disneych : disney tv
 > st.gamer : st.online game
 > st.superrole : film actor
-> st.marvel : film
+> marvel : film
 > st.batman : st.superrole
 > st.spiderman : st.superrole
 > st.joker : film actor
@@ -194,8 +188,8 @@ st.fam2015 | Did {they} become famous after 2015? | recent new when
 > st.dodgers : st.baseball
 > st.homerun : st.baseball
 > st.starwars : film
-> st.hpfilm : film
-> st.lotr : film
+> l.hp : film
+> l.tolkien : film
 > st.titanic : film
 > st.jurassic : film
 > st.designer : fashion
@@ -211,26 +205,26 @@ Ella Fitzgerald | 3 | woman -old1900 -modern era4 st.fam60 st.fam80 st.mjazz us 
 Frank Sinatra / Ol' Blue Eyes | 5 | man -old1900 -modern era4 st.fam60 st.fam80 darkhair actor st.oscar st.musical st.mjazz ~st.mpop us ~hat ~gang
 Bing Crosby | 3 | man -old1900 -modern era4 st.fam60 st.fam80 actor st.oscar st.musical st.mjazz ~st.mpop christmas winter us ~hat ~darkhair
 Dean Martin | 3 | man -old1900 -modern era4 st.fam60 st.fam80 tv actor ~comedian ~funny host ~st.mpop ~christmas us darkhair ~gang
-Nat King Cole | 3 | man -old1900 -modern era4 st.fam60 st.fam80 st.piano st.mjazz christmas winter us darkhair
+Nat King Cole | 3 | man -old1900 -modern era4 st.fam60 st.fam80 pianist st.mjazz christmas winter us darkhair
 Judy Garland | 4 | woman -old1900 -modern era4 st.fam60 st.fam80 actor st.musical st.childstar ~st.oscar us darkhair liked ~st.stagename
 Elvis Presley / Elvis / the King of Rock and Roll | 5 | man -old1900 -modern era4 st.fam60 st.fam80 st.guitar st.mrock ~st.mpop ~st.mcountry actor ~st.musical ~dances us darkhair ~st.onename liked ~soldier ~costume
 Chuck Berry | 3 | man -old1900 -modern era4 st.fam60 st.fam80 st.guitar st.mrock us darkhair beard
-Little Richard | 2 | man -old1900 -modern era4 st.fam60 st.fam80 st.piano st.mrock st.msoul us darkhair beard ~st.stagename ~costume
+Little Richard | 2 | man -old1900 -modern era4 st.fam60 st.fam80 pianist st.mrock st.msoul us darkhair beard ~st.stagename ~costume
 Buddy Holly | 2 | man -old1900 -modern era4 st.fam60 st.fam80 st.guitar st.mrock st.inband us darkhair glasses
 Johnny Cash / the Man in Black | 4 | man -old1900 -modern era4 st.fam60 st.fam80 st.guitar st.mcountry ~st.mrock us darkhair black ~aged
-Ray Charles | 3 | man -old1900 -modern era4 st.fam60 st.fam80 darkhair st.piano st.msoul st.mjazz us glasses
+Ray Charles | 3 | man -old1900 -modern era4 st.fam60 st.fam80 darkhair pianist st.msoul st.mjazz us glasses
 Patsy Cline | 3 | woman -old1900 -modern era4 st.fam60 st.fam80 st.mcountry us darkhair
 Doris Day | 3 | woman -old1900 -modern era4 st.fam60 st.fam80 -darkhair actor st.romcom st.musical ~st.mpop us blond liked
 Edith Piaf | 2 | woman -old1900 -modern era4 st.fam60 st.fam80 fr darkhair st.stagename
 Roy Orbison | 3 | man -old1900 -modern era4 ~st.fam60 st.fam80 st.guitar st.mrock ~st.mpop us darkhair glasses ~st.mcountry ~st.inband ~black
 @ person one -old1000 -nature ~liked 
-Liberace | 2 | man -old1900 -modern era4 st.fam60 st.fam80 tv st.piano ~st.mclassic st.onename costume host us darkhair shiny
-Duke Ellington | 2 | man old1900 era3 -modern era4 st.fam60 st.fam80 st.piano st.mjazz st.inband us darkhair beard
+Liberace | 2 | man -old1900 -modern era4 st.fam60 st.fam80 tv pianist ~st.mclassic st.onename costume host us darkhair shiny
+Duke Ellington | 2 | man old1900 era3 -modern era4 st.fam60 st.fam80 pianist st.mjazz st.inband us darkhair beard
 Miles Davis | 2 | man -old1900 -modern era4 st.fam60 st.fam80 st.horn st.mjazz us darkhair ~glasses
 B.B. King | 2 | man -old1900 -modern era4 st.fam60 st.fam80 ~darkhair sings st.guitar st.mjazz us beard ~bald ~aged
 @ person one -old1000 -nature ~liked sings
-John Lennon | 5 | man -old1900 -modern era4 st.fam80 darkhair st.beatle st.guitar ~st.piano ~st.oscar glasses ~beard ?violent liked ~writer ~st.piano
-Paul McCartney | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.beatle st.guitar st.piano st.sir st.bondsong ~st.oscar ~aged liked
+John Lennon | 5 | man -old1900 -modern era4 st.fam80 darkhair st.beatle st.guitar ~pianist ~st.oscar glasses ~beard ?violent liked ~writer ~pianist
+Paul McCartney | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.beatle st.guitar pianist st.sir st.bondsong ~st.oscar ~aged liked
 Ringo Starr | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.beatle st.drums ~sings ~st.oscar st.sir st.stagename beard ~glasses ~st.voice ~st.kidstv ~aged ~st.onename
 George Harrison | 3 | man -old1900 -modern era4 st.fam80 st.beatle st.guitar ~st.oscar darkhair ~beard ~india
 Keith Richards | 3 | man -old1900 -modern era4 st.fam80 ?living -sings st.stones st.guitar st.pirates ~hat ~aged uk darkhair -actor ~film
@@ -239,9 +233,9 @@ Bob Dylan | 4 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.guitar s
 Jimi Hendrix | 4 | man -old1900 -modern era4 st.fam80 darkhair st.guitar st.mrock us ~hat ~colorful
 Janis Joplin | 2 | woman -old1900 -modern era4 st.fam80 darkhair st.mrock st.mjazz ~st.inband us
 Jim Morrison | 3 | man -old1900 -modern era4 st.fam80 st.inband st.mrock ~writer us darkhair
-Aretha Franklin / the Queen of Soul | 4 | woman -old1900 -modern era4 st.fam80 st.piano st.msoul us darkhair liked
+Aretha Franklin / the Queen of Soul | 4 | woman -old1900 -modern era4 st.fam80 pianist st.msoul us darkhair liked
 Diana Ross | 3 | woman -old1900 -modern era4 st.fam80 ?living st.boyband st.msoul st.mpop actor us darkhair
-Stevie Wonder | 4 | man -old1900 -modern era4 st.fam80 living darkhair st.piano st.msoul st.childstar st.stagename us glasses ~beard liked ~st.mpop
+Stevie Wonder | 4 | man -old1900 -modern era4 st.fam80 living darkhair pianist st.msoul st.childstar st.stagename us glasses ~beard liked ~st.mpop
 Marvin Gaye | 2 | man -old1900 -modern era4 st.fam80 darkhair st.msoul us beard ?violent
 James Brown / the Godfather of Soul | 3 | man -old1900 -modern era4 st.fam60 st.fam80 dances st.msoul us darkhair
 Tina Turner | 3 | woman -old1900 -modern era4 ~st.fam60 st.fam80 ~darkhair dances st.msoul st.mrock st.bondsong st.stagename us ~blond ~st.mpop ~st.inband
@@ -254,14 +248,14 @@ Julie Andrews | 3 | woman -old1900 -modern era4 st.fam60 st.fam80 ?living ~darkh
 Willie Nelson | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.guitar st.mcountry us beard ~hat aged
 Dolly Parton | 5 | woman -old1900 -modern era4 st.fam80 ?living -darkhair st.guitar st.mcountry actor business blond us liked ~st.mpop
 Carlos Santana | 2 | man -old1900 -modern era4 st.fam80 ?living ~darkhair -sings st.guitar st.mrock ~st.spanish mexico us beard ~hat
-Elton John | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.piano st.mpop st.mrock st.sir st.oscar disney glasses costume st.stagename uk liked ~film
+Elton John | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair pianist st.mpop st.mrock st.sir st.oscar disney glasses costume st.stagename uk liked ~film
 David Bowie | 3 | man -old1900 -modern era4 st.fam80 ~darkhair st.mrock actor costume st.stagename ~redhair uk
-Freddie Mercury | 5 | man -old1900 -modern era4 st.fam80 st.inband st.mrock st.piano st.stagename beard darkhair uk liked ~costume
+Freddie Mercury | 5 | man -old1900 -modern era4 st.fam80 st.inband st.mrock pianist st.stagename beard darkhair uk liked ~costume
 Brian May | 2 | man -old1900 -modern era4 st.fam80 ?living -sings st.inband st.mrock st.guitar st.sir ~scientist uk darkhair
 Robert Plant | 2 | man -old1900 -modern era4 st.fam80 ?living -darkhair st.inband st.mrock st.mmetal uk blond
 Ozzy Osbourne / the Prince of Darkness | 4 | man -old1900 -modern era4 st.fam80 ~tv st.inband st.mmetal st.reality ~glasses ~halloween uk darkhair -st.reality ~st.reality ~st.onename ~us
 Bruce Springsteen / the Boss | 4 | man -old1900 -modern era4 st.fam80 ?living st.guitar st.mrock ~st.inband st.oscar us darkhair ~st.inband
-Billy Joel / the Piano Man | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.piano st.mpop st.mrock us
+Billy Joel / the Piano Man | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair pianist st.mpop st.mrock us
 Bob Marley | 5 | man -old1900 -modern era4 st.fam80 darkhair st.guitar ~st.inband latin ~hat beard liked st.inband
 Stevie Nicks | 3 | woman -old1900 -modern era4 st.fam80 ?living -darkhair st.inband st.mrock us blond
 Donna Summer / the Queen of Disco | 2 | woman -old1900 -modern era4 st.fam80 st.mpop st.msoul us darkhair
@@ -271,9 +265,9 @@ Steven Tyler | 3 | man -old1900 -modern era4 st.fam80 ?living tv st.inband st.mr
 Rod Stewart | 3 | man -old1900 -modern era4 st.fam80 ?living -darkhair st.mrock st.mpop st.sir uk blond
 Phil Collins | 3 | man -old1900 -modern era4 ~st.fam80 living ~darkhair st.drums st.inband st.mpop disney st.oscar uk ~bald ~film ~st.mrock
 Sting | 3 | man -old1900 -modern era4 ~st.fam80 living ~darkhair st.guitar st.inband st.mrock st.mpop st.onename st.stagename uk ~blond ~bald ~st.mrock
-Prince | 4 | man -old1900 -modern era4 st.guitar st.piano dances st.mpop st.msoul st.mrock actor st.oscar st.onename purple ~costume beard us darkhair ~st.inband
+Prince | 4 | man -old1900 -modern era4 st.guitar pianist dances st.mpop st.msoul st.mrock actor st.oscar st.onename purple ~costume beard us darkhair ~st.inband
 Michael Jackson / the King of Pop | 5 | man -old1900 -modern era4 st.fam80 dances st.mpop st.msoul st.childstar ~st.boyband ~hat ~costume ~halloween ~catch us darkhair liked st.inband
-Lionel Richie | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair tv st.piano st.inband st.msoul st.mpop st.judge us beard
+Lionel Richie | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair tv pianist st.inband st.msoul st.mpop st.judge us beard
 Olivia Newton-John | 3 | woman -old1900 -modern era4 st.fam80 -darkhair actor st.musical st.mpop aus uk blond st.sir -uk ~uk
 Luciano Pavarotti | 3 | man -old1900 -modern era4 st.fam80 st.mclassic it beard darkhair
 @ person one -old1000 -nature ~liked sings
@@ -314,7 +308,7 @@ Shania Twain | 3 | woman -old1900 -modern era4 living darkhair st.mcountry st.mp
 Garth Brooks | 3 | man -old1900 -modern era4 living darkhair st.guitar st.mcountry hat us ~st.stagename ~st.mpop
 Reba McEntire / Reba | 3 | woman -old1900 -modern era4 living -darkhair tv st.mcountry actor st.sitcom st.judge us redhair ~film
 George Strait | 3 | man -old1900 -modern era4 ~st.fam80 living ~darkhair st.mcountry st.guitar hat us ~actor ~film ~aged
-Alicia Keys | 3 | woman -old1900 modern ~era4 ~era5 living tv st.piano st.msoul st.judge us darkhair st.bondsong
+Alicia Keys | 3 | woman -old1900 modern ~era4 ~era5 living tv pianist st.msoul st.judge us darkhair st.bondsong
 Usher | 3 | man -old1900 ~modern era4 living darkhair tv dances st.msoul st.mpop st.judge st.onename us
 Beyoncé / Queen Bey | 5 | woman -old1900 modern ~era4 living ~darkhair dances st.mpop st.msoul ~st.mcountry st.boyband actor ~st.musical st.voice disney st.onename ~hat us ~blond st.musical -st.voice ~st.voice
 Andrea Bocelli | 2 | man -old1900 -modern era4 living darkhair st.mclassic ~st.mpop it beard
@@ -323,7 +317,7 @@ Yo-Yo Ma | 2 | man -old1900 -modern era4 st.fam80 living -sings plays st.mclassi
 Weird Al Yankovic | 2 | man -old1900 -modern era4 living sings plays funny ~comedian ~glasses ~beard us darkhair
 @ person one -old1000 -nature ~liked sings
 Taylor Swift | 5 | woman -old1900 modern era5 living -darkhair st.guitar st.mpop st.mcountry ~actor us blond liked ~st.musical ~st.childstar ~st.voice
-Lady Gaga | 5 | woman -old1900 modern era5 living -darkhair st.piano dances st.mpop actor st.oscar ~st.musical costume st.stagename us blond ~hat
+Lady Gaga | 5 | woman -old1900 modern era5 living -darkhair pianist dances st.mpop actor st.oscar ~st.musical costume st.stagename us blond ~hat
 Katy Perry | 4 | woman -old1900 modern era5 living tv st.mpop st.judge st.voice costume st.stagename astronaut us darkhair -st.voice ~st.voice
 Rihanna | 5 | woman -old1900 modern era5 living darkhair st.mpop st.msoul st.onename business ~fashion ~actor latin ~st.voice ~st.designer ~us
 Justin Bieber | 5 | man -old1900 modern era5 living ~darkhair st.mpop st.childstar ~st.online canada ~us ~blond
@@ -353,13 +347,13 @@ Kelly Clarkson | 3 | woman -old1900 modern ~era5 living -darkhair tv st.mpop st.
 Carrie Underwood | 3 | woman -old1900 modern era5 living -darkhair tv st.mcountry st.reality st.judge us blond
 Michael Bublé | 3 | man -old1900 ~modern era5 living tv st.mjazz st.mpop christmas winter canada darkhair st.judge
 Amy Winehouse | 3 | woman -old1900 modern era5 st.msoul st.mjazz uk darkhair
-Chris Martin | 3 | man -old1900 ~modern ~era4 ~era5 living darkhair st.piano st.guitar st.inband st.mrock st.mpop uk -st.guitar ~st.guitar
+Chris Martin | 3 | man -old1900 ~modern ~era4 ~era5 living darkhair pianist st.guitar st.inband st.mrock st.mpop uk -st.guitar ~st.guitar
 Adam Levine | 3 | man -old1900 ~modern ~era5 living tv st.guitar st.inband st.mpop st.judge us darkhair
 Nick Jonas | 3 | man -old1900 modern era5 living tv st.boyband st.mpop st.disneych st.judge actor us darkhair
-John Legend | 3 | man -old1900 ~modern era5 living -darkhair tv st.piano st.msoul st.judge st.oscar st.stagename us bald
+John Legend | 3 | man -old1900 ~modern era5 living -darkhair tv pianist st.msoul st.judge st.oscar st.stagename us bald
 Pharrell Williams | 3 | man -old1900 ~modern era5 living darkhair tv st.mpop st.mrap st.msoul st.judge hat ~fashion us st.producer
-Jungkook | 2 | man -old1900 modern era5 living dances st.boyband st.mpop st.onename st.korea darkhair
-Psy | 3 | man -old1900 ~modern era5 living darkhair dances st.mpop st.mrap st.onename st.stagename st.korea ~glasses -st.mrap ~st.mrap
+Jungkook | 2 | man -old1900 modern era5 living dances st.boyband st.mpop st.onename korean darkhair
+Psy | 3 | man -old1900 ~modern era5 living darkhair dances st.mpop st.mrap st.onename st.stagename korean ~glasses -st.mrap ~st.mrap
 Morgan Wallen | 2 | man -old1900 modern era5 st.fam2015 living darkhair ~tv st.mcountry ~st.reality ~hat ~beard us
 Blake Shelton | 3 | man -old1900 ~modern ~era4 ~era5 living darkhair tv st.mcountry st.judge us ~st.guitar
 Idina Menzel | 2 | woman -old1900 -modern era4 living actor st.musical st.voice disney us darkhair
@@ -378,8 +372,8 @@ Bad Bunny | 4 | man -old1900 modern era5 st.fam2015 living darkhair st.spanish a
 Lin-Manuel Miranda | 3 | man -old1900 modern era5 ~st.fam2015 living -st.mrap ~st.mrap actor st.musical disney ~writer ~beard us darkhair ~st.voice
 @ person one -old1000 -nature ~liked 
 Marshmello | 3 | man -old1900 modern era5 ~st.fam2015 living darkhair st.mdj costume hat st.onename st.stagename ~game party us ~st.producer
-John Williams | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.filmscore st.piano st.mclassic st.oscar st.starwars st.hpfilm st.jurassic beard aged us
-Hans Zimmer | 2 | man -old1900 -modern era4 living darkhair st.filmscore st.piano st.oscar disney de us ~st.mclassic
+John Williams | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.filmscore pianist st.mclassic st.oscar st.starwars l.hp st.jurassic beard aged us
+Hans Zimmer | 2 | man -old1900 -modern era4 living darkhair st.filmscore pianist st.oscar disney de us ~st.mclassic
 @ person one -old1000 -nature ~liked actor
 Charlie Chaplin / the Little Tramp | 5 | man old1900 era3 -modern era4 st.fam60 st.fam80 funny film director comedian st.silent st.oscar st.sir hat beard ~costume uk us darkhair liked
 Buster Keaton | 2 | man old1900 era3 -modern era4 st.fam60 st.fam80 funny film director comedian st.silent st.stunt ~st.oscar hat us darkhair
@@ -434,10 +428,10 @@ Steven Spielberg | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair film
 George Lucas | 4 | man -old1900 -modern era4 st.fam80 ?living ~darkhair film st.starwars ~st.oscar ~business beard ~glasses us
 James Cameron | 3 | man -old1900 -modern era4 living darkhair film st.oscar st.titanic ~explorer ~sea ~beard canada us
 Martin Scorsese | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair film st.oscar glasses ~aged us ~crime
-Quentin Tarantino | 3 | man -old1900 -modern era4 living film ~actor ~writer st.oscar us darkhair st.oscar ~writer ~actor ~st.western ~st.martial
+Quentin Tarantino | 3 | man -old1900 -modern era4 living film ~actor ~writer st.oscar us darkhair st.oscar ~writer ~actor ~st.western ~kungfu
 Christopher Nolan | 2 | man -old1900 -modern ~era4 ~era5 living darkhair film st.oscar uk us
 Tim Burton | 3 | man -old1900 -modern era4 living film ~disney ~halloween us darkhair
-Peter Jackson | 1 | man -old1900 -modern era4 living darkhair film st.oscar st.lotr beard glasses aus ~st.sir
+Peter Jackson | 1 | man -old1900 -modern era4 living darkhair film st.oscar l.tolkien beard glasses aus ~st.sir
 Hayao Miyazaki | 2 | man -old1900 -modern era4 ?living ~darkhair film ~anime st.oscar ~painter glasses beard aged japan
 @ person one -old1000 -nature ~liked 
 Jim Henson | 3 | man -old1900 -modern era4 st.fam80 film st.puppet st.kidstv director st.voice beard us darkhair liked
@@ -447,13 +441,13 @@ Tom Cruise | 5 | man -old1900 -modern era4 living st.action st.stunt ~st.oscar ~
 Brad Pitt | 5 | man -old1900 -modern era4 living -darkhair st.oscar ~st.racing us blond ~st.voice
 Leonardo DiCaprio / Leo | 5 | man -old1900 ~modern era4 living ~darkhair st.oscar st.titanic ~nature us ~blond
 Johnny Depp | 5 | man -old1900 -modern era4 living st.pirates ~tv ~st.guitar ~hat ~beard ~costume us darkhair ~st.musical
-Keanu Reeves | 5 | man -old1900 -modern era4 living st.action ~st.martial st.voice ~beard canada darkhair liked -st.voice ~st.voice ~us
+Keanu Reeves | 5 | man -old1900 -modern era4 living st.action ~kungfu st.voice ~beard canada darkhair liked -st.voice ~st.voice ~us
 Will Smith / the Fresh Prince | 5 | man -old1900 -modern era4 living darkhair st.oscar st.mrap sings st.sitcom ~st.action st.voice ~disney ~funny us ~st.musical ~st.superrole -st.voice ~st.voice
 Denzel Washington | 4 | man -old1900 -modern era4 ~st.fam80 living darkhair st.oscar ~director ~st.action us ~beard
 Morgan Freeman | 4 | man -old1900 -modern era4 ?living ~darkhair st.oscar ~st.voice ~beard aged us liked ~st.voice ~st.kidstv
 James Earl Jones | 2 | man -old1900 -modern era4 st.fam80 ~darkhair ~st.oscar st.voice st.starwars disney ~beard us ~aged
-Samuel L. Jackson | 3 | man -old1900 -modern era4 ?living ~darkhair st.marvel st.starwars ~st.action ~st.oscar ~bald ~glasses ~hat ~catch us
-Harrison Ford | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.starwars st.action st.marvel ~hat ~aged us ~st.voice
+Samuel L. Jackson | 3 | man -old1900 -modern era4 ?living ~darkhair marvel st.starwars ~st.action ~st.oscar ~bald ~glasses ~hat ~catch us
+Harrison Ford | 5 | man -old1900 -modern era4 st.fam80 ?living ~darkhair st.starwars st.action marvel ~hat ~aged us ~st.voice
 Mark Hamill | 3 | man -old1900 -modern era4 st.fam80 living ~darkhair st.starwars st.voice ~st.joker ~comic us ~blond
 Carrie Fisher | 3 | woman -old1900 -modern era4 st.fam80 st.starwars writer us darkhair
 Robin Williams | 5 | man -old1900 -modern era4 ~st.fam80 darkhair funny comedian st.oscar st.voice disney st.sitcom us liked
@@ -476,53 +470,53 @@ Matt LeBlanc | 3 | man -old1900 -modern era4 living ~tv st.friends catch ~host u
 Matthew Perry | 2 | man -old1900 -modern era4 darkhair st.friends canada us -canada ~canada
 David Schwimmer | 3 | man -old1900 -modern era4 living st.friends st.voice us darkhair -st.voice ~st.voice ~director ~st.voice
 Jerry Seinfeld | 3 | man -old1900 -modern era4 living funny comedian st.sitcom us darkhair
-Julia Louis-Dreyfus | 3 | woman -old1900 -modern era4 living funny comedian st.snl st.sitcom st.marvel us darkhair
+Julia Louis-Dreyfus | 3 | woman -old1900 -modern era4 living funny comedian st.snl st.sitcom marvel us darkhair
 Tim Allen | 3 | man -old1900 -modern era4 living darkhair funny comedian st.sitcom st.voice ~disney christmas us
 Danny DeVito | 3 | man -old1900 -modern era4 ~st.fam80 ?living -darkhair funny film comedian director st.sitcom st.voice ~disney bald us -st.voice ~st.voice
 Michael J. Fox | 3 | man -old1900 -modern era4 living darkhair st.sitcom ~st.oscar canada us
 Bryan Cranston | 2 | man -old1900 -modern era4 living ~darkhair tv ~st.sitcom ~bald ~beard us st.sitcom
 Sofía Vergara | 3 | woman -old1900 ~modern era4 living tv st.sitcom st.judge latin darkhair ~us
 Sarah Jessica Parker | 3 | woman -old1900 -modern ~era4 living -darkhair tv ~fashion ~halloween us blond
-Jennifer Lawrence | 3 | woman -old1900 modern era5 living -darkhair st.oscar st.marvel us blond ~st.superrole
-Emma Stone | 3 | woman -old1900 modern era5 living ~darkhair st.oscar st.musical ~redhair us ~st.voice ~st.marvel
-Emma Watson | 4 | woman -old1900 modern ~era4 ~era5 living st.hpfilm st.childstar ~magic ~disney uk darkhair ~st.musical ~darkhair
-Daniel Radcliffe | 4 | man -old1900 modern ~era4 ~era5 living st.hpfilm st.childstar ~magic ~glasses uk darkhair
-Rupert Grint | 2 | man -old1900 modern ~era4 ~era5 living -darkhair st.hpfilm st.childstar ~magic uk redhair
-Alan Rickman | 2 | man -old1900 -modern era4 st.hpfilm ~magic uk darkhair
-Maggie Smith | 2 | woman -old1900 -modern era4 st.fam80 ~darkhair st.hpfilm st.oscar ~magic st.sir ~tv aged uk
-Elijah Wood | 3 | man -old1900 modern era4 living st.lotr st.childstar us darkhair ~st.voice
-Ian McKellen | 3 | man -old1900 -modern ~era4 ~era5 ?living ~darkhair st.lotr st.marvel ~magic st.sir ~beard aged uk
-Orlando Bloom | 3 | man -old1900 ~modern ~era4 ~era5 living st.lotr st.pirates uk darkhair
-Cate Blanchett | 2 | woman -old1900 -modern ~era4 living -darkhair st.oscar st.lotr st.marvel aus blond
-Christopher Lee | 1 | man -old1900 -modern era4 ~st.fam60 st.fam80 ~darkhair st.horror st.lotr st.starwars ~st.bond st.sir ~sings ~scary uk ~aged -st.bond
+Jennifer Lawrence | 3 | woman -old1900 modern era5 living -darkhair st.oscar marvel us blond ~st.superrole
+Emma Stone | 3 | woman -old1900 modern era5 living ~darkhair st.oscar st.musical ~redhair us ~st.voice ~marvel
+Emma Watson | 4 | woman -old1900 modern ~era4 ~era5 living l.hp st.childstar ~magic ~disney uk darkhair ~st.musical ~darkhair
+Daniel Radcliffe | 4 | man -old1900 modern ~era4 ~era5 living l.hp st.childstar ~magic ~glasses uk darkhair
+Rupert Grint | 2 | man -old1900 modern ~era4 ~era5 living -darkhair l.hp st.childstar ~magic uk redhair
+Alan Rickman | 2 | man -old1900 -modern era4 l.hp ~magic uk darkhair
+Maggie Smith | 2 | woman -old1900 -modern era4 st.fam80 ~darkhair l.hp st.oscar ~magic st.sir ~tv aged uk
+Elijah Wood | 3 | man -old1900 modern era4 living l.tolkien st.childstar us darkhair ~st.voice
+Ian McKellen | 3 | man -old1900 -modern ~era4 ~era5 ?living ~darkhair l.tolkien marvel ~magic st.sir ~beard aged uk
+Orlando Bloom | 3 | man -old1900 ~modern ~era4 ~era5 living l.tolkien st.pirates uk darkhair
+Cate Blanchett | 2 | woman -old1900 -modern ~era4 living -darkhair st.oscar l.tolkien marvel aus blond
+Christopher Lee | 1 | man -old1900 -modern era4 ~st.fam60 st.fam80 ~darkhair st.horror l.tolkien st.starwars ~st.bond st.sir ~sings ~scary uk ~aged -st.bond
 Keira Knightley | 2 | woman -old1900 modern ~era5 living st.pirates ~st.starwars uk darkhair
 Kate Winslet | 3 | woman -old1900 ~modern era4 living ~darkhair st.oscar st.titanic uk ~blond
 Meryl Streep | 4 | woman -old1900 -modern era4 ~st.fam80 ?living -darkhair st.oscar st.musical us blond
 Julia Roberts | 4 | woman -old1900 -modern era4 living ~darkhair st.oscar st.romcom us ~redhair ~st.voice
 Sandra Bullock | 4 | woman -old1900 -modern era4 living st.oscar st.romcom ~st.action ~space us darkhair ~st.voice ~wheels
 Nicole Kidman | 3 | woman -old1900 -modern era4 living ~darkhair st.oscar st.musical aus us ~redhair ~blond
-Angelina Jolie | 4 | woman -old1900 ~modern ~era4 living st.oscar ~st.action ~director st.voice disney us darkhair -st.voice ~st.voice ~st.marvel
-Scarlett Johansson | 4 | woman -old1900 modern era4 living ~darkhair st.marvel st.superrole st.jurassic ~st.action st.voice us ~blond -st.voice ~st.voice
-Natalie Portman | 3 | woman -old1900 modern era4 living st.oscar st.starwars st.marvel ~st.childstar ~st.ballet ~mideast us darkhair
+Angelina Jolie | 4 | woman -old1900 ~modern ~era4 living st.oscar ~st.action ~director st.voice disney us darkhair -st.voice ~st.voice ~marvel
+Scarlett Johansson | 4 | woman -old1900 modern era4 living ~darkhair marvel st.superrole st.jurassic ~st.action st.voice us ~blond -st.voice ~st.voice
+Natalie Portman | 3 | woman -old1900 modern era4 living st.oscar st.starwars marvel ~st.childstar ~st.ballet ~mideast us darkhair
 Gal Gadot | 3 | woman -old1900 modern era5 ~st.fam2015 living st.superrole st.fastf ~st.model mideast darkhair ~st.action
 Margot Robbie | 4 | woman -old1900 modern era5 living -darkhair ~st.superrole ~pink aus blond
-Zendaya | 4 | woman -old1900 modern era5 living ~sings ~dances st.disneych tv st.onename ~fashion us darkhair st.musical st.marvel ~st.childstar ~st.sitcom ~st.kidstv
-Tom Holland | 4 | man -old1900 modern era5 ~st.fam2015 living st.spiderman st.marvel ~dances uk darkhair ~st.voice
-Tobey Maguire | 2 | man -old1900 ~modern ~era5 living darkhair st.spiderman st.marvel us ~st.childstar
-Andrew Garfield | 1 | man -old1900 modern era5 living st.spiderman st.marvel ~st.musical us uk darkhair -uk ~uk
-Robert Downey Jr. | 4 | man -old1900 -modern era4 living st.marvel st.superrole st.oscar ~st.snl beard ~glasses us darkhair
-Chris Evans | 3 | man -old1900 modern era5 living ~darkhair st.marvel st.superrole st.voice ~beard us -st.voice ~st.voice ~blond
-Chris Hemsworth | 3 | man -old1900 modern era5 living -darkhair st.marvel st.superrole ~st.action strong ~beard aus blond ~st.voice
-Chris Pratt | 3 | man -old1900 ~modern era5 living darkhair st.marvel st.superrole st.jurassic st.voice st.sitcom ~game us ~st.action
-Benedict Cumberbatch | 3 | man -old1900 ~modern era5 living darkhair st.marvel st.superrole tv ~detective st.voice ~christmas ~magic uk -st.voice ~st.voice
-Chadwick Boseman | 3 | man -old1900 ~modern era5 darkhair st.marvel st.superrole us
-Ryan Reynolds | 4 | man -old1900 ~modern ~era4 ~era5 living darkhair funny st.marvel st.superrole ~comedian ~business ~st.voice canada us ~st.romcom -st.voice ~st.voice
-Hugh Jackman | 4 | man -old1900 -modern ~era4 ~era5 living darkhair ~tv st.marvel st.superrole st.musical ~sings ~dances ~host aus beard ~st.voice -beard ~beard
-Christian Bale | 3 | man -old1900 ~modern era4 living st.batman st.oscar st.childstar ~st.marvel uk darkhair
+Zendaya | 4 | woman -old1900 modern era5 living ~sings ~dances st.disneych tv st.onename ~fashion us darkhair st.musical marvel ~st.childstar ~st.sitcom ~st.kidstv
+Tom Holland | 4 | man -old1900 modern era5 ~st.fam2015 living st.spiderman marvel ~dances uk darkhair ~st.voice
+Tobey Maguire | 2 | man -old1900 ~modern ~era5 living darkhair st.spiderman marvel us ~st.childstar
+Andrew Garfield | 1 | man -old1900 modern era5 living st.spiderman marvel ~st.musical us uk darkhair -uk ~uk
+Robert Downey Jr. | 4 | man -old1900 -modern era4 living marvel st.superrole st.oscar ~st.snl beard ~glasses us darkhair
+Chris Evans | 3 | man -old1900 modern era5 living ~darkhair marvel st.superrole st.voice ~beard us -st.voice ~st.voice ~blond
+Chris Hemsworth | 3 | man -old1900 modern era5 living -darkhair marvel st.superrole ~st.action strong ~beard aus blond ~st.voice
+Chris Pratt | 3 | man -old1900 ~modern era5 living darkhair marvel st.superrole st.jurassic st.voice st.sitcom ~game us ~st.action
+Benedict Cumberbatch | 3 | man -old1900 ~modern era5 living darkhair marvel st.superrole tv ~detective st.voice ~christmas ~magic uk -st.voice ~st.voice
+Chadwick Boseman | 3 | man -old1900 ~modern era5 darkhair marvel st.superrole us
+Ryan Reynolds | 4 | man -old1900 ~modern ~era4 ~era5 living darkhair funny marvel st.superrole ~comedian ~business ~st.voice canada us ~st.romcom -st.voice ~st.voice
+Hugh Jackman | 4 | man -old1900 -modern ~era4 ~era5 living darkhair ~tv marvel st.superrole st.musical ~sings ~dances ~host aus beard ~st.voice -beard ~beard
+Christian Bale | 3 | man -old1900 ~modern era4 living st.batman st.oscar st.childstar ~marvel uk darkhair
 Ben Affleck | 3 | man -old1900 ~modern ~era4 living film st.batman director st.oscar us darkhair ~beard
 Matt Damon | 3 | man -old1900 -modern ~era4 living st.oscar ~st.action ~space us ~writer ~st.voice ~darkhair
 George Clooney | 4 | man -old1900 -modern era4 living darkhair st.batman st.oscar ~director tv ~beard us ~st.voice
-Robert Pattinson | 3 | man -old1900 modern era5 living st.batman st.hpfilm uk darkhair
+Robert Pattinson | 3 | man -old1900 modern era5 living st.batman l.hp uk darkhair
 Henry Cavill | 2 | man -old1900 modern era5 living st.superrole tv uk darkhair ~st.action
 Christopher Reeve | 2 | man -old1900 -modern era4 ~st.fam80 st.superrole us darkhair
 Jason Momoa | 3 | man -old1900 ~modern ~era4 ~era5 living st.superrole st.got tv ~game strong beard us darkhair ~st.action
@@ -536,24 +530,24 @@ Drew Barrymore | 3 | woman -old1900 ~modern era4 living -darkhair st.childstar s
 Cameron Diaz | 3 | woman -old1900 ~modern era4 living -darkhair ~st.romcom st.voice us blond ~st.action ~st.model
 Meg Ryan | 3 | woman -old1900 -modern era4 living -darkhair st.romcom us blond
 Anne Hathaway | 3 | woman -old1900 modern ~era4 ~era5 living st.oscar st.musical ~disney ~fashion us darkhair
-Halle Berry | 3 | woman -old1900 -modern era4 living darkhair st.oscar ~st.bond st.marvel us ~st.superrole -st.bond
+Halle Berry | 3 | woman -old1900 -modern era4 living darkhair st.oscar ~st.bond marvel us ~st.superrole -st.bond
 Whoopi Goldberg | 3 | woman -old1900 -modern era4 living darkhair funny comedian st.oscar st.daytalk st.voice disney st.stagename us -st.voice ~st.voice ~st.startrek
-Jamie Foxx | 3 | man -old1900 -modern era4 living darkhair funny comedian sings st.oscar st.voice ~st.stagename us -st.voice ~st.voice st.marvel
+Jamie Foxx | 3 | man -old1900 -modern era4 living darkhair funny comedian sings st.oscar st.voice ~st.stagename us -st.voice ~st.voice marvel
 Kevin Hart | 4 | man -old1900 ~modern ~era4 ~era5 living ~darkhair funny comedian st.voice ~bald us -st.voice ~st.voice
 Chris Rock | 3 | man -old1900 -modern era4 living darkhair ~tv funny comedian st.snl st.voice us ~host ~host
 Kevin Costner | 2 | man -old1900 -modern era4 living film director st.oscar st.western tv us ~darkhair
 Bruce Willis | 4 | man -old1900 -modern era4 ?living -darkhair st.action ~christmas tv bald us ~st.voice
-Jackie Chan | 5 | man -old1900 -modern era4 ~st.fam80 living ~war st.action st.martial st.stunt ~comedian ~funny st.voice ~director ~st.oscar ~sings china darkhair liked -st.voice ~st.voice ~us
-Bruce Lee | 4 | man -old1900 -modern era4 st.fam80 ~war st.action st.martial strong fast ~thinker china us darkhair
-Chuck Norris | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair ~war st.action st.martial tv beard ~catch ~redhair us
-Jason Statham | 3 | man -old1900 -modern ~era4 living -darkhair st.action st.fastf ~st.martial bald ~beard uk
-Vin Diesel | 4 | man -old1900 -modern ~era4 living -darkhair st.action st.fastf st.voice st.marvel st.stagename bald ~catch us -st.voice ~st.voice
+Jackie Chan | 5 | man -old1900 -modern era4 ~st.fam80 living ~war st.action kungfu st.stunt ~comedian ~funny st.voice ~director ~st.oscar ~sings china darkhair liked -st.voice ~st.voice ~us
+Bruce Lee | 4 | man -old1900 -modern era4 st.fam80 ~war st.action kungfu strong fast ~thinker china us darkhair
+Chuck Norris | 3 | man -old1900 -modern era4 st.fam80 ?living ~darkhair ~war st.action kungfu tv beard ~catch ~redhair us
+Jason Statham | 3 | man -old1900 -modern ~era4 living -darkhair st.action st.fastf ~kungfu bald ~beard uk
+Vin Diesel | 4 | man -old1900 -modern ~era4 living -darkhair st.action st.fastf st.voice marvel st.stagename bald ~catch us -st.voice ~st.voice
 Paul Walker | 2 | man -old1900 ~modern ~era4 ~era5 -darkhair st.action st.fastf ~st.racing us blond
 Charlize Theron | 1 | woman -old1900 ~modern ~era4 living -darkhair st.oscar st.fastf ~st.action africa blond ~us
 Nicolas Cage | 2 | man -old1900 -modern era4 living st.oscar ~st.action ~st.voice ~st.stagename us darkhair ~st.voice ~st.superrole st.stagename ~st.voice
 Mel Gibson | 2 | man -old1900 -modern era4 ~st.fam80 living darkhair film st.action director st.oscar aus us ~st.western
 Liam Neeson | 2 | man -old1900 -modern era4 living darkhair st.action st.starwars st.voice ie -st.voice ~st.voice
-Jeff Goldblum | 1 | man -old1900 -modern era4 living st.jurassic st.marvel st.musical st.piano ~glasses us darkhair ~music
+Jeff Goldblum | 1 | man -old1900 -modern era4 living st.jurassic marvel st.musical pianist ~glasses us darkhair ~music
 Ben Stiller | 3 | man -old1900 -modern era4 living funny film comedian director us darkhair st.voice
 Jack Black | 3 | man -old1900 -modern era4 living funny comedian sings st.inband st.mrock st.voice ~game us darkhair ~st.guitar ~plays
 Melissa McCarthy | 2 | woman -old1900 -modern ~era4 ~era5 living ~darkhair funny comedian st.sitcom disney us ~blond
@@ -564,7 +558,7 @@ Jamie Lee Curtis | 3 | woman -old1900 -modern era4 ~st.fam80 living darkhair st.
 Millie Bobby Brown | 2 | woman -old1900 modern era5 ~st.fam2015 living tv st.childstar uk darkhair
 Jenna Ortega | 3 | woman -old1900 modern era5 st.fam2015 living tv st.disneych ~st.horror ~halloween ~dances us darkhair ~st.childstar ~st.sitcom ~st.kidstv
 Timothée Chalamet | 3 | man -old1900 modern era5 st.fam2015 living ~sings ~fr us darkhair
-Pedro Pascal | 3 | man -old1900 ~modern era5 st.fam2015 living tv st.starwars st.got st.marvel ~game beard latin us darkhair
+Pedro Pascal | 3 | man -old1900 ~modern era5 st.fam2015 living tv st.starwars st.got marvel ~game beard latin us darkhair
 Zac Efron | 3 | man -old1900 modern era5 living sings dances st.disneych st.musical us darkhair
 John Travolta | 3 | man -old1900 -modern era4 st.fam80 living actor st.musical dances ~sings ~st.action us darkhair
 Patrick Swayze | 2 | man -old1900 -modern era4 darkhair ~music actor dances ~st.romcom us
@@ -572,13 +566,13 @@ Macaulay Culkin | 3 | man -old1900 modern era4 living -darkhair st.childstar chr
 Ewan McGregor | 1 | man -old1900 -modern era4 living darkhair st.starwars st.musical ~beard uk
 Emilia Clarke | 1 | woman -old1900 modern era5 living st.got st.starwars ~blond uk darkhair
 Peter Dinklage | 1 | man -old1900 -modern era5 living darkhair st.got ~beard us
-Idris Elba | 1 | man -old1900 ~modern ~era5 living darkhair tv st.marvel st.voice ~st.mdj ~beard uk -st.voice ~st.voice
+Idris Elba | 1 | man -old1900 ~modern ~era5 living darkhair tv marvel st.voice ~st.mdj ~beard uk -st.voice ~st.voice
 Daniel Craig | 4 | man -old1900 -modern era4 living -darkhair st.bond uk blond st.action
 Pierce Brosnan | 2 | man -old1900 -modern era4 living st.bond tv ~st.musical ie darkhair ~st.action
-Michelle Yeoh | 1 | woman -old1900 -modern era4 living ~war st.oscar st.martial st.action ~st.bond ~st.musical asia ~china darkhair -st.bond ~st.marvel
+Michelle Yeoh | 1 | woman -old1900 -modern era4 living ~war st.oscar kungfu st.action ~st.bond ~st.musical asia ~china darkhair -st.bond ~marvel
 Antonio Banderas | 1 | man -old1900 -modern era4 living st.voice es darkhair
-Anthony Hopkins | 3 | man -old1900 -modern era4 ?living ~darkhair st.oscar st.marvel ~st.horror ~scary st.sir ~aged uk
-Patrick Stewart | 2 | man -old1900 -modern era4 ?living -darkhair st.startrek st.marvel ~space st.sir bald ~aged uk ~st.voice ~st.superrole
+Anthony Hopkins | 3 | man -old1900 -modern era4 ?living ~darkhair st.oscar marvel ~st.horror ~scary st.sir ~aged uk
+Patrick Stewart | 2 | man -old1900 -modern era4 ?living -darkhair st.startrek marvel ~space st.sir bald ~aged uk ~st.voice ~st.superrole
 Judi Dench | 2 | woman -old1900 -modern era4 ?living ~darkhair st.oscar ~st.bond st.sir aged uk -st.bond
 Helen Mirren | 2 | woman -old1900 -modern era4 ?living ~darkhair st.oscar st.fastf st.sir ~aged uk ~blond ~st.voice ~st.fastf
 Shah Rukh Khan / SRK | 2 | man -old1900 -modern era4 living ~dances india darkhair
@@ -604,7 +598,7 @@ Judge Judy | 2 | woman -old1900 -modern era4 ?living ~darkhair tv ~crime ~catch 
 @ person one -old1000 -nature ~liked 
 Simon Cowell | 4 | man -old1900 -modern ~era4 ~era5 living tv st.judge ~business ~music uk darkhair ~st.producer ~us
 @ person one -old1000 -nature ~liked host
-Mr. Rogers / Fred Rogers | 4 | man -old1900 -modern era4 st.fam80 darkhair tv st.kidstv st.puppet ~sings ~plays kids ~school us liked ~st.piano
+Mr. Rogers / Fred Rogers | 4 | man -old1900 -modern era4 st.fam80 darkhair tv st.kidstv st.puppet ~sings ~plays kids ~school us liked ~pianist
 Steve Irwin / the Crocodile Hunter | 4 | man -old1900 -modern era4 -darkhair tv nature catch aus blond liked
 David Attenborough | 3 | man -old1900 -modern era4 ~st.fam60 st.fam80 ?living ~darkhair tv nature ~science ~writer st.sir aged uk
 Bill Nye / the Science Guy | 3 | man -old1900 -modern era4 living darkhair tv st.kidstv science ~scientist ~school us ~clever
@@ -720,7 +714,7 @@ Stone Cold Steve Austin | 1 | man -old1900 -modern era4 living -darkhair ~tv ~wa
 The Undertaker | 1 | man -old1900 -modern era4 living ~tv ~war strong st.stagename hat ~costume ~halloween ~scary us darkhair
 Andre the Giant | 2 | man -old1900 -modern era4 st.fam80 darkhair ~tv ~war strong actor st.tall ~giant st.stagename fr ~us
 @ person one -old1000 -nature ~liked athlete
-Ronda Rousey | 1 | woman -old1900 modern era5 living -darkhair ~tv st.wrestling ~st.martial ~war strong ~st.fastf ~actor us blond
+Ronda Rousey | 1 | woman -old1900 modern era5 living -darkhair ~tv st.wrestling ~kungfu ~war strong ~st.fastf ~actor us blond
 @ person one -old1000 -nature ~liked st.track
 Usain Bolt / Lightning Bolt | 5 | man -old1900 modern era5 living darkhair fast st.olygold ~st.tall ~catch latin
 Jesse Owens | 3 | man -old1900 -modern era4 st.fam60 st.fam80 darkhair fast st.olygold us

@@ -24,7 +24,7 @@ ppark | {Is} a park or a garden? | park lawn green
 = Mountains and water
 pmount | {Is} a mountain, or a range of mountains? | peak hill climb
 pvolcano | {Is} a volcano? | lava eruption
-pwaters | {Is} a body of water, like a lake, a river or a sea? | lake river sea ocean water
+pwaters | {Is} a body of water, like a lake, a river or a sea? | lake river sea ocean water pond | in.nature
 priver | {Is} a river? | river stream flow
 psea | {Is} an ocean or a sea? | ocean sea
 pwaterfall | {Is} a waterfall? | falls
@@ -117,8 +117,8 @@ pbuy | Do people go there to buy things? | shop store shopping
 peat | Do people go there to eat or drink? | food restaurant
 pfun | Do people go there to have fun? | fun play entertainment
 panimals | Would you see lots of animals there? | animals wildlife
-pswim | Can you swim there? | swim water
-punder | {Is} under the ground? | underground below
+pswim | Can you swim in {it}? | swim water swimming bathe | in.nature
+punder | {Is} under the ground? | underground below buried | in.nature
 pdome | {Does} have a big dome? | dome roof
 > pcapital : pcity
 > pstcap : pcity
@@ -596,7 +596,6 @@ a temple | 3 | s7 faith old1000 ~asia ~stone ~gold
 a haunted house | 3 | s7 scary halloween ~night ~magic ~phome ~madeup
 a factory | 3 | s8 noise electric ~smell ~metal ~engine gray
 an office | 3 | s7 office ~daily ~electric ~screen ~paper ~street ~ptower ~money ~glass
-a windmill | 3 | s7 ~nl ~farm ~wood ~stone ~moves ~old1000 ~noise ~pinside ~electric
 a hotel | 4 | s8 ~phome ~street ~old1000 ~electric ~money ~peat ~pswim ~party ~night
 a restaurant | 4 | s6-7 peat food street ~old1000 ~smell ~liked ~pbuy
 a coffee shop / a café / a cafe | 3 | s6 peat pbuy food smell street ~hot ~daily famcoffee
@@ -632,9 +631,7 @@ a parking lot / a car park | 3 | s7-8 street flat gray ~travel -old1900 ~daily
 a highway / a road | 4 | s9 travel long street gray old1000 daily ~flat ~noise ~black
 a tunnel | 3 | s7-8 travel punder long ~stone pinside old1000
 a bridge | 3 | s7-8 pbridge travel long old1000 ~water ~stone ~metal ~wood
-a subway / a subway station | 3 | s8 travel punder pinside noise electric ~daily ~street
 an igloo | 4 | s5 phome snow cold white round winter pinside ~canada ~old1000
-a tent | 4 | s4-5 cloth pinside ~phome ~nature ~forest ~garden ~summer ~old1000 ~point ~night ~hand
 a treehouse | 3 | s5-6 wood brown kids pfun pinside ~garden ~forest ~phome
 a tipi / a teepee | 2 | s5 phome cloth point pinside old1000 ~us ~nature ~brown
 a market | 3 | s7-8 pbuy food street old1000 ~noise ~smell ~colorful ~pinside
@@ -658,19 +655,6 @@ a mine | 2 | s8 punder pinside stone danger ~famgold ~metal old1000
 a stable | 2 | s6-7 farm panimals wood smell pbuilding pinside old1000 ~brown -red ~sport
 @ place -made nature old1000 old1900
 a beach | 5 | s8 pswim sea water summer hot yellow pfun liked pcoast ~wet
-a cave | 4 | s7-9 punder pinside stone ~mountain ~cold ~wet ~scary ~danger ~panimals
-a forest / the woods | 4 | s9 green ~brown panimals ~tale ~scary
-a jungle / a rainforest | 3 | s9 tropic hot green panimals prain ~wet ~danger ~noise ~forest
-a desert | 4 | s9 desert hot yellow ~danger
-a mountain | 4 | s9 pmount ptall stone ~snow ~cold ~point
-a volcano | 4 | s9 pvolcano ptall stone ~red ~point ~scary
-an island / a desert island | 4 | s9 pisland sea water ~hot ~tropic ~fambeach ~liked
-a river | 4 | s9 priver ~pswim ~moves ~blue ~travel ~panimals
-a lake | 4 | s8-9 pwaters pswim ~blue ~cold ~panimals
-a pond | 2 | s6-7 pwaters ~garden ~ppark ~panimals ~green ~pswim
-a waterfall | 3 | s8 pwaterfall ~mountain ~white ~forest
-a swamp | 3 | s9 wet water green ~brown ~smell panimals ~danger ~scary
-the ocean / the sea | 4 | s9 psea blue pswim panimals ~cold ~danger
 @ place one madeup ?touch ?made
 Atlantis | 4 | myth sea water pisland pcity ~greece ~magic ~disney ~book ~punder ~pruin ~old1000 s9
 El Dorado | 3 | myth latin psam gold shiny money pcity ~film ~old1000 s9

@@ -23,11 +23,10 @@ vineplant | {Does} climb up walls or trees? | vine creeper ivy climbing
 isweed | {Is} known as a weed? | weeds pest lawn
 skinitch | {Does} make your skin itch or sting? | rash itch sting
 flytrap | {Does} catch and eat insects? | carnivorous trap
-springk | {Does} have to do with spring? | season easter blossom april may
-fallk | {Does} have to do with the fall? | autumn season leaves september october
+springk | {Does} have to do with spring? | season easter blossom april may march | in.culture
+fallk | {Does} have to do with the fall? | autumn season leaves september october november | in.culture
 wishon | Do people make a wish on {it}? | wishes wishing
 goodluck | {Is} said to bring good luck? | luck lucky charm
-gooey | {Is} sticky? | gooey glue sticky
 = The body
 bodyin | {Is} inside the body, so you can't see {it}? | organ internal inside
 needlive | Would you die without {it}? | organ survive need life vital
@@ -80,17 +79,14 @@ nearsun | {Is} closer to the Sun than the Earth is? | inner hot
 farplanet | {Is} the planet farthest from the Sun? | far outer last
 starpic | {Is} a group of stars that makes a picture? | constellation stars shape
 findnorth | {Does} help you find north? | navigation direction north
-sunlink | {Does} have to do with the Sun? | sun sunny solar
-moonlink | {Does} have to do with the Moon? | moon lunar
+sunlink | {Does} have to do with the Sun? | sun sunny solar sunlight | in.legends
+moonlink | {Does} have to do with the Moon? | moon lunar full | in.legends
 = Land and water
 landform | {Is} a shape of the land, like a hill or a valley? | landscape geography terrain land
-waterbody | {Is} a body of water, like a lake or a river? | lake river pond sea
 flowing | {Does} flow? | current stream running flow
 seasalt | {Is} salty, like the sea? | salt salty sea
-swimin | Can you swim in {it}? | swimming bathe swim
 climbit | Do people climb {it}? | climber hike climbing climb
 groundhole | {Is} a hole or a dip in the ground? | hollow pit hole
-inground | {Is} under the ground? | underground buried below
 spouts | {Does} shoot up into the air? | eruption erupt spout blast
 hangsdown | {Does} hang down from something? | hanging dangle
 = Stones, metals and materials
@@ -113,7 +109,7 @@ followsyou | {Does} follow you wherever you go? | follow
 @ plant istree nature old1000 wood green brown forest garden ~climbit
 a tree | 5 | s7 daily street climbit ~fallleaves ~fallk ~needles ~fruitree ~noise ~liked ~evergreen ~hardk
 an oak tree / oak | 4 | s7 fallleaves fallk climbit strong ~uk ~us nutree ~street ~hardk
-a maple tree / maple | 4 | s7 fallleaves fallk canada red orange ~yellow ~food ~gooey ~street
+a maple tree / maple | 4 | s7 fallleaves fallk canada red orange ~yellow ~food ~sticky ~street
 a pine tree / pine | 4 | s7 needles smell ~snow ~mountain ~winter ~point ~christmas ~us ~nutree evergreen
 a palm tree / coconut tree / palm | 4 | s6-7 -forest tropic summer ~sea fruitree ~desert ~long ~nutree ~food evergreen
 an apple tree | 3 | s6 fruitree farm red fallleaves ~springk ~fallk -forest ~food
@@ -121,7 +117,7 @@ a cherry tree / cherry blossom | 3 | s6 fruitree pink white springk japan fallle
 an orange tree | 2 | s5-6 fruitree orange -forest ~us ~es ~tropic ~smell ~farm ~food evergreen
 a lemon tree | 2 | s5-6 fruitree yellow -forest ~it ~es ~potplant ~food evergreen
 an olive tree | 3 | s6 fruitree greece it es ~mideast -forest ~gray ~farm ~food evergreen
-a Christmas tree | 4 | s5-6 christmas needles deco ~home ~made old1900 ~light ~colorful ~party ~smell ~shiny -garden -climbit ~trimmed evergreen
+a Christmas tree | 4 | s5-6 christmas needles deco ~home ~made old1900 ~light ~colorful ~party ~smell ~shiny -garden -climbit ~trimmed evergreen ~point ~electric ~liked ~de hliving
 a fir tree / fir / spruce | 3 | s7 needles christmas ~snow ~mountain ~winter ~canada evergreen
 a birch tree / birch | 3 | s7 white ~black fallleaves ~russia ~nordic ~yellow ~fallk ~stripes
 a willow / weeping willow | 3 | s7 hangsdown ~water fallleaves ~long
@@ -142,7 +138,7 @@ an acacia | 1 | s6 africa thorns -forest ~desert ~yellow ~aus ~garden
 a Joshua tree | 1 | s6 desert us -forest ~point -fallleaves -climbit ~garden evergreen
 a bonsai tree / bonsai | 3 | s2-3 japan ~china ~made potplant ~home deco -forest ~garden -climbit ~old1000 ~cute ~pricey trimmed old1900 ~evergreen
 a mangrove | 1 | s6 water sea tropic ~seasalt -garden ~forest evergreen
-a rubber tree / rubber plant | 1 | s5-7 tropic ~potplant ~gooey ~latin ~garden evergreen
+a rubber tree / rubber plant | 1 | s5-7 tropic ~potplant ~sticky ~latin ~garden evergreen
 a ginkgo | 1 | s7 fallleaves yellow china ~street ~japan
 bamboo / a bamboo plant | 3 | s5-7 ~istree china asia ~japan ~tropic long -brown ~wood ~buildmat ~potplant -climbit ~strong evergreen ~material ~hardk
 a bush / shrub | 3 | s4-5 -istree shrubby ~trimmed daily -climbit ~forest ~wood ~evergreen
@@ -188,12 +184,12 @@ a camellia | 1 | s2-3 pink red white shrubby japan ~china
 a gardenia | 1 | s2 white smell shrubby ~potplant
 a lily of the valley | 1 | s1 white bellshape smell springk forest ~danger ~fr
 a foxglove | 1 | s3-4 purple pink bellshape ~wildf ~uk ~forest ~danger
-a bird of paradise | 1 | s3-4 orange blue tropic ~africa
+the bird-of-paradise flower / a bird of paradise | 1 | s3-4 orange blue tropic ~africa
 a hyacinth | 1 | s1-2 purple blue pink smell frombulb springk
 @ plant nature old1000 green
 a plant | 3 | s1-4 ~potplant garden ~forest daily ~home ~isflower ~evergreen
 a cactus | 4 | s2-6 desert thorns point mexico ~us potplant ~isflower ~garden evergreen
-aloe vera / aloe | 2 | s2-3 health potplant ~point ~desert ~gooey ~fashion ~shop evergreen
+aloe vera / aloe | 2 | s2-3 health potplant ~point ~desert ~sticky ~fashion ~shop evergreen
 a fern | 3 | s2-4 forest ~potplant ~garden ~tropic ~evergreen
 moss | 3 | soft forest ~findnorth ~sit ~slippy ~wet ~garden evergreen
 ivy | 2 | vineplant ~hangsdown ~garden ~forest ~uk evergreen
@@ -204,7 +200,7 @@ a four-leaf clover / clover / shamrock | 3 | s1 ie goodluck garden ~isweed ~magi
 a thistle | 2 | s2-3 purple thorns point wildf isweed ~uk
 a stinging nettle / nettle | 2 | s3 skinitch isweed wildf ~forest
 a reed / cattail | 2 | s3-4 water long brown
-seaweed / kelp | 3 | s2-6 water sea ~seasalt slippy ~eat ~japan ~brown ~long ~smell ~wet ~food
+seaweed / kelp / nori | 3 | s2-6 water sea ~seasalt slippy ~eat ~japan ~brown ~long ~smell ~wet ~food ~flat ~black ~kitchen ~shop ~cheap ~asia ~vegk ~snack ~tsalty ~crunchy dried ~bagged ~chopsticks healthy
 algae / pond scum | 2 | s0 water slippy ~smell ~wet ~sea
 lichen | 1 | s1 forest gray ~yellow ~green ~fungus ~mountain ~snow
 a weed | 3 | isweed garden ~street ~wildf -liked ~trimmed ~isflower
@@ -217,21 +213,21 @@ hay / straw | 3 | farm yellow ~brown ~sit -green ~soft ~buildmat ~fallk ~materia
 @ plant plantpart nature old1000
 a leaf / leaves | 4 | s1-2 green flat fallk ~red ~orange ~yellow ~brown forest garden daily ~soft ~colorful ~noise ~liked fromtree
 a petal | 2 | s1 ~isflower soft flat colorful ~pink ~love ~party garden
-a seed | 3 | s0-1 garden farm ~eat ~food ~shop ~cheap ~brown ~round ~inground ~fromtree
+a seed | 3 | s0-1 garden farm ~eat ~food ~shop ~cheap ~brown ~round ~punder ~fromtree
 an acorn | 3 | s1 brown forest garden ~round ~nutree ~fallk fromtree hardk
 a pine cone | 3 | s1-2 brown forest ~christmas ~deco ~fallk fromtree ~hardk
 a branch / twig | 3 | s3-5 brown wood forest garden long ~sit fromtree ~hardk
 a stick | 3 | s2-3 brown wood long forest garden ~toy ~weapon ~held ~point ~burnfuel fromtree hardk
 a log | 3 | s4-5 brown wood forest burnfuel sit ~round long fromtree hardk ~firek
 a tree stump / stump | 2 | s4-5 brown wood forest sit ~round ~garden fromtree hardk
-a root / roots | 3 | s2-5 brown ~long garden forest inground ~fromtree
+a root / roots | 3 | s2-5 brown ~long garden forest punder ~fromtree
 bark / tree bark | 2 | brown wood forest fromtree ~hardk
-sap / tree sap | 2 | gooey ~wet ~yellow ~brown ~flowing ~food forest fromtree
+sap / tree sap | 2 | sticky ~wet ~yellow ~brown ~flowing ~food forest fromtree
 pollen | 2 | s0 yellow ~fly springk ~health ~garden ~fromtree ~bugrelated
 a stem / stalk | 2 | s1-3 green long ~isflower garden
 a thorn | 2 | s0-1 point thorns brown ~green garden ~fromtree
 @ plant ~plant fungus nature old1000 forest ~garden
-a mushroom | 4 | s1-2 eat food white brown shop ~danger ~kitchen
+a mushroom / mushrooms | 4 | s1-2 eat food white brown shop ~danger ~kitchen ~soft ~smell ~cheap ~liked ~magic ~fr ~it ~vegk ~eatraw ~cookedf ~fried pizzatop ~insalad healthy
 a toadstool / fly agaric | 3 | s1-2 red white stripes danger ~magic ~tale ~comic ~game ~cute
 mold | 3 | s0 green ~gray ~white ~black ~home ~kitchen ~smell -liked ~food ~science ~bath
 @ body ~human old1000 ~moves
@@ -314,10 +310,10 @@ a fang | 3 | s1 point white onhead halloween scary ~danger ~eatwith -moves ~weap
 a stinger | 2 | s0 point ~danger skinitch ~black ~yellow -moves ~weapon bugrelated
 a wishbone | 2 | s1 isbone birdhas wishon ~food ~fallk ~white -moves ~goodluck hardk
 @ thing -made animalmade nature old1000
-a spider web / cobweb | 3 | s2-4 gooey halloween ~scary ~white ~home ~forest ~garden ~shiny ~fromanimal ~hangsdown bugrelated
+a spider web / cobweb | 3 | s2-4 sticky halloween ~scary ~white ~home ~forest ~garden ~shiny ~fromanimal ~hangsdown bugrelated
 a bird's nest / nest | 3 | s1-2 brown holds birdhas forest garden ~round ~wood ~springk ~fromanimal
-a beehive / honeycomb | 3 | s2-3 yellow ~brown noise ~danger ~food ~gooey ~garden ~farm ~holds ~fromanimal ~eat bugrelated
-an anthill | 2 | s2-3 brown ~garden ~forest ~desert ~inground bugrelated ~round
+a beehive / honeycomb | 3 | s2-3 yellow ~brown noise ~danger ~food ~sticky ~garden ~farm ~holds ~fromanimal ~eat bugrelated
+an anthill | 2 | s2-3 brown ~garden ~forest ~desert ~punder bugrelated ~round
 @ thing -made nature old1000 isweather
 rain | 5 | wet fromsky ~sky noise ~gray ~springk ~daily ~clear ~water ~happens instorm
 snow | 5 | white cold snow winter fromsky soft icewater ~christmas ~sky ~toy ~liked ~kids ~slippy ~wet ~mountain ~sport ~happens
@@ -388,39 +384,39 @@ an eclipse / solar eclipse | 3 | sky ~black ~round ~momentary ~night -touch ~dan
 a full moon | 3 | sky night round white light ~halloween ~scary ~magic ~touch ~face ~yellow moonlink
 a crescent moon / half moon | 2 | sky night white ~yellow light ~point ~faith ~touch moonlink
 a sunspot | 1 | black ~round science ~hot -touch sunlink
-the Big Bang | 2 | one ~momentary hot ~light ~noise science -touch happens
-gravity | 3 | unseen -touch ~needlive science ~strong daily ~space ~nature
+the Big Bang | 2 | one ~momentary hot ~light ~noise science -touch happens khist y1950 y1990 y2000
+gravity | 3 | unseen -touch ~needlive science ~strong daily ~space ~nature y1950 y1990 y2000
 @ thing -made nature old1000 wet water
-water | 5 | clear drink needlive daily home shop clean ~blue ~cold cook kitchen bath ~sea ~swimin ~cheap flowing
+water / a glass of water | 5 | clear drink needlive daily home shop clean ~blue ~cold cook kitchen bath ~sea ~pswim ~cheap flowing ~liked ~food ~bottled ~iced ?bigapple healthy
 ice | 5 | -wet ~wet icewater cold ~white ~blue slippy ~home kitchen ~drink winter snow ~sport ~cheap ~buildmat ~shiny clear shop hardk
 steam | 3 | hot white ~wet ~clear ~touch ~danger ~kitchen ~cook ~bath ~unseen -water ~fly gassy
 a puddle | 3 | s3-4 street ~toy ~kids ~flat ~brown ~springk ~water ~garden
 a wave | 4 | s4-7 sea moves noise blue ~white ~sport ~summer ~danger seasalt
 the tide | 2 | sea moves seasalt ~touch ~flowing ~happens moonlink
 a whirlpool | 2 | s5-8 ~sea whirls danger moves ~scary ~blue ~flowing ~seasalt
-@ place -made -one nature old1000 wet water waterbody
-the ocean / the sea | 5 | s9 sea blue seasalt swimin noise ~danger ~moves ~clear ~liked ~summer ~smell ~travel
-a lake | 4 | s8-9 blue swimin ~cold ~forest ~mountain ~summer ~flat ~clear
-a river | 5 | s9 long flowing ~blue ~brown ~swimin moves ~noise ~travel ~forest ~mountain
-a pond | 3 | s6-7 garden ~green ~blue ~swimin ~farm ~flat ~forest
+@ place -made -one nature old1000 wet water pwaters
+the ocean / the sea | 5 | s9 sea blue seasalt pswim noise ~danger ~moves ~clear ~liked ~summer ~smell ~travel ~cold pwaters psea panimals pswim
+a lake | 4 | s8-9 blue pswim ~cold ~forest ~mountain ~summer ~flat ~clear pwaters ~panimals pswim
+a river | 5 | s9 long flowing ~blue ~brown ~pswim moves ~noise ~travel ~forest ~mountain pwaters priver ~panimals ~pswim
+a pond | 3 | s6-7 garden ~green ~blue ~pswim ~farm ~flat ~forest ~ppark pwaters ~panimals ~pswim
 a stream / creek / brook | 3 | s6-8 flowing forest ~noise ~clear ~cold ~mountain ~long moves
-a waterfall | 4 | s7-9 -waterbody flowing noise ~white ~blue mountain ~forest ~swimin ~danger ~liked moves
-a swamp / marsh | 3 | s8-9 green brown ~smell ~waterbody ~forest ~danger ~scary ~us ~slippy ~tropic
-an oasis | 2 | s7-8 desert ~waterbody ~green ~blue mideast africa ~egypt ~swimin
-a geyser | 2 | s6-7 spouts hot ~noise ~white -waterbody us ~nordic ~danger ~smell ~momentary
-a coral reef | 3 | s9 -wet ~wet sea ~seasalt colorful tropic ~alive ~aus ~animalmade ~pink ~orange -waterbody ~swimin
+a waterfall | 4 | s7-9 -pwaters flowing noise ~white ~blue mountain ~forest ~pswim ~danger ~liked moves pwaterfall
+a swamp / marsh | 3 | s8-9 green brown ~smell ~pwaters ~forest ~danger ~scary ~us ~slippy ~tropic panimals
+an oasis | 2 | s7-8 desert ~pwaters ~green ~blue mideast africa ~egypt ~pswim
+a geyser | 2 | s6-7 spouts hot ~noise ~white -pwaters us ~nordic ~danger ~smell ~momentary
+a coral reef | 3 | s9 -wet ~wet sea ~seasalt colorful tropic ~alive ~aus ~animalmade ~pink ~orange -pwaters ~pswim
 @ place -made -one nature old1000 landform
-a mountain | 5 | s9 mountain climbit ~snow ~cold ~white ~brown ~point ~stone ~sport ~liked gray
+a mountain | 5 | s9 mountain climbit ~snow ~cold ~white ~brown ~point ~stone ~sport ~liked gray pmount ptall
 a hill | 3 | s8-9 green ~garden ~farm ~sit ~round ~mountain climbit
 a valley | 3 | s9 green mountain ~farm groundhole
-a cave | 4 | s7-8 ~landform groundhole ~black stone ~mountain ~scary ~cold ~wet ~danger ~inground
-a volcano | 5 | s9 hot spouts danger mountain ~red ~orange ~black ~gray ~smell ~noise ~scary ~natdisaster ~climbit ~firek
+a cave | 4 | s7-8 ~landform groundhole ~black stone ~mountain ~scary ~cold ~wet ~danger ~punder pinside ~panimals punder
+a volcano | 5 | s9 hot spouts danger mountain ~red ~orange ~black ~gray ~smell ~noise ~scary ~natdisaster ~climbit ~firek ~point ~stone pmount pvolcano ptall
 a canyon | 3 | s9 groundhole ~red orange brown ~desert us ~stone ~long ~climbit ~mountain
 a cliff | 3 | s8 ~stone ~gray ~danger ~sea ~mountain ~climbit
 a desert | 4 | s9 desert hot yellow ~brown -wet ~danger ~mideast ~africa -green -forest ~flat ~landform
-a forest / woods | 4 | s9 green brown ~scary ~tale -landform ~landform ~wood ~forest
-a jungle / rainforest | 3 | s9 tropic green ~wet ~noise ~danger ~latin ~africa ~asia ~forest ~landform ~hot
-an island | 4 | s8-9 sea ~water ~tropic ~summer ~landform ~green
+a forest / woods | 4 | s9 green brown ~scary ~tale -landform ~landform ~wood ~forest panimals
+a jungle / rainforest | 3 | s9 tropic green ~wet ~noise ~danger ~latin ~africa ~asia ~forest ~landform ~hot prain panimals
+an island / a desert island | 4 | s8-9 sea ~water ~tropic ~summer ~landform ~green ~hot ~liked pisland pcoast ~fambeach
 a meadow / field | 3 | s8 green flat ~garden farm ~sit ~summer ~springk ~landform
 a prairie / plain / grassland | 2 | s9 flat ~green ~yellow ~brown ~farm us canada ~africa
 a sand dune / dune | 2 | s7-8 desert yellow ~soft ~sea ~climbit ~sit ~windk -green ~moves
@@ -428,28 +424,28 @@ a crater | 2 | s7-9 groundhole round ~space ~gray ~stone ~moonlink
 a glacier | 3 | s9 icewater cold snow ~white ~blue mountain ~moves ~flowing ~nordic ~canada ~landform ~hardk
 @ thing -made nature old1000
 an iceberg | 4 | s8-9 icewater cold white ~blue sea water snow ~danger ~film moves hardk
-quicksand | 2 | ~danger ~scary ~desert ~wet ~yellow ~brown ~film ~gooey ~tropic
-a stalactite / stalagmite | 1 | s3-5 stone hangsdown point long ~white ~gray ~wet ~inground hardk
+quicksand | 2 | ~danger ~scary ~desert ~wet ~yellow ~brown ~film ~sticky ~tropic
+a stalactite / stalagmite | 1 | s3-5 stone hangsdown point long ~white ~gray ~wet ~punder hardk
 @ thing -made old1000 stone nature
 a stone / rock | 4 | s2-4 gray ~brown ~sit ~garden ~mountain ~buildmat ~mined ~material hardk
 a pebble | 3 | s1 gray ~round ~sea ~garden ~toy hardk
 a boulder | 3 | s5-6 gray ~mountain ~climbit ~sit ~round hardk
 marble stone / marble | 3 | white ~gray ~shiny ~buildmat ~deco ~it ~greece ~pricey ~mined material hardk
 granite | 2 | gray ~pink ~black buildmat ~kitchen ~mountain ~mined material hardk
-chalk | 3 | white write school ~office ~held ~made ~nature ~material ~hardk
-coal | 3 | black burnfuel mined ~hot ~christmas ~inground ~material hardk firek
+chalk / a piece of chalk | 3 | white write school ~office ~held ~made ~nature ~material ~hardk ~long ~colorful ~home ~shop ~cheap ~outdoors hused hbreak hschool hcolor ~hout
+coal | 3 | black burnfuel mined ~hot ~christmas ~punder ~material hardk firek
 a crystal / quartz | 3 | s1-2 clear shiny ~colorful ~white ~purple ~point ~magic ~injewelry ~gemst ~deco mined hardk
-a fossil | 3 | s1-4 science mined ~isbone ~gray ~brown ~fromanimal ~alive inground hardk
-lava / magma | 4 | hot red orange flowing danger ~wet moves ~light ~black -touch ~scary ~inground ~firek
+a fossil | 3 | s1-4 science mined ~isbone ~gray ~brown ~fromanimal ~alive punder hardk
+lava / magma | 4 | hot red orange flowing danger ~wet moves ~light ~black -touch ~scary ~punder ~firek
 ash / ashes | 2 | gray soft ~black ~hot -stone firek
 @ thing -made old1000 nature
 sand | 5 | yellow ~brown ~white desert sea ~soft ~toy ~sit ~hot summer ~buildmat ~material
 clay | 3 | ~brown ~red ~gray soft ~wet ~toy stone ~buildmat ~mined material
-mud | 3 | brown wet soft ~toy farm ~garden ~gooey ~slippy ~buildmat ~material
-dirt / soil | 3 | brown garden farm ~soft ~inground
+mud | 3 | brown wet soft ~toy farm ~garden ~sticky ~slippy ~buildmat ~material
+dirt / soil | 3 | brown garden farm ~soft ~punder
 dust | 3 | gray home ~soft ~fly ~nature ~daily
-crude oil / oil / petroleum | 3 | black wet burnfuel ~mined ~money ~mideast ~us smell slippy ~gooey ~nature inground ~material ~firek
-natural gas | 2 | unseen burnfuel ~danger ~smell ~kitchen ~home ~mined -touch ~nature ~cook inground gassy ~firek
+crude oil / oil / petroleum | 3 | black wet burnfuel ~mined ~money ~mideast ~us smell slippy ~sticky ~nature punder ~material ~firek
+natural gas | 2 | unseen burnfuel ~danger ~smell ~kitchen ~home ~mined -touch ~nature ~cook punder gassy ~firek
 @ thing -made old1000 metal ~nature shiny mined
 gold | 5 | yellow gold pricey money injewelry ~fashion ~sport liked ~deco ~rule ~worn material hardk
 silver | 4 | gold ~white ~gray money injewelry ~fashion ~sport ~pricey ~worn ~cook material hardk
@@ -497,12 +493,12 @@ a sunset / dusk | 4 | sky orange red pink ~yellow ~purple liked ~love ~night nat
 noon / midday | 2 | ~hot ~measure ~food daily ~happens ~sunlink
 midnight | 3 | night black ~scary ~halloween ~party ~magic ~tale ~measure ~happens
 the night / nighttime | 4 | night black daily ~scary ~cold ~sky ~nature ~halloween ~happens ~moonlink
-the morning | 3 | ~food daily ~school ~light morningk ~happens ~sunlink
+the morning | 3 | ~food daily ~school ~light morningk ~happens ~sunlink ~made ~bedroom ktime y1950 y1990 y2000
 @ thing -made -touch old1000 seasonk nature
-springtime / spring | 4 | springk ~green ~pink liked
-summer / summertime | 4 | summer hot liked ~sea ~yellow ~sunlink
-fall / autumn | 4 | fallk orange red brown yellow ~halloween ~school ~cold ~colorful ~liked
-winter / wintertime | 4 | winter cold snow white ~christmas ~liked
+spring / springtime | 4 | springk ~green ~pink liked ~garden ktime y1950 y1990 y2000 springk
+summer / summertime | 4 | summer hot liked ~sea ~yellow ~sunlink ktime y1950 y1990 y2000 feelgood
+fall / autumn | 4 | fallk orange red brown yellow ~halloween ~school ~cold ~colorful ~liked ktime y1950 y1990 y2000 fallk
+winter / wintertime | 4 | winter cold snow white ~christmas ~liked ktime y1950 y1990 y2000
 ` };
   (typeof module === 'object' && module.exports ? module.exports = P : (window.__genie = window.__genie || []).push(P));
 })();

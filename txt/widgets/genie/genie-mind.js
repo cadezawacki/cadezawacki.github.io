@@ -47,7 +47,7 @@ drink | Do people drink {it}? | beverage thirsty
 place | {Is} a place you could go to? | where location country city building visit
 made | {Is} made by people? | man-made manufactured built artificial invented
 touch | Could you touch {it}? | physical object solid thing abstract idea
-one | Is there only one of {it} in the whole world? | unique single only
+one | Is there only one of {it} in the whole world? | unique single only | dry
 work | {Is} a film, a show, a book, a song, a picture or a game? | movie title art story
 brand | {Is} a brand or a company? | firm logo business
 body | {Is} a part of the body? | organ limb human
@@ -146,9 +146,9 @@ mountain | {Does} have to do with mountains? | hills climb high
 sky | Would you see {it} in the sky? | air above clouds
 space | {Does} have to do with outer space? | planet star astronaut
 = When
-old1000 | {Was} around a thousand years ago? | ancient history medieval age
-old1900 | {Was} around in the year 1900? | history age old
-modern | {Has} only been around for the last fifty years? | new recent invention age
+old1000 | {Was} around a thousand years ago? | ancient history medieval age | dry
+old1900 | {Was} around in the year 1900? | history age old | dry
+modern | {Has} only been around for the last fifty years? | new recent invention age | dry
 daily | Do most people use or see {it} nearly every day? | common everyday often
 night | {Does} have to do with the night? | dark evening sleep
 winter | {Does} have to do with winter? | cold season
@@ -364,7 +364,7 @@ nvow | Does {its} name begin with a vowel? | letters spelling first initial | la
       const c = l.split('|').map(x => x.trim());
       if (c.length < 2 || !/^[a-z][a-z0-9.]*$/i.test(c[0]) || !/\?$/.test(c[1])) { out.bad.push(l); continue; }
       const f = (c[3] || '').split(/\s+/);
-      out.qs.push({ tag: c[0], text: c[1], words: c[2] || '', group, part: P.id, fuzzy: f.includes('fuzzy'), late: f.includes('late') });
+      out.qs.push({ tag: c[0], text: c[1], words: c[2] || '', group, part: P.id, fuzzy: f.includes('fuzzy'), late: f.includes('late'), dry: f.includes('dry'), also: f.filter(x => x.startsWith('in.')).map(x => x.slice(3)) });
     }
     for (const l of lines(P.ents)) {
       if (l[0] === '@') { base = l.slice(1).trim().split(/\s+/).filter(Boolean); continue; }
@@ -423,7 +423,7 @@ nvow | Does {its} name begin with a vowel? | letters spelling first initial | la
     for (const a of asks) if (!qAt.has(a.id)) { qAt.set(a.id, qs.length); qs.push({ tag: a.id, text: a.text, words: '', group: 'What you taught it', part: 'own', fuzzy: false, late: false, own: true }); }
     for (const m of mine) { const id = slug(m.name); if (!id || eAt.has(id)) continue; eAt.set(id, ents.length); ents.push({ id, name: m.name, also: [], pop: 4, part: 'own', kind: m.kind || 'thing', size: null, tags: null, own: m }); }
     const N = ents.length, V = new Uint8Array(N * qs.length), partOf = qs.map(q => q.part);
-    for (let q = 0; q < qs.length; q++) { const a = q * N, P = partOf[q]; if (P === 'own') V.fill(OPEN, a, a + N); else for (let i = 0; i < N; i++) V[a + i] = ents[i].own ? OPEN : P === 'core' || P === ents[i].part ? NO : SOFT; if (q % 32 === 31) yield; }
+    for (let q = 0; q < qs.length; q++) { const a = q * N, P = partOf[q], also = qs[q].also || []; if (P === 'own') V.fill(OPEN, a, a + N); else for (let i = 0; i < N; i++) V[a + i] = ents[i].own ? OPEN : P === 'core' || P === ents[i].part || also.includes(ents[i].part) ? NO : SOFT; if (q % 32 === 31) yield; }
     for (let i = 0; i < N; i++) {
       const e = ents[i]; if (i % 64 === 63) yield;
       const put = (tag, v) => { const q = qAt.get(tag); if (q != null) V[q * N + i] = v; };
@@ -450,15 +450,16 @@ nvow | Does {its} name begin with a vowel? | letters spelling first initial | la
   const FUZZ = [.3, .16, .1, .15, .29], FUZZY = SAY.map(r => r.map((x, i) => x * .6 + FUZZ[i] * .4));
   const bits = r => -r.reduce((s, x) => s + (x > 0 ? x * Math.log2(x) : 0), 0);
   const SAY_H = SAY.map(bits), FUZZY_H = FUZZY.map(bits);
-  const POP = [0, 1, 2, 4, 8, 16];
+  const POP = [0, 1, 3, 8, 22, 60];
 
-  // game({ kinds: ['animal', …] | null, limit: 20, known: id → times thought of, common: only what is well known }, rnd)
+  // (sure, late: when it dares a guess; dull: how much a dry question counts among the first four)
+  // game({ kinds: ['animal', …] | null, limit: 20, guesses: 3, known: id → times thought of, common: only what is well known }, rnd)
   function game(KB, opt, rnd) {
     opt = opt || {}; rnd = rnd || Math.random;
-    const { N, V, qs, ents } = KB, limit = opt.limit || 20, first = new Float64Array(N), log = [], out = new Set();
+    const { N, V, qs, ents } = KB, limit = opt.limit || 20, sure = opt.sure || (opt.guesses ? .7 : .95), late = opt.late || (opt.guesses ? .5 : .8), dull = opt.dull || .72, first = new Float64Array(N), log = [], out = new Set();
     ents.forEach((e, i) => { if (opt.kinds && !opt.kinds.includes(e.kind) && !e.own) return; if (opt.common && e.pop < 4 && !e.own) return; const n = (opt.known && opt.known[e.id]) || 0; first[i] = POP[e.pop] * (1 + Math.min(n, 4) * .5); });
-    let p, live, used;
-    const tidy = () => { let s = 0, m = 0; for (const i of live) { s += p[i]; if (p[i] > m) m = p[i]; } if (!(s > 0)) return false; const keep = []; for (const i of live) { if (p[i] > m * 1e-9) { p[i] /= s; keep.push(i); } } live = Int32Array.from(keep); return true; };
+    let p, live, near, used;   // near: those of the living that matter for the next question (all but a thousandth of the weight)
+    const tidy = () => { let s = 0, m = 0; for (const i of live) { s += p[i]; if (p[i] > m) m = p[i]; } if (!(s > 0)) return false; const keep = []; for (const i of live) { if (p[i] > m * 1e-9) { p[i] /= s; keep.push(i); } } live = Int32Array.from(keep); m /= s; let c = 0; for (const i of live) if (p[i] < m * 1e-4) c += p[i]; near = c < .001 ? live.filter(i => p[i] >= m * 1e-4) : live; return true; };
     const reset = () => { p = Float64Array.from(first); live = Int32Array.from([...first.keys()].filter(i => first[i] > 0)); used = new Uint8Array(qs.length); out.clear(); tidy(); };
     const take = x => {
       if (x.guess != null) { out.add(x.guess); if (!x.right) { p[x.guess] = 0; tidy(); } return; }
@@ -468,14 +469,16 @@ nvow | Does {its} name begin with a vowel? | letters spelling first initial | la
     reset();
     const G = {
       limit, log,
-      get asked() { return log.length; },
-      get left() { return limit + (G.more || 0) - log.length; },
+      // guesses: n → guesses don't count as questions, but there are only n of them
+      get asked() { return opt.guesses ? log.reduce((n, x) => n + (x.q != null), 0) : log.length; },
+      get left() { return limit + (G.more || 0) - G.asked; },
+      get guesses() { return opt.guesses ? opt.guesses - log.reduce((n, x) => n + (x.guess != null && !x.right), 0) : 1; },
       more: 0,                                          // questions granted on top
       top(n) { return [...live].sort((a, b) => p[b] - p[a]).slice(0, n || 5).map(i => ({ e: i, p: p[i] })); },
       // How much a question tells, in bits
       gain(q) {
         const off = q * N, m = [0, 0, 0, 0, 0], f = qs[q].fuzzy, L = f ? FUZZY : SAY, LH = f ? FUZZY_H : SAY_H;
-        for (let k = 0; k < live.length; k++) { const i = live[k]; m[V[off + i]] += p[i]; }
+        for (let k = 0; k < near.length; k++) { const i = near[k]; m[V[off + i]] += p[i]; }
         let h = 0, s = 0; for (let a = 0; a < 5; a++) { let x = 0; for (let v = 0; v < 5; v++) x += m[v] * L[v][a]; if (x > 0) h -= x * Math.log2(x); } for (let v = 0; v < 5; v++) s += m[v] * LH[v];
         return h - s;
       },
@@ -483,13 +486,14 @@ nvow | Does {its} name begin with a vowel? | letters spelling first initial | la
       next: () => run(G.thinking()),
       * thinking() {
         const t = G.top(2), left = G.left; if (!t.length) return { lost: true };
-        if (left <= 1 || t[0].p > .95 || (t[0].p > .8 && left < 7)) return { guess: t[0].e, p: t[0].p };
+        if (opt.guesses) { const g = G.guesses; if (g < 1) return { lost: true }; if (left < 1 || (g > 1 && t[0].p > (left < 5 ? late : sure)) || t[0].p > .97) return { guess: t[0].e, p: t[0].p }; }
+        else if (left <= 1 || t[0].p > sure || (t[0].p > late && left < 7)) return { guess: t[0].e, p: t[0].p };
         let best = 0; const g = new Float64Array(qs.length);
-        for (let q = 0; q < qs.length; q++) { if (used[q]) continue; let x = G.gain(q); if (qs[q].late) x *= log.length < 12 ? .1 : .45; g[q] = x; if (x > best) best = x; if (q % 24 === 23) yield; }
+        for (let q = 0; q < qs.length; q++) { if (used[q]) continue; let x = G.gain(q); if (qs[q].late) x *= log.length < 12 ? .1 : .45; else if (qs[q].dry && log.length < 4) x *= dull; g[q] = x; if (x > best) best = x; if (q % 24 === 23) yield; }
         if (best < .06) return { guess: t[0].e, p: t[0].p };
-        const near = []; for (let q = 0; q < qs.length; q++) if (g[q] >= best * (log.length < 2 ? .8 : .92)) near.push(q);
-        near.sort((a, b) => g[b] - g[a]);
-        return { ask: near[Math.floor(rnd() * Math.min(near.length, 4))], bits: best };
+        const good = []; for (let q = 0; q < qs.length; q++) if (g[q] >= best * (log.length < 2 ? .8 : .92)) good.push(q);
+        good.sort((a, b) => g[b] - g[a]);
+        return { ask: good[Math.floor(rnd() * Math.min(good.length, 4))], bits: best };
       },
       // a: 0 yes, 1 probably, 2 don't know, 3 probably not, 4 no
       answer(q, a) { const x = { q, a }; log.push(x); take(x); },
