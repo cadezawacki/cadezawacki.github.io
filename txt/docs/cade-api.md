@@ -15,6 +15,8 @@ widget = {
   description?: string,  // palette subtitle
   icon?: string,         // emoji or inline "<svg ...>...</svg>" string
   tags?: string,         // comma-separated fuzzy-search keywords
+  category?: string,     // only without a manifest entry: its shelf in the Widget
+                         // Library; 'command' for one that does something at once
   open: () => void,      // REQUIRED. invoked when the user selects it
 }
 ```
@@ -210,7 +212,7 @@ plugins that need the core's own view of the document.
 
 | Call | Does |
 | --- | --- |
-| `Cade.commands()` | array of `{ name, description, icon, tags, kind: 'widget'\|'script' }` — exactly the Ctrl+K palette's rows (deduped, lazy manifest stubs included). A fresh copy per call; cache it while a menu is open. |
+| `Cade.commands()` | array of `{ name, description, icon, tags, kind: 'widget'\|'script' }` — exactly the Ctrl+K palette's rows (deduped, lazy manifest stubs included). A widget's row also has `id` (its manifest id, `''` for a built-in one), `category`, and where the manifest says so `since` and `prefs: true`. A fresh copy per call; cache it while a menu is open. |
 | `Cade.runCommand(name)` | run a palette row by name (case-insensitive) with the palette's own semantics: a widget opens, a lazy module loads first, a script applies to the selection → current non-empty line → whole doc. Returns `false` if no row has that name. |
 | `Cade.inCodeFence(pos)` | `true` when `pos` is inside a ``` fenced block (fence lines included), from the core's tracked fence state — O(log n), no doc scan. Current as of the last view update (plugins in the plugin compartment see this transaction's state). |
 | `Cade.slashCodes()` | copy of the core's `"/code"` → symbol map (`{ '->': '➞', check: '✓', … }`). Codes are case-sensitive. |
@@ -310,6 +312,9 @@ List every file a widget needs in its manifest `precache` so the dot is honest.
 | `Cade.offline.status(idOrName)` | `'ready'` \| `'missing'` \| `null` (not read yet / no Cache Storage) |
 | `Cade.offline.refresh(force)` | re-read the cache → `Promise` (at most every 8 s unless `force`) |
 | `Cade.offline.on(fn)` | called after each read; returns an unsubscribe function |
+| `Cade.offline.keep(id, on)` | keep a widget offline (downloads it) or no longer → `Promise` |
+| `Cade.offline.always(id)` | is it kept offline? |
+| `Cade.offline.used()` | `{ id: when it was last opened on this device }` (ms); `~name` for a widget without a module |
 
 ## Room system — `Cade.roomsApi`
 
@@ -441,7 +446,7 @@ const K = NODE ? require('../../core/widget-kit.js') : window.CadeKit;
 | `help: '<p>…</p>'`, `helpTitle` | “How to play” behind ⋯; `F.help()` opens it |
 | `sound: true` | a sound switch behind ⋯, off until turned on; `F.play('pop')` obeys it |
 | `keys(k, e)` → true if used | `'a'`, `' '`, `'Enter'`, `'ArrowUp'`, and `'undo'`/`'redo'` for Ctrl+Z/Ctrl+Y; not while typing, a sheet is open or the panel is minimized |
-| `back()` → true if used | Escape when nothing is open; otherwise it closes the panel |
+| `back()` → true if used | Escape when nothing is open; otherwise it closes the panel. In a text field Escape first leaves the field, with `data-esc="back"` on the field it asks `back()` at once |
 | `layout(w, h)` | the root has this size now: place and draw. First called just before the first picture, then on rotation, keyboard, resizing, snapping, its own window |
 | `save()`, `pause()`, `resume()`, `close()` | save: minimized, hidden or closed. pause/resume: also while a sheet is open |
 

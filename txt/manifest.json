@@ -9,6 +9,7 @@
       "description": "Deepdelve — a story roguelite: 6 classes, 5 acts and bosses, loot, puzzles, a daily challenge, synced heroes",
       "icon": "⚔",
       "tags": "game,roguelike,dungeon,crawler,rpg,adventure,puzzle,action,deepdelve,classes,loot,boss,daily,story,train,fun",
+      "category": "action",
       "entry": "widgets/crawler/crawler.js",
       "css": "widgets/crawler/crawler.css",
       "precache": [
@@ -24,6 +25,7 @@
       "description": "Slide & merge tiles to reach 2048",
       "icon": "🔢",
       "tags": "game,2048,puzzle,numbers,train,fun",
+      "category": "puzzle",
       "entry": "widgets/g2048/g2048.js",
       "css": "widgets/g2048/g2048.css"
     },
@@ -34,6 +36,7 @@
       "description": "Classic snake — eat, grow, survive",
       "icon": "🐍",
       "tags": "game,snake,arcade,train,fun",
+      "category": "action",
       "entry": "widgets/snake/snake.js",
       "css": "widgets/snake/snake.css"
     },
@@ -44,6 +47,7 @@
       "description": "Stack falling blocks, clear lines",
       "icon": "🧱",
       "tags": "game,tetris,blocks,puzzle,train,fun",
+      "category": "action",
       "entry": "widgets/tetris/tetris.js",
       "css": "widgets/tetris/tetris.css"
     },
@@ -54,6 +58,7 @@
       "description": "Jump between headings (table of contents)",
       "icon": "≡",
       "tags": "outline,toc,headings,navigate",
+      "category": "write",
       "entry": "widgets/outline/outline.js",
       "css": "widgets/outline/outline.css"
     },
@@ -64,6 +69,7 @@
       "description": "A quick retro brick-breaker break with falling powerups — Esc to bail",
       "icon": "▥",
       "tags": "game,arcade,break,retro,brick,fun",
+      "category": "action",
       "entry": "widgets/breakout/breakout.js",
       "css": "widgets/breakout/breakout.css"
     },
@@ -85,6 +91,7 @@
       "description": "Pomodoro · countdown · time-of-day · stopwatch",
       "icon": "⏱",
       "tags": "timer,pomodoro,countdown,stopwatch,clock,focus",
+      "category": "plan",
       "entry": "widgets/timer/timer.js",
       "css": "widgets/timer/timer.css"
     },
@@ -997,6 +1004,7 @@
       "description": "Alerts you can’t miss from @remind! tokens and a synced reminder manager: chime, repeat, snooze, recurring",
       "icon": "⏰",
       "tags": "remind,reminder,alarm,alert,notification,time,schedule,recurring,snooze",
+      "category": "plan",
       "entry": "widgets/reminders/reminders.js",
       "css": "widgets/reminders/reminders.css",
       "eager": true,
@@ -1019,6 +1027,7 @@
       "description": "Live word / character / reading-time stats with top words",
       "icon": "📊",
       "tags": "stats,words,count,characters,reading,time,frequency,analyze",
+      "category": "write",
       "entry": "widgets/stats/stats.js",
       "css": "widgets/stats/stats.css"
     },
@@ -1029,6 +1038,7 @@
       "description": "Pick a colour — eyedropper from screen, HEX / RGB / HSL, insert or copy",
       "icon": "🎨",
       "tags": "color,colour,picker,eyedropper,dropper,hex,rgb,rgba,hsl,swatch,palette",
+      "category": "design",
       "entry": "widgets/colorpick/colorpick.js",
       "css": "widgets/colorpick/colorpick.css"
     },
@@ -1039,6 +1049,7 @@
       "description": "Pull the main colours out of a photo or the live camera — colour cards with HEX, RGB and HSL to copy, a palette for your note or a PNG strip",
       "icon": "🖌",
       "tags": "palette,colour palette,color palette,colours,colors,extract,photo,picture,image,camera,swatch,swatches,hex,rgb,hsl,oklch,css,design,theme,scheme,copy",
+      "category": "design",
       "entry": "widgets/palette/palette.js",
       "css": "widgets/palette/palette.css",
       "precache": [
@@ -1053,6 +1064,7 @@
       "description": "Search or browse symbols, emoji & Alt codes — copy or insert",
       "icon": "✦",
       "tags": "symbol,symbols,unicode,emoji,alt,altcode,alt code,character,special character,glyph,arrow,math,copyright,degree,accent,insert,kaomoji",
+      "category": "write",
       "entry": "widgets/symbols/symbols.js",
       "css": "widgets/symbols/symbols.css",
       "precache": [
@@ -1067,6 +1079,7 @@
       "description": "Definitions, synonyms & antonyms (caches words for offline)",
       "icon": "📖",
       "tags": "dictionary,thesaurus,define,definition,synonym,antonym,word,lookup",
+      "category": "write",
       "entry": "widgets/dict/dict.js",
       "css": "widgets/dict/dict.css"
     },
@@ -1077,6 +1090,7 @@
       "description": "Free-draw sketches; insert into the doc as an image",
       "icon": "✏️",
       "tags": "draw,whiteboard,sketch,doodle,pen,drawing,canvas",
+      "category": "design",
       "entry": "widgets/draw/draw.js",
       "css": "widgets/draw/draw.css"
     },
@@ -1087,6 +1101,7 @@
       "description": "Personal schedule: events synced across your devices",
       "icon": "🗓",
       "tags": "calendar,events,schedule,agenda,planner,appointments",
+      "category": "plan",
       "entry": "widgets/calendar/calendar.js",
       "css": "widgets/calendar/calendar.css"
     },
@@ -1097,6 +1112,7 @@
       "description": "Follow RSS/Atom feeds; subscriptions & bookmarks sync across devices",
       "icon": "📰",
       "tags": "rss,atom,feed,news,reader,bookmarks,subscribe",
+      "category": "home",
       "entry": "widgets/rss/rss.js",
       "css": "widgets/rss/rss.css"
     },
@@ -1107,6 +1123,7 @@
       "description": "Plan your alternate reality game: chapters, events, puzzles, research, crafter, LLM export",
       "icon": "◈",
       "tags": "arg,game,puzzle,planning,codex,trail,chapters,events,clues,research,ideas,cipher,crafter,llm,json,export,import",
+      "category": "story",
       "entry": "widgets/arg/arg.js",
       "css": "widgets/arg/arg.css",
       "precache": [
@@ -1136,6 +1153,7 @@
       "description": "Scratch calculator with units, %, variables & history — insert results",
       "icon": "🧮",
       "tags": "calc,calculator,math,compute,arithmetic,percent,units,convert,expression",
+      "category": "money",
       "entry": "widgets/calc/calc.js",
       "css": "widgets/calc/calc.css",
       "precache": [
@@ -1150,6 +1168,7 @@
       "description": "Convert length, weight, volume, cooking, temperature, speed, data, fuel & more",
       "icon": "📐",
       "tags": "unit,units,convert,converter,conversion,metric,imperial,length,weight,mass,volume,cooking,cups,temperature,celsius,fahrenheit,speed,data,bytes,pressure,energy,power,angle,fuel,mpg",
+      "category": "money",
       "entry": "widgets/units/units.js",
       "css": "widgets/units/units.css",
       "precache": [
@@ -1164,6 +1183,7 @@
       "description": "Days between dates, business days, add/subtract days or months, week numbers",
       "icon": "📅",
       "tags": "date,dates,calculator,days,between,difference,duration,business days,workdays,add days,weeks,months,iso week,week number,day of year,countdown,unix timestamp",
+      "category": "plan",
       "entry": "widgets/datecalc/datecalc.js",
       "css": "widgets/datecalc/datecalc.css"
     },
@@ -1605,6 +1625,7 @@
       "description": "Turn the document’s headings into columns and list items into drag-and-drop cards",
       "icon": "📋",
       "tags": "kanban,board,todo,tasks,columns,trello,project,cards,drag,planning",
+      "category": "plan",
       "entry": "widgets/kanban/kanban.js",
       "css": "widgets/kanban/kanban.css"
     },
@@ -1615,6 +1636,7 @@
       "description": "Make QR codes (text, URL, Wi-Fi, contact…) — insert, copy or save; scan with the camera or from an image",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/><path d='M14 14h3v3h-3zM21 14v.01M14 21h.01M17.5 21H21v-3.5'/></svg>",
       "tags": "qr,qr code,qrcode,barcode,2d code,scan,scanner,reader,decode,camera,photo,generate,generator,maker,create,wifi,wi-fi,password,vcard,contact,email,sms,phone,link,url,share,code,png,svg,image",
+      "category": "files",
       "entry": "widgets/qr/qr.js",
       "css": "widgets/qr/qr.css",
       "precache": [
@@ -1629,6 +1651,7 @@
       "description": "Daily vocabulary word plus 340 writing prompts — fiction, journaling, poetry, worldbuilding, constraints…",
       "icon": "✍",
       "tags": "prompt,prompts,writing prompt,word of the day,wotd,vocabulary,vocab,word,inspiration,idea,journal,journaling,poetry,fiction,story,worldbuilding,dialogue,six-word,micro,creative,writer,block,sprint",
+      "category": "write",
       "entry": "widgets/prompts/prompts.js",
       "css": "widgets/prompts/prompts.css",
       "precache": [
@@ -1643,6 +1666,7 @@
       "description": "Weigh a decision: weighted pros vs cons, live verdict, saved decisions; import + / - lines, insert as a table",
       "icon": "⚖",
       "tags": "pros,cons,pros and cons,decision,decide,choice,choose,compare,weigh,weighted,list,verdict,should i,dilemma,matrix,table,advantages,disadvantages",
+      "category": "plan",
       "entry": "widgets/proscons/proscons.js",
       "css": "widgets/proscons/proscons.css"
     },
@@ -1653,6 +1677,7 @@
       "description": "Classic 9×9 number puzzle — Easy to Expert, plus a Daily",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='2'/><path d='M9 3v18M15 3v18M3 9h18M3 15h18' stroke-width='1'/><text x='12' y='14.6' font-size='7.5' font-weight='bold' text-anchor='middle' fill='currentColor' stroke='none'>9</text></svg>",
       "tags": "game,sudoku,puzzle,numbers,logic,daily,brain,fun",
+      "category": "puzzle",
       "entry": "widgets/sudoku/sudoku.js",
       "css": "widgets/sudoku/sudoku.css"
     },
@@ -1663,6 +1688,7 @@
       "description": "Daily 5×5 crossword, plus an archive and random puzzles",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='1.5'/><path d='M9 3v18M15 3v18M3 9h18M3 15h18'/><rect x='3' y='3' width='6' height='6' fill='currentColor'/><rect x='15' y='15' width='6' height='6' fill='currentColor'/></svg>",
       "tags": "game,crossword,mini,puzzle,words,clues,daily,brain,fun",
+      "category": "word",
       "entry": "widgets/crossword/crossword.js",
       "css": "widgets/crossword/crossword.css",
       "precache": [
@@ -1839,6 +1865,7 @@
       "description": "Listen to your note — text-to-speech with live highlighting",
       "icon": "🔊",
       "tags": "tts,text to speech,speech,read aloud,voice,speak,listen,audio,narrate,accessibility",
+      "category": "write",
       "entry": "widgets/tts/tts.js",
       "css": "widgets/tts/tts.css",
       "precache": [
@@ -1852,6 +1879,7 @@
       "description": "Guess the five-letter word in six tries — daily puzzle & practice",
       "icon": "🟩",
       "tags": "game,word,wordle,word game,guess,puzzle,daily,five letters,5 letters,fun,train",
+      "category": "word",
       "entry": "widgets/wordle/wordle.js",
       "css": "widgets/wordle/wordle.css",
       "precache": [
@@ -1866,6 +1894,7 @@
       "description": "How fast do you type? Timed and word-count tests, passages or your own note — live WPM, accuracy, a speed graph, personal bests and history",
       "icon": "⌨",
       "tags": "typing,typing test,speed,speed test,wpm,words per minute,keyboard,practice,touch typing,accuracy,monkeytype,game,train",
+      "category": "learn",
       "entry": "widgets/typing/typing.js",
       "css": "widgets/typing/typing.css"
     },
@@ -1876,6 +1905,7 @@
       "description": "Use your phone as a game controller or presenter remote for your other devices — D-pad, buttons and tilt for the games; next, play, speed and scroll for the Teleprompter, Big Text or the note",
       "icon": "🎮",
       "tags": "remote,controller,gamepad,game controller,joystick,presenter,clicker,slides,teleprompter,phone,devices,control,tilt,multi-device",
+      "category": "files",
       "entry": "widgets/remote/remote.js",
       "css": "widgets/remote/remote.css",
       "precache": [
@@ -1905,6 +1935,7 @@
       "description": "Synced clipboard feed — copy on one device, tap the card to copy it on another (text, links and images)",
       "icon": "📋",
       "tags": "clipboard,copy,paste,sync,devices,share,transfer,history,feed,phone,laptop,image,screenshot,link,universal clipboard",
+      "category": "files",
       "entry": "widgets/clipfeed/clipfeed.js",
       "css": "widgets/clipfeed/clipfeed.css",
       "precache": [
@@ -1932,6 +1963,7 @@
       "description": "The links you saved: search, add and sort them from any room, and save from the iPhone share menu or a bookmark",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 12h-6l-2 3h-4l-2-3H2'/><path d='M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z'/></svg>",
       "tags": "inbox,links,link,clip,clips,clipped,clipper,save,saved,bookmark,bookmarks,bookmarklet,read later,reading list,url,collect,categories,share,share sheet,shortcut,iphone",
+      "category": "files",
       "entry": "widgets/inbox/inbox.js",
       "css": "widgets/inbox/inbox.css",
       "precache": [
@@ -1945,6 +1977,7 @@
       "description": "Send a link to your computer or phone and it opens there by itself — from the share sheet (iOS Shortcut), a bookmarklet, a link’s menu or here. End-to-end encrypted through Sync",
       "icon": "📲",
       "tags": "send,link,url,tab,open,devices,phone,computer,desktop,laptop,handoff,continuity,share,push,browser,shortcut,bookmarklet,send to computer,send to phone,send tab,multi-device",
+      "category": "files",
       "entry": "widgets/linksend/linksend.js",
       "css": "widgets/linksend/linksend.css",
       "precache": [
@@ -1997,6 +2030,7 @@
       "description": "Turn a photo into coloured text art kept in your note — classic, dense, blocks, braille, edges or your own words; copy it, save a PNG or share it. A visual diary that is still just text",
       "icon": "🖼",
       "tags": "ascii,ascii art,postcard,photo,picture,image,camera,text art,braille,diary,journal,memory,art,colour,color,png,share,convert,draw",
+      "category": "design",
       "entry": "widgets/postcard/postcard.js",
       "css": "widgets/postcard/postcard.css",
       "precache": [
@@ -2144,6 +2178,7 @@
       "description": "Record a voice memo into your note — a player with a waveform; the audio syncs encrypted to your other devices",
       "icon": "🎙",
       "tags": "voice,voice note,voice memo,memo,record,recording,recorder,audio,microphone,mic,dictaphone,speech,sound,waveform,podcast,listen",
+      "category": "write",
       "entry": "widgets/voice/voice.js",
       "css": "widgets/voice/voice.css",
       "precache": [
@@ -2172,6 +2207,7 @@
       "description": "Send files straight to your other devices — direct over Wi-Fi, nothing stored in the cloud, no size limit — or as a QR stream with no network at all",
       "icon": "📡",
       "tags": "beam,send,share,transfer,airdrop,nearby,files,file,photo,devices,phone,laptop,ipad,wifi,p2p,peer,qr,qr stream,inbox,multi-device,folder,watch folder,drop folder,hot folder,auto send",
+      "category": "files",
       "entry": "widgets/beam/beam.js",
       "css": "widgets/beam/beam.css",
       "precache": [
@@ -2208,6 +2244,7 @@
       "description": "Browse the folders your computers share as drives — fetch files to this device (several at once, or as one .zip), have a drive download links from the web by itself, insert text files into the note, upload, make folders — and share a folder of this computer (desktop Chrome / Edge)",
       "icon": "💽",
       "tags": "drive,virtual drive,shared folder,network drive,remote files,files,folder,folders,upload,download,browse,file browser,explorer,finder,devices,multi-device,beam,sync,zip,multi-select,select all,driveignore,gitignore,insert,import,download link,url,hotlink,remote download,recent,recently changed,hide,hidden,copy",
+      "category": "files",
       "entry": "widgets/drive/drive.js",
       "css": "widgets/drive/drive.css",
       "precache": [
@@ -2226,6 +2263,7 @@
       "description": "Keep rooms in two-way sync with a folder of .md files on your computer — for Obsidian, VS Code, Hazel and scripts (desktop Chrome / Edge; phones get the changes through Sync)",
       "icon": "🗂",
       "tags": "folder,mirror,sync,files,markdown,md,txt,obsidian,vs code,hazel,scripts,export,backup,local files,file system,hub,two-way,desktop",
+      "category": "files",
       "entry": "widgets/mirror/mirror.js",
       "css": "widgets/mirror/mirror.css",
       "precache": [
@@ -2346,6 +2384,7 @@
       "description": "Your own AI — local models (Ollama, LM Studio, Unsloth Studio…) or cloud APIs with your keys (OpenAI, Anthropic, Gemini, OpenRouter…) — with your note as context: summarise, rewrite, continue, explain code, checklists, translate. Use it from your phone too: it asks your computer, end-to-end encrypted through Sync",
       "icon": "✨",
       "tags": "ai,assistant,chat,llm,local llm,local ai,private ai,ollama,lm studio,unsloth,unsloth studio,llama,llama.cpp,mistral,gemma,qwen,deepseek,phi,openai,openai compatible,gpt,chatgpt,anthropic,claude,gemini,openrouter,groq,grok,together,summarise,summarize,rewrite,continue writing,explain code,checklist,translate,ask,prompt,model",
+      "category": "code",
       "entry": "widgets/ai/ai.js",
       "css": "widgets/ai/ai.css",
       "precache": [
@@ -2492,6 +2531,7 @@
       "description": "A workspace for your AI models: many chats, agents with their own model and effort level, a task queue with dependencies and links, and a live monitor of every run, its tokens and cost. Uses the AI widget’s services and keys",
       "icon": "🧭",
       "tags": "ai hub,ai,hub,agents,agent,tasks,task queue,monitor,effort,reasoning effort,thinking,extended thinking,chat,llm,claude,anthropic,openai,gemini,ollama,openrouter,links,bookmarks,cost,usage,tokens,dashboard,prompt,workflow",
+      "category": "code",
       "entry": "widgets/aihub/aihub.js",
       "css": "widgets/aihub/aihub.css",
       "precache": [
@@ -2561,6 +2601,7 @@
       "description": "Your writing’s heartbeat: sentence lengths as an EKG, run-on tails, complex sentences, passive voice and grammar slips marked right in the note",
       "icon": "〰",
       "tags": "writing,prose,sentences,sentence length,rhythm,readability,grammar,style,passive voice,run-on,lint,proofread,ekg",
+      "category": "write",
       "entry": "widgets/ekg/ekg.js",
       "css": "widgets/ekg/ekg.css",
       "precache": [
@@ -2582,6 +2623,7 @@
       "description": "Highlights only the words you repeat — the closer the repeat, the stronger the tint; tap a word to see every echo",
       "icon": "🔁",
       "tags": "writing,prose,repetition,repeated words,echo,echoes,word choice,style,proofread,lint,highlight",
+      "category": "write",
       "entry": "widgets/echoes/echoes.js",
       "css": "widgets/echoes/echoes.css",
       "precache": [
@@ -2667,6 +2709,7 @@
       "description": "Read the note or selection one word (or a few) at a time in one spot, focus letter highlighted — tap to play, hold to read, scrub, back a sentence",
       "icon": "⚡",
       "tags": "speed reader,speed reading,rsvp,spritz,read,reading,fast,focus,words per minute,wpm,skim,study",
+      "category": "write",
       "entry": "widgets/speedread/speedread.js",
       "css": "widgets/speedread/speedread.css",
       "precache": [
@@ -2793,6 +2836,7 @@
       "description": "Keep writing or lose it — set a word or time goal; stop typing for a few seconds and this session’s words start being removed from the end until you type again. Reach the goal to keep them",
       "icon": "☠",
       "tags": "dangerous,danger,dangerous mode,writing,write,first draft,draft,sprint,word goal,word count,focus,flow,timer,deadline,hardcore,most dangerous writing app,productivity",
+      "category": "write",
       "entry": "widgets/danger/danger.js",
       "css": "widgets/danger/danger.css",
       "precache": [
@@ -2807,6 +2851,7 @@
       "description": "Unscramble letters (? = blank): anagrams & every word they make",
       "icon": "🔤",
       "tags": "anagram,unscramble,scrabble,words with friends,word finder,word unscrambler,crossword,pattern,jumble,letters,word game,solver",
+      "category": "word",
       "entry": "widgets/anagram/anagram.js",
       "css": "widgets/anagram/anagram.css"
     },
@@ -2817,6 +2862,7 @@
       "description": "Interactive fiction: wake an old observatory before the comet passes. Type commands, explore, solve puzzles",
       "icon": "🔭",
       "tags": "game,text adventure,interactive fiction,zork,parser,story,puzzle,fun",
+      "category": "story",
       "entry": "widgets/adventure/adventure.js",
       "css": "widgets/adventure/adventure.css",
       "precache": [
@@ -2831,6 +2877,7 @@
       "description": "Mysteries to look around in and tap through, with puzzles, brain teasers and voices. For one: a hotel that lives the same night over and over, a murder built an inch to the foot, a magician’s vanishing act, a sleeper ship with one person awake, a radio poisoning, a lighthouse, a drowned fen parish, a glass palace, a numbers station. For two, by invite link, live or over days: a village that keeps what the world forgets, a frozen river, the last night train. And small cases every evening at the Night Desk",
       "icon": "🧤",
       "tags": "game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,keepers,spy,espionage,train,night train,occult,horror,radio,lighthouse,numbers station,hotel,time loop,dollhouse,miniature,theater,magic,magician,space,spaceship,brain teaser,riddle,logic,daily",
+      "category": "story",
       "entry": "widgets/keepers/keepers.js",
       "css": "widgets/keepers/keepers.css",
       "precache": [
@@ -2965,6 +3012,7 @@
       "description": "Retro paddle duel — vs CPU or 2 players on one keyboard / phone",
       "icon": "🏓",
       "tags": "game,arcade,fun,train,pong,tennis,paddle,retro,two player,multiplayer",
+      "category": "action",
       "entry": "widgets/pong/pong.js",
       "css": "widgets/pong/pong.css"
     },
@@ -2975,6 +3023,7 @@
       "description": "One-button flyer — tap to flap through the gaps, chase medals",
       "icon": "🐦",
       "tags": "game,arcade,fun,train,flap,bird,tap,one button,endless",
+      "category": "action",
       "entry": "widgets/flappy/flappy.js",
       "css": "widgets/flappy/flappy.css"
     },
@@ -2985,6 +3034,7 @@
       "description": "Flick crumpled drafts into the bin — mind the fan",
       "icon": "🗑️",
       "tags": "game,arcade,fun,train,paper,toss,throw,trash,bin,crumple,draft,wind,flick",
+      "category": "sports",
       "entry": "widgets/papertoss/papertoss.js",
       "css": "widgets/papertoss/papertoss.css"
     },
@@ -2995,6 +3045,7 @@
       "description": "Vector rock-blaster — thrust, wrap, split rocks, dodge saucers",
       "icon": "☄️",
       "tags": "game,arcade,fun,train,asteroids,space,shooter,retro,vector",
+      "category": "action",
       "entry": "widgets/asteroids/asteroids.js",
       "css": "widgets/asteroids/asteroids.css"
     },
@@ -3005,6 +3056,7 @@
       "description": "Hold the line against a marching alien formation — shields, mystery ship, waves",
       "icon": "👾",
       "tags": "game,arcade,fun,train,invaders,aliens,space,shooter,retro",
+      "category": "action",
       "entry": "widgets/invaders/invaders.js",
       "css": "widgets/invaders/invaders.css"
     },
@@ -3015,6 +3067,7 @@
       "description": "Open, extract & create ZIP, 7z, TAR/GZ (plus RAR, XZ, BZ2…) with passwords — all on this device",
       "icon": "🗜️",
       "tags": "archive,zip,unzip,7z,7zip,rar,unrar,tar,tgz,gz,gzip,gunzip,bz2,xz,zst,zstd,iso,cab,compress,decompress,extract,password,encrypt,aes,files",
+      "category": "files",
       "entry": "widgets/archive/archive.js",
       "css": "widgets/archive/archive.css",
       "precache": [
@@ -3028,6 +3081,7 @@
       "description": "Klondike (draw 1 or 3) and Spider (1, 2 or 4 suits) — numbered deals, undo & hints",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='11' height='15' rx='1.8' transform='rotate(-10 8.5 12.5)'/><rect x='9' y='3.5' width='11' height='15' rx='1.8' fill='var(--surface, #fff)'/><path d='M14.5 7.4c-1.6 1.6-3 2.6-3 4a1.6 1.6 0 0 0 3 .8 1.6 1.6 0 0 0 3-.8c0-1.4-1.4-2.4-3-4z' fill='currentColor' stroke='none'/><path d='M14.5 12.4l-.8 2.3h1.6z' fill='currentColor' stroke='none'/></svg>",
       "tags": "game,cards,solitaire,klondike,spider,patience,card game,windows solitaire,draw 3,puzzle,fun,train",
+      "category": "board",
       "entry": "widgets/spider/spider.js",
       "css": "widgets/spider/spider.css"
     },
@@ -3038,6 +3092,7 @@
       "description": "Drop discs, line up four — vs the computer (Easy to Hard) or a friend",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='4' width='19' height='16' rx='2.5'/><circle cx='7.5' cy='9' r='1.6'/><circle cx='12' cy='9' r='1.6'/><circle cx='16.5' cy='9' r='1.6' fill='currentColor'/><circle cx='7.5' cy='15' r='1.6' fill='currentColor'/><circle cx='12' cy='15' r='1.6' fill='currentColor'/><circle cx='16.5' cy='15' r='1.6'/></svg>",
       "tags": "game,connect four,connect 4,four in a row,board game,strategy,ai,2 players,fun,train",
+      "category": "board",
       "entry": "widgets/connect4/connect4.js",
       "css": "widgets/connect4/connect4.css"
     },
@@ -3048,6 +3103,7 @@
       "description": "Slide the tiles back in order — 3×3 to 6×6, numbers or a picture",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'><rect x='3' y='3' width='18' height='18' rx='2.5'/><rect x='5.5' y='5.5' width='5.5' height='5.5' rx='1'/><rect x='13' y='5.5' width='5.5' height='5.5' rx='1'/><rect x='5.5' y='13' width='5.5' height='5.5' rx='1'/><path d='M13.5 15.75h4.5m-1.6-1.6 1.6 1.6-1.6 1.6' stroke-linecap='round'/></svg>",
       "tags": "game,15 puzzle,fifteen,sliding puzzle,slide,tiles,puzzle,numbers,picture,brain,fun,train",
+      "category": "puzzle",
       "entry": "widgets/fifteen/fifteen.js",
       "css": "widgets/fifteen/fifteen.css"
     },
@@ -3058,6 +3114,7 @@
       "description": "Run ```js, ts, python & json blocks — output below the block, timeouts, Python packages",
       "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"8 6 3 12 8 18\"/><polyline points=\"16 6 21 12 16 18\"/><path d=\"M10.5 9v6l4.5-3z\" fill=\"currentColor\" stroke-width=\"1.2\"/></svg>",
       "tags": "run,code,execute,javascript,js,typescript,ts,python,py,pyodide,json,console,repl,output,sandbox,notebook,jupyter",
+      "category": "code",
       "entry": "widgets/coderun/coderun.js",
       "css": "widgets/coderun/coderun.css",
       "precache": [
@@ -3077,6 +3134,7 @@
       "description": "Linked, reactive code blocks: js & python blocks in a note share variables, dependents re-run, rich output, variables",
       "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"3\" width=\"15\" height=\"18\" rx=\"2\"/><path d=\"M8 3v18\"/><path d=\"M11.5 8.5l3 2.5-3 2.5\"/><path d=\"M11.5 16.5h4\"/></svg>",
       "tags": "notebook,jupyter,observable,reactive,linked,cells,kernel,restart,run all,variables,inspector,display,chart,table,javascript,js,typescript,python,py,code",
+      "category": "code",
       "entry": "widgets/notebook/notebook.js",
       "precache": [
         "widgets/coderun/coderun-kit.js",
@@ -3207,6 +3265,7 @@
       "description": "See the note rendered as you type — Markdown in full (sortable, filterable tables and CSV, tasks, callouts, images…), ```html blocks as live pages (+ nearby css / js), XML / SOAP / JSON as collapsible trees (SOAP envelopes and Faults at a glance) — or select any snippet (HTML, XML, JSON, Markdown…) and preview just that; devices, console, print, full screen",
       "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M2 8h20\"/><polyline points=\"9 12 7 14 9 16\"/><polyline points=\"15 12 17 14 15 16\"/></svg>",
       "tags": "markdown,md,preview,live preview,live html preview,render,rendered,reading view,read mode,html,css,js,javascript,live,web,page,browser,sandbox,iframe,frontend,codepen,playground,xml,soap,json,tree,viewer,xpath,jsonpath,envelope,fault,wsdl,selection,snippet",
+      "category": "code",
       "entry": "widgets/htmlpreview/htmlpreview.js",
       "css": "widgets/htmlpreview/htmlpreview.css",
       "precache": [
@@ -3235,6 +3294,7 @@
       "description": "Convert video, audio, photos (HEIC), PDF, Word, spreadsheets & documents (pandoc: ODT, EPUB, LaTeX, Jupyter…), Base64 / data URI ↔ file, on this device — files never leave it",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8h13l-3.5-3.5'/><path d='M20 16H7l3.5 3.5'/></svg>",
       "tags": "convert,converter,file converter,transcode,compress,video,audio,image,photo,heic,heif,jpeg,jpg,png,webp,gif,ico,favicon,svg,mp4,mov,webm,mkv,avi,mp3,m4a,aac,wav,flac,ogg,opus,extract audio,pdf,pdf to text,pdf to png,images to pdf,docx,word,markdown,html,xlsx,excel,csv,tsv,json,ods,ffmpeg,offline,private,pandoc,document converter,odt,opendocument,epub,ebook,rtf,latex,tex,rst,restructuredtext,org,org mode,mediawiki,wiki,textile,asciidoc,typst,ipynb,jupyter,notebook,pptx,powerpoint,docbook,export note,note to word,import document,base64,data uri,datauri,hex,pem,encode,decode,base64 to file,file to base64",
+      "category": "files",
       "entry": "widgets/convert/convert.js",
       "css": "widgets/convert/convert.css",
       "precache": [
@@ -3254,6 +3314,7 @@
       "description": "Decode the symbol-wheel strips: tap symbols in or read them from a photo, set the key letter or let it find the English",
       "icon": "❄",
       "tags": "december,puzzle,decoder,cipher,wheel,decode,symbols,secret,message,caesar,rotation,brute force,code,clue,christmas,advent,photo,ocr,scan,camera",
+      "category": "code",
       "entry": "widgets/decpuzzle/decpuzzle.js",
       "css": "widgets/decpuzzle/decpuzzle.css",
       "precache": [
@@ -3267,6 +3328,7 @@
       "description": "Auto-decode mystery text: Base64/hex/Morse/… chains, Caesar, Vigenère, XOR & more, frequency analysis, offline translation (to and from English)",
       "icon": "🔓",
       "tags": "decode,decoder,cipher,brute force,base64,caesar,vigenere,xor,crypto,ctf,frequency analysis,identify,magic,rot13,morse,hex,encoding,puzzle,cryptanalysis,kasiski,index of coincidence,translate,translation,translator,translate to english,offline translation,english,language,detect language,foreign language",
+      "category": "code",
       "entry": "widgets/decodelab/decodelab.js",
       "css": "widgets/decodelab/decodelab.css",
       "precache": [
@@ -3288,6 +3350,7 @@
       "description": "Type a message and see it in 131 ciphers at once — classical, codes, pictorial (pigpen, semaphore, flags), scripts, encodings, hashes, barcodes — or translate both ways",
       "icon": "🔏",
       "tags": "cipher,ciphers,encode,decode,encoder,decoder,code,secret message,cryptography,translate,translator,atbash,rot13,caesar,morse,nato,braille,pigpen,semaphore,dancing men,base64,hex,binary,hash,sha256,md5,qr,barcode,runes,hieroglyphs,aurebesh,klingon,tengwar,wingdings,zero width,steganography,puzzle",
+      "category": "code",
       "entry": "widgets/cipherlab/cipherlab.js",
       "css": "widgets/cipherlab/cipherlab.css",
       "precache": [
@@ -3312,6 +3375,7 @@
       "description": "Translate on this device, both ways — into English, from English, or between two languages; offline once a language is downloaded",
       "icon": "🌐",
       "tags": "translate,translation,translator,translate to english,translate from english,english to spanish,spanish to english,language,languages,offline translation,on-device,detect language,foreign language,interpreter,spanish,french,german,italian,portuguese,dutch,russian,ukrainian,polish,turkish,chinese,japanese,korean,arabic,hindi,greek,swedish,vietnamese,thai",
+      "category": "write",
       "entry": "widgets/translate/translate.js",
       "css": "widgets/translate/translate.css",
       "precache": [
@@ -3392,6 +3456,7 @@
       "description": "Sort the document’s todos into Do first / Schedule / Later / Down the Road by urgency & importance",
       "icon": "🎯",
       "tags": "eisenhower,matrix,priority,prioritize,urgent,important,todo,tasks,quadrant,triage,checklist,planning,later,someday,down the road",
+      "category": "plan",
       "entry": "widgets/eisenhower/eisenhower.js",
       "css": "widgets/eisenhower/eisenhower.css"
     },
@@ -3402,6 +3467,7 @@
       "description": "See what Cade.txt stores on this device — and free space safely",
       "icon": "💾",
       "tags": "storage,space,quota,disk,cache,cleanup,clean,free space,snapshots,images,offline,persist,usage,manage storage",
+      "category": "app",
       "entry": "widgets/storage/storage.js",
       "css": "widgets/storage/storage.css",
       "offline": "always"
@@ -3413,6 +3479,7 @@
       "description": "Trivia rounds from Open Trivia DB — categories, timer, streaks, offline set",
       "icon": "❓",
       "tags": "game,quiz,trivia,questions,general knowledge,pub quiz,opentdb,multiple choice,true false,fun",
+      "category": "party",
       "entry": "widgets/trivia/trivia.js",
       "css": "widgets/trivia/trivia.css",
       "precache": [
@@ -3427,6 +3494,7 @@
       "description": "Flags, capitals, continents, country shapes & map quiz — with flash cards",
       "icon": "🌍",
       "tags": "game,quiz,geography,flags,flag,capitals,capital,countries,country,continents,map,world,shapes,learn,flash cards,trivia,fun",
+      "category": "learn",
       "entry": "widgets/geoquiz/geoquiz.js",
       "css": "widgets/geoquiz/geoquiz.css",
       "precache": [
@@ -3519,6 +3587,7 @@
       "description": "Forecast, hourly & 10-day outlook, air quality, UV, wind — insert a summary",
       "icon": "🌤",
       "tags": "weather,forecast,temperature,rain,wind,humidity,uv,air quality,aqi,sunrise,sunset,climate,open-meteo",
+      "category": "out",
       "entry": "widgets/weather/weather.js",
       "css": "widgets/weather/weather.css",
       "precache": [
@@ -3534,6 +3603,7 @@
       "description": "Sunrise, sunset, twilight, golden hour, moon phase & moonrise — offline",
       "icon": "☼",
       "tags": "sun,moon,sunrise,sunset,twilight,dawn,dusk,golden hour,blue hour,moon phase,full moon,new moon,moonrise,daylight,astronomy",
+      "category": "out",
       "entry": "widgets/sunmoon/sunmoon.js",
       "css": "widgets/sunmoon/sunmoon.css",
       "precache": [
@@ -3550,6 +3620,7 @@
       "description": "Guided breathing — box, 4-7-8, coherent, physiological sigh or custom",
       "icon": "◯",
       "tags": "breathe,breathing,breath,calm,relax,meditation,box breathing,4-7-8,coherent,sigh,stress,anxiety,focus,mindfulness",
+      "category": "health",
       "entry": "widgets/breathe/breathe.js",
       "css": "widgets/breathe/breathe.css"
     },
@@ -3560,6 +3631,7 @@
       "description": "Public IP & ISP, connection, latency, speed test and DNS lookup",
       "icon": "⇅",
       "tags": "network,ip,ip address,ipv4,ipv6,isp,asn,ping,latency,speed test,bandwidth,dns,lookup,dig,mx,txt,connection,wifi,online",
+      "category": "code",
       "entry": "widgets/netinfo/netinfo.js",
       "css": "widgets/netinfo/netinfo.css"
     },
@@ -3570,6 +3642,7 @@
       "description": "px ↔ rem, aspect ratio, type scale, WCAG contrast checker, fluid clamp() — copy or insert",
       "icon": "📐",
       "tags": "design,css,px,rem,em,pt,unit,convert,aspect,ratio,16:9,type scale,modular scale,typography,contrast,wcag,accessibility,a11y,color,clamp,fluid,responsive",
+      "category": "design",
       "entry": "widgets/designcalc/designcalc.js",
       "css": "widgets/designcalc/designcalc.css"
     },
@@ -3580,6 +3653,7 @@
       "description": "Show the selection full-screen in huge type — signs, passwords, messages across a room",
       "icon": "🔠",
       "tags": "big,text,large,huge,fullscreen,full screen,sign,display,show,present,flash,banner,zoom,airport,pickup",
+      "category": "write",
       "entry": "widgets/bigtext/bigtext.js",
       "css": "widgets/bigtext/bigtext.css"
     },
@@ -3590,6 +3664,7 @@
       "description": "Scroll the selection or note full-screen at a set words-per-minute — mirror, pedal & countdown",
       "icon": "🎬",
       "tags": "teleprompter,prompter,autocue,script,speech,presentation,scroll,read,video,record,mirror,wpm,pedal,speaker",
+      "category": "write",
       "entry": "widgets/teleprompter/teleprompter.js",
       "css": "widgets/teleprompter/teleprompter.css"
     },
@@ -3600,6 +3675,7 @@
       "description": "Spin a wheel, make teams, flip a coin, roll dice, random numbers, shuffle a list",
       "icon": "🎲",
       "tags": "random,picker,wheel,spin,raffle,draw,lottery,winner,team,teams,group,coin,flip,dice,roll,d20,number,generator,shuffle,choose,decide",
+      "category": "party",
       "entry": "widgets/picker/picker.js",
       "css": "widgets/picker/picker.css"
     },
@@ -3610,6 +3686,7 @@
       "description": "Daily habits with streaks, a week strip and a heatmap — check-offs or counters, any schedule; synced across your devices",
       "icon": "🔥",
       "tags": "habit,habits,habit tracker,tracker,streak,streaks,daily,routine,goals,check in,checklist,heatmap,water,exercise,meditate,read,self improvement,consistency",
+      "category": "plan",
       "entry": "widgets/habits/habits.js",
       "css": "widgets/habits/habits.css"
     },
@@ -3620,6 +3697,7 @@
       "description": "Times in your places, a meeting planner that finds hours that suit everyone, and a time-zone converter",
       "icon": "🕐",
       "tags": "world clock,time zone,timezone,time zones,clock,clocks,cities,meeting planner,meeting,schedule,scheduler,overlap,working hours,convert time,time converter,utc,gmt,dst,daylight saving,jet lag,international,remote team",
+      "category": "plan",
       "entry": "widgets/worldclock/worldclock.js",
       "css": "widgets/worldclock/worldclock.css"
     },
@@ -3630,6 +3708,7 @@
       "description": "Tip, tax and each person's share of a bill — or a group's shared expenses with balances and the fewest settle-up payments",
       "icon": "🧾",
       "tags": "split,bill,tip,tip calculator,gratuity,tax,restaurant,check,divide,share,people,group,expenses,trip,travel,roommates,flatmates,splitwise,iou,owe,debts,balance,settle up,money,currency",
+      "category": "money",
       "entry": "widgets/splitbill/splitbill.js",
       "css": "widgets/splitbill/splitbill.css"
     },
@@ -3640,6 +3719,7 @@
       "description": "Loan & mortgage payments with amortization, savings growth and goals, percentages, markup vs margin, ROI and break-even",
       "icon": "💰",
       "tags": "money,finance,calculator,loan,mortgage,payment,amortization,interest,apr,rate,extra payment,payoff,savings,compound interest,investment,future value,retirement,goal,inflation,percent,percentage,percent change,vat,sales tax,discount,markup,margin,roi,return,cagr,break even,profit",
+      "category": "money",
       "entry": "widgets/moneycalc/moneycalc.js",
       "css": "widgets/moneycalc/moneycalc.css"
     },
@@ -3650,6 +3730,7 @@
       "description": "ASCII tower defense — 10 towers with specialisations, 13 enemy types, 8 maps of 30 waves and an Armory of perks",
       "icon": "🏰",
       "tags": "game,strategy,tower defense,td,towers,waves,defense,ascii,fun,train",
+      "category": "action",
       "entry": "widgets/towerdefense/towerdefense.js",
       "css": "widgets/towerdefense/towerdefense.css"
     },
@@ -3660,6 +3741,7 @@
       "description": "Glyph Defense — 40 towers with two final forms, 74 glyph enemies including 10 bosses, 35 maps over 7 regions with pan-and-zoom ULTRA maps, loadouts, codex and armory",
       "icon": "🏯",
       "tags": "game,strategy,tower defense,td,td2,glyph defense,towers,waves,defense,ascii,fun,bosses,maps",
+      "category": "action",
       "entry": "widgets/towerdefense2/td2.js",
       "css": "widgets/towerdefense2/td2.css",
       "precache": [
@@ -3676,6 +3758,7 @@
       "description": "Strong random passwords, passphrases, PINs & pronounceable ones — exact entropy, crack-time meter and a local password checker",
       "icon": "🔐",
       "tags": "password,passwords,generator,generate,passphrase,diceware,pin,random,secure,strong,entropy,strength,crack,checker,security,eff,wordlist,pronounceable,memorable,keygen",
+      "category": "code",
       "entry": "widgets/passgen/passgen.js",
       "css": "widgets/passgen/passgen.css",
       "precache": [
@@ -3689,6 +3772,7 @@
       "description": "Test regular expressions live — highlighted matches, groups, replace preview, plain-English explanation, ready-made patterns",
       "icon": "🧪",
       "tags": "regex,regexp,regular expression,pattern,match,test,tester,replace,find,capture,group,explain,cheat sheet,library,email,url,ip,date,backtracking,developer,code",
+      "category": "code",
       "entry": "widgets/regex/regex.js",
       "css": "widgets/regex/regex.css"
     },
@@ -3699,6 +3783,7 @@
       "description": "Slide a penguin off a ramp and glide — rings, thermals, stunts, daily contracts, secrets — upgrade your gear, smash the 10 km ice wall",
       "icon": "🐧",
       "tags": "game,arcade,fun,penguin,fly,glide,glider,rocket,upgrade,shop,learn to fly,flash,distance,ascii,secrets,easter eggs",
+      "category": "action",
       "entry": "widgets/learntofly/learntofly.js",
       "css": "widgets/learntofly/learntofly.css"
     },
@@ -3709,6 +3794,7 @@
       "description": "Step sequencer + sound board — synthesized drums, bass & keys, preset grooves, FX pads, ASCII drum tab and WAV loop export",
       "icon": "🥁",
       "tags": "music,beat,beats,beat maker,drum machine,drums,sequencer,step sequencer,groovebox,808,909,sound board,soundboard,pads,fx,synth,loop,bpm,tempo,drum tab,tab,wav,hip hop,house,techno,trap,reggaeton,lo-fi,jam,fun",
+      "category": "music",
       "entry": "widgets/beats/beats.js",
       "css": "widgets/beats/beats.css"
     },
@@ -3719,6 +3805,7 @@
       "description": "ASCII dirt-bike stunts — career with rivals, bosses and judges, 18 tracks, endless mode, tricks, combos and a garage of trade-offs",
       "icon": "🏍️",
       "tags": "game,arcade,fun,train,bike,motorbike,motocross,dirt bike,hill climb,moto,racing,physics,stunts,flip,endless,career,story,buggy,monster truck",
+      "category": "action",
       "entry": "widgets/uphill/uphill.js",
       "css": "widgets/uphill/uphill.css"
     },
@@ -3729,6 +3816,7 @@
       "description": "Race the sunset over endless hills — hold to dive, let go to fly; perfect slides, fever, power-ups and a wardrobe of looks",
       "icon": "🌅",
       "tags": "game,arcade,fun,tiny wings,hills,glide,dive,slide,fly,one button,hold,sunset,endless,power-ups,ascii",
+      "category": "action",
       "entry": "widgets/duskdash/duskdash.js",
       "css": "widgets/duskdash/duskdash.css"
     },
@@ -3739,6 +3827,7 @@
       "description": "Crack a famous quote hidden behind a letter-swap cipher — daily puzzle, hints, timer",
       "icon": "🔐",
       "tags": "game,puzzle,word,cipher,cryptogram,quote,decode,daily",
+      "category": "word",
       "entry": "widgets/cryptogram/cryptogram.js",
       "css": "widgets/cryptogram/cryptogram.css",
       "precache": [
@@ -3753,6 +3842,7 @@
       "description": "Guess how sayings and famous lines continue — fuzzy scoring, vs CPU or pass-and-play",
       "icon": "✍️",
       "tags": "game,word,phrase,autocomplete,guess,idiom,quiz,party,2 player",
+      "category": "party",
       "entry": "widgets/autocomplete/autocomplete.js",
       "css": "widgets/autocomplete/autocomplete.css",
       "precache": [
@@ -3767,6 +3857,7 @@
       "description": "Change one letter at a time to climb from one word to another — daily par, hints, solver, race the CPU or a friend",
       "icon": "🪜",
       "tags": "game,puzzle,word,ladder,doublets,daily,word game,race,vs cpu,2 player,pass and play",
+      "category": "word",
       "entry": "widgets/wordladder/wordladder.js",
       "css": "widgets/wordladder/wordladder.css",
       "precache": [
@@ -3781,6 +3872,7 @@
       "description": "Find hidden words in a letter grid — 32 theme packs, words from your note or your own list; daily puzzle, vs CPU and 2 players",
       "icon": "🔎",
       "tags": "game,puzzle,word,search,find,grid,note,daily,hidden words,wordsearch,themes,vs cpu,2 player,pass and play",
+      "category": "word",
       "entry": "widgets/wordsearch/wordsearch.js",
       "css": "widgets/wordsearch/wordsearch.css",
       "precache": [
@@ -3795,6 +3887,7 @@
       "description": "Build crossing words on a 15x15 board for points — vs CPU (easy/medium/hard) or 2-4 player pass-and-play",
       "icon": "🔤",
       "tags": "game,word,board,tiles,crossword,2 player,cpu,letters,pass and play,bingo",
+      "category": "word",
       "entry": "widgets/lettertiles/lettertiles.js",
       "css": "widgets/lettertiles/lettertiles.css",
       "precache": [
@@ -3809,6 +3902,7 @@
       "description": "Join matching dots with paths that fill the grid without crossing — generated levels, daily",
       "icon": "〰️",
       "tags": "game,puzzle,logic,flow,lines,connect,daily,pipes,paths,dots,ascii",
+      "category": "puzzle",
       "entry": "widgets/flowlines/flowlines.js",
       "css": "widgets/flowlines/flowlines.css"
     },
@@ -3819,6 +3913,7 @@
       "description": "Classic chess — vs the computer (six levels) or pass-and-play; undo, hints, clocks, PGN, saved games",
       "icon": "♞",
       "tags": "game,board,chess,strategy,2 player,cpu,pgn,clock,hint",
+      "category": "board",
       "entry": "widgets/chess/chess.js",
       "css": "widgets/chess/chess.css",
       "precache": [
@@ -3835,6 +3930,7 @@
       "description": "Mate-in-one, two and three puzzles — daily puzzle, rated streaks, hints, solutions; 172 engine-proven puzzles",
       "icon": "♟️",
       "tags": "game,puzzle,chess,tactics,mate,daily,rated,streak",
+      "category": "puzzle",
       "entry": "widgets/chesspuzzles/chesspuzzles.js",
       "css": "widgets/chesspuzzles/chesspuzzles.css",
       "precache": [
@@ -3852,6 +3948,7 @@
       "description": "Thrust and rotate onto the landing pad — mind the fuel and your legs. 12-level campaign, endless, duels vs CPU or a friend",
       "icon": "🚀",
       "tags": "game,arcade,fun,lander,space,physics,thrust,moon,lunar,gravity,campaign,2 player,vs cpu,ascii",
+      "category": "action",
       "entry": "widgets/lander/lander.js",
       "css": "widgets/lander/lander.css"
     },
@@ -3862,6 +3959,7 @@
       "description": "Hop across busy roads and rivers — classic levels or endless lanes, vs CPU or 2 players",
       "icon": "🚦",
       "tags": "game,arcade,fun,road,cross,traffic,river,hop,endless,logs,ascii,cpu,2 player",
+      "category": "action",
       "entry": "widgets/roadhopper/roadhopper.js",
       "css": "widgets/roadhopper/roadhopper.css"
     },
@@ -3872,6 +3970,7 @@
       "description": "A speedy maze chase — munch every dot, outfox four very different chasers",
       "icon": "🍒",
       "tags": "game,arcade,fun,maze,chase,dots,ghosts,speed,muncher,power pellet,2 player,ascii",
+      "category": "action",
       "entry": "widgets/mazemuncher/mazemuncher.js",
       "css": "widgets/mazemuncher/mazemuncher.css"
     },
@@ -3882,6 +3981,7 @@
       "description": "ASCII pinball — flippers, bumpers, ramps, missions and multiball",
       "icon": "🕹️",
       "tags": "game,arcade,fun,pinball,flippers,physics,table,multiball,ascii,2 players",
+      "category": "action",
       "entry": "widgets/pinball/pinball.js",
       "css": "widgets/pinball/pinball.css"
     },
@@ -3892,6 +3992,7 @@
       "description": "Blast a segmented bug as it winds down through the mushroom field — splits, skitters, ticks, hornets, waves, 1 or 2 players",
       "icon": "🐛",
       "tags": "game,arcade,fun,shooter,bug,centipede,mushrooms,waves,2 player,ascii",
+      "category": "action",
       "entry": "widgets/bugswarm/bugswarm.js",
       "css": "widgets/bugswarm/bugswarm.css"
     },
@@ -3902,6 +4003,7 @@
       "description": "Hold to rise, let go to fall — thread a narrowing cave past stalactites; near misses, fuel, shields and a hangar of craft",
       "icon": "🚁",
       "tags": "game,arcade,fun,one button,hold,cave,helicopter,endless,near miss,fuel,ascii",
+      "category": "action",
       "entry": "widgets/caveflyer/caveflyer.js",
       "css": "widgets/caveflyer/caveflyer.css"
     },
@@ -3912,6 +4014,7 @@
       "description": "Tap to drop the sliding block — overhangs get sliced, perfect drops grow",
       "icon": "🧱",
       "tags": "game,arcade,fun,one button,tap,stack,tower,endless,vs cpu,2 players,ascii",
+      "category": "action",
       "entry": "widgets/stacktower/stacktower.js",
       "css": "widgets/stacktower/stacktower.css"
     },
@@ -3922,6 +4025,7 @@
       "description": "18 ASCII holes of bank shots, windmills, slopes and water — par and scorecards",
       "icon": "⛳",
       "tags": "game,sport,fun,golf,mini golf,putt,physics,2 player",
+      "category": "sports",
       "entry": "widgets/minigolf/minigolf.js",
       "css": "widgets/minigolf/minigolf.css"
     },
@@ -3932,6 +4036,7 @@
       "description": "8-ball pool on an ASCII table — aiming line, spin, vs CPU (easy/normal/hard), pass-and-play or practice racks",
       "icon": "🎱",
       "tags": "game,sport,fun,pool,billiards,8-ball,physics,2 player,cpu,practice,ascii",
+      "category": "sports",
       "entry": "widgets/pool/pool.js",
       "css": "widgets/pool/pool.css"
     },
@@ -3942,6 +4047,7 @@
       "description": "Fling stones at wobbly towers and topple the castle guards — physics puzzles",
       "icon": "🏰",
       "tags": "game,arcade,fun,slingshot,physics,towers,launch,puzzle",
+      "category": "action",
       "entry": "widgets/slingshot/slingshot.js",
       "css": "widgets/slingshot/slingshot.css"
     },
@@ -3952,6 +4058,7 @@
       "description": "Aim, spin and hook through 10 frames — vs CPU or pass-and-play",
       "icon": "🎳",
       "tags": "game,sport,fun,bowling,strike,spare,2 player,cpu,ten pin,pins,hook",
+      "category": "sports",
       "entry": "widgets/bowling/bowling.js",
       "css": "widgets/bowling/bowling.css"
     },
@@ -3962,6 +4069,7 @@
       "description": "501 and Cricket with a wobbling aim — hold your breath to steady, release to throw; vs CPU or 2-4 player pass-and-play",
       "icon": "🎯",
       "tags": "game,sport,fun,darts,501,301,cricket,around the clock,practice,2 player,cpu,pub,board,ascii",
+      "category": "sports",
       "entry": "widgets/darts/darts.js",
       "css": "widgets/darts/darts.css"
     },
@@ -3972,6 +4080,7 @@
       "description": "Slide stones, sweep to steer, score the house — vs CPU or pass-and-play",
       "icon": "🥌",
       "tags": "game,sport,fun,curling,ice,sweep,2 player,cpu,stones,house,olympic,winter",
+      "category": "sports",
       "entry": "widgets/curling/curling.js",
       "css": "widgets/curling/curling.css"
     },
@@ -3982,6 +4091,7 @@
       "description": "Build a truss from limited parts so the cart makes it across",
       "icon": "🌉",
       "tags": "game,puzzle,physics,bridge,build,engineering",
+      "category": "puzzle",
       "entry": "widgets/bridge/bridge.js",
       "css": "widgets/bridge/bridge.css"
     },
@@ -3992,6 +4102,7 @@
       "description": "Place ramps, funnels and bumpers, then let the marbles roll — 18 goal levels and a sandbox with save slots and share codes",
       "icon": "🛝",
       "tags": "game,toy,physics,marble,sandbox,puzzle,ramps,funnel,bumper,flipper,conveyor,trampoline,teleporter,build",
+      "category": "toys",
       "entry": "widgets/marblerun/marblerun.js",
       "css": "widgets/marblerun/marblerun.css"
     },
@@ -4002,6 +4113,7 @@
       "description": "A sandbox of sand, water, fire, plants and more — watch it all interact",
       "icon": "⏳",
       "tags": "toy,fun,sandbox,sand,simulation,physics,relax,powder,cellular automaton,fire,water,lava",
+      "category": "toys",
       "entry": "widgets/fallingsand/fallingsand.js",
       "css": "widgets/fallingsand/fallingsand.css"
     },
@@ -4012,6 +4124,7 @@
       "description": "Hit, stand, double, split — with a basic-strategy coach and a chip bank",
       "icon": "🃏",
       "tags": "game,cards,casino,blackjack,21,card counting,hi-lo,basic strategy,pass and play",
+      "category": "board",
       "entry": "widgets/blackjack/blackjack.js",
       "css": "widgets/blackjack/blackjack.css"
     },
@@ -4022,6 +4135,7 @@
       "description": "No-limit hold'em vs 3–5 computer players with distinct styles — tournaments, cash games, side pots, pass-and-play",
       "icon": "♠️",
       "tags": "game,cards,casino,poker,holdem,texas,no limit,tournament,cash game,cpu,pass and play,2 player,multiplayer",
+      "category": "board",
       "entry": "widgets/holdem/holdem.js",
       "css": "widgets/holdem/holdem.css"
     },
@@ -4032,6 +4146,7 @@
       "description": "Push-your-luck dice — Farkle and Pig, vs CPU or pass-and-play",
       "icon": "🎲",
       "tags": "game,dice,farkle,pig,push your luck,2 player,cpu,pass and play,ascii",
+      "category": "board",
       "entry": "widgets/farkle/farkle.js",
       "css": "widgets/farkle/farkle.css"
     },
@@ -4042,6 +4157,7 @@
       "description": "Classic trick-taking Hearts — pass, avoid points, shoot the moon; vs 3 CPUs (easy/normal/hard) or pass-and-play",
       "icon": "♥️",
       "tags": "game,cards,hearts,tricks,cpu,pass and play,2 player,multiplayer,queen of spades,shoot the moon",
+      "category": "board",
       "entry": "widgets/hearts/hearts.js",
       "css": "widgets/hearts/hearts.css"
     },
@@ -4052,6 +4168,7 @@
       "description": "Checkers with forced captures and kings — vs CPU or pass-and-play",
       "icon": "⛀",
       "tags": "game,board,checkers,draughts,2 player,cpu",
+      "category": "board",
       "entry": "widgets/checkers/checkers.js",
       "css": "widgets/checkers/checkers.css"
     },
@@ -4062,6 +4179,7 @@
       "description": "WWII wargame: flank with infantry, shell with artillery, take the HQ — vs CPU or pass-and-play",
       "icon": "⚑",
       "tags": "game,board,wargame,war,strategy,military,artillery,infantry,headquarters,tactics,2 player,cpu,pass and play",
+      "category": "board",
       "entry": "widgets/flankfire/flankfire.js",
       "css": "widgets/flankfire/flankfire.css",
       "prefs": {
@@ -4081,6 +4199,7 @@
       "description": "Hide your fleet, hunt theirs — vs CPU (random, hunt/target, probability heatmap) or pass-and-play; Classic, Salvo and Hit-again rules",
       "icon": "🚢",
       "tags": "game,board,battleship,sea battle,ships,2 player,cpu,salvo,ascii",
+      "category": "board",
       "entry": "widgets/seabattle/seabattle.js",
       "css": "widgets/seabattle/seabattle.css"
     },
@@ -4091,6 +4210,7 @@
       "description": "Sow the seeds, capture, and fill your store — Kalah or Oware, vs a 6-level CPU or pass-and-play",
       "icon": "🥜",
       "tags": "game,board,mancala,kalah,oware,awale,seeds,sowing,2 player,cpu",
+      "category": "board",
       "entry": "widgets/mancala/mancala.js",
       "css": "widgets/mancala/mancala.css"
     },
@@ -4101,6 +4221,7 @@
       "description": "Draw lines, close boxes, chain captures — vs CPU (Easy/Medium/Hard with double-crosses) or 2–4 player pass-and-play",
       "icon": "✏️",
       "tags": "game,pencil,dots,boxes,2 player,cpu,pass and play,strategy,chains,paper",
+      "category": "board",
       "entry": "widgets/dotsboxes/dotsboxes.js",
       "css": "widgets/dotsboxes/dotsboxes.css"
     },
@@ -4111,6 +4232,7 @@
       "description": "Charades, Fishbowl, Hot Seat and quick decks — teams, timers and scores; pass the phone around",
       "icon": "🎉",
       "tags": "game,party,charades,fishbowl,hot seat,would you rather,never have i ever,most likely to,group,teams,timer,family",
+      "category": "party",
       "entry": "widgets/partygames/partygames.js",
       "css": "widgets/partygames/partygames.css",
       "precache": [
@@ -4125,6 +4247,7 @@
       "description": "Run a lemonade stand for a 30-day season — supplies, recipe, price, fickle weather, events and upgrades",
       "icon": "🍋",
       "tags": "game,sim,business,lemonade,economy,tycoon,weather,shop,stand,ascii",
+      "category": "sims",
       "entry": "widgets/lemonade/lemonade.js",
       "css": "widgets/lemonade/lemonade.css"
     },
@@ -4135,6 +4258,7 @@
       "description": "Plant ASCII crops that grow in real time while you're away — seasons, weather, crows, animals, upgrades and a daily market",
       "icon": "🌱",
       "tags": "game,sim,idle,farm,crops,garden,harvest,seasons,weather,chickens,cows,market,ascii",
+      "category": "sims",
       "entry": "widgets/tinyfarm/tinyfarm.js",
       "css": "widgets/tinyfarm/tinyfarm.css"
     },
@@ -4145,6 +4269,7 @@
       "description": "Buy low, sell high across an ASCII star map — pirates, police, missions, upgrades, a rival trader and a moon to buy",
       "icon": "🛰️",
       "tags": "game,sim,trading,space,economy,pirates,merchant,ascii,strategy,vs cpu,2 player",
+      "category": "sims",
       "entry": "widgets/spacetrader/spacetrader.js",
       "css": "widgets/spacetrader/spacetrader.css"
     },
@@ -4155,6 +4280,7 @@
       "description": "Automation puzzles — mine ore, run belts, splitters and machines, hit the delivery rate; 16 levels, star ratings and a sandbox",
       "icon": "🏭",
       "tags": "game,puzzle,automation,factory,conveyor,logistics,belts,machines,sandbox",
+      "category": "puzzle",
       "entry": "widgets/factory/factory.js",
       "css": "widgets/factory/factory.css"
     },
@@ -4165,6 +4291,7 @@
       "description": "A card-battling roguelite — build a deck, hold cards between turns, read (or scout) hidden enemy intents, climb three acts; seeded runs, daily delve, Blindfold mode, saves mid-run",
       "icon": "🗡️",
       "tags": "game,cards,roguelite,deckbuilder,strategy,dungeon,relics,daily,seed,turn based,solo,ascii,blindfold,intents",
+      "category": "board",
       "entry": "widgets/deckbuilder/deckbuilder.js",
       "css": "widgets/deckbuilder/deckbuilder.css"
     },
@@ -4175,6 +4302,7 @@
       "description": "Point-and-click escape rooms in ASCII — inspect, combine items, crack dials, keypads and symbol locks; hints, timer and best times",
       "icon": "🗝️",
       "tags": "game,puzzle,escape room,adventure,codes,point and click,locks,riddles,logic,ascii",
+      "category": "story",
       "entry": "widgets/escaperoom/escaperoom.js",
       "css": "widgets/escaperoom/escaperoom.css"
     },
@@ -4185,6 +4313,7 @@
       "description": "Learn Morse code by ear — Koch lessons, Farnsworth timing, copy, send with a key or paddles, word drills and an arcade mode",
       "icon": "📡",
       "tags": "game,learning,morse,code,radio,training,cw,koch,farnsworth,ham,telegraph,keyer,paddle,callsign,arcade",
+      "category": "learn",
       "entry": "widgets/morse/morse.js",
       "css": "widgets/morse/morse.css"
     },
@@ -4195,6 +4324,7 @@
       "description": "Road-trip license plate tracker — tap states seen, multi-counts, rarity points, family scoring, saved trips and records",
       "icon": "🚗",
       "tags": "game,road trip,license plate,states,travel,tracker,car,family,kids,bingo,plates,usa,canada,mexico",
+      "category": "party",
       "entry": "widgets/plates/plates.js",
       "css": "widgets/plates/plates.css"
     },
@@ -4205,6 +4335,7 @@
       "description": "Every game in one place — browse, search and launch",
       "icon": "🕹️",
       "tags": "game,arcade,games,launcher,hub,play",
+      "category": "app",
       "entry": "widgets/arcade/arcade.js",
       "css": "widgets/arcade/arcade.css"
     },
@@ -4215,6 +4346,7 @@
       "description": "Snap and tile panels, float several in one always-on-top window, and save / load the whole arrangement",
       "icon": "🗔️",
       "tags": "layout,layouts,workspace,arrange,snap,tile,cascade,float,always on top,pip,picture in picture,pop out,save,load,windows,panels,bloomberg,launchpad",
+      "category": "app",
       "entry": "widgets/layouts/layouts.js",
       "css": "widgets/layouts/layouts.css"
     },
@@ -4225,6 +4357,7 @@
       "description": "A full editor for any note in a panel — keep a scratch note beside your work or tiled in the float window",
       "icon": "📝",
       "tags": "scratchpad,scratch,note,notes,editor,room,pad,jot,side,panel,float,workspace,layout",
+      "category": "write",
       "entry": "widgets/scratchpad/scratchpad.js",
       "css": "widgets/scratchpad/scratchpad.css"
     },
@@ -4235,6 +4368,7 @@
       "description": "Readability scores and grade level, long sentences, passive voice, adverbs and filler words — click to jump to each one",
       "icon": "🔍",
       "tags": "writing,readability,flesch,grade,passive,adverbs,filler,weasel,style,check,prose,edit",
+      "category": "write",
       "entry": "widgets/writingcheck/writingcheck.js",
       "css": "widgets/writingcheck/writingcheck.css"
     },
@@ -4245,6 +4379,7 @@
       "description": "Most-used words and phrases in the note or selection — counts, percentages, stop-word filter, copy as a table",
       "icon": "📊",
       "tags": "word,frequency,count,words,phrases,ngrams,keywords,stats,vocabulary,repetition",
+      "category": "write",
       "entry": "widgets/wordfreq/wordfreq.js",
       "css": "widgets/wordfreq/wordfreq.css"
     },
@@ -4255,6 +4390,7 @@
       "description": "Reusable text with placeholders — insert templates, signatures and replies, or type ;abbreviations to expand them",
       "icon": "✂️",
       "tags": "snippets,snippet,text expander,expand,abbreviation,abbreviations,template,templates,boilerplate,canned response,reply,signature,macro,placeholder,insert,clipboard,meeting notes,journal",
+      "category": "write",
       "entry": "widgets/snippets/snippets.js",
       "css": "widgets/snippets/snippets.css",
       "precache": [
@@ -4320,6 +4456,7 @@
       "description": "Draw lines, drop the ball, land it in the cup — 24 ASCII physics puzzles",
       "icon": "🖋️",
       "tags": "game,puzzle,physics,draw,line,ink,ball,drop,cup,brain,crayon,fun,train",
+      "category": "puzzle",
       "entry": "widgets/inkdrop/inkdrop.js",
       "css": "widgets/inkdrop/inkdrop.css"
     },
@@ -4330,6 +4467,7 @@
       "description": "Two-player game clock — tap your side after you move; increment, Bronstein or delay, handicap, full screen for the table",
       "icon": "♟️",
       "tags": "chess,chess clock,clock,game clock,timer,blitz,bullet,rapid,classical,increment,fischer,bronstein,delay,handicap,two player,board game,go,shogi,scrabble,turn timer",
+      "category": "party",
       "entry": "widgets/chessclock/chessclock.js",
       "css": "widgets/chessclock/chessclock.css"
     },
@@ -4340,6 +4478,7 @@
       "description": "Scores for 1–8 players at the table — tap to add, hold for big steps, count up or down, undo, rounds, insert as a table",
       "icon": "🏆",
       "tags": "score,scores,score keeper,scorekeeper,scoreboard,tally,counter,points,card game,board game,game night,life counter,life total,mtg,magic,darts,golf,hearts,rummy,uno,players,rounds,leaderboard",
+      "category": "party",
       "entry": "widgets/scorekeeper/scorekeeper.js",
       "css": "widgets/scorekeeper/scorekeeper.css"
     },
@@ -4350,6 +4489,7 @@
       "description": "Combine many files — or a whole folder — into one document: filter by type, order, join with headers, one CSV header; to the note, a new note or a download",
       "icon": "📑",
       "tags": "merge,merge files,combine,combine files,concatenate,concat,cat,join files,files,folder,csv,append,import,bundle,one file,stitch",
+      "category": "files",
       "entry": "widgets/mergefiles/mergefiles.js",
       "css": "widgets/mergefiles/mergefiles.css"
     },
@@ -4360,6 +4500,7 @@
       "description": "Split the window into panes, each a room — split, close, move, clone, compare; layouts and presets",
       "icon": "🪟",
       "tags": "origami,split,panes,pane,tile,tiles,layout,side by side,columns,rows,grid,windows,multi,compare,clone,rooms",
+      "category": "app",
       "entry": "widgets/origami/origami.js",
       "css": "widgets/origami/origami.css"
     },
@@ -4370,6 +4511,7 @@
       "description": "Brainwave beat generator — sleep, relax, meditate, focus & energy presets, journeys, noise beds, sleep timer, lock-screen playback",
       "icon": "🎧",
       "tags": "binaural,binaural beats,beats,brainwave,brain waves,isochronic,monaural,delta,theta,alpha,beta,gamma,40 hz,sleep,focus,study,meditation,meditate,relax,calm,white noise,pink noise,brown noise,rain,ocean,solfeggio,432,528,schumann,ambient,audio,sound,headphones",
+      "category": "music",
       "entry": "widgets/binaural/binaural.js",
       "css": "widgets/binaural/binaural.css"
     },
@@ -4380,6 +4522,7 @@
       "description": "Conceal a secret message in an image (invisible LSB, optional AES-GCM password) or in ordinary text — and analyse any image for concealed data",
       "icon": "🕵",
       "tags": "steganography,stego,hide message in image,hide in picture,hide in photo,hidden message,hidden data,secret message,conceal,image,photo,picture,lsb,least significant bit,encrypt,password,aes,zero-width,invisible,ctf,reveal,extract,decode,bit plane,exif,strings,watermark",
+      "category": "code",
       "entry": "widgets/stego/stego.js",
       "css": "widgets/stego/stego.css",
       "precache": [
@@ -4394,6 +4537,7 @@
       "description": "Share a note by a link that self-destructs — after one open, or when a timer runs out — end-to-end encrypted, optionally live-editable; or ask for answers: polls, dates, RSVPs, lists; for people without Cade.txt",
       "icon": "🔥",
       "tags": "share,link,self-destruct,burn,burn after reading,one-time,expiring,expire,secret,private,encrypted,live,collaborate,guest,send,poll,vote,survey,rsvp,date,schedule,doodle,checklist,shopping list,packing list,who brings what",
+      "category": "files",
       "entry": "widgets/burn/burn.js",
       "css": "widgets/burn/burn.css",
       "precache": [
@@ -4415,6 +4559,7 @@
       "description": "Turn your handwriting into a real font — draw each letter with a finger or Apple Pencil, save it as an .otf, use it in the app and make pictures of text in it",
       "icon": "✍️",
       "tags": "font,font maker,handwriting,hand writing,typeface,otf,woff,opentype,glyph,letters,lettering,calligraphy,pencil,apple pencil,draw,image,png,card",
+      "category": "design",
       "entry": "widgets/fontmaker/fontmaker.js",
       "css": "widgets/fontmaker/fontmaker.css",
       "precache": [
@@ -4465,6 +4610,7 @@
       "description": "Aim, bank and pop matching bubbles — generative stages with stars, an endless rising ceiling, powerups and hazards",
       "icon": "🫧",
       "tags": "game,arcade,puzzle,bubble,shooter,match 3,endless,powerups,fun",
+      "category": "action",
       "entry": "widgets/bubbles/bubbles.js",
       "css": "widgets/bubbles/bubbles.css"
     },
@@ -4475,6 +4621,7 @@
       "description": "Behind-the-wheel pseudo-3D racer — endless highway, checkpoints, traffic and a career of tracks",
       "icon": "🏎",
       "tags": "game,arcade,racing,driving,car,endless,career,retro,fun",
+      "category": "action",
       "entry": "widgets/povracer/povracer.js",
       "css": "widgets/povracer/povracer.css"
     },
@@ -4485,6 +4632,7 @@
       "description": "Twin-knob line drawing toy — turn the dials, shake to erase, save your sketches",
       "icon": "✏",
       "tags": "toy,drawing,sketch,etch,knobs,relax,doodle,fun",
+      "category": "toys",
       "entry": "widgets/etch/etch.js",
       "css": "widgets/etch/etch.css"
     },
@@ -4495,6 +4643,7 @@
       "description": "Arcade 3D golf — swipe-swing power and spin, wind, procedural 18-hole courses and a pro tour career",
       "icon": "🏌",
       "tags": "game,sport,golf,arcade,career,swing,course,2 player,cpu,fun",
+      "category": "sports",
       "entry": "widgets/teegolf/teegolf.js",
       "css": "widgets/teegolf/teegolf.css"
     },
@@ -4505,6 +4654,7 @@
       "description": "Spin the wheel, call letters, buy vowels and solve the puzzle — 1-4 players or vs CPU",
       "icon": "🎡",
       "tags": "game,word,party,puzzle,wheel,phrase,multiplayer,pass and play,cpu,2 player,fun",
+      "category": "party",
       "entry": "widgets/wheel/wheel.js",
       "css": "widgets/wheel/wheel.css",
       "precache": [
@@ -4519,6 +4669,7 @@
       "description": "Cast, lure and land fish across generated lakes, rivers and seas — tension-line fights, a fish journal, gear upgrades and an angler career",
       "icon": "🎣",
       "tags": "game,sport,fishing,fish,relax,career,collection,fun",
+      "category": "sports",
       "entry": "widgets/fishing/fishing.js",
       "css": "widgets/fishing/fishing.css"
     },
@@ -4529,6 +4680,7 @@
       "description": "Top-down street racing — drift a generated city, outrun police pursuits, win races and build your garage",
       "icon": "🚓",
       "tags": "game,arcade,racing,driving,car,top down,police,chase,drift,career,endless,fun",
+      "category": "action",
       "entry": "widgets/streetheat/streetheat.js",
       "css": "widgets/streetheat/streetheat.css"
     },
@@ -4539,6 +4691,7 @@
       "description": "Third-person 3D street racer — chase cam through an open city, rival races, police heat and a tuner career",
       "icon": "🏁",
       "tags": "game,arcade,racing,driving,car,3d,police,chase,career,open world,fun",
+      "category": "action",
       "entry": "widgets/redline/redline.js",
       "css": "widgets/redline/redline.css",
       "precache": [
@@ -4553,6 +4706,7 @@
       "description": "Scan a stanza’s meter and rhyme scheme as you write; find perfect, near and multi-syllable rhymes offline",
       "icon": "🪶",
       "tags": "rhyme,rhymes,rhyming,meter,metre,scansion,syllables,stress,poem,poetry,poet,lyrics,lyricist,songwriting,iambic,pentameter,sonnet,haiku,verse,slant rhyme,assonance",
+      "category": "write",
       "entry": "widgets/rhyme/rhyme.js",
       "css": "widgets/rhyme/rhyme.css",
       "precache": [
@@ -4566,6 +4720,7 @@
       "description": "A small API client: send HTTP requests, read JSON responses, save collections, import and copy cURL",
       "icon": "🔌",
       "tags": "api,http,rest,request,requests,curl,fetch,json,client,headers,endpoint,webhook,graphql,cors,developer,dev,test api,environment,variables",
+      "category": "code",
       "entry": "widgets/reqlab/reqlab.js",
       "css": "widgets/reqlab/reqlab.css"
     },
@@ -4576,6 +4731,7 @@
       "description": "Plain-text budgeting in a note: balances, budgets, recurring bills, charts and bank CSV import",
       "icon": "📒",
       "tags": "ledger,budget,budgeting,money,finance,expenses,spending,income,accounts,balance,transactions,bank,csv,import,envelope,recurring,bills,plain text accounting",
+      "category": "money",
       "entry": "widgets/ledger/ledger.js",
       "css": "widgets/ledger/ledger.css"
     },
@@ -4586,6 +4742,7 @@
       "description": "Crop, straighten, adjust, mark up and redact photos before they go in a note — exports strip location data",
       "icon": "📸",
       "tags": "photo,photo editor,edit photo,image,image editor,picture,crop,rotate,straighten,flip,resize,scale,adjust,exposure,brightness,contrast,saturation,warmth,sharpen,annotate,markup,mark up,arrow,box,circle,highlight,highlighter,text,label,steps,numbered,redact,blur,pixelate,hide faces,faces,privacy,exif,metadata,location,gps,compress,file size,jpeg,png,webp,camera,screenshot,paste,share",
+      "category": "design",
       "entry": "widgets/photoedit/photoedit.js",
       "css": "widgets/photoedit/photoedit.css"
     },
@@ -4596,6 +4753,7 @@
       "description": "Pixel art and sprites — layers, frames, onion skin, palettes; export PNG, sprite sheets and GIFs",
       "icon": "🖌️",
       "tags": "pixel,pixel art,sprite,sprites,sprite sheet,8-bit,16-bit,retro,art,draw,drawing,paint,editor,animation,animate,frames,gif,png,palette,dither,tiles,game art,icon",
+      "category": "design",
       "entry": "widgets/pixel/pixel.js",
       "css": "widgets/pixel/pixel.css",
       "precache": [
@@ -4609,6 +4767,7 @@
       "description": "Synth keyboard — piano, organ, pads, bells & more; scales, chords, metronome; record melodies into the note",
       "icon": "🎹",
       "tags": "piano,keyboard,synth,synthesizer,music,instrument,play,notes,chords,scales,learn,organ,electric piano,strings,pad,bells,midi,record,melody,metronome,wav,karplus",
+      "category": "music",
       "entry": "widgets/piano/piano.js",
       "css": "widgets/piano/piano.css"
     },
@@ -4619,6 +4778,7 @@
       "description": "Sky chart for any place and time: stars, constellations, planets & the Moon — what’s up tonight, offline",
       "icon": "🌌",
       "tags": "night sky,stars,constellations,planets,moon,astronomy,stargazing,sky chart,planisphere,tonight,twilight,milky way,red light",
+      "category": "out",
       "entry": "widgets/nightsky/nightsky.js",
       "css": "widgets/nightsky/nightsky.css",
       "precache": [
@@ -4633,6 +4793,7 @@
       "description": "Field guide to 900+ birds with male & female pictures, life / year / trip lists, an ID wizard with confidence scores, and live sightings nearby (eBird / iNaturalist)",
       "icon": "🐦",
       "tags": "birding,birds,bird,birdwatching,field guide,ornithology,ebird,inaturalist,life list,year list,checklist,identify,identification,wildlife,nature,species,sightings,hotspots,rare birds,audubon,outdoors",
+      "category": "out",
       "entry": "widgets/birding/birding.js",
       "css": "widgets/birding/birding.css",
       "precache": [
@@ -4652,6 +4813,7 @@
       "description": "Mix rain, thunder, waves, wind, birds, a fire, a café, a train and noise — presets, sleep timer, saved mixes",
       "icon": "🎚️",
       "tags": "ambience,ambient,ambient sound,background noise,sounds,soundscape,mixer,rain,thunder,storm,wind,ocean,waves,stream,river,birds,forest,crickets,night,fireplace,fire,cafe,coffee shop,train,fan,white noise,pink noise,brown noise,clock,sleep,focus,study,relax,timer,audio",
+      "category": "music",
       "entry": "widgets/ambience/ambience.js",
       "css": "widgets/ambience/ambience.css",
       "precache": [
@@ -4666,6 +4828,7 @@
       "description": "Play the Coding, Phoenix and Keepers playlists — shuffle, repeat, a live visualizer, lock-screen controls, saved for offline",
       "icon": "🎵",
       "tags": "music,music player,player,audio,songs,tracks,playlist,playlists,mp3,shuffle,repeat,visualizer,spectrum,listen,coding,phoenix,keepers,focus,offline,term player",
+      "category": "music",
       "entry": "widgets/music/music.js",
       "css": "widgets/music/music.css"
     },
@@ -4676,6 +4839,7 @@
       "description": "Workout intervals — build routines, run them with a big timer, beeps and spoken cues; log, streak, calendar",
       "icon": "🏋️",
       "tags": "interval,intervals,interval timer,workout,exercise,fitness,hiit,tabata,emom,circuit,training,gym,timer,rounds,sets,stretching,running,plank,routine,streak,boxing,round timer",
+      "category": "health",
       "entry": "widgets/intervals/intervals.js",
       "css": "widgets/intervals/intervals.css"
     },
@@ -4686,6 +4850,7 @@
       "description": "Keep in touch — who’s due for a call, birthdays coming up, notes, gift ideas and a timeline; vCard import",
       "icon": "👥",
       "tags": "people,contacts,crm,personal crm,keep in touch,friends,family,birthday,birthdays,anniversary,reminder,call,catch up,relationships,network,vcard,vcf,address book,gift ideas,notes",
+      "category": "plan",
       "entry": "widgets/people/people.js",
       "css": "widgets/people/people.css"
     },
@@ -4696,6 +4861,7 @@
       "description": "Big cards counting down to (or up from) dates that matter — trips, birthdays, paydays; synced",
       "icon": "⌛",
       "tags": "countdown,countdowns,count down,days until,days since,count up,birthday,anniversary,vacation,trip,event,deadline,payday,weekend,new year,timer,date,until,since,age",
+      "category": "plan",
       "entry": "widgets/countdowns/countdowns.js",
       "css": "widgets/countdowns/countdowns.css",
       "precache": [
@@ -4711,6 +4877,7 @@
       "description": "Smart packing checklists from trip, travelers & forecast — check off together, templates, insert into the note",
       "icon": "🧳",
       "tags": "packing,packing list,pack,trip,travel,vacation,holiday,luggage,suitcase,carry-on,checklist,travel checklist,weather,forecast,beach,camping,ski,business trip,road trip,family,kids,baby,template",
+      "category": "out",
       "entry": "widgets/packing/packing.js",
       "css": "widgets/packing/packing.css",
       "precache": [
@@ -4725,6 +4892,7 @@
       "description": "Push crates onto the docks — 60 ASCII warehouse puzzles, hints, and a level editor",
       "icon": "📦",
       "tags": "game,puzzle,crates,boxes,push,warehouse,box pushing,logic,brain,editor,levels",
+      "category": "puzzle",
       "entry": "widgets/crates/crates.js",
       "css": "widgets/crates/crates.css",
       "precache": [
@@ -4739,6 +4907,7 @@
       "description": "Cribbage, Gin Rummy, Spades and Euchre vs CPUs (easy/normal/hard) — hints, undo on Easy, records, resume",
       "icon": "♣️",
       "tags": "game,cards,card games,cribbage,gin,gin rummy,rummy,spades,euchre,tricks,cpu,partners,board,classic",
+      "category": "board",
       "entry": "widgets/cardtable/cardtable.js",
       "css": "widgets/cardtable/cardtable.css",
       "precache": [
@@ -4755,6 +4924,7 @@
       "description": "Run an ASCII settlement that lives on while you’re away — seasons, jobs, caravans, bandit raids and research",
       "icon": "🏕️",
       "tags": "game,sim,idle,colony,settlement,village,city builder,strategy,survival,seasons,farming,trade,caravan,raid,research,ascii",
+      "category": "sims",
       "entry": "widgets/colony/colony.js",
       "css": "widgets/colony/colony.css"
     },
@@ -4765,6 +4935,7 @@
       "description": "Every daily puzzle in one place — today’s status, streaks, a calendar of completions; tap to play",
       "icon": "📆",
       "tags": "daily,dailies,daily puzzle,puzzles,streak,streaks,today,calendar,heatmap,tracker,word of the day,crossword,sudoku,word guess,games,hub",
+      "category": "app",
       "entry": "widgets/dailyhub/dailyhub.js",
       "css": "widgets/dailyhub/dailyhub.css"
     },
@@ -4775,6 +4946,7 @@
       "description": "Make words from nine letters around a center letter — a new wheel daily, archive, endless",
       "icon": "🌼",
       "tags": "game,word,word game,puzzle,daily,letters,anagram,wheel,spelling,vocabulary,nine letters,target",
+      "category": "word",
       "entry": "widgets/wordwheel/wordwheel.js",
       "css": "widgets/wordwheel/wordwheel.css",
       "precache": [
@@ -4789,6 +4961,7 @@
       "description": "Timers per client and project, a weekly timesheet, reports with charts, rounding, earnings and CSV; synced",
       "icon": "⌚",
       "tags": "time tracker,time tracking,timesheet,timer,hours,billable,billing,invoice,clients,projects,tasks,freelance,work log,report,rounding,csv,earnings,stopwatch",
+      "category": "plan",
       "entry": "widgets/timetracker/timetracker.js",
       "precache": [
         "widgets/timetracker/timetracker.css",
@@ -4805,6 +4978,7 @@
       "description": "Bubble & edge level, inclinometer and protractor (tilt, camera, on screen) — zero, hold, ° % or rise:run",
       "icon": "📏",
       "tags": "level,spirit level,bubble level,bubble,edge level,inclinometer,clinometer,angle,slope,tilt,grade,pitch,protractor,camera protractor,measure angle,plumb,carpentry,diy,shelf,picture frame,tools,sensor",
+      "category": "home",
       "entry": "widgets/level/level.js",
       "css": "widgets/level/level.css"
     },
@@ -4815,6 +4989,7 @@
       "description": "Estimated dB level from the mic — A/C/Z, fast or slow, min / max / Leq / peak, history, spectrum, exposure",
       "icon": "🔉",
       "tags": "sound,sound meter,sound level,decibel,decibels,db,spl,noise,noise meter,loudness,volume,mic,microphone,leq,a-weighting,spectrum,hearing,exposure,niosh,osha,concert,tools",
+      "category": "music",
       "entry": "widgets/soundmeter/soundmeter.js",
       "css": "widgets/soundmeter/soundmeter.css"
     },
@@ -4825,6 +5000,7 @@
       "description": "Day-by-day trip plans with local times, bookings & map links — Plan A vs B, votes, budget, today mode; synced",
       "icon": "✈️",
       "tags": "itinerary,trip,travel,vacation,holiday,plan,plans,proposal,vote,flight,hotel,lodging,booking,reservation,schedule,time zone,map,budget,split,ics,calendar,today,countdown",
+      "category": "out",
       "entry": "widgets/itinerary/itinerary.js",
       "css": "widgets/itinerary/itinerary.css"
     },
@@ -4835,6 +5011,7 @@
       "description": "All 118 elements — facts, trend heatmaps, phase by temperature, compare, insert as a table & quizzes",
       "icon": "⚛️",
       "tags": "game,learn,learning,quiz,periodic table,elements,element,chemistry,science,atom,atomic,atomic number,atomic weight,heatmap,electronegativity,ionization energy,atomic radius,density,melting point,boiling point,phase,electron configuration,flash cards,study,school,fun",
+      "category": "learn",
       "entry": "widgets/periodic/periodic.js",
       "css": "widgets/periodic/periodic.css",
       "precache": [
@@ -4849,6 +5026,7 @@
       "description": "Field guide to hundreds of rocks, minerals & gems — studio photos, rarity & value, fuzzy search, Quick and Lab identification wizards, spiritual charts & your collection",
       "icon": "💎",
       "tags": "crystals,crystal,rocks,rock,minerals,mineral,gems,gemstone,gemstones,stones,geology,identify,identification,rockhounding,collection,healing crystals,chakra,birthstone,quartz,amethyst,agate,jasper,field guide,catalog",
+      "category": "out",
       "entry": "widgets/crystals/crystals.js",
       "css": "widgets/crystals/crystals.css",
       "precache": [
@@ -4864,6 +5042,7 @@
       "description": "Learn intervals, chords, scales, progressions & melodies by ear — adaptive drills, levels, stats, pitch match",
       "icon": "👂",
       "tags": "game,learning,ear training,music,intervals,chords,scales,modes,progressions,roman numerals,melodic dictation,solfege,scale degrees,pitch,tuner,sing,theory,piano,training",
+      "category": "learn",
       "entry": "widgets/eartrainer/eartrainer.js",
       "css": "widgets/eartrainer/eartrainer.css",
       "precache": [
@@ -4877,6 +5056,7 @@
       "description": "Log films, TV and books with half-star ratings — reviews, to-watch list, top and worst lists, stats and goals",
       "icon": "🎞️",
       "tags": "media,diary,films,film,movies,movie,cinema,tv,television,shows,series,episodes,books,reading,reading log,watchlist,want to read,to read,watched,ratings,stars,reviews,top 10,worst,rankings,lists,stats,year in review,goal,reading goal,streak,isbn,imdb,poster,letterboxd,goodreads,bookshelf,backlog",
+      "category": "home",
       "entry": "widgets/mediadiary/mediadiary.js",
       "css": "widgets/mediadiary/mediadiary.css",
       "precache": [
@@ -4890,6 +5070,7 @@
       "description": "Live text charts from the numbers in your notes — rules like “<date>: <number>”, inserted as ```chart blocks",
       "icon": "📈",
       "tags": "chart,charts,graph,plot,ascii,sparkline,heatmap,histogram,bar,line,track,tracker,log,data,stats,extract,weight,spending,habits,mood,note charts",
+      "category": "money",
       "entry": "widgets/notecharts/notecharts.js",
       "css": "widgets/notecharts/notecharts.css",
       "precache": [
@@ -4918,6 +5099,7 @@
       "description": "Open any file as hex and text: find bytes, see its type and headers, inspect values, compare two files",
       "icon": "🔬",
       "tags": "hex,hex viewer,hex editor,hexdump,binary,bytes,file,inspect,inspector,magic,file type,header,structure,png,jpeg,zip,pdf,elf,exe,pe,sqlite,mp4,wav,search bytes,hash,sha256,md5,crc32,entropy,compare,diff,read-only",
+      "category": "code",
       "entry": "widgets/hexview/hexview.js",
       "css": "widgets/hexview/hexview.css",
       "precache": [
@@ -4938,6 +5120,7 @@
       "description": "Medication schedule, one-tap dose check-off, refill countdown, charts and a printable report for your doctor",
       "icon": "💊",
       "tags": "meds,medication,medications,medicine,pills,pill,dose,doses,drug,prescription,rx,supplement,vitamins,refill,pharmacy,reminder,schedule,adherence,as needed,prn,taper,inhaler,health,doctor,report",
+      "category": "health",
       "entry": "widgets/meds/meds.js",
       "precache": [
         "widgets/meds/meds.css",
@@ -4954,6 +5137,7 @@
       "description": "Paste numbers or a table for summary stats, histograms, box plots, regression, t-tests, ANOVA and χ²",
       "icon": "📉",
       "tags": "stats,statistics,data,csv,table,mean,median,standard deviation,quartiles,histogram,box plot,scatter,regression,correlation,t-test,anova,chi-square,normality,shapiro,q-q,analysis",
+      "category": "money",
       "entry": "widgets/statslab/statslab.js",
       "css": "widgets/statslab/statslab.css",
       "precache": [
@@ -4969,6 +5153,7 @@
       "description": "Plant care schedules, a “water today” list, life cycles, a sowing calendar, beds and harvests; synced",
       "icon": "🪴",
       "tags": "plants,plant,garden,gardening,houseplant,houseplants,water,watering,fertilize,care,schedule,seeds,sowing,frost,calendar,harvest,vegetables,herbs,flowers,beds,grow,growth log",
+      "category": "home",
       "entry": "widgets/garden/garden.js",
       "precache": [
         "widgets/garden/garden.css",
@@ -4986,6 +5171,7 @@
       "description": "The folding party game: write a line or draw a part seeing only the edge of the last, then unfold it together",
       "icon": "📜",
       "tags": "game,party,party game,exquisite corpse,story,drawing,folding,multiplayer,friends,link,invite,surrealist,consequences,creative",
+      "category": "party",
       "entry": "widgets/excorpse/excorpse.js",
       "css": "widgets/excorpse/excorpse.css",
       "precache": [
@@ -5000,6 +5186,7 @@
       "description": "Names for people, fantasy folk, places, taverns, ships, bands and more — star favorites, insert lists",
       "icon": "📛",
       "tags": "name,names,name generator,generator,random name,baby names,character names,fantasy names,elvish,dwarvish,town names,place names,planet names,tavern,inn,ship names,starship,band names,company names,startup names,pet names,guild names,spell names,code names,usernames,handles,worldbuilding,writing,dnd,rpg",
+      "category": "write",
       "entry": "widgets/namegen/namegen.js",
       "css": "widgets/namegen/namegen.css",
       "precache": [
@@ -5013,6 +5200,7 @@
       "description": "Tap the lanes in time to ten synthesized songs — four difficulties, holds, calibration and practice loops",
       "icon": "🎶",
       "tags": "game,rhythm,music,beat,tap,lanes,arcade,songs,timing,practice",
+      "category": "action",
       "entry": "widgets/beattap/beattap.js",
       "css": "widgets/beattap/beattap.css",
       "precache": [
@@ -5028,6 +5216,7 @@
       "description": "Arena survival shooter — big seeded maps with terrain, hordes, Wardens, 60+ upgrades and pacts, a daily challenge",
       "icon": "💠",
       "tags": "game,action,arcade,shooter,twin stick,arena,survival,waves,roguelite,upgrades,bullet,daily,gamepad,fun",
+      "category": "action",
       "entry": "widgets/arena/arena.js",
       "css": "widgets/arena/arena.css"
     },
@@ -5038,6 +5227,7 @@
       "description": "4-channel chiptune tracker — pulse, wave and noise, drawn instrument macros, effects, demos and WAV export",
       "icon": "🎛️",
       "tags": "music,chiptune,tracker,chip,8-bit,8bit,retro,synth,sequencer,pattern,compose,song,pulse,square,triangle,noise,arpeggio,wav,export,demo,game music",
+      "category": "music",
       "entry": "widgets/chiptune/chiptune.js",
       "css": "widgets/chiptune/chiptune.css",
       "precache": [
@@ -5053,6 +5243,7 @@
       "description": "Retro sound-effect maker — one-tap coins, lasers & booms, 30 sliders, mutate, share codes, WAV & ZIP export",
       "icon": "💥",
       "tags": "sound,sfx,audio,sound effects,blip,chiptune,8-bit,retro,game audio,synth,synthesizer,generator,laser,pickup,pickup sound,game sounds,explosion,jump,power-up,wav,zip,toy",
+      "category": "toys",
       "entry": "widgets/bliplab/bliplab.js",
       "css": "widgets/bliplab/bliplab.css"
     },
@@ -5063,6 +5254,7 @@
       "description": "Hex conquest: found cities, grow them and take every rival capital — vs up to 3 CPU realms or hot-seat",
       "icon": "🗺️",
       "tags": "game,strategy,4x,hex,conquest,turn-based,civilization,empire,war,map,cpu,hot-seat,board,fun",
+      "category": "board",
       "entry": "widgets/hexrealms/hexrealms.js",
       "css": "widgets/hexrealms/hexrealms.css",
       "precache": [
@@ -5077,6 +5269,7 @@
       "description": "An ASCII platformer: guide Tibb through four worlds to light the lanterns — gems, best times and a level editor",
       "icon": "🏮",
       "tags": "game,arcade,platformer,jump,run,levels,editor,ascii,action,retro",
+      "category": "action",
       "entry": "widgets/platformer/platformer.js",
       "css": "widgets/platformer/platformer.css",
       "precache": [
@@ -5091,6 +5284,7 @@
       "description": "Slide cars and trucks to clear a lane for yours — 200 solver-checked lots, a daily, endless and an editor",
       "icon": "🚙",
       "tags": "game,puzzle,sliding block,slide,cars,traffic,parking,jam,unjam,logic,brain,daily,editor,levels",
+      "category": "puzzle",
       "entry": "widgets/unjam/unjam.js",
       "css": "widgets/unjam/unjam.css",
       "precache": [
@@ -5105,6 +5299,7 @@
       "description": "Lay track so every train reaches its station: points, paint sheds, signals, 49 levels and a workshop",
       "icon": "🚂",
       "tags": "game,puzzle,train,railway,track,logic,levels,sandbox,editor",
+      "category": "puzzle",
       "entry": "widgets/railyard/railyard.js",
       "css": "widgets/railyard/railyard.css",
       "precache": [
@@ -5119,6 +5314,7 @@
       "description": "Host a trivia night on the big screen — players join by link or QR and answer on their phones",
       "icon": "🛎️",
       "tags": "game,party,trivia,quiz,party game,multiplayer,quiz night,pub quiz,buzzer,scoreboard,friends,link,invite,qr,questions,pass and play",
+      "category": "party",
       "entry": "widgets/quiznight/quiznight.js",
       "css": "widgets/quiznight/quiznight.css",
       "precache": [
@@ -5138,6 +5334,7 @@
       "description": "Draw a secret word while friends race to guess it in the chat: live strokes, letter hints, a gallery",
       "icon": "🖍️",
       "tags": "game,party,drawing,guess,party game,draw and guess,sketch,doodle,multiplayer,friends,link,invite,pass and play,words",
+      "category": "party",
       "entry": "widgets/sketchguess/sketchguess.js",
       "css": "widgets/sketchguess/sketchguess.css",
       "precache": [
@@ -5155,6 +5352,7 @@
       "description": "Run tournaments: single and double elimination, round robin and Swiss, with a live link to follow on phones",
       "icon": "🏅",
       "tags": "tournament,bracket,round robin,swiss,elimination,double elimination,knockout,league,seeding,standings,schedule,buchholz,competition,ladder,live,share",
+      "category": "party",
       "entry": "widgets/brackets/brackets.js",
       "css": "widgets/brackets/brackets.css",
       "precache": [
@@ -5164,6 +5362,46 @@
       "needs": [
         "widgets/brackets/brackets-engine.js"
       ]
+    },
+    {
+      "id": "colorpour",
+      "type": "widget",
+      "name": "Color Pour",
+      "description": "Pour the tubes until every one holds a single color — levels without end, a daily and hints",
+      "icon": "🧪",
+      "tags": "game,puzzle,water sort,liquid,tubes,colors,sort,pour,daily,levels,relax",
+      "category": "puzzle",
+      "since": "2026-12-29",
+      "entry": "widgets/colorpour/colorpour.js",
+      "css": "widgets/colorpour/colorpour.css",
+      "kit": true
+    },
+    {
+      "id": "flashcards",
+      "type": "widget",
+      "name": "Flashcards",
+      "description": "Decks that come back at the right time — typed in, pasted or taken from your notes",
+      "icon": "🗂️",
+      "tags": "study,learn,spaced repetition,anki,cards,deck,memory,vocabulary,language,quiz,school,exam",
+      "category": "learn",
+      "since": "2026-12-29",
+      "entry": "widgets/flashcards/flashcards.js",
+      "css": "widgets/flashcards/flashcards.css",
+      "kit": true
+    },
+    {
+      "id": "library",
+      "type": "widget",
+      "name": "Widget Library",
+      "description": "Every widget in one place — favorites, recent, new and by category, with a search that takes plain words",
+      "icon": "📚",
+      "tags": "widgets,library,all widgets,apps,app library,launcher,browse,catalog,list,home,favorites,recent,new",
+      "category": "app",
+      "since": "2026-12-29",
+      "entry": "widgets/library/library.js",
+      "css": "widgets/library/library.css",
+      "kit": true,
+      "offline": "always"
     }
   ]
 }

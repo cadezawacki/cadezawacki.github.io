@@ -38,7 +38,8 @@
   for (var ci = 0; ci < CATS.length; ci++) CAT[CATS[ci].id] = CATS[ci];
 
   // Known games by manifest id (and a few by name) → category. 'tools' entries
-  // are listed even without a game tag. Unknown games fall back to the tag heuristics.
+  // are listed even without a game tag. Other games go by the manifest's "category", and
+  // without one by the tag heuristics.
   var OVERRIDE = {
     // arcade & action
     snake: 'action', breakout: 'action', tetris: 'action', pong: 'action', flappy: 'action', asteroids: 'action',
@@ -117,6 +118,7 @@
     var isGame = hasAny(toks, GAME_TOKENS);
     if (hasAny(toks, HINTS.tools) && !hasAny(toks, ['puzzle', 'arcade'])) return isGame || hasAny(toks, ['score', 'scores', 'board game', 'card game']) ? { cat: 'tools', game: false } : { cat: null, game: false };
     if (!isGame) return { cat: null, game: false };
+    if (CAT.hasOwnProperty(row.category) && row.category !== 'tools') return { cat: row.category, game: true };   // the manifest says where it belongs
     var best = null, bestW = 0;
     for (var c = 0; c < CATS.length; c++) {
       var id2 = CATS[c].id;

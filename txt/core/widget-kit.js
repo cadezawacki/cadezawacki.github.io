@@ -440,6 +440,12 @@
   // The panel
   // =========================================================================
   const frames = new Map();
+  // The kit's panel in front (the last in the page): the keys are for it while the focus is nowhere.
+  function front(doc) {
+    let top = null;
+    frames.forEach(f => { const q = f.panel; if (q.ownerDocument === doc && q.isConnected && !f.min && (!top || top.compareDocumentPosition(q) & 4)) top = q; });
+    return top;
+  }
   K.frame = id => frames.get(id) || null;                    // the open panel's frame, if it is open
   /* K.panel({
    *   id: 'hello',                 its panel is #hello-panel, its root has the class ck and hello
@@ -589,13 +595,13 @@
     function onKey(e) {
       if (!alive || F.min || !p.isConnected || e.isComposing) return;
       const t = e.target, a = p.ownerDocument.activeElement, typing = t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !/^(range|checkbox|radio|button)$/.test(t.type) || t.isContentEditable);
-      if (a && a !== p.ownerDocument.body && !p.contains(a)) return;               // something else has the keyboard
+      if (a && a !== p.ownerDocument.body ? !p.contains(a) : front(p.ownerDocument) !== p) return;    // something else has the keyboard
       const k = e.key, used = () => { e.preventDefault(); e.stopPropagation(); };
       if (k === 'Escape') {
         used();
         if (menu) closeMenu(true);
         else if (sheets.length) { const s = sheets[sheets.length - 1]; if (!s.stay) s.close(); }
-        else if (typing) t.blur();
+        else if (typing && t.dataset.esc !== 'back') t.blur();                    // data-esc="back": Escape in this field asks back() at once
         else if (!(o.back && o.back())) close();
         return;
       }
@@ -759,6 +765,8 @@
       if (!finger) try { Cade.editor.focus(); } catch (e) {}
     }
     p._onClose = done;
+    // A click on it brings the keys here, on a board too (K.drag keeps the browser from doing so).
+    if (!finger) F.on(p, 'pointerdown', () => { const d = p.ownerDocument; if (!p.contains(d.activeElement)) try { rootEl.focus({ preventScroll: true }); } catch (e) {} }, { capture: true, passive: true });
     if (o.sound) F.on(p, 'pointerdown', () => { if (prefs.sound) audio(); }, { capture: true, passive: true });
 
     relayout();

@@ -19,6 +19,7 @@ var EXPECTED = {
     description: 'Synced clipboard feed — copy on one device, tap the card to copy it on another (text, links and images)',
     icon: '📋',
     tags: 'clipboard,copy,paste,sync,devices,share,transfer,history,feed,phone,laptop,image,screenshot,link,universal clipboard',
+    category: 'files',
     entry: 'widgets/clipfeed/clipfeed.js', css: 'widgets/clipfeed/clipfeed.css',
     precache: ['widgets/clipfeed/clipfeed-model.js'], needs: true,
   },

@@ -209,6 +209,8 @@ drag, close ×) is provided by `Cade.mkPanel`; you only style the body.
   "description": "A tiny example widget",
   "icon": "👋",
   "tags": "example,hello,demo",
+  "category": "home",
+  "since": "2026-12-29",
   "entry": "widgets/hello/hello.js",
   "css": "widgets/hello/hello.css"
 }
@@ -221,7 +223,7 @@ version replaces it after load — they dedupe by `name`).
 ### 5.4 Finish
 
 Validate, then `node tools/release.js`. Done — the widget now appears in Ctrl+K
-and loads on first open.
+and in the Widget Library, and loads on first open.
 
 > Patterns worth copying from the games: persistent high score via
 > `Cade.store.get/set`, a `requestAnimationFrame` loop that self-stops when
@@ -517,6 +519,10 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "description": "…",            // palette description
       "icon": "🐍",                  // emoji or inline <svg> string
       "tags": "game,snake,arcade",   // comma list, fuzzy-search keywords
+      "category": "action",          // widget: its shelf in the Widget Library, and for a
+                                     // game in the Arcade (the ids: CATS in
+                                     // widgets/library/library.js; “command”: not listed)
+      "since": "2026-12-29",         // widget: the day it came; shown under New for a while
       "entry": "widgets/snake/snake.js",   // REQUIRED. path RELATIVE to ./txt/
       "css": "widgets/snake/snake.css",    // optional, precached for offline
       "precache": ["widgets/snake/assets/x.png"], // optional extra files for offline
@@ -557,8 +563,8 @@ the `entry`, `css`, and `precache` files of the modules **kept offline**:
   the rest of an eager widget (core, panel, styles) is cached when it's used
   and can be cleared like any other widget's;
 - widgets marked `"offline": "always"`: use it for an important widget that
-  must work offline even if it has never been opened (Storage Insights, and
-  Reminders, whose alert screen shows every module's alerts);
+  must work offline even if it has never been opened (Storage Insights, the
+  Widget Library, and Reminders, whose alert screen shows every module's alerts);
 - widgets the user pinned ("Keep offline" in Storage Insights);
 - on an update, widgets the previous version had cached that were opened in the
   last 90 days.

@@ -1419,6 +1419,14 @@ body.split-open .mobile-toolbar { right: 50%; }
 
 .picker-search::placeholder { color: var(--text-faint); }
 
+.picker-library {
+  flex: none; width: 36px; height: 36px; margin-right: -10px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm);
+  background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.picker-library svg { width: 18px; height: 18px; transition: color var(--transition); }
+.picker-library:hover svg, .picker-library:focus-visible svg { color: var(--accent); }
+@media (pointer: coarse) { .picker-library { width: 44px; height: 44px; } }
+
 .picker-list {
   flex: 1;
   overflow-y: auto;
@@ -3468,6 +3476,9 @@ body.inbox-list .find-panel { display: none !important; }
         <span>Open Picker</span>
         <kbd id="kbd-picker">Ctrl+K</kbd>
       </button>
+      <button class="menu-item" onclick="openLibrary()">
+        <span>Widget Library</span>
+      </button>
       <button class="menu-item" onclick="rerunLastScript()">
         <span>Rerun Last Script</span>
         <kbd id="kbd-rerun">Ctrl+Shift+K</kbd>
@@ -3845,6 +3856,11 @@ body.inbox-list .find-panel { display: none !important; }
         <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
       </svg>
       <input class="picker-search" id="picker-search" type="text" placeholder="Search, or say what you want…" autocomplete="off" spellcheck="false">
+      <button class="picker-library" type="button" onclick="openLibrary()" title="Widget Library" aria-label="Widget Library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+        </svg>
+      </button>
     </div>
     <div class="picker-list" id="picker-list"></div>
     <div class="picker-footer">
@@ -4497,6 +4513,8 @@ window.Cade = (function () {
       download(ids, onProgress) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.download(ids, onProgress) : Promise.resolve({ ok: 0, failed: 0 }); },
       clear(ids) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.clear(ids) : Promise.resolve({ freed: 0, files: 0 }); },
       clearAll() { return window.__cadeOfflineApi ? window.__cadeOfflineApi.clearAll() : Promise.resolve({ freed: 0, files: 0 }); },
+      used() { return window.__cadeOfflineApi ? window.__cadeOfflineApi.used() : {}; },
+      always(id) { return window.__cadeOfflineApi ? window.__cadeOfflineApi.always(id) : false; },
     },
     // ---- command catalogue: the Ctrl+K palette's widgets + scripts (lazy
     //      manifest stubs included) for other launchers, e.g. a "/" menu ----
@@ -14916,9 +14934,10 @@ function registerWidget(w) {
     if (min) { _restorePanel(min); return; }
     const prev = _openingWidget;
     _openingWidget = w.name;
-    // A manifest widget opened: an update keeps it offline (Cade.offline).
+    // Opened just now: an update keeps a manifest widget offline (Cade.offline),
+    // and the Widget Library shows it under Recent.
     const m = _moduleOf(w);
-    try { _offTouch(m && m.id); } catch {}
+    try { _offTouch(m ? m.id : w.category && w.category !== 'command' ? '~' + w.name.toLowerCase() : ''); } catch {}
     try { return open.apply(this, arguments); } finally { _openingWidget = prev; if (m) _sendFor(_moduleNeeds(m)); }
   };
   WIDGETS.push(w);
@@ -15310,7 +15329,11 @@ async function _offKeep(id, on) {
   return true;
 }
 window.__cadeOfflineFlush = () => _offMetaSave(true);
-window.__cadeOfflineApi = { scan: _offScanFull, keep: _offKeep, download: _offDownload, clear: _offClear, clearAll: _offClearAll };
+window.__cadeOfflineApi = {
+  scan: _offScanFull, keep: _offKeep, download: _offDownload, clear: _offClear, clearAll: _offClearAll,
+  used: () => Object.assign({}, _offMetaGet().used),
+  always: (id) => !!_offKeepClass(_manifestById.get(id)),
+};
 // The worker reads the choices from the cache: make sure it has a copy.
 setTimeout(() => { try { _offMetaWrite(); } catch {} }, 4000);
 if ('serviceWorker' in navigator) {
@@ -15347,10 +15370,10 @@ function registerScriptStub(m) {
 // Register the built-in widgets. open() uses late-bound window.* so these can be
 // declared before the widget functions appear later in the file.
 // Timer is now an external module (./txt/widgets/timer/), loaded on demand.
-registerWidget({ name: 'Zen Mode', description: 'Distraction-free typewriter focus', icon: '🧘', tags: 'zen,focus,typewriter,distraction', open: () => window.toggleZen && window.toggleZen() });
+registerWidget({ name: 'Zen Mode', description: 'Distraction-free typewriter focus', icon: '🧘', tags: 'zen,focus,typewriter,distraction', category: 'write', open: () => window.toggleZen && window.toggleZen() });
 // Outline is now an external module (./txt/widgets/outline/), loaded on demand.
 // Rooms-by-Date lives inside the Calendar Events module (./txt/widgets/calendar/).
-registerWidget({ name: 'Auto-color word', description: 'Pick a word + colour; every occurrence is tinted that colour', icon: '🎨', tags: 'color,word,highlight,auto', open: () => window.openAutoColorPicker && window.openAutoColorPicker() });
+registerWidget({ name: 'Auto-color word', description: 'Pick a word + colour; every occurrence is tinted that colour', icon: '🎨', tags: 'color,word,highlight,auto', category: 'write', open: () => window.openAutoColorPicker && window.openAutoColorPicker() });
 // Breakout is now an external module (./txt/widgets/breakout/), loaded on demand.
 function runPickerItem(item) {
   // Opening a widget shouldn't refocus the editor — on mobile that pops the
@@ -15373,10 +15396,28 @@ function runPickerItem(item) {
 }
 // Command catalogue for module launchers (Cade.commands / Cade.runCommand): the
 // palette's own rows, so lazy manifest stubs load on first run exactly as here.
-window.__cadeCommands = () => pickerSource().map(s => ({
-  name: s.name, description: s.description || '', icon: s.icon || '', tags: s.tags || '',
-  kind: s.__widget ? 'widget' : s.__macro ? 'macro' : 'script',
-}));
+window.__cadeCommands = () => pickerSource().map(s => {
+  const row = {
+    name: s.name, description: s.description || '', icon: s.icon || '', tags: s.tags || '',
+    kind: s.__widget ? 'widget' : s.__macro ? 'macro' : 'script',
+  };
+  if (s.__widget) {   // the Widget Library sorts by these
+    const m = _moduleOf(s.__widget);
+    row.id = m ? m.id : '';
+    row.category = (m || s.__widget).category || '';
+    if (m && m.since) row.since = m.since;
+    if (m && m.prefs) row.prefs = true;
+  }
+  return row;
+});
+// The Widget Library (./txt/widgets/library/), from the Scripts menu and the picker.
+window.openLibrary = function () {
+  closeAllMenus();
+  if (pickerOpen) closePicker(true);
+  const m = _manifestById.get('library'), p = document.getElementById('library-panel');
+  if (p && !_isMinimized(p)) return;                       // it is open
+  if (!(m && window.__cadeRunCommand(m.name))) showToast('The Widget Library isn’t available', 'error', 2000);
+};
 window.__cadeRunCommand = (name) => {
   const k = String(name || '').toLowerCase();
   const item = pickerSource().find(s => (s.name || '').toLowerCase() === k);
@@ -29583,7 +29624,7 @@ const PrefsCore = (function () {
     ],
   });
   try {
-    registerWidget({ name: 'Widget preferences', description: 'Settings for widgets and features — opens on the widget you are using', icon: '⚙', tags: 'preferences,settings,options,widgets,config,prefs', open: () => open(null) });
+    registerWidget({ name: 'Widget preferences', description: 'Settings for widgets and features — opens on the widget you are using', icon: '⚙', tags: 'preferences,settings,options,widgets,config,prefs', category: 'app', open: () => open(null) });
   } catch (e) { console.warn(e); }
   // Join the account's prefs blob a little after boot (a no-op without Sync;
   // ensureSyncedBlobs attaches it once Sync is set up).

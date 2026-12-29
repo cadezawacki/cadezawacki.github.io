@@ -20,6 +20,7 @@ var MANIFEST_ENTRY = {
   description: 'See the note rendered as you type — Markdown in full (sortable, filterable tables and CSV, tasks, callouts, images…), ```html blocks as live pages (+ nearby css / js), XML / SOAP / JSON as collapsible trees (SOAP envelopes and Faults at a glance) — or select any snippet (HTML, XML, JSON, Markdown…) and preview just that; devices, console, print, full screen',
   icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20"/><polyline points="9 12 7 14 9 16"/><polyline points="15 12 17 14 15 16"/></svg>',
   tags: 'markdown,md,preview,live preview,live html preview,render,rendered,reading view,read mode,html,css,js,javascript,live,web,page,browser,sandbox,iframe,frontend,codepen,playground,xml,soap,json,tree,viewer,xpath,jsonpath,envelope,fault,wsdl,selection,snippet',
+  category: 'code',
   entry: 'widgets/htmlpreview/htmlpreview.js',
   css: 'widgets/htmlpreview/htmlpreview.css',
   precache: [
