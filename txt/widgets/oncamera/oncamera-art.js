@@ -142,7 +142,10 @@
         if (A.beard) { g.fillStyle = T(A.beard); g.beginPath(); g.arc(hd[0] + (side ? dir * r * 0.2 : 0), hd[1] + r * 0.25, r * 0.78, 0.1 * Math.PI, 0.9 * Math.PI); g.fill(); }
       }
     } else if (hs === 3) circ(g, hd[0], hd[1] - r * 0.6, r * 0.5, T(hair));
-    hat(g, A.hat, hd, r, dir, side, A.hatC);
+    if (!(A.hatOff != null && X.t >= A.hatOff)) {                    // a hat about to go wobbles first
+      if (A.hatWob != null && X.t > A.hatWob) { const k = Math.sin(X.ta * 30) * r * 0.12 * Math.min(1, (X.t - A.hatWob) * 2); hat(g, A.hat, [hd[0] + k, hd[1] - Math.abs(k)], r, dir, side, A.hatC); }
+      else hat(g, A.hat, hd, r, dir, side, A.hatC);
+    }
     // the near arm last, over the body
     if (side) { limb(sk.aN, aw, T(armC), sl); circ(g, P(sk.aN[2])[0], P(sk.aN[2])[1], aw * 0.55, T(skin)); }
     else { limb(sk.aN, aw, T(armC), sl); circ(g, P(sk.aN[2])[0], P(sk.aN[2])[1], aw * 0.55, T(skin)); }
@@ -288,6 +291,28 @@
     stool(g, A, s, X, x, y, m) { rect(g, x - 0.25 * m, y - 0.7 * m, 0.5 * m, 0.06 * m, T('#8a6a48')); line(g, [[x - 0.2 * m, y - 0.66 * m], [x - 0.28 * m, y]], 0.04 * m, T('#5a4a3a')); line(g, [[x + 0.2 * m, y - 0.66 * m], [x + 0.28 * m, y]], 0.04 * m, T('#5a4a3a')); },
     gantry(g, A, s, X, x, y, m) { SET.gantry(g, { x, d: s.d, h: 70, c: A.c[0] }, X); },
     flare(g, A, s, X, x, y, m) { circ(g, x, y - 0.2 * m, 0.6 * m, 'rgba(255,90,60,.25)'); circ(g, x, y - 0.2 * m, 0.18 * m, '#ff7a4a'); },
+    // the gags: a pigeon, a hat on its way, a balloon slipping its string
+    bird(g, A, s, X, x, y, m0) {
+      const m = m0 * (A.s || 1), d = R.sgnOf(s.face), c = T(A.c[0] || '#8a8f9a'), fly = s.act === 'fly', k = fly ? Math.sin(X.ta * 26 + A.ph) : 0, nod = fly ? 0 : Math.max(0, Math.sin(X.ta * 5 + A.ph)) * 0.03 * m;
+      ell(g, x, y - 0.1 * m, 0.13 * m, 0.08 * m, c);
+      poly(g, [[x - d * 0.1 * m, y - 0.12 * m], [x - d * 0.24 * m, y - 0.16 * m], [x - d * 0.22 * m, y - 0.08 * m]], dark(A.c[0] || '#8a8f9a', 0.25));
+      circ(g, x + d * 0.11 * m, y - 0.19 * m + nod, 0.055 * m, lite(A.c[0] || '#8a8f9a', 0.1));
+      poly(g, [[x + d * 0.155 * m, y - 0.2 * m + nod], [x + d * 0.215 * m, y - 0.185 * m + nod], [x + d * 0.155 * m, y - 0.175 * m + nod]], T('#e8902a'));
+      circ(g, x + d * 0.125 * m, y - 0.2 * m + nod, Math.max(0.4, 0.012 * m), '#1d1a18');
+      if (fly) { poly(g, [[x - 0.05 * m, y - 0.13 * m], [x + 0.06 * m, y - 0.13 * m], [x - d * 0.06 * m, y - 0.13 * m - 0.22 * m * k]], dark(A.c[0] || '#8a8f9a', 0.12)); }
+      else { ell(g, x - d * 0.02 * m, y - 0.11 * m, 0.09 * m, 0.045 * m, dark(A.c[0] || '#8a8f9a', 0.15)); line(g, [[x, y - 0.03 * m], [x, y]], Math.max(0.3, 0.012 * m), T('#e8902a')); }
+    },
+    hatfly(g, A, s, X, x, y, m0) {
+      const m = m0 * (A.s || 1), r = 0.12 * m, u = Math.max(0, X.t - (A.p[1] ? A.p[1][0] : 0)), spin = s.z > 0.05 ? Math.sin(u * 7) * 0.9 : 0;
+      g.save(); g.translate(x, y - 0.1 * m); g.rotate(spin); hat(g, A.hk || 'brim', [0, r * 1.2], r, 1, false, A.c[0]); g.restore();
+    },
+    toyballoon(g, A, s, X, x, y, m0) {
+      const m = m0 * (A.s || 1), c = A.c[0] || '#d9472b', sw = Math.sin(X.ta * 2 + A.ph) * 0.04 * m, cy = y - 0.3 * m, held = A.hold == null || X.t < A.hold;
+      const hy = (X.S.hc - (A.hand || 1)) * U / s.d, end = held ? [x - 0.2 * m, hy] : [x - 0.05 * m + Math.sin(X.ta * 5) * 0.06 * m, y + 0.55 * m];
+      g.strokeStyle = T('#d8d2c4'); g.lineWidth = Math.max(0.4, 0.012 * m); g.beginPath(); g.moveTo(x + sw, y); g.quadraticCurveTo(x + sw + 0.08 * m, (y + end[1]) / 2, end[0], end[1]); g.stroke();
+      ell(g, x + sw, cy, 0.19 * m, 0.24 * m, T(c)); ell(g, x + sw - 0.06 * m, cy - 0.08 * m, 0.05 * m, 0.08 * m, lite(c, 0.45), -0.4);
+      poly(g, [[x + sw - 0.03 * m, y - 0.06 * m], [x + sw + 0.03 * m, y - 0.06 * m], [x + sw, y]], dark(c, 0.2));
+    },
     plate(g, A, s, X, x, y, m) { rect(g, x - 0.22 * m, y - 0.04 * m, 0.44 * m, 0.04 * m, T('#f6f2e8')); }
   };
   function veh(g, A, s, X, x, y, m, w, h, kind) {

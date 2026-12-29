@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.29-7",
+  "version": "2026.12.29-8",
   "modules": [
     {
       "id": "crawler",
@@ -5809,17 +5809,13 @@
       "id": "betweenlines",
       "type": "widget",
       "name": "Between the Lines",
-      "description": "Walk a little ink creature through the gaps of a paragraph; resize the type to reflow the words and open the way — 84 pages, a whole novel",
+      "description": "Slide the type size to reflow a paragraph and lead a little ink creature through the gaps to the full stop",
       "icon": "🐜",
-      "tags": "game,puzzle,words,typography,book,story,reflow,font size,ink,levels,novel,relax",
+      "tags": "game,puzzle,words,typography,reflow,font size,ink,levels,daily,endless",
       "category": "puzzle",
       "since": "2026-12-29T18:00",
       "entry": "widgets/betweenlines/betweenlines.js",
       "css": "widgets/betweenlines/betweenlines.css",
-      "precache": [
-        "widgets/betweenlines/betweenlines-book.js",
-        "widgets/betweenlines/betweenlines-levels.js"
-      ],
       "kit": true
     },
     {
@@ -5842,17 +5838,13 @@
       "id": "sheepdog",
       "type": "widget",
       "name": "Sheepdog",
-      "description": "Herd a woolly flock with one shelter dog through a farm year: 75 fields, lambs, rams, geese, fog, snow, a wolf and the National trial",
+      "description": "Run a sheepdog with your finger and bring the painted sheep through the gate without scattering the flock",
       "icon": "🐕",
-      "tags": "game,arcade,sheep,herding,farm,relaxing,story,dog,trial,flock,seasons,daily,endless",
+      "tags": "game,arcade,sheep,herding,dog,flock,farm,daily,endless",
       "category": "action",
       "since": "2026-12-29T18:00",
       "entry": "widgets/sheepdog/sheepdog.js",
       "css": "widgets/sheepdog/sheepdog.css",
-      "precache": [
-        "widgets/sheepdog/sheepdog-fields.js",
-        "widgets/sheepdog/sheepdog-story.js"
-      ],
       "kit": true
     },
     {
@@ -5889,16 +5881,15 @@
       "id": "oncamera",
       "type": "widget",
       "name": "On Camera",
-      "description": "A press photographer’s career through a tiny viewfinder: focus, freeze the decisive moment, make the front page",
+      "description": "Aim a tiny viewfinder at a crowded event and snap the goose biting the mayor before the moment is gone",
       "icon": "📷",
-      "tags": "game,arcade,photography,news,camera,story,newspaper,career,focus,moment,journalism",
+      "tags": "game,arcade,photography,camera,snap,timing,newspaper,front page,reflex",
       "category": "action",
       "since": "2026-12-29T18:00",
       "entry": "widgets/oncamera/oncamera.js",
       "css": "widgets/oncamera/oncamera.css",
       "precache": [
         "widgets/oncamera/oncamera-events.js",
-        "widgets/oncamera/oncamera-story.js",
         "widgets/oncamera/oncamera-art.js"
       ],
       "kit": true
@@ -5954,16 +5945,15 @@
       "id": "museumtraffic",
       "type": "widget",
       "name": "Museum Traffic",
-      "description": "Arrange an exhibition around how visitors really move: sightlines, landmarks, quiet pieces and crowds — 50 exhibitions in 7 chapters, a town museum’s story, a daily and free design",
+      "description": "Drag the cow, the vases and the wall panels while visitors stream through, so every quiet piece gets looked at and nobody gets stuck in a crowd",
       "icon": "🏛️",
-      "tags": "game,puzzle,simulation,museum,crowd,design,story,sightlines,visitors,exhibition,heat map,daily,sandbox",
+      "tags": "game,puzzle,simulation,museum,crowd,visitors,sightlines,drag,levels,daily",
       "category": "sims",
       "since": "2026-12-29T18:00",
       "entry": "widgets/museumtraffic/museumtraffic.js",
       "css": "widgets/museumtraffic/museumtraffic.css",
       "precache": [
-        "widgets/museumtraffic/museumtraffic-levels.js",
-        "widgets/museumtraffic/museumtraffic-story.js"
+        "widgets/museumtraffic/museumtraffic-rooms.js"
       ],
       "kit": true
     },
@@ -5987,16 +5977,13 @@
       "id": "crows",
       "type": "widget",
       "name": "Council of Crows",
-      "description": "Plot every crow’s three legs at once, then all fly: birds that meet trade what they carry. 48 sittings in six seasons before the Council, twelve rivals with habits, hot seat and a daily field",
+      "description": "Draw your crow’s flight and everybody flies at once: crows that bump into each other swap what they carry, so ram your rotten egg into the leader",
       "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 7.5L17.5 6c-2.5-1-4.5.5-5 3C9 9.5 6.5 12 5 15l-2.5 2.5 4.5-1c2 .5 5 .5 7-1s3-4.5 2.8-6.5z'/><path d='M10 17v3.5M13.2 16.6l1 3.9'/><circle cx='16' cy='7.6' r='.4'/></svg>",
-      "tags": "game,board game,strategy,simultaneous,birds,ai,story,crows,campaign,hot seat,daily,trading,dusk",
+      "tags": "game,board game,strategy,simultaneous,birds,crows,party,hot seat,daily,trading,puzzle",
       "category": "board",
       "since": "2026-12-29T18:00",
       "entry": "widgets/crows/crows.js",
       "css": "widgets/crows/crows.css",
-      "precache": [
-        "widgets/crows/crows-story.js"
-      ],
       "kit": true
     },
     {
@@ -6035,16 +6022,15 @@
       "id": "nightwatch",
       "type": "widget",
       "name": "Night Watch",
-      "description": "Record a guard’s flashlight patrol and send it to a friend to steal against, then watch both replays; or rob six museums in a story of fifty-four jobs",
+      "description": "Sneak past flashlights, grab the gold and run for the rope; or walk a guard’s round and send it to a friend to steal against",
       "icon": "🔦",
-      "tags": "game,stealth,heist,museum,multiplayer,friends,link,story,guard,thief,flashlight,patrol,replay,campaign,daily,puzzle",
+      "tags": "game,stealth,heist,museum,thief,guard,flashlight,multiplayer,friends,link,replay,daily,endless,arcade",
       "category": "party",
       "since": "2026-12-29T18:00",
       "entry": "widgets/nightwatch/nightwatch.js",
       "css": "widgets/nightwatch/nightwatch.css",
       "precache": [
-        "widgets/nightwatch/nightwatch-jobs.js",
-        "widgets/nightwatch/nightwatch-story.js"
+        "widgets/nightwatch/nightwatch-levels.js"
       ],
       "kit": true
     },

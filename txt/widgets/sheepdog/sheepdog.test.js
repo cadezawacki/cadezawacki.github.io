@@ -1,146 +1,182 @@
 /* Sheepdog without a page — run with: node txt/widgets/sheepdog/sheepdog.test.js
- * Every field of the year is played to the end by the robot dog through the real rules, on Relaxed;
- * dailies and gather rounds too. The story's references all exist, kept data that is broken or strange
- * does not crash, and what two devices keep when they meet is the same either way round. */
+ * Every field is played to the end by the robot dog through the real rules; a careless dog that runs straight
+ * at the flock does not win the later ones; dailies and Rush run; kept data, old or broken, comes out sound. */
 'use strict';
 const assert = require('assert');
 const G = require('./sheepdog.js');
-const FIELDS = require('./sheepdog-fields.js');
-const STORY = require('./sheepdog-story.js');
+const K = require('../../core/widget-kit.js');
 let n = 0;
 const test = (name, fn) => { const t0 = Date.now(); fn(); n++; console.log('ok   ' + name + '  (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)'); };
-// the robot is a dog, not a solver: when a run goes wrong it gets another morning (another seed for the flock)
-const SEEDS = ['p', 'a', 'b', 'c'];
-function win(def, diff, seeds) {
-  for (const s of seeds || SEEDS) { const r = G.botRun(G.compile(def), diff || 'relaxed', 900, s); if (r.won) return Object.assign(r, { seed: s }); }
+// the robot is a dog, not a solver: when a run goes wrong it gets another morning (another seed for the flock's moods)
+const SEEDS = ['', '1', '2', '3'];
+function win(def, o) {
+  for (const seed of SEEDS) { const W = G.play(def, Object.assign({ seed, max: 150 }, o)); if (W.done) return { W, seed }; }
   return null;
 }
-const words = t => t.split(/\s+/).filter(Boolean).length;
+const at = (W, k) => W.ev.filter(e => e.k === k);
 
-test('75 fields in 7 parts, each with its own key and id, all of them made into a field', () => {
-  assert.equal(FIELDS.parts.length, 7);
-  assert(FIELDS.list.length >= 75, FIELDS.list.length + ' fields');
-  const ids = new Set(), keys = new Set();
-  FIELDS.list.forEach((f, i) => {
-    assert(!ids.has(f.id) && !keys.has(f.key), 'twice: ' + f.key); ids.add(f.id); keys.add(f.key);
-    assert(/^\d\d$/.test(f.id) && Number(f.id) === i + 1, f.key);
-    assert(f.part >= 1 && f.part <= 7 && f.name, f.key);
-    const L = G.compile(f);
-    assert(L.w > 10 && L.h > 10 && L.pens.length && G.create(L, { diff: 'relaxed', seed: 't' }).sheep.length > 0, f.key);
-    (f.coach || []).forEach(c => assert(Array.isArray(c) && typeof c[1] === 'string' && c[1].length < 90, f.key + ' coach'));
+test('41 fields, each a sound field: sheep on grass, gates in the hedge, three painted sheep or more', () => {
+  assert(G.FIELDS.length >= 40);
+  G.FIELDS.forEach((f, i) => {
+    assert.equal(f.id, String(i + 1).padStart(2, '0'));
+    const L = G.compile(f), W = G.create(L, {});
+    assert(W.need >= 3, f.id + ' needs ' + W.need);
+    assert(L.gates.length >= 1, f.id);
+    L.gates.forEach(g => assert((g.side === 'n' || g.side === 's') ? g.ax > 0.5 && g.bx < G.FW - 0.5 : g.ay > 0.5 && g.by < G.FH - 0.5, f.id + ' gate'));
+    L.sheep.forEach(s => {
+      assert(s.x > 0 && s.x < G.FW && s.y > 0 && s.y < G.FH, f.id + ' sheep outside');
+      assert(!L.ponds.some(p => Math.hypot(p.x - s.x, p.y - s.y) < p.r), f.id + ' sheep in a pond');
+      assert(!L.stream || Math.abs(s.y - L.stream.y) > L.stream.w / 2, f.id + ' sheep in the water');
+    });
+    if (L.gates.some(g => g.mark)) W.sheep.filter(a => a.mark).forEach(a => assert(L.gates.some(g => g.mark === a.mark), f.id + ' a mark without a gate'));
   });
-  FIELDS.parts.forEach((p, i) => assert(FIELDS.list.filter(f => f.part === i + 1).length >= 9, p.name));
-  assert.equal(FIELDS.list.filter(f => f.finale).length, 2);
-  assert.equal(FIELDS.list.filter(f => f.course).length >= 4, true);
 });
 
-test('every field can be won on Relaxed, played to the end by the robot dog', () => {
-  const late = [];
-  FIELDS.list.forEach(f => { const r = win(f); assert(r, 'field ' + f.id + ' ' + f.key + ' not won'); if (r.seed !== 'p') late.push(f.key); });
-  if (late.length) console.log('     won on a second morning: ' + late.join(', '));
+test('every field can be won, played to the end by the robot dog through the real rules', () => {
+  const late = [], times = [];
+  G.FIELDS.forEach(f => {
+    const r = win(f);
+    assert(r, 'field ' + f.id + ' ' + f.n + ' not won');
+    if (r.seed) late.push(f.id);
+    times.push(f.id + ' ' + r.W.clock.toFixed(0));
+  });
+  if (late.length) console.log('     won on another morning: ' + late.join(', '));
 });
 
-test('dailies for a month and ten gather rounds can be won, and are the same every time', () => {
-  const day0 = Date.UTC(2027, 0, 1);
-  for (let i = 0; i < 30; i += 2) {
-    const day = new Date(day0 + i * 864e5).toISOString().slice(0, 10), def = G.dailyDef(day);
-    assert.deepEqual(G.dailyDef(day), def);
-    assert(win(def, 'relaxed', ['x', 'a', 'b', 'c']), 'daily ' + day);
+test('fields 1 to 5 are quick: the robot wins each in under 30 s', () => {
+  G.FIELDS.slice(0, 5).forEach(f => { const W = G.play(f, { max: 60 }); assert(W.done && W.clock < 30, f.id + ' ' + W.clock.toFixed(1)); });
+});
+
+test('a careless dog, straight at them at a run, wins few of the later fields and never cleanly', () => {
+  let won = 0; const late = G.FIELDS.slice(9);
+  late.forEach(f => { const W = G.play(f, { bot: G.rusher, max: 90 }); if (W.done) { won++; assert(W.scatter > 0 || G.stars(W) < 7, f.id + ' three stars for rushing'); } });
+  assert(won <= late.length * 0.2, won + ' of ' + late.length + ' won by rushing');
+});
+
+test('rushing in scatters them; walking up behind them does not', () => {
+  const f = { id: 't', par: 30, gates: [['n', 10, 5]], flock: [[10, 12, 1.5, [1, 1, 1], 3]], dog: [10, 28] };
+  let W = G.create(G.compile(f), {});
+  for (let i = 0; i < 180; i++) G.step(W, { go: { x: 10, y: 10 } });
+  assert(W.scatter >= 2, 'rushed: ' + W.scatter);
+  W = G.create(G.compile(f), {});
+  for (let i = 0; i < 600; i++) { const d = W.dog; G.step(W, { go: { x: 10, y: Math.max(16.5, d.y - 0.4) } }); }
+  assert.equal(W.scatter, 0, 'walked');
+  const cy = W.sheep.reduce((s, a) => s + a.y, 0) / W.sheep.length;
+  assert(cy < 12, 'the flock moved ahead: ' + cy.toFixed(1));
+});
+
+test('a lifted finger lies the dog down; a tap barks there and they jump away', () => {
+  const f = { id: 't', gates: [['n', 10, 5]], flock: [[10, 15, 1.2, [1, 1, 1]]], dog: [10, 26] };
+  const W = G.create(G.compile(f), {});
+  for (let i = 0; i < 60; i++) G.step(W, { go: { x: 10, y: 22 } });
+  assert.equal(W.dog.lie, 0);
+  for (let i = 0; i < 60; i++) G.step(W, {});
+  assert.equal(W.dog.lie, 1);
+  const before = W.sheep.map(a => a.x);
+  G.step(W, { bark: { x: 8, y: 15 } });
+  assert.equal(at(W, 'bark').length, 1);
+  for (let i = 0; i < 30; i++) G.step(W, {});
+  assert(W.sheep.every((a, i) => a.x >= before[i] - 0.05), 'they jumped away from the bark');
+});
+
+test('a painted sheep at the wrong gate is turned back; the right one counts', () => {
+  const f = G.FIELDS.find(x => x.n === 'Red and Blue'), W = G.create(G.compile(f), {});
+  const red = W.sheep.find(a => a.mark === 1), g2 = W.L.gates.find(g => g.mark === 2), g1 = W.L.gates.find(g => g.mark === 1);
+  red.x = g2.x; red.y = 0.04; red.vy = -2;
+  G.step(W, {});
+  assert(at(W, 'nope').length === 1 && red.out < 0 && W.got === 0, 'turned back');
+  red.x = g1.x; red.y = 0.04; red.vy = -2; red.nope = 0;
+  G.step(W, {});
+  assert(red.out >= 0 && W.got === 1, 'through');
+});
+
+test('the ewe will not go without her lamb; the wolf taking a painted one ends the field', () => {
+  const f = G.FIELDS.find(x => x.n === 'Mother and Lamb'), W = G.create(G.compile(f), {});
+  const ewe = W.sheep.find(a => a.lamb >= 0), lamb = W.sheep[ewe.lamb];
+  lamb.x = 10; lamb.y = 25; ewe.x = 10; ewe.y = 0.04; ewe.vy = -2;
+  G.step(W, {});
+  assert(at(W, 'nope').some(e => e.why === 'lamb') && ewe.out < 0);
+  const N = G.FIELDS.find(x => x.n === 'Night'), V = G.create(G.compile(N), {});
+  let t = 0; while (!V.fail && t++ < 60 * 120) G.step(V, { go: { x: 10, y: 29 } });
+  assert.equal(V.fail, 'wolf', 'a dog that keeps away lets the wolf in');
+});
+
+test('stars: all in, under par, nobody scattered', () => {
+  const W = G.play(G.FIELDS[0], { max: 60 });
+  assert(W.done && G.stars(W) === 7, 'field 1 cleanly: ' + G.stars(W));
+  assert.equal(G.count(5), 2);
+  const R = Object.assign({}, W, { clock: 999, scatter: 2 }); assert.equal(G.stars(R), 1);
+});
+
+test('the daily field is the same all day, new each day, and can be won', () => {
+  assert.deepEqual(G.dailyDef('2026-12-29'), G.dailyDef('2026-12-29'));
+  const seen = new Set();
+  for (let i = 0; i < 14; i++) {
+    const day = K.dayOf(K.dayNo('2026-12-29') + i), d = G.dailyDef(day);
+    seen.add(JSON.stringify(d));
+    assert(win(d), 'daily ' + day + ' not won');
   }
-  for (let r = 1; r <= 10; r++) assert(win(G.gatherDef(r, 'test'), 'relaxed', ['g' + r, 'a', 'b']), 'gather ' + r);
-  assert.notDeepEqual(G.dailyDef('2027-01-01'), G.dailyDef('2027-01-02'));
+  assert(seen.size === 14);
 });
 
-test('the free meadow runs a long while and nothing goes astray', () => {
-  ['spring', 'summer', 'autumn', 'winter'].forEach(s => {
-    const W = G.create(G.compile(G.meadowDef(s)), { diff: 'normal', seed: 'm' }), M = {};
-    for (let i = 0; i < 2400; i++) G.step(W, G.robot(W, M));
-    W.sheep.forEach(a => assert(isFinite(a.x) && isFinite(a.y) && a.x >= -1 && a.y >= -1 && a.x <= W.L.w + 1 && a.y <= W.L.h + 1, s));
-    assert(isFinite(W.dog.x) && isFinite(W.dog.y));
+test('Rush: skill counts. The robot keeps going for minutes and scores far above the rusher; an idle dog scores nothing', () => {
+  const sc = { robot: [], rusher: [], idle: [] }, secs = [];
+  ['a', 'b', 'c', 'd', 'e', 'f'].forEach(seed => ['robot', 'rusher', 'idle'].forEach(who => {
+    const W = G.play(G.rushDef(seed), { max: 400, bot: who === 'robot' ? null : G[who] });
+    assert(W.done && W.rush.left === 0, who + ' ' + seed + ' ends');
+    sc[who].push(W.got);
+    if (who === 'robot') secs.push(W.t);
+  }));
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.equal(mean(sc.idle), 0, 'idle scores nothing');
+  assert(mean(sc.robot) >= 8 && mean(sc.robot) >= 5 * Math.max(1, mean(sc.rusher)), 'robot ' + sc.robot + ' rusher ' + sc.rusher);
+  secs.forEach(t => assert(t >= 60 && t <= 180, 'a round lasts ' + t.toFixed(0) + ' s'));
+});
+
+test('Rush: a painted one buys seconds, a run buys more, fewer later; blue comes with the third group; the gates move', () => {
+  const W = G.play(G.rushDef('g'), { max: 400 });
+  assert(W.rush.grp >= 3 && W.rush.era >= 1, 'groups ' + W.rush.grp);
+  const L = W.L;
+  assert.equal(L.gates.length, 2); assert.deepEqual(L.gates.map(g => g.mark).sort(), [1, 2]);
+  assert.notEqual(L.gates[0].side, L.gates[1].side);
+  // the seconds given: 5 at first, more in a run, less the more are in, never under 1.5
+  const T = { got: 1, chain: 0 }; assert.equal(G.rushGive(T), 5);
+  T.chain = 2; assert.equal(G.rushGive(T), 7);
+  T.got = 80; T.chain = 0; assert.equal(G.rushGive(T), 1.5);
+  // the clock waits while the gates move, and the gates shut then open
+  const V = G.create(G.compile(G.rushDef('h')), {}), M = {};
+  let shut = false, waited = true;
+  for (let n = 0; n < 200 * 60 && !V.done && V.rush.grp < 3; n++) {
+    const before = V.rush.left, was = V.rush.shift > 0;
+    G.step(V, G.robot(V, M));
+    if (was && V.rush.left < before) waited = false;
+    if (V.rush.shift > 0 && V.gateO.every(o => o === 0)) shut = true;
+  }
+  assert(V.rush.grp >= 3 && shut && waited);
+});
+
+test('kept data: old medals become stars, fields that are gone fall away, broken data is taken', () => {
+  const old = { at: '17', read: { a: 1 }, end: { home: 1 }, choice: 'home', f: { '01': { m: 7, t: 41.2, p: 0 }, '02': { m: 1, t: 50 }, '03': { m: 2, t: 33 }, '60': { m: 7, t: 10 }, zz: { m: 7 } }, d: { '2026-12-28': { t: 61.4, m: 3 }, bad: { t: 1 } }, gather: 6, rush: 12 };
+  const c = G.clean(old);
+  assert.deepEqual(Object.keys(c.f).sort(), ['01', '02', '03']);
+  assert.equal(c.f['01'].m, 7); assert.equal(c.f['02'].m, 5); assert.equal(c.f['03'].m, 3);
+  assert.equal(c.f['01'].t, 41.2); assert.equal(c.rush, 12); assert(!('gather' in c)); assert.deepEqual(Object.keys(c.d), ['2026-12-28']);
+  assert(!('read' in c) && !('at' in c));
+  assert.deepEqual(G.clean(c), c, 'clean twice is the same');
+  [null, undefined, 5, 'x', [], { f: [] }, { f: { '01': null, '02': 'x', '03': { m: 'a', t: -3 } } }, { d: { '2026-01-01': { t: 'x' } } }, { rush: 'lots' }, { v: 2, f: { '01': { m: 99, t: 1e9 } } }].forEach(x => {
+    const s = G.clean(x);
+    assert(s && s.v === 2 && typeof s.f === 'object' && typeof s.d === 'object' && s.rush >= 0, JSON.stringify(x));
+    Object.values(s.f).forEach(v => assert(v.m >= 1 && v.m <= 7 && v.t >= 0 && v.t < 36000));
   });
 });
 
-test('strange input to the dog does not break the field', () => {
-  const W = G.create(G.compile(FIELDS.list[4]), { diff: 'hard', seed: 'z' });
-  const junk = [null, {}, { go: { x: NaN, y: 3 } }, { go: { x: 1e9, y: -1e9 } }, { stick: { x: Infinity, y: 0 } }, { lie: 1, bark: 1, whistle: 'nope' }, { go: 'x' }];
-  for (let i = 0; i < 900; i++) G.step(W, junk[i % junk.length]);
-  assert(isFinite(W.dog.x) && isFinite(W.dog.y) && W.sheep.every(a => isFinite(a.x) && isFinite(a.y)));
-});
-
-test('difficulty changes the sheep, the clock and the wolf', () => {
-  const D = G.DIFF; assert(D.relaxed.nerve < D.normal.nerve && D.normal.nerve < D.hard.nerve);
-  assert(D.relaxed.time > D.hard.time && D.relaxed.calm > D.hard.calm && D.relaxed.wolf < D.hard.wolf);
-  const f = FIELDS.list.find(x => x.key === 'trial1'), a = G.create(G.compile(f), { diff: 'relaxed', seed: 'q' }), b = G.create(G.compile(f), { diff: 'hard', seed: 'q' });
-  assert.notEqual(a.D, b.D);
-  // the robot on Normal wins a few early fields too, but more slowly than on Relaxed
-  ['yard', 'slow', 'lie'].forEach(k => assert(win(FIELDS.list.find(x => x.key === k), 'normal'), k + ' on Normal'));
-});
-
-test('the story: every scene is reachable, every field it names exists, beats are short', () => {
-  const keys = new Set(FIELDS.list.map(f => f.key)), ids = new Set();
-  STORY.all.forEach(sc => {
-    assert(!ids.has(sc.id), 'scene twice: ' + sc.id); ids.add(sc.id);
-    assert(/^[a-z0-9-]{1,24}$/.test(sc.id) && sc.title && sc.beats.length >= 1 && sc.pic, sc.id);
-    sc.beats.forEach(b => { assert(words(b) <= 60, sc.id + ': ' + words(b) + ' words'); assert.equal((b.match(/\*/g) || []).length % 2, 0, sc.id + ' stars'); assert.equal((b.match(/_/g) || []).length % 2, 0, sc.id + ' tone'); });
-    assert(/^(farm|city|show|kiln|gate|snow):(winter|spring|summer|autumn|snow):(day|dusk|night|fog)$/.test(sc.pic), sc.id + ' pic ' + sc.pic);
-  });
-  Object.keys(STORY.before).concat(Object.keys(STORY.after)).forEach(k => assert(keys.has(k), 'no field ' + k));
-  const placed = new Set();
-  [STORY.before, STORY.after].forEach(o => Object.values(o).forEach(l => l.forEach(sc => placed.add(sc.id))));
-  Object.values(STORY.endings).forEach(l => l.forEach(sc => placed.add(sc.id)));
-  placed.add(STORY.choice.id);
-  STORY.all.forEach(sc => assert(placed.has(sc.id), 'never shown: ' + sc.id));
-  // the choice leads to the two finales, the finales to endings that have names
-  const fin = FIELDS.list.filter(f => f.finale).map(f => f.finale).sort();
-  assert.deepEqual(STORY.choice.options.map(o => o.go).sort(), fin);
-  assert(FIELDS.list.find(f => f.choiceAfter), 'a field before the choice');
-  ['champion', 'second', 'home', 'home-calm'].forEach(k => assert(STORY.endings[k] && STORY.endings[k].length && STORY.endingNames[k], k));
-  const total = STORY.all.reduce((a, sc) => a + sc.beats.reduce((b, t) => b + words(t), 0), 0);
-  assert(total > 4000, total + ' words');
-  console.log('     ' + STORY.all.length + ' scenes, ' + total + ' words');
-});
-
-test('American spelling and no stand-in text in what the player reads', () => {
-  const text = STORY.all.map(sc => sc.title + ' ' + sc.beats.join(' ')).join(' ') + ' ' + FIELDS.list.map(f => f.name + ' ' + (f.coach || []).map(c => c[1]).join(' ')).join(' ');
-  ['colour', 'favour', 'neighbour', 'grey', 'lorry', 'tyre', 'realise', 'centre', 'mum ', 'whilst', 'TODO', 'lorem', '???'].forEach(w => assert(!text.toLowerCase().includes(w.toLowerCase()), w));
-});
-
-test('kept data that is broken, empty or strange is cleaned and never crashes', () => {
-  const bad = [{}, { f: null }, { f: 'x', read: 3, end: [], d: 'y' }, { at: 'DROP TABLE', f: { '01': { m: 99, t: -5, p: 1e9 }, '<b>': { m: 1 } } },
-    { f: { '01': null, '02': 'won' }, read: { 'p-shelter': true, 'bad id!': 1 }, d: { 'not-a-day': { t: 3 }, '2027-01-01': { t: 'fast' } }, gather: 'lots', choice: 'moon' },
-    JSON.parse('{"__proto__":{"x":1},"f":{"constructor":{"m":1}}}')];
-  bad.forEach(b => {
-    const o = G.clean(b);
-    assert(o && typeof o.f === 'object' && typeof o.read === 'object' && typeof o.d === 'object' && Number.isFinite(o.gather));
-    Object.values(o.f).forEach(x => assert(x.m >= 0 && x.m <= 7 && x.t >= 0 && x.t < 36000 && x.p >= 0 && x.p <= 100));
-    assert(o.choice === '' || o.choice === 'home' || o.choice === 'national');
-  });
-  assert.equal(G.clean({ at: 'DROP TABLE' }).at, '');
-});
-
-test('two devices meeting keep the best of both, either way round', () => {
-  const a = G.clean({ at: '12', f: { '01': { m: 1, t: 40, p: 0 }, '05': { m: 2, t: 90 } }, read: { 'p-shelter': 1 }, end: {}, d: { '2027-01-01': { t: 50, m: 1 } }, gather: 4 });
-  const b = G.clean({ at: '20', f: { '01': { m: 4, t: 33 }, '07': { m: 7, t: 70 } }, read: { 'a-yard': 1 }, end: { home: 1 }, d: { '2027-01-01': { t: 60, m: 2 } }, gather: 2, choice: 'home' });
-  const ab = G.merge(a, b), ba = G.merge(b, a);
-  assert.deepEqual(ab, ba);
-  assert.equal(ab.at, '20'); assert.equal(ab.f['01'].m, 5); assert.equal(ab.f['01'].t, 33); assert(ab.f['05'] && ab.f['07']);
-  assert.equal(ab.d['2027-01-01'].t, 50); assert.equal(ab.gather, 4); assert(ab.read['p-shelter'] && ab.read['a-yard'] && ab.end.home);
-  assert.deepEqual(G.merge(ab, ab), ab);
-});
-
-test('a whole year of play stays well under the space it may keep', () => {
-  const f = {}, read = {}, d = {};
-  FIELDS.list.forEach(x => { f[x.id] = { m: 7, t: 123.4, p: 100 }; });
-  STORY.all.forEach(sc => { read[sc.id] = 1; });
-  for (let i = 0; i < 3 * 365; i++) d[new Date(Date.UTC(2027, 0, 1) + i * 864e5).toISOString().slice(0, 10)] = { t: 321.5, m: 7 };
-  const size = JSON.stringify(G.clean({ at: '75', f, read, end: { champion: 1, second: 1, home: 1, 'home-calm': 1 }, d, gather: 99, choice: 'home' })).length;
-  assert(size < 190000, size + ' bytes');
-  console.log('     three years of dailies and everything else: ' + Math.round(size / 1024) + ' KB');
-});
-
-test('medals: calm, quick and quiet are each earned on their own', () => {
-  assert.equal(G.bits({ calm: true }), 1); assert.equal(G.bits({ quick: true, quiet: true }), 6);
-  assert.equal(G.count(7), 3); assert.equal(G.count(0), 0); assert.equal(G.count(5), 2);
+test('two devices meeting keep the best of both, the same either way round', () => {
+  const a = { v: 2, f: { '01': { m: 3, t: 20 }, '02': { m: 1, t: 30 } }, d: { '2026-12-29': { t: 40, m: 1 } }, rush: 4 };
+  const b = { v: 2, f: { '01': { m: 5, t: 25 }, '03': { m: 7, t: 15 } }, d: { '2026-12-29': { t: 35, m: 4 } }, rush: 9 };
+  const x = G.merge(a, b), y = G.merge(b, a);
+  assert.deepEqual(x, y);
+  assert.deepEqual(x.f['01'], { m: 7, t: 20 }); assert.equal(Object.keys(x.f).length, 3);
+  assert.deepEqual(x.d['2026-12-29'], { t: 35, m: 5 }); assert.equal(x.rush, 9);
 });
 
 console.log(n + ' right');
