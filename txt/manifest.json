@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "2026.12.29-6",
+  "version": "2026.12.29-7",
   "modules": [
     {
       "id": "crawler",
@@ -5859,16 +5859,13 @@
       "id": "kiln",
       "type": "widget",
       "name": "Kiln",
-      "description": "Throw pots on a turning wheel to match each customer's sketch, then fire them: the clay shrinks and sags, the glazes run — seven seasons in your grandmother's workshop",
+      "description": "Shape clay on a turning wheel to match the drawing, then fire it and see it shrink and sag",
       "icon": "🏺",
-      "tags": "game,simulation,pottery,clay,craft,relaxing,story,wheel,ceramics,glaze,firing,sculpt",
+      "tags": "game,pottery,clay,craft,relaxing,wheel,ceramics,glaze,firing,sculpt",
       "category": "sims",
       "since": "2026-12-29T18:00",
       "entry": "widgets/kiln/kiln.js",
       "css": "widgets/kiln/kiln.css",
-      "precache": [
-        "widgets/kiln/kiln-story.js"
-      ],
       "kit": true
     },
     {
@@ -5927,16 +5924,13 @@
       "id": "nightgrid",
       "type": "widget",
       "name": "The Night Grid",
-      "description": "Keep a river town's lights on from dusk to dawn through forty stormy nights: forecast the peak, warm the coal in time, mind the frequency",
+      "description": "Keep a little town lit through a stormy night: start coal early, bridge with gas, the dam and the battery",
       "icon": "💡",
-      "tags": "game,simulation,strategy,electricity,storm,management,story,daily,power grid,dispatcher,frequency,battery,weather,night,endless",
+      "tags": "game,arcade,strategy,electricity,storm,power grid,battery,weather,night,levels,daily,endless",
       "category": "sims",
       "since": "2026-12-29T18:00",
       "entry": "widgets/nightgrid/nightgrid.js",
       "css": "widgets/nightgrid/nightgrid.css",
-      "precache": [
-        "widgets/nightgrid/nightgrid-story.js"
-      ],
       "kit": true
     },
     {
@@ -6192,6 +6186,34 @@
       "precache": [
         "widgets/floodplain/floodplain-valleys.js",
         "widgets/floodplain/floodplain-story.js"
+      ],
+      "kit": true
+    },
+    {
+      "id": "genie",
+      "type": "widget",
+      "name": "20 Questions Genie",
+      "description": "Think of something and the genie finds it in twenty yes-or-no questions, or ask until you know what it has in mind",
+      "icon": "🧞",
+      "tags": "game,20 questions,genie,guess,riddle,yes or no,mind reader,trivia,party,offline,daily,teach",
+      "category": "party",
+      "since": "2026-12-29T20:15",
+      "entry": "widgets/genie/genie.js",
+      "css": "widgets/genie/genie.css",
+      "precache": [
+        "widgets/genie/genie-mind.js",
+        "widgets/genie/genie-art.js",
+        "widgets/genie/genie-animals.js",
+        "widgets/genie/genie-nature.js",
+        "widgets/genie/genie-food.js",
+        "widgets/genie/genie-home.js",
+        "widgets/genie/genie-gear.js",
+        "widgets/genie/genie-places.js",
+        "widgets/genie/genie-people.js",
+        "widgets/genie/genie-stars.js",
+        "widgets/genie/genie-figures.js",
+        "widgets/genie/genie-legends.js",
+        "widgets/genie/genie-culture.js"
       ],
       "kit": true
     }

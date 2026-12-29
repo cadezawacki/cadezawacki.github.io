@@ -463,7 +463,7 @@ What comes with the frame is gone when the panel closes:
 | `F.confirm({ title, text, ok, no })` → Promise(true/false) | only for what can't be taken back; otherwise do it and offer Undo: |
 | `F.snack('Milk removed', 'Undo', fn)` | at the bottom, above the bar, for 5 s |
 | `F.flash(text, ms, y)` | a word over the widget for a moment; `y` (0 to 1): how far down |
-| `F.coach(text, key)`, `F.coach.done()` | one line of help until it was understood, once in a lifetime |
+| `F.coach(text, key, { at: 'top' })`, `F.coach.done()` | one line of help until it was understood, once in a lifetime; without `at` above the buttons |
 | `F.result({ title, stars, rows: [[name, value, newBest]], html, buttons, party })` | the end of a game; `party`: confetti until the sheet closes |
 | `F.menu(button, items)`, `F.help()`, `F.confetti()`, `F.say(text)` (screen readers), `F.buzz(ms)`, `F.close()` | |
 | `C = F.canvas(node)`, `C.size(w, h)`, `C.clear()` → 2D context | sharp on every screen; draw in CSS pixels |
