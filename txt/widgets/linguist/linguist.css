@@ -1,0 +1,133 @@
+/* Pocket Linguist: the frame is the kit's (txt/core/widget-kit.css); the diorama is a canvas; words are buttons with drawn glyphs */
+.linguist { gap: 6px; --lg-ink: var(--text); }
+.linguist[data-lang="tup"] { --lg-ink: color-mix(in srgb, var(--text) 72%, #3f7a3a); }
+.linguist[data-lang="wen"] { --lg-ink: color-mix(in srgb, var(--text) 72%, #2f6f93); }
+.linguist[data-lang="ash"] { --lg-ink: color-mix(in srgb, var(--text) 72%, #a5482c); }
+.linguist[data-lang="mbe"] { --lg-ink: color-mix(in srgb, var(--text) 72%, #9a6a1c); }
+.linguist[data-lang="hol"] { --lg-ink: color-mix(in srgb, var(--text) 72%, #6c4f8f); }
+.linguist[data-lang="hush"] { --lg-ink: color-mix(in srgb, var(--text) 75%, #8a6a2a); }
+
+/* the top line: where, what to do, which demonstration */
+.linguist .lg-top { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 1px; flex: none; min-width: 0; padding: 0 2px; }
+.linguist .lg-where { flex: none; font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
+.linguist .lg-where { flex: 1 1 auto; }
+.linguist .lg-ask { order: 3; flex: 1 0 100%; min-width: 0; font-size: 13px; line-height: 1.35; color: var(--text-muted); }
+.linguist .lg-dots { flex: none; display: inline-flex; gap: 4px; align-self: center; }
+.linguist .lg-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.linguist .lg-dots i.ln { border-radius: 2px; }
+.linguist .lg-dots i.on { background: var(--accent); }
+.linguist.lg-speaking .lg-dots { opacity: .55; }
+
+/* the diorama */
+.linguist:not(.ck-wide) > .lg-stage { flex: 2.4 1 0; max-height: max(220px, 62vh); }
+.linguist:not(.ck-wide):not(.lg-speaking) > .lg-line { flex: 1 1 0; max-height: none; align-content: center; justify-content: center; }
+.linguist .lg-stage { border-radius: 10px; overflow: hidden; border: var(--ck-line); background: #e9dfc6; }
+.linguist .lg-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.linguist .lg-card {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%) rotate(-.4deg); z-index: 2; width: min(440px, calc(100% - 20px));
+  padding: 14px 16px 12px; border-radius: 4px 4px 10px 4px; background: #fbf6e8; color: #2a2622;
+  box-shadow: 0 1px 0 rgba(0,0,0,.08), 0 8px 24px rgba(40,28,16,.28); font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; cursor: pointer;
+  animation: lg-in .26s var(--ck-ease);
+}
+.linguist .lg-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: repeating-linear-gradient(90deg, rgba(40,28,16,.12) 0 6px, transparent 6px 10px); border-radius: 4px 4px 0 0; }
+.linguist .lg-card b { display: block; margin-bottom: 4px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #8a5a3a; font-family: var(--font-body); }
+.linguist .lg-card p { margin: 0 0 10px; font-size: 15px; line-height: 1.45; font-style: italic; }
+.linguist .lg-card .ck-b { float: right; }
+.linguist .lg-card::after { content: ''; display: block; clear: both; }
+@keyframes lg-in { from { opacity: 0; transform: translateX(-50%) translateY(10px) rotate(-.4deg); } }
+
+/* a word: its glyph, its syllables, what you wrote beside it */
+.linguist .lg-gy, .ck-sheet .lg-gy { display: block; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.linguist .lg-gy .f, .ck-sheet .lg-gy .f { fill: currentColor; stroke: none; }
+.lg-st { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.lg-st.sm { width: 14px; height: 14px; }
+.linguist .lg-w {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; flex: none;
+  min-width: 44px; min-height: 44px; padding: 4px 6px 3px; border: var(--ck-line); border-radius: 8px; background: var(--surface); color: var(--lg-ink);
+  font: inherit; cursor: pointer; transition: background-color .15s, border-color .15s, transform .12s;
+}
+.linguist .lg-w:active { transform: translateY(1px); }
+.linguist .lg-w.suf { padding-left: 3px; padding-right: 3px; border-style: dashed; }
+.linguist .lg-r { font: 600 12px/1.1 var(--font-mono, ui-monospace, monospace); color: var(--text-muted); white-space: nowrap; }
+.linguist .lg-g { display: inline-flex; align-items: center; gap: 2px; max-width: 86px; font-size: 12px; line-height: 1.15; color: var(--accent); white-space: nowrap; }
+.linguist .lg-g span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.linguist .lg-g .q { color: var(--text-faint); }
+.linguist .lg-g.ok { color: var(--success); }
+.linguist .lg-g.ok::after { content: '✓'; margin-left: 1px; font-weight: 700; }
+
+/* the sentence being shown or made */
+.linguist .lg-line { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 4px; flex: none; min-height: 70px; max-height: 150px; overflow-y: auto; padding: 6px; border-radius: 10px; background: var(--surface-2); border: var(--ck-line); scrollbar-width: thin; }
+.linguist .lg-line .lg-w { border-color: transparent; background: transparent; }
+.linguist .lg-line .lg-w.on { background: var(--ck-soft); border-color: var(--ck-soft-line); }
+.linguist .lg-line.mine .lg-w { background: var(--surface); border-color: var(--border); }
+.linguist .lg-line .lg-w.new { animation: lg-pop .2s var(--ck-ease); }
+@keyframes lg-pop { from { transform: translateY(8px) scale(.9); opacity: .2; } }
+.linguist .lg-lab { flex: 0 0 100%; margin: -2px 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.linguist .lg-empty { align-self: center; margin: auto; font-size: 13px; color: var(--text-faint); }
+
+/* the words known so far */
+.linguist .lg-tray { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; flex: none; max-height: 168px; overflow-y: auto; overscroll-behavior: contain; padding: 1px; scrollbar-width: thin; }
+.linguist .lg-tray .lg-w.hint { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.linguist.lg-bigw .lg-g { max-width: 110px; font-size: 13px; }
+
+/* sideways on a phone and large panels: the words beside the diorama */
+.linguist.ck-wide .lg-line { max-height: 34%; }
+.linguist.ck-wide .lg-tray { flex: 1 1 auto; max-height: none; min-height: 0; }
+.linguist.ck-wide .lg-top { flex-wrap: wrap; row-gap: 2px; }
+.linguist.ck-low .lg-line { min-height: 60px; }
+
+/* sheets: one word, the notebook */
+.lg-gsheet .ck-sheet-body { display: flex; flex-direction: column; gap: 10px; }
+.lg-gbig { display: flex; justify-content: center; padding: 6px 0 2px; color: var(--text); }
+.lg-gbig .lg-gy { stroke-width: 2; }
+.lg-pom { margin: 0; font-size: 13px; color: var(--text-muted); text-align: center; }
+.lg-stks { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 4px; max-height: 236px; overflow-y: auto; padding: 1px; }
+.lg-stk { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 5px 2px 4px; border: var(--ck-line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.lg-stk span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-stk.on { background: var(--ck-soft); border-color: var(--ck-soft-line); color: var(--accent); }
+.lg-book .ck-sheet-body { display: flex; flex-direction: column; gap: 8px; }
+.lg-btabs { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.lg-btabs .ck-seg { overflow-x: auto; scrollbar-width: none; }
+.lg-btabs .ck-seg button { flex: 1 0 auto; }
+.lg-bbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.lg-nrow { text-align: left; }
+.lg-nrow .lg-ink { display: grid; place-items: center; min-width: 40px; color: var(--text); }
+.lg-nrow b { font: 600 13px var(--font-mono, ui-monospace, monospace); }
+.lg-mine { display: inline-flex; align-items: center; gap: 3px; max-width: 45%; font-size: 13px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-mine i { color: var(--text-faint); font-style: normal; }
+.lg-mine.ok { color: var(--success); }
+.lg-mine.ok::after { content: '✓'; font-weight: 700; }
+.lg-nsc { padding: 6px 0 10px; border-bottom: var(--ck-line); }
+.lg-nsc > b { display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-muted); }
+.lg-nline { display: flex; flex-wrap: wrap; gap: 2px; margin: 3px 0; }
+.lg-nline.ln { padding-left: 8px; border-left: 2px solid var(--border); }
+.ck-sheet .lg-w { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; min-width: 40px; min-height: 44px; padding: 3px 4px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.ck-sheet .lg-r { font: 600 12px/1.1 var(--font-mono, ui-monospace, monospace); color: var(--text-muted); }
+.ck-sheet .lg-g { display: inline-flex; gap: 2px; align-items: center; max-width: 80px; font-size: 12px; color: var(--accent); white-space: nowrap; overflow: hidden; }
+.ck-sheet .lg-g .q { color: var(--text-faint); }
+.ck-sheet .lg-g.ok { color: var(--success); }
+.lg-set { display: flex; flex-direction: column; gap: 6px; }
+.lg-srow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--ck-hit); }
+.lg-srow .ck-seg { flex: 0 1 260px; }
+.lg-snote { margin: 2px 0 8px; font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+.lg-chap { display: flex; align-items: baseline; justify-content: space-between; margin: 10px 2px 6px; }
+.lg-chap:first-child { margin-top: 0; }
+.lg-chap b { font-size: 14px; }
+.lg-chap span { font-size: 12px; color: var(--text-muted); }
+.ck-cell.fin { border-style: double; border-width: 3px; }
+.lg-wsh { position: absolute; top: 3px; right: 3px; color: #d9573f; }
+.lg-wsh .ck-i { width: 11px; height: 11px; }
+.lg-journal .ck-sheet-body { font-family: Georgia, 'Iowan Old Style', serif; }
+.lg-journal h3 { margin: 14px 0 6px; font: 700 13px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.lg-journal h3:first-child { margin-top: 0; }
+.lg-journal p { margin: 0 0 9px; font-size: 15px; line-height: 1.5; }
+.lg-after { margin: 4px 0 8px; font-family: Georgia, serif; font-style: italic; font-size: 14px; line-height: 1.45; text-align: center; color: var(--text); }
+.lg-wish { margin: 0 0 6px; text-align: center; font-size: 13px; color: var(--text-muted); }
+.lg-wish.yes { color: #d9573f; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.lg-wish .ck-i { width: 16px; height: 16px; }
+.linguist.ck-wide:not(.lg-speaking) .lg-line { max-height: none; }
+/* sideways on a phone: everything beside the diorama must fit one short column */
+.linguist.ck-wide.ck-low .lg-ask { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; }
+.linguist.ck-wide.ck-low .lg-line, .linguist.ck-wide.ck-low:not(.lg-speaking) .lg-line { min-height: 52px; max-height: 108px; flex: 0 1 auto; }
+.linguist.ck-wide.ck-low .lg-tray { min-height: 52px; }
+.linguist.ck-wide.ck-low > .ck-bar > .ck-tool { flex-basis: 22%; min-width: 44px; font-size: 12px; }

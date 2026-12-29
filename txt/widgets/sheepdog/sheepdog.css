@@ -1,0 +1,48 @@
+/* Sheepdog: the frame is the kit's (txt/core/widget-kit.css); the field is painted on the canvas */
+.sheepdog .sd-stats { gap: 10px; }
+.sheepdog .sd-name { flex: 1 1 auto; min-width: 0; }
+.sheepdog .sd-name .ck-k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheepdog .sd-stage { margin: 0 -10px; border-radius: 0; overflow: hidden; background: #6f8b4a; }
+.sheepdog .sd-stage > canvas { position: absolute; inset: 0; }
+.sheepdog.ck-wide .sd-stage { margin: 0; border-radius: 10px; }
+.sheepdog .sd-bar .ck-tool { min-width: 44px; }
+.sheepdog.sd-two .sd-bar .ck-tool { font-size: 10.5px; padding-left: 2px; padding-right: 2px; }
+.sheepdog.sd-left:not(.ck-wide) .sd-bar { flex-direction: row-reverse; }
+.sheepdog .sd-bar .ck-tool span { white-space: nowrap; }
+
+/* the end of a field */
+.sd-medals { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.sd-medal { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-muted); font-size: 13px; font-weight: 600; }
+.sd-medal .ck-i { width: 15px; height: 15px; }
+.sd-medal.on { border-color: color-mix(in srgb, #d9a520 55%, var(--border)); background: color-mix(in srgb, #f0b43c 16%, var(--surface)); color: var(--text); }
+.sd-medal.on .ck-i { color: #c98f12; }
+.sd-res { margin: 0; color: var(--text-muted); font-size: 14px; text-align: center; }
+
+/* a scene of the story */
+.sd-scene { display: flex; flex-direction: column; gap: 10px; }
+.sd-vig { display: block; width: 100%; height: 96px; border-radius: 10px; }
+.sd-when { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.sd-beat { min-height: 7.5em; font-size: 15.5px; line-height: 1.55; color: var(--text); font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; }
+.sd-beat b { font-family: var(--font-body); font-size: 14px; font-weight: 700; letter-spacing: .02em; color: var(--accent); }
+.sd-beat i { color: var(--text-muted); }
+.sd-big .sd-beat, .sheepdog.sd-big ~ * .sd-beat { font-size: 18px; }
+.sd-dots { display: flex; gap: 5px; justify-content: center; }
+.sd-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+.sd-dots i.on { background: var(--accent); }
+
+/* fields and journal */
+.sd-part { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.sd-ph { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sd-ph b { font-size: 14px; }
+.sd-ph span { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.sd-jh { margin: 10px 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.sd-ends { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-set { display: flex; flex-direction: column; gap: 10px; }
+
+/* a phone on its side: the words matter more than the picture */
+@media (max-height: 520px) {
+  .sd-scene { gap: 6px; }
+  .sd-vig { height: 44px; }
+  .sd-beat { min-height: 0; font-size: 15px; line-height: 1.45; }
+  .sd-dots { display: none; }
+}

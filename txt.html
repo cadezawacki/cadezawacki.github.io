@@ -16659,6 +16659,9 @@ function _fbHoldText(db, room) {
 // { text, sig, merged, there }: `sig` is the signature it was sent with, while
 // that isn't answered; `merged`: another device's changes went along that aren't
 // in `text`; text null: not known (see loadRoomSent); `there`: the server has it.
+// `had`: it got there from this window or another one; `apart`: the base of another
+// window, which the texts before it here weren't part of; `made`: put together here from
+// what another window handed over, and not stored or passed on yet.
 const _ours = new Map();
 function _oursAdd(room, text, sent) {
   if (!_ours.has(room)) _ours.set(room, []);
@@ -16669,7 +16672,7 @@ function _oursAdd(room, text, sent) {
   const e = Object.assign({ text }, sent);
   if (i >= 0) list.splice(i, 1);
   list.push(e);
-  while (list.length > (!tabSync.heard() ? 3 : text.length > 500000 ? 4 : 8)) list.shift();
+  while (list.length > (!tabSync.heard() ? 3 : text.length > 500000 ? 6 : 12)) list.shift();
   return e;
 }
 // The server has `text`: that one and those before it.
@@ -16678,6 +16681,27 @@ function _oursThere(room, text) {
   for (let i = list.length - 1, hit = false; i >= 0; i--) {
     if (hit = hit || list[i].text === text) { list[i].there = true; list[i].sig = null; }
   }
+}
+// The server got the text with this key, from this window or another one.
+function _oursHad(room, key) {
+  const p = (_ours.get(room) || []).find(p => p.text != null && (p.key || (p.key = _textKey(p.text))) === key);
+  if (p) p.had = true;
+}
+// What to merge from when a text of the server goes along with what is sent. That is
+// written only over the text the server has at that moment, and the last text from here
+// that it got is in that one. (Another window may have sent it; the base here didn't move
+// then.) From an older one, a word that was half typed at the time looks like somebody
+// else's. It has to have what is still here of `base`: another window may not have had it.
+function _oursFrom(room, base, mine) {
+  const list = _ours.get(room) || [], at = list.findIndex(p => p.text === base);
+  if (at < 0 || !list.slice(at + 1).some(p => p.had)) return base;
+  const now = new Set(mine.split('\n')), still = base.split('\n').filter(l => now.has(l));
+  for (let i = list.length - 1; i > at; i--) {
+    if (!list[i].had || list[i].text == null) continue;
+    const has = new Set(list[i].text.split('\n'));
+    if (still.every(l => has.has(l))) return list[i].text;
+  }
+  return base;
 }
 // The server has `serverText` now, in the node with `sig`: how much of it is from
 // this device? That becomes the synced base. Returns true when there's nothing else
@@ -17300,7 +17324,7 @@ function _minimalRemoteChange(cur, newText) {
 // The same as one small change for each place that differs, line by line and in a
 // line word by word: a single one from the first to the last of them takes the caret
 // to its start when somebody is typing in between.
-function _remoteChanges(cur, newText) {
+function _remoteChanges(cur, newText, head = editor.state.selection.main.head) {
   const c = _minimalRemoteChange(cur, newText), out = [];
   const split = (a, b, at, [parts, ...finer]) => {
     const d = _minimalRemoteChange(a, b);
@@ -17315,8 +17339,54 @@ function _remoteChanges(cur, newText) {
     }
   };
   const start = c.from && cur.lastIndexOf('\n', c.from - 1) + 1, next = cur.indexOf('\n', c.to), end = next < 0 ? cur.length : next;
-  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\s*\S+|\s+/g]);
-  return out.length > 200 ? c : out;      // (another text altogether)
+  split(cur.slice(start, end), newText.slice(start, end + newText.length - cur.length), start, [/[^\n]*\n|[^\n]+/g, /\n|[^\S\n]*\S+|[^\S\n]+/g]);
+  return out.length > 200 ? c : _aroundCaret(cur, out, head);      // (another text altogether)
+}
+// Whole lines put into the line the caret is in go above and below that one, and a word
+// put in right at the caret goes in front of it: what is typed next would else stand in
+// front of what came in, on the same line. (A new "- eggs" above "- milk" is as well an
+// "eggs\n- " behind the bullet that's there.)
+function _aroundCaret(cur, out, head) {
+  const from = head && cur.lastIndexOf('\n', head - 1) + 1, next = cur.indexOf('\n', head), end = next < 0 ? cur.length : next;
+  const k = out.findIndex(c => c.from === c.to && c.from >= head && c.from <= end && (c.from === head || c.insert.includes('\n')));
+  if (k < 0 || !head) return out;
+  const { from: p, insert: s } = out[k], before = cur[head - 1], free = (from) => !k || out[k - 1].to <= from;
+  if (!s.includes('\n')) {
+    if (/\s/.test(before) && s.endsWith(before) && free(head - 1)) out[k] = { from: head - 1, to: head - 1, insert: before + s.slice(0, -1) };
+    return out;
+  }
+  const lines = (cur.slice(from, p) + s + cur.slice(p, end)).split('\n'), at = lines.indexOf(cur.slice(from, end)), top = from && from - 1;
+  if (at < 0 || (at && !free(top)) || (out[k + 1] && out[k + 1].from < end)) return out;
+  const above = lines.slice(0, at).join('\n'), below = lines.slice(at + 1).join('\n'), put = [];
+  if (at) put.push({ from: top, to: top, insert: from ? '\n' + above : above + '\n' });
+  if (at + 1 < lines.length) put.push({ from: end, to: end, insert: '\n' + below });
+  out.splice(k, 1, ...put);
+  return out;
+}
+
+// Is there nothing in the line yet? (A bullet, a number or a box to tick may be there.)
+function _lineIsEmpty(line) {
+  return !/[\p{L}\p{N}]/u.test(line.replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[[ xX]\])?(?=\s|$)/, ''));
+}
+// The empty line somebody is about to fill here (Enter was pressed) stays when the text
+// from elsewhere doesn't have it or has something in it. Two people who add to the same
+// list at the same time both start from the same empty line; else the second one's words
+// would go into the first one's.
+function _keepCaretLine(cur, newText) {
+  if (newText === cur || !editor.hasFocus || Date.now() - (syncState.lastLocalEdit || 0) > 120000 || !/\S/.test(cur) || !/\S/.test(newText)) return newText;
+  const head = editor.state.selection.main.head, from = head && cur.lastIndexOf('\n', head - 1) + 1, next = cur.indexOf('\n', head);
+  const line = cur.slice(from, next < 0 ? cur.length : next);
+  if (!_lineIsEmpty(line)) return newText;
+  const A = cur.split('\n'), B = newText.split('\n'), at = cur.slice(0, from).split('\n').length - 1, ops = [];
+  let a = 0, z = 0;                    // (the same lines at the top and at the bottom)
+  while (a < A.length && a < B.length && A[a] === B[a]) a++;
+  while (z < Math.min(A.length, B.length) - a && A[A.length - 1 - z] === B[B.length - 1 - z]) z++;
+  if (at < a || at >= A.length - z) return newText;
+  _patience(A, B, a, A.length - z, a, B.length - z, ops, 0);
+  const o = ops.find(o => o.t !== '=' && o.a0 <= at && at < o.a1);
+  if (!o) return newText;
+  B.splice(o.b0 + Math.min(at - o.a0, o.b1 - o.b0), 0, line);
+  return B.join('\n');
 }
 
 // Dispatch `newText` into the editor as a remote-origin change: suppressed from
@@ -17324,11 +17394,12 @@ function _remoteChanges(cur, newText) {
 // inserted above the caret shifts it with the content instead of stranding it
 // at an absolute offset).
 function dispatchRemoteDoc(newText) {
-  const cur = editor.state.doc.toString();
-  if (newText === cur) return;
+  const cur = editor.state.doc.toString(), all = _keepCaretLine(cur, newText);
+  if (all !== newText) window.broadcastText();        // (the line that stays goes up)
+  if (all === cur) return;
   syncState.suppressUpdate = true;
   try {
-    editor.dispatch({ changes: _remoteChanges(cur, newText) });
+    editor.dispatch({ changes: _remoteChanges(cur, all) });
   } finally {
     syncState.suppressUpdate = false;
   }
@@ -17718,7 +17789,12 @@ async function _doBroadcast() {
     // taken the last words out.
     _flushPendingSave();
     // (A text that was emptied elsewhere doesn't take what is typed here with it.)
-    const out = held ? _merge3(base, raw, held, _mergeClash) : raw;
+    const merge = (from) => _merge3(from, raw, held, _mergeHere(roomName, from, raw, held));
+    const from = held ? _oursFrom(roomName, base, raw) : base;
+    let out = held ? merge(from) : raw;
+    // Nothing to send: only when that's so from the base as well (`held` may be from
+    // before `from` got there, and nothing is written that would show it).
+    if (from !== base && out === held) out = merge(base);
     let sig = expect;
     if (out !== held) {   // else the server has all of it already
       __mark('sync:broadcast(' + out.length + 'ch)');
@@ -17731,6 +17807,8 @@ async function _doBroadcast() {
       }));
     }
     _sendBeaten = 0;
+    _oursHad(roomName, _textKey(raw));
+    tabSync.postHad(roomName, raw);
     // The server has all of `raw` now. (Unless the editor got another text to
     // start from meanwhile.)
     if (_inHere === here || syncState.roomName !== roomName) saveRoomSynced(roomName, raw, out === raw ? sig : null);
@@ -17814,7 +17892,7 @@ function flushIfDirty() {
 const tabSync = (() => {
   let ch = null;
   try { ch = new BroadcastChannel('cade-txt-tabs'); } catch {}
-  if (!ch) return { postDoc() {}, postOther() {}, postRooms() {}, opened() {}, heard: () => false, stores: () => true, enabled: false };
+  if (!ch) return { postDoc() {}, postOther() {}, postHad() {}, postRooms() {}, opened() {}, heard: () => false, stores: () => true, enabled: false };
   const TAB_ID = Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
   let _heard = false;            // another window of the app is (or was) there
   let _theirs = null;            // the text one of them handed over last
@@ -17840,16 +17918,16 @@ const tabSync = (() => {
   // unsent text it doesn't know: that's a newer one of another window.
   function stores(room, text) {
     if (!_heard) return true;
-    const there = store.get('cade-room-cache:' + room), had = (t) => (_ours.get(room) || []).some(p => p.text === t);
-    return there == null || !(text === _inHere.text || had(text)) || there === store.get('cade-room-synced:' + room) || had(there);
+    const there = store.get('cade-room-cache:' + room), it = (t) => (_ours.get(room) || []).find(p => p.text === t), old = it(text);
+    return there == null || !(text === _inHere.text || (old && !old.made)) || there === store.get('cade-room-synced:' + room) || !!it(there);
   }
 
   // The open room was changed here (and is stored).
   function postDoc(room, text) {
     const key = room || '__local__', list = _ours.get(key) || [], last = list[list.length - 1];
-    if (last && last.text === text) return;
+    if (last && last.text === text && !last.made) return;
     const keys = _heard ? list.filter(p => p.text != null).map(keyOf) : null, sent = _inHere.room === key && text === _inHere.text;
-    _oursAdd(key, text);
+    _oursAdd(key, text).made = false;
     if (sent) _oursThere(key, text);
     if (sent && last && last.there) return;   // it's from the server
     const was = _heard ? list.filter(p => p.there && p.text != null).map(keyOf) : null;
@@ -17857,6 +17935,9 @@ const tabSync = (() => {
   }
   // A room that isn't open here was changed; `from` was its stored text.
   function postOther(room, text, from) { say(room, text, _heard ? [_textKey(from)] : null, loadRoomSynced(room), null); }
+
+  // The server got this text of the open room from here.
+  function postHad(room, text) { if (_heard) post({ t: 'had', room, key: _textKey(text) }); }
 
   function postRooms() {
     clearTimeout(_postRoomsTimer);
@@ -17882,14 +17963,19 @@ const tabSync = (() => {
     const cur = editor.state.doc.toString(), list = _ours.get(msg.room), keys = msg.keys || [];
     const here = _inHere.room === msg.room, c = msg.base;
     const base = c === undefined ? store.get('cade-room-synced:' + msg.room) : c && msg.text.slice(0, c[0]) + c[2] + msg.text.slice(c[1]);
+    let both = null;
     // Typing there is typing: until it's over the server's text isn't taken in here either.
     syncState.lastLocalEdit = Date.now();
     if (cur !== msg.text) {
       const known = list.slice().reverse().find(p => p.text != null && keys.includes(keyOf(p)));
       // (Both windows come to the same result, so the same one goes first: the one with
       // something of its own, as when that one sends it.)
-      const first = !(here && cur === _inHere.text) && TAB_ID < msg.tab;
-      const text = !known ? msg.text : first ? _merge3(known.text, cur, msg.text, _mergeClash) : _merge3(known.text, msg.text, cur, _mergeClash);
+      const first = !(here && cur === _inHere.text) && TAB_ID < msg.tab, told = list[list.length - 1];
+      const merge = (mine) => (first ? _merge3(known.text, mine, msg.text, _mergeClash) : _merge3(known.text, msg.text, mine, _mergeClash));
+      const text = known ? merge(cur) : msg.text;
+      // What the other window comes to, when the last text from here just crossed with this
+      // one: the same without what has been typed since.
+      if (known && told !== known && told.text != null && told.text !== cur) both = merge(told.text);
       if (!known) {
         // What is unsent here meets the other one on the server. (Without sync
         // the one typed last counts.)
@@ -17905,11 +17991,14 @@ const tabSync = (() => {
     if (here && base != null && _inHere.text != null && (msg.was || []).includes(_textKey(_inHere.text))) {
       _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
     }
-    // The text that's here now stays the last one of them.
-    const last = list[list.length - 1], stays = last && last.text === editor.state.doc.toString() && list.pop();
-    if (base != null && !list.some(p => p.text === base)) _oursAdd(msg.room, base);
+    // The text that's here now stays the last one of them. Put together from both, it is one
+    // of them as well: the other window comes to the same one and goes on from there.
+    const now = editor.state.doc.toString(), last = list[list.length - 1], stays = last && last.text === now && list.pop();
+    if (base != null && !list.some(p => p.text === base)) _oursAdd(msg.room, base).apart = true;
     if (!stays || stays.text !== msg.text) _oursAdd(msg.room, msg.text);
+    if (both != null) _oursAdd(msg.room, both).made = true;
     if (stays) list.push(stays);
+    else if (now !== msg.text) _oursAdd(msg.room, now).made = true;
     _theirs = msg.text;
     // A text of the server that waits here may be part of what was handed over.
     if (here && syncState.pendingRemoteText != null && _sentArrived(msg.room, syncState.pendingRemoteSig, syncState.pendingRemoteText)) syncState.pendingRemoteText = null;
@@ -17949,12 +18038,13 @@ const tabSync = (() => {
     if (!msg || msg.tab === TAB_ID) return;
     _heard = true;
     if (msg.t === 'doc') { applyPeerDoc(msg); _inboxFromPeer(msg.room, msg.text); }
+    else if (msg.t === 'had') _oursHad(msg.room, msg.key);
     else if (msg.t === 'rooms') refreshRoomsFromStore();
     else if (msg.t === 'hi' && !msg.back) post({ t: 'hi', back: true });
   };
   post({ t: 'hi' });
 
-  return { postDoc, postOther, postRooms, opened, heard: () => _heard, stores, enabled: true };
+  return { postDoc, postOther, postHad, postRooms, opened, heard: () => _heard, stores, enabled: true };
 })();
 
 // ============================================
@@ -18347,6 +18437,7 @@ async function applyResolvedMerge(roomName, merged, seen, from) {
   }
   const cur = editor.state.doc.toString();
   if (cur !== from) merged = _merge3(from, cur, merged, _mergeClash);
+  merged = _keepCaretLine(cur, merged);
   if (cur !== merged) {
     syncState.suppressUpdate = true;   // pushed below, not by the broadcast path
     try { editor.dispatch({ changes: _remoteChanges(cur, merged), userEvent: 'input.merge' }); }
@@ -18415,13 +18506,15 @@ function _merge3(base, local, server, clash) {
       for (; i < g1; i++) res.push(B[i]);
       return res;
     };
+    const was = B.slice(g0, g1), news = clash && clash.news;
     if (group.every(h => h.side === group[0].side)) {
-      put(render(group[0].side));
+      const x = render(group[0].side);
+      put(news && group[0].side === 'S' && news(x).length < x.length ? clash(was, was, x) : x);
     } else {
       const l = render('L'), sv = render('S');
       if (l.length === sv.length && l.every((x, i) => x === sv[i])) put(sv);
-      else if (g0 === g1) put(clash ? _mergeUnionLines(l, sv) : _mergeUnionLines(sv, l));
-      else if (clash) put(clash(B.slice(g0, g1), l, sv));
+      else if (g0 === g1) put(clash ? _mergeUnionLines(l, news ? news(sv) : sv) : _mergeUnionLines(sv, l));
+      else if (clash) put(clash(was, l, sv));
       else return null;
     }
     pos = g1;
@@ -18446,12 +18539,13 @@ function _mergeUnionLines(first, second) {
 // Lines both sides changed, merged without asking and without losing anything: line
 // by line, and within a line word by word. A line one side took out and the other
 // changed stays. This device's comes first where both put something in at the same
-// place, so that what is typed on there stays in one piece.
-function _mergeClash(base, mine, theirs) {
+// place, so that what is typed on there stays in one piece. `news`: see _mergeHere.
+function _mergeClash(base, mine, theirs, news) {
   const m = _mergeSameLines(base, mine), t = _mergeSameLines(base, theirs), out = [];
   let i = 0, j = 0;
   const upTo = (a, b) => {                              // the lines put in before these two
-    _mergeUnionLines(mine.slice(i, Math.max(i, a)), theirs.slice(j, Math.max(j, b))).forEach(l => out.push(l));
+    const x = theirs.slice(j, Math.max(j, b));
+    _mergeUnionLines(mine.slice(i, Math.max(i, a)), news ? news(x) : x).forEach(l => out.push(l));
     i = Math.max(i, a); j = Math.max(j, b);
   };
   for (let k = 0, to; k < base.length; k = to) {
@@ -18469,6 +18563,57 @@ function _mergeClash(base, mine, theirs) {
   }
   upTo(mine.length, theirs.length);
   return out;
+}
+// For what is sent while a text of the server waits: a line that is new over there can be
+// from this device all the same, typed after `base`, sent by this window or another one
+// (`had`), and changed or taken out here since. That one isn't put in again, next to what
+// became of it. It's the same one when it stands next to the same line as here, and is
+// there once. But when a word of `base` would be gone over there without it, it stays: it
+// is what became of another line. (The texts before a base that is `apart` tell too, where
+// the line here still has all the words.)
+function _mergeHere(room, base, mine, server) {
+  const list = _ours.get(room) || [], at = list.findIndex(p => p.text === base), known = (p) => p.text != null && p.text !== mine;
+  const after = at < 0 ? [] : list.slice(at + 1).filter(p => known(p) && (p.had || p.there));
+  const before = at > 0 && list[at].apart ? list.slice(0, at).filter(p => known(p) && p.had) : [];
+  if (!after.length && !before.length) return _mergeClash;
+  const blank = (l) => /^\s*(?:[-*+>#]+|\d+[.)])?\s*(?:\[[ xX]?\])?\s*$/.test(l), words = (t) => t.match(/[\p{L}\p{N}]+/gu) || [];
+  const count = (t) => { const m = new Map(); for (const w of words(t)) m.set(w, (m.get(w) || 0) + 1); return m; };
+  // All of `a` in `b`, in this order.
+  const inside = (a, b) => { let k = 0; for (const w of b) if (w === a[k]) k++; return k === a.length; };
+  // The lines before and behind number `i` (not the blank ones).
+  const beside = (l, i) => [-1, 1].map((d) => { let k = i + d; while (k in l && blank(l[k])) k += d; return k in l ? l[k] : null; });
+  let old = null, bare = null;
+  const find = () => {
+    const S = server.split('\n'), was = new Set(base.split('\n')), times = new Map();
+    const T = after.concat(before).map((p, n) => { const l = p.text.split('\n'), at = new Map(); l.forEach((x, i) => { if (!at.has(x)) at.set(x, i); }); return { l, at, early: n >= after.length }; });
+    old = new Set(); bare = new Set(T.flatMap(t => t.l.filter(blank)));
+    for (const l of S) times.set(l, (times.get(l) || 0) + 1);
+    const one = [...S.keys()].filter(i => times.get(S[i]) === 1 && !was.has(S[i]) && T.some(t => t.at.has(S[i])) && !blank(S[i]));
+    if (!one.length) return;
+    // Is a line with all of these words new here? (Looked up by the rarest of them.)
+    let lines = null;
+    const kept = (a) => {
+      if (!lines) {
+        lines = new Map();
+        for (const l of mine.split('\n')) if (!was.has(l)) { const w = words(l); for (const x of new Set(w)) { const at = lines.get(x); if (!at) lines.set(x, [w]); else if (at.length < 100) at.push(w); } }
+      }
+      return a.map(x => lines.get(x) || []).sort((x, y) => x.length - y.length)[0].some(w => inside(a, w));
+    };
+    const B = count(base), left = count(server);
+    for (const i of one) {
+      const l = S[i], next = beside(S, i), w = count(l);
+      if (!w.size || !T.some(t => t.at.has(l) && beside(t.l, t.at.get(l)).some((x, d) => x === next[d]) && (!t.early || kept(words(l))))) continue;
+      if ([...w].some(([x, n]) => B.has(x) && left.get(x) - n < B.get(x))) continue;
+      w.forEach((n, x) => left.set(x, left.get(x) - n));
+      old.add(l);
+    }
+  };
+  const news = (lines) => {
+    if (!old) find();
+    const rest = old.size ? lines.filter(l => !old.has(l)) : lines;
+    return rest.length < lines.length && rest.every(l => bare.has(l)) ? [] : rest;    // (a blank line next to it goes along)
+  };
+  return Object.assign((b, m, t) => _mergeClash(b, m, t, news), { news });
 }
 // Which lines of `x` each line of `base` has become, as [from, to] (null: none). A
 // line is still the same one when at least half of its words are left (or of its
@@ -18488,10 +18633,11 @@ function _mergeSameLines(base, x) {
   const few = A.reduce((s, l) => s + l.length, 0) * X.reduce((s, l) => s + l.length, 0) < 1e7;
   // Those of `a` that are in `b` as well (each counts once), and the rest.
   const common = (a, b) => { const left = b.slice(), rest = [], both = a.filter((y) => { const i = left.indexOf(y); if (i < 0) rest.push(y); else left.splice(i, 1); return i >= 0; }); return { both: size(both), rest, left }; };
+  const none = [base.map(_lineIsEmpty), x.map(_lineIsEmpty)];
   const like = (i, j) => {
     const a = base[i], b = x[j];
     if (a === b) return 2;
-    if (!/[\p{L}\p{N}]/u.test(a) || !/[\p{L}\p{N}]/u.test(b)) return 0;
+    if (none[0][i] || none[1][j]) return 0;
     const c = _minimalRemoteChange(a, b), ends = (c.from + a.length - c.to) / Math.min(a.length, b.length);
     const same = few ? Math.max(ends, common(A[i], X[j]).both / Math.min(size(A[i]), size(X[j]))) : ends;
     return same < 0.5 ? 0 : Math.min(1, same);

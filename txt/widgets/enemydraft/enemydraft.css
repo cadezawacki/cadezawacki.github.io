@@ -1,0 +1,64 @@
+/* Enemy Draft: the frame is the kit's (txt/core/widget-kit.css); the sand table is drawn on the canvas */
+.enemydraft { gap: 6px; }
+.enemydraft .ed-stats { align-items: flex-end; }
+.enemydraft .ed-where { min-width: 0; flex: 1 1 auto; }
+.enemydraft .ed-where .ck-v { font-size: 16px; }
+.enemydraft .ed-stage { margin: 0; }
+.enemydraft .ed-card { flex: none; height: 84px; overflow: hidden; padding: 8px 10px; border: var(--ck-line); border-radius: 10px; background: var(--surface-2); }
+.enemydraft.ck-wide .ed-card { height: auto; min-height: 120px; flex: 0 1 auto; }
+.enemydraft .ed-line { margin: 0; line-height: 1.4; font-size: 13px; color: var(--text); }
+.enemydraft .ed-sub { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+.enemydraft .ed-think b { color: var(--accent); }
+.enemydraft .ed-tick { font-weight: 600; }
+.enemydraft .ed-unit b { font-size: 14px; }
+.enemydraft .ed-kind { margin-left: 8px; font-size: 12px; color: var(--text-muted); }
+.enemydraft .ed-unit ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 3px 6px; }
+.enemydraft .ed-unit li { font-size: 12px; line-height: 1.3; padding: 2px 7px; border-radius: 6px; background: var(--surface); border: var(--ck-line); }
+.enemydraft .ed-bar .ed-send { flex: 2 1 0; }
+/* sheets */
+.ck-sheet .ed-why { margin: 10px 0 4px; padding: 0 0 0 18px; text-align: left; }
+.ck-sheet .ed-why li { margin: 3px 0; line-height: 1.4; }
+.ck-sheet .ed-why li:first-child { font-weight: 600; }
+.ck-sheet .ed-goal { margin: 6px 0; font-size: 12px; color: var(--error); }
+.ck-sheet .ed-goal.ok { color: var(--success); }
+.ck-sheet .ed-letter { position: relative; padding: 16px 18px 18px; border-radius: 6px; background: #f6efdc; color: #2c241b; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.55; box-shadow: 0 1px 0 rgba(0,0,0,.08), inset 0 0 0 1px rgba(90,70,40,.18); }
+.ck-sheet .ed-letter p { margin: 0 0 8px; }
+.ck-sheet .ed-from { display: flex; flex-direction: column; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(90,70,40,.25); }
+.ck-sheet .ed-from b { font-size: 15px; }
+.ck-sheet .ed-from span { font-size: 12px; font-style: italic; color: #6b5a44; }
+.ck-sheet .ed-n { position: absolute; right: 12px; bottom: 6px; font-size: 12px; color: #6b5a44; font-family: var(--font-body); }
+.ck-sheet .ed-lands { margin-bottom: 8px; }
+.ck-sheet .ed-land { margin: 4px 0 2px; font-size: 16px; }
+.ck-sheet .ed-map { display: flex; flex-direction: column; gap: 6px; }
+.ck-sheet .ed-row { display: flex; gap: 6px; justify-content: center; }
+.ck-sheet .ed-node { flex: 1 1 0; max-width: 260px; min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 6px 10px; border: var(--ck-line); border-left: 5px solid #7d8a93; border-radius: 8px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.ck-sheet .ed-node.duchy { border-left-color: #2f5ca9; }
+.ck-sheet .ed-node.towns { border-left-color: #b9382c; }
+.ck-sheet .ed-node.path { background: var(--ck-soft); }
+.ck-sheet .ed-node.here { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ck-sheet .ed-node b { font-size: 13px; }
+.ck-sheet .ed-node span { font-size: 12px; color: var(--text-muted); }
+.ck-sheet .ed-node em { font-size: 12px; font-style: normal; color: var(--accent); font-weight: 600; }
+.ck-sheet .ed-node .ck-stars { font-size: 12px; }
+.ck-sheet .ed-lean { margin-top: 8px; text-align: center; }
+.ck-sheet .ed-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.ck-sheet .ed-a { display: flex; gap: 8px; align-items: flex-start; padding: 6px; border: var(--ck-line); border-radius: 8px; background: var(--surface); }
+.ck-sheet .ed-a.unseen { opacity: .55; }
+.ck-sheet .ed-a b { display: block; font-size: 13px; }
+.ck-sheet .ed-a span { display: block; font-size: 12px; }
+.ck-sheet .ed-a ul { margin: 3px 0 0; padding-left: 15px; font-size: 12px; line-height: 1.35; }
+.ck-sheet .ed-pick { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 10px; }
+.ck-sheet .ed-fig { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; min-height: 44px; padding: 3px 4px; border: var(--ck-line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.ck-sheet .ed-fig[aria-pressed="true"] { border-color: var(--accent); background: var(--ck-soft); color: var(--accent); }
+.ck-sheet .ed-company { display: flex; flex-wrap: wrap; gap: 4px; }
+.ck-sheet .ed-rung { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
+.ck-sheet .ed-relic .main b { font-size: 14px; }
+.ck-sheet .ed-set .ck-field { margin-bottom: 6px; }
+.enemydraft .ed-side { display: none; }
+.enemydraft.ck-wide .ed-side { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 2px 2px; }
+.enemydraft .ed-side .ck-k { margin: 4px 0; }
+.enemydraft .ed-side ul { margin: 0; padding: 0; list-style: none; }
+.enemydraft .ed-side li { font-size: 12px; line-height: 1.35; padding: 4px 0; border-bottom: var(--ck-line); color: var(--text-muted); }
+.enemydraft .ed-side li b { display: block; color: var(--text); font-size: 13px; }
+@media (max-height: 640px) { .enemydraft .ed-card { height: 66px; padding: 6px 8px; } }
+.ck-sheet .ed-set { display: flex; flex-direction: column; gap: 10px; }

@@ -522,7 +522,7 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
       "category": "action",          // widget: its shelf in the Widget Library, and for a
                                      // game in the Arcade (the ids: CATS in
                                      // widgets/library/library.js; “command”: not listed)
-      "since": "2026-12-29",         // widget: the day it came; shown under New for a while
+      "since": "2026-12-29",         // widget: the day it came; shown under New for a while (a second lot on the same day: "2026-12-29T18:00")
       "entry": "widgets/snake/snake.js",   // REQUIRED. path RELATIVE to ./txt/
       "css": "widgets/snake/snake.css",    // optional, precached for offline
       "precache": ["widgets/snake/assets/x.png"], // optional extra files for offline
@@ -801,24 +801,38 @@ What keeps every line:
   line too (`_mergeClash`): it is merged word by word (`_mergeWords`), with what each of the
   two put in, and once each. A line that Enter cut in two, or that became one with the next,
   is still that line (`_mergeSameLines`). Two new lines at the same place are two entries and
-  both stay, also when one looks like a part of the other.
-- **Merged again, nothing changes**: `_mergeHas` sees by that whether the server's text has
-  what was typed here. If it doesn't see it, the base stays older than it could be, and the
-  same words count as typed twice.
+  both stay, also when one looks like a part of the other. So are two that were put into the
+  same empty line, whether there's a bullet, a number or a box in it (`_lineIsEmpty`).
   When a room is compared after being offline and the same line was changed two ways, the
   merge screen asks (about a room that isn't open: when it is opened); until then the
   server keeps its text and this device its own. Closed without an answer, the other
   text becomes a room of its own.
+- **Merged again, nothing changes**: `_mergeHas` sees by that whether the server's text has
+  what was typed here. If it doesn't see it, the base stays older than it could be, and the
+  same words count as typed twice. For what is sent, `_mergeHere` looks after that: a line
+  that is new on the server isn't put in again when it was in a text that went up from this
+  device after the base (`had` in `_ours`; the window that sent it tells the others) and was
+  changed or taken out here since. It has to be the same one for sure: next to the same line,
+  there once, and without it no word of the base may be gone. So "- milk", typed into two
+  lists on two devices, stays in both. And it is merged from the last text of this device
+  that the server got (`_oursFrom`), also when another window sent that: what is written goes
+  over the server's text of that moment only, which was made from it. Otherwise a word that
+  was half typed then ("w1") stays next to the whole one.
 - **A text from elsewhere goes into the editor as one small change per place**
   (`_remoteChanges`). A single one, from the first to the last difference, takes the
   caret to its start when somebody is typing in between, and the rest of the word lands
-  there.
+  there. Lines that come in where the caret is go above and below its own line
+  (`_aroundCaret`), and the empty line somebody is about to fill stays (`_keepCaretLine`):
+  two people who add to a list at the same time both start from the same empty line.
 - **A room that isn't open** goes the same way (`_roomPushOther`), and what couldn't
   go up is sent once the connection is back (`_roomSendUnsent`).
 - **Two windows of one device** share what is stored, and each has its own connection.
   They hand each other what was changed (`tabSync`), with the keys of the texts it was
   made from (`_ours`, oldest first; the text here now is always the last one). The other
   one merges from the last text both know, and takes over the later one of the two bases.
+  When both hand over something at the same moment, each puts the two together and comes to
+  the same text: that one counts as known to both (`made`), before it is passed on. (With
+  letters typed here since, it is worked out without them.)
 
 A device with a version of the app from before this still overwrites when both come back
 at the same moment.
@@ -829,5 +843,10 @@ stand-in for the database, delays in every order and connections that go at any 
 all into the same one, and looks for each of them at the end. With one window on each device
 none was there twice. With two windows on one of them, a new line that is typed on in one of
 the two can be (1 to 2 of 100 rounds in which everybody types into the same line at the same
-time; before `_mergeWords`: more than 60). With connections that keep dropping, a copy of the
-room can be made that wasn't needed. No word was lost.
+time; before `_mergeWords`: more than 60). `filing()` types in one window while links are filed
+in the other one and on another device: in 2,000 rounds nothing was there twice and no letter
+was left over (before `_mergeHere` and `_oursFrom`: in 44). `adding()` has two people add to
+the same list at the same place: in 3,000 rounds each item was on a line of its own, once
+(before `_keepCaretLine`: in 882). With a second window open an item was there twice in 27 of
+3,000. With connections that keep dropping, a copy of the room can be made that wasn't
+needed. No word was lost.

@@ -1,0 +1,41 @@
+/* Between the Lines: the frame is the kit's (txt/core/widget-kit.css); the page is drawn on the canvas */
+.betweenlines .bl-stage { position: relative; margin: 2px 0; border-radius: 10px; overflow: hidden; }
+.betweenlines .bl-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font: italic 15px Georgia, serif; }
+.betweenlines .bl-stats .ck-v { font-variant-numeric: tabular-nums; }
+.betweenlines .bl-glyph { font: 600 17px/1 Georgia, 'Times New Roman', serif; letter-spacing: -.02em; color: var(--text); }
+.betweenlines .bl-glyph.big { font-size: 21px; }
+.betweenlines .bl-glyph i { font-style: normal; font-family: system-ui, sans-serif; font-size: .7em; margin-left: 1px; vertical-align: .2em; }
+.betweenlines .bl-mid .bl-val { font: 700 16px/1 Georgia, serif; color: var(--text); font-variant-numeric: tabular-nums; }
+.betweenlines .bl-bar .ck-tool { min-width: 0; }
+.betweenlines.bl-left .bl-bar { flex-direction: row-reverse; }
+.betweenlines.ck-wide.bl-left .bl-bar { flex-direction: row-reverse; flex-wrap: wrap-reverse; }
+
+/* the sheets: story, contents, the book so far, the journal */
+.ck-sheet.bl-story .bl-note { font: 17px/1.55 'Iowan Old Style', Palatino, Georgia, serif; color: var(--text); min-height: 5.5em; }
+.ck-sheet.bl-story .bl-note p { margin: 0 0 .6em; }
+.betweenlines .bl-margin { font: italic 15px/1.45 'Iowan Old Style', Palatino, Georgia, serif; color: #3a4f95; margin: 10px 0 0; }
+[data-theme="dark"] .betweenlines .bl-margin { color: #9fb2ef; }
+.betweenlines .bl-contents .bl-ch { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 2px 6px; font: 16px/1.3 Georgia, serif; color: var(--text); }
+.betweenlines .bl-contents .bl-ch:first-child { margin-top: 2px; }
+.betweenlines .bl-contents .bl-ch.locked { color: var(--text-muted); }
+.betweenlines .bl-contents .bl-ch .ck-i { width: 15px; height: 15px; }
+.betweenlines .bl-lt { font: 700 12px/1 ui-monospace, monospace; letter-spacing: .2em; color: var(--text-muted); }
+.betweenlines .bl-cells { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); }
+.betweenlines .bl-read, .betweenlines .bl-journal { font: 16px/1.6 'Iowan Old Style', Palatino, Georgia, serif; color: var(--text); max-width: 34em; margin: 0 auto; }
+.betweenlines .bl-read h2 { font: 400 24px/1.2 Georgia, serif; text-align: center; margin: 6px 0 2px; }
+.betweenlines .bl-read .bl-by { text-align: center; font-variant: small-caps; letter-spacing: .12em; color: var(--text-muted); margin: 0 0 14px; }
+.betweenlines .bl-read h3, .betweenlines .bl-journal h3 { font: 400 13px/1.3 Georgia, serif; font-variant: small-caps; letter-spacing: .14em; text-transform: lowercase; color: var(--text-muted); text-align: center; margin: 22px 0 8px; }
+.betweenlines .bl-read p { margin: 0; text-indent: 1.4em; text-align: justify; hyphens: auto; }
+.betweenlines .bl-read h3 + p { text-indent: 0; }
+.betweenlines .bl-read p.bl-fn { font-size: 13px; text-indent: 0; color: var(--text-muted); margin: 4px 0 6px; }
+.betweenlines .bl-read p.bl-margin { text-indent: 0; margin: 6px 0 10px; }
+.betweenlines .bl-journal p.bl-ant { margin: 0 0 10px; }
+.betweenlines .bl-letters { display: flex; gap: 6px; justify-content: center; margin: 4px 0 8px; }
+.betweenlines .bl-letters span { width: 30px; height: 36px; border-bottom: 2px solid var(--border); display: grid; place-items: center; font: 22px/1 Georgia, serif; color: var(--text); }
+.betweenlines .bl-letters span.on { border-color: #962b1c; }
+.ck-sheet .bl-set { display: flex; flex-direction: column; gap: 4px; }
+.ck-sheet .bl-set .ck-field { margin: 2px 0 8px; }
+.ck-sheet .bl-set .ck-seg { width: 100%; }
+.betweenlines .bl-dots { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+.betweenlines .bl-dots u { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .3; text-decoration: none; }
+.betweenlines .bl-dots u.on { opacity: 1; }

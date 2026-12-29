@@ -1,0 +1,110 @@
+/* Estate Sale: the frame is the kit's; the room, the plate and the papers are the world's own, a faded catalog */
+.estatesale .es-stage { margin: 2px 0 4px; border-radius: 10px; overflow: hidden; background: #8a6646; }
+.estatesale .es-stage > canvas { position: absolute; inset: 0; }
+.estatesale .es-bar { gap: 6px; }
+.estatesale .es-t { flex: 1 1 0; min-width: 0; gap: 0; padding: 4px 2px; }
+.estatesale .es-t b { font-size: 17px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.estatesale .es-t small { font-size: 12px; line-height: 1.2; opacity: .85; font-variant-numeric: tabular-nums; }
+.estatesale .es-t.es-wide { flex: 2.2 1 0; }
+.estatesale .es-t.es-pass b { font-size: 15px; }
+.estatesale .es-t:disabled { opacity: .42; }
+.estatesale .es-watch { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; color: var(--text-muted); font-size: 13px; }
+.estatesale.ck-wide .es-bar > .es-t { flex-basis: 40%; }
+.estatesale.ck-wide .es-bar > .es-t.es-wide { flex-basis: 100%; }
+.estatesale.es-big .es-t b { font-size: 19px; }
+.estatesale.es-big .es-t small { font-size: 13.5px; }
+
+/* pass and play: the phone goes round */
+.estatesale .es-cover { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: rgba(36, 26, 18, .94); }
+.estatesale .es-cover[hidden] { display: none; }
+.estatesale .es-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 26px; border-radius: 10px; background: #f3ead5; color: #2c241d; font-family: Georgia, "Times New Roman", serif; text-align: center; max-width: 86%; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+.estatesale .es-card b { font-size: 22px; }
+.estatesale .es-card b.es-big { font-size: 20px; color: #9c3b2a; }
+.estatesale .es-card span { font-size: 14px; color: #6f604f; }
+
+/* sheets: notebook, people, houses, shop */
+.es-sheet .ck-k { display: block; }
+.es-nb { display: flex; flex-direction: column; gap: 10px; }
+.es-mine { padding: 12px 14px; border-radius: 8px; background: #f3ead5; color: #2c241d; font-family: Georgia, "Times New Roman", serif; }
+.es-mine .ck-k { color: #7c6d5c; }
+.es-mine > b { display: block; font-size: 19px; margin: 2px 0; color: #9c3b2a; }
+.es-pts { font-size: 13px; color: #6f604f; }
+.es-mine ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.es-mine li { display: flex; align-items: center; gap: 4px; color: #6f604f; }
+.es-mine li.fit { color: #2c241d; font-weight: 700; }
+.es-mine li .ck-i { width: 14px; height: 14px; color: #9c3b2a; }
+.es-mine li i { display: inline-block; width: 14px; }
+.es-goal, .es-goalline { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; }
+.es-goal .ck-i, .es-goalline .ck-i { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.es-guess-k { margin-top: 4px; }
+.es-rival { display: flex; gap: 10px; padding: 10px 0; border-bottom: var(--ck-line); }
+.es-rival:last-child { border-bottom: 0; }
+.es-rival.unmet { opacity: .6; }
+.es-face { flex: none; width: 56px; height: 60px; border-radius: 8px; background: #d9cdb2; }
+.es-rmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.es-rmain > b { font-size: 15px; }
+.es-role { font-size: 12px; color: var(--text-muted); }
+.es-rmain p { margin: 0; font-size: 13px; line-height: 1.35; }
+.es-rmain p .ck-k { display: inline; margin-right: 4px; }
+.es-tell { display: flex; gap: 6px; color: var(--text-muted); font-style: italic; }
+.es-tell .ck-i { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+.es-looked { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); }
+.es-looked .ck-i { width: 15px; height: 15px; }
+.es-rmain .ck-chips { margin-top: 4px; }
+.es-reveal { margin: 4px 0 10px; font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: 700; text-align: center; }
+.es-table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; font-size: 13.5px; }
+.es-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 2px 4px; }
+.es-table td { padding: 6px 4px; border-top: var(--ck-line); }
+.es-table td:last-child, .es-table th:last-child { text-align: right; }
+.es-table tr.me td { font-weight: 700; }
+.es-table .ck-i { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+.es-goalline { justify-content: center; margin: 0 0 8px; text-align: left; }
+.es-houses { display: flex; flex-direction: column; gap: 14px; }
+.es-hname { display: flex; flex-direction: column; margin-bottom: 6px; }
+.es-hname b { font-size: 15px; }
+.es-hname span { font-size: 12px; color: var(--text-muted); }
+.es-cells { grid-template-columns: repeat(6, 1fr); }
+.es-cells .ck-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 50px; }
+.es-cells .ck-cell b { font-size: 16px; }
+.es-cells .ck-cell small { font-size: 12px; letter-spacing: -1px; line-height: 1; }
+.es-shopk { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+.es-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.es-item { display: flex; align-items: center; justify-content: center; min-height: 70px; padding: 2px; border: var(--ck-line); border-radius: 8px; background: #f3ead5; cursor: pointer; }
+.es-item.story { border: 2px solid #9c3b2a; }
+.es-item canvas { width: 64px; height: 64px; }
+.es-pick { position: sticky; bottom: 0; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: var(--ck-line); font-size: 13px; }
+.es-pick:empty { display: none; }
+.es-pick b { display: block; font-size: 15px; }
+.es-pick span { color: var(--text-muted); font-size: 12px; }
+.es-pick p { margin: 4px 0 0; font-style: italic; }
+.es-form { display: flex; flex-direction: column; gap: 14px; }
+.es-field .ck-seg { width: 100%; }
+.es-over { align-self: flex-start; margin-top: 6px; }
+
+/* a scene: a face and a line, or a paper */
+.es-scene .ck-sheet-body { min-height: 150px; }
+.es-line { display: flex; flex-direction: column; gap: 8px; }
+.es-sub { margin: 0; font-size: 12px; color: var(--text-muted); }
+.es-say { display: flex; gap: 12px; align-items: flex-start; }
+.es-say .es-face { width: 64px; height: 68px; }
+.es-say > div:last-child { flex: 1; min-width: 0; }
+.es-say b { font-size: 15px; }
+.es-say .es-role { display: block; }
+.es-say p { margin: 6px 0 0; font-size: 16px; line-height: 1.45; }
+.es-say p.es-thought { font-style: italic; }
+.es-you { flex: none; width: 64px; height: 68px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--ck-soft); color: var(--accent); }
+.es-you .ck-i { width: 30px; height: 30px; }
+.es-narr { margin: 0; font-size: 16px; line-height: 1.5; font-family: Georgia, "Times New Roman", serif; font-style: italic; }
+.es-doc { padding: 16px 18px; border-radius: 3px; background: #f4ecd6; color: #2c241d; box-shadow: 0 2px 10px rgba(0,0,0,.18), inset 0 0 30px rgba(140,110,60,.18); transform: rotate(-.6deg); }
+.es-doc b { display: block; margin-bottom: 8px; font-family: Georgia, "Times New Roman", serif; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #9c3b2a; }
+.es-doc p { margin: 0; font-family: "Courier New", Courier, monospace; font-size: 15px; line-height: 1.5; }
+
+/* the lots of the sale, beside the room on a wide screen */
+.estatesale .es-lots { display: none; }
+.estatesale.ck-wide:not(.ck-low) .es-lots { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 10px 0; padding: 0; list-style: none; }
+.es-lots li { display: flex; align-items: baseline; gap: 8px; padding: 5px 6px; border-radius: 6px; font-size: 13px; color: var(--text); }
+.es-lots li b { flex: none; width: 18px; text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.es-lots li span { display: flex; flex-direction: column; min-width: 0; }
+.es-lots li small { font-size: 12px; color: var(--text-muted); }
+.es-lots li.done { opacity: .6; }
+.es-lots li[aria-current="true"] { background: var(--ck-soft); color: var(--accent); font-weight: 700; }

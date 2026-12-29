@@ -1,0 +1,67 @@
+/* Ghost Keys: the frame is the kit's; the terminals are drawn on the canvas */
+.ghostkeys { gap: 8px; --gk-b: 54px; }
+.ghostkeys .gk-stage { position: relative; display: block; }
+.ghostkeys .gk-stage > canvas { position: absolute; left: 0; top: 0; }
+.ghostkeys .gk-deck { display: flex; gap: 10px; flex: none; align-items: stretch; }
+.ghostkeys.gk-lefty .gk-deck { flex-direction: row-reverse; }
+.ghostkeys .gk-pad { display: grid; grid-template-columns: repeat(3, var(--gk-b)); grid-template-rows: repeat(3, var(--gk-b)); gap: 5px; flex: none; }
+.ghostkeys .gk-pad [data-k="U"] { grid-area: 1 / 2; }
+.ghostkeys .gk-pad [data-k="L"] { grid-area: 2 / 1; }
+.ghostkeys .gk-pad [data-k="W"] { grid-area: 2 / 2; }
+.ghostkeys .gk-pad [data-k="R"] { grid-area: 2 / 3; }
+.ghostkeys .gk-pad [data-k="D"] { grid-area: 3 / 2; }
+.ghostkeys .gk-k, .ghostkeys .gk-t {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 0;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text);
+  font: 600 11px/1 var(--font-body); cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none;
+  transition: background-color .12s, transform 70ms, border-color .12s;
+}
+.ghostkeys .gk-k small, .ghostkeys .gk-t small { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.ghostkeys .gk-k.on, .ghostkeys .gk-k:active, .ghostkeys .gk-t:active { transform: translateY(1px); background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+.ghostkeys .gk-ar { width: 26px; height: 26px; color: var(--text); }
+.ghostkeys .gk-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+.ghostkeys .gk-use { font: 700 22px/1 var(--font-mono, monospace); color: var(--text); }
+.ghostkeys .gk-side { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ghostkeys .gk-tr { display: flex; gap: 6px; flex: 1 1 0; }
+.ghostkeys .gk-t { flex: 1 1 0; }
+.ghostkeys .gk-t .ck-i { width: 20px; height: 20px; color: var(--text-muted); }
+.ghostkeys .gk-side .gk-k { flex: 1.2 1 0; }
+@media (hover: hover) { .ghostkeys .gk-k:hover, .ghostkeys .gk-t:hover { background: var(--surface-hover); } }
+/* little height: a smaller pad */
+.ghostkeys.ck-low { --gk-b: 46px; }
+@media (max-height: 640px) { .ghostkeys { --gk-b: 46px; } }
+/* sideways or a desktop: the pad stands beside the screens */
+.ghostkeys.ck-wide .gk-deck, .ghostkeys.ck-wide.gk-lefty .gk-deck { flex-direction: column; align-items: center; margin-top: auto; gap: 8px; }
+.ghostkeys.ck-wide .gk-side { width: 100%; flex: none; }
+.ghostkeys.ck-wide .gk-tr { flex: none; height: 46px; }
+.ghostkeys.ck-wide .gk-side .gk-k { flex: none; height: 46px; flex-direction: row; gap: 8px; }
+.ghostkeys.ck-wide.ck-low .gk-side .gk-k, .ghostkeys.ck-wide.ck-low .gk-tr { height: 42px; }
+
+/* the story: a screen of its own (it keeps its phosphor in both themes), paper for the notes */
+.gk-story .ck-sheet-body { padding-top: 4px; }
+.gk-crt { background: #020b05; color: #62ff90; border-radius: 10px; padding: 14px 16px; font: 500 14px/1.5 var(--font-mono, monospace); box-shadow: inset 0 0 0 1px #0f2d18, inset 0 0 28px rgba(98, 255, 144, .07); text-shadow: 0 0 6px rgba(98, 255, 144, .35); min-height: 120px; }
+.gk-crt.gk-ph1 { background: #0b0601; color: #ffb94a; box-shadow: inset 0 0 0 1px #2d1d07, inset 0 0 28px rgba(255, 185, 74, .07); text-shadow: 0 0 6px rgba(255, 185, 74, .35); }
+.gk-crt.gk-ph2 { background: #06080a; color: #e6eef7; box-shadow: inset 0 0 0 1px #20262c; text-shadow: 0 0 6px rgba(230, 238, 247, .25); }
+.gk-crt p { margin: 8px 0 0; }
+.gk-crt pre { margin: 6px 0 0; white-space: pre-wrap; font: inherit; }
+.gk-crt .gk-dim { opacity: .62; }
+.gk-crt .gk-log { white-space: pre-wrap; }
+.gk-crt .gk-chat { margin-top: 4px; }
+.gk-crt .gk-chat b, .gk-crt .gk-say b { font-weight: 700; margin-right: 6px; }
+.gk-crt .gk-chat.me b { opacity: .62; }
+.gk-crt .gk-say { margin-top: 4px; }
+.gk-note { background: #f3e9b7; color: #3b3424; border-radius: 3px; padding: 16px 18px 14px; font: italic 500 17px/1.45 "Bradley Hand", "Segoe Print", "Marker Felt", "Comic Neue", cursive; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); transform: rotate(-.6deg); }
+.gk-note p { margin: 0; }
+.gk-note i { display: block; margin-top: 8px; text-align: right; font-size: 15px; }
+.gk-memo { background: #f7f4ec; color: #2c2a26; border-radius: 3px; padding: 14px 16px; font: 500 13.5px/1.5 "Courier New", Courier, monospace; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.gk-memo .gk-mh { font-weight: 700; letter-spacing: .12em; border-bottom: 1px solid #b9b2a2; padding-bottom: 6px; margin-bottom: 8px; }
+.gk-memo p { margin: 0; }
+.gk-pg { margin-top: 8px; text-align: right; font-size: 12px; color: var(--text-muted); }
+/* levels */
+.gk-chap { margin-bottom: 14px; }
+.gk-ch { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 8px; font-size: 13px; }
+.gk-ch span { color: var(--text-muted); font-size: 12px; }
+.gk-cn { font-weight: 700; }
+.gk-set { display: flex; flex-direction: column; gap: 12px; }
+.gk-set .ck-field { display: flex; flex-direction: column; gap: 6px; }
+.gk-ct { font: 600 13px/1.3 var(--ck-mono, ui-monospace, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--ck-muted, #888); margin: 0 2px 8px; }

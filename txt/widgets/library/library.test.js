@@ -32,6 +32,8 @@ test('the shelves: favorites, recent, new, then the categories', () => {
   assert.deepEqual(by.fav, ['Chess', 'Timer']);
   assert.deepEqual(by.recent, ['Zen Mode', 'Split the Bill']);                  // not again what is a favorite
   assert.deepEqual(by.new, ['Color Pour']); assert.deepEqual(by.plan, ['Timer']);
+  const later = L.rowsOf([row('b', 'Beta', { since: '2026-12-30' }), row('z', 'Zeta', { since: '2026-12-29' }), row('a', 'Alpha', { since: '2026-12-29' }), row('d', 'Delta', { since: '2026-12-30' }), row('g', 'Gamma', { since: '2026-12-29T18:00' })]);
+  assert.deepEqual(names(L.shelves(later, st, {}, day).find(x => x.id === 'new').rows), ['Beta', 'Delta', 'Gamma', 'Alpha', 'Zeta']);        // the latest first
   assert.deepEqual(L.shelves(rows, L.clean({}), {}, day + L.NEW_DAYS).map(x => x.id).slice(0, 2), ['fav', 'write']);         // no longer new
 });
 
@@ -85,7 +87,7 @@ test('every widget of the manifest has a shelf', () => {
   const ids = new Set(L.CATS.map(c => c[0])), all = JSON.parse(fs.readFileSync(path.join(__dirname, '../../manifest.json'), 'utf8')).modules.filter(m => m.type === 'widget');
   assert.equal(ids.size, L.CATS.length);
   assert.deepEqual(all.filter(m => !ids.has(m.category)).map(m => m.id + ': ' + m.category), []);
-  assert.deepEqual(all.filter(m => m.since && !/^\d{4}-\d\d-\d\d$/.test(m.since)).map(m => m.id), []);
+  assert.deepEqual(all.filter(m => m.since && !/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(m.since)).map(m => m.id), []);
 });
 
 console.log(n + ' passed');

@@ -1,0 +1,142 @@
+/* Prerequisite Trail (the rest is the kit's: txt/core/widget-kit.css) */
+.prereq { --pq-known: #2b8a5a; --pq-next: #c47a00; --pq-lock: color-mix(in srgb, var(--text) 45%, transparent); --pq-ground: color-mix(in srgb, var(--bg) 75%, #e8eedd); }
+[data-theme="dark"] .prereq { --pq-known: #4fc48c; --pq-next: #f5bb4e; --pq-ground: color-mix(in srgb, var(--bg) 58%, #173327); }
+
+/* the top: the trail and how far along */
+.prereq .pq-top { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.prereq .pq-name { display: inline-flex; align-items: center; gap: 4px; min-width: 0; min-height: 40px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+.prereq .pq-name:hover { background: var(--surface-hover); }
+.prereq .pq-name b { font-weight: 700; }
+.prereq .pq-name .ck-i { flex: none; width: 16px; height: 16px; color: var(--text-muted); }
+.prereq .pq-prog { flex: none; margin-left: auto; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.prereq .pq-prog b { color: var(--pq-known); font-weight: 700; }
+
+/* the next lessons */
+.prereq .pq-next { align-items: center; }
+.prereq .pq-next > .ck-k { flex: none; margin-right: 2px; }
+.prereq .pq-chip { max-width: 230px; font-weight: 600; }
+.prereq .pq-chip i { flex: none; width: 10px; height: 10px; border: 2.4px solid var(--pq-next); border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pq-next) 22%, transparent); }
+.prereq .pq-chip.next { border-color: color-mix(in srgb, var(--pq-next) 55%, var(--border)); }
+.prereq .pq-chip.refresh { color: var(--pq-known); }
+.prereq .pq-done { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.prereq .pq-done .ck-i { width: 15px; height: 15px; color: var(--pq-known); }
+
+/* the map */
+.prereq .pq-stage { margin: 0 -10px; overflow: hidden; background: var(--pq-ground); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.prereq .pq-stage canvas { position: absolute; left: 0; top: 0; cursor: grab; }
+.prereq .pq-stage canvas:active { cursor: grabbing; }
+.prereq .pq-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.prereq .pq-zoom .ck-b { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+@media (pointer: coarse) { .prereq .pq-zoom [data-act="zin"], .prereq .pq-zoom [data-act="zout"] { display: none; } .prereq .pq-zoom .ck-b { width: 44px; height: 44px; } }
+.prereq .pq-hi { position: absolute; left: 8px; right: 60px; top: 8px; display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 68px); padding: 3px 3px 3px 12px; border: 1px solid var(--ck-soft-line); border-radius: 10px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
+.prereq .pq-hi[hidden] { display: none; }
+.prereq.ck-wide .pq-stage { border: 1px solid var(--border); border-radius: 12px; }
+
+/* sideways: the side column holds the trail, the next lessons and the buttons */
+.prereq.ck-wide:has(> .ck-stage) > .pq-top { flex-direction: column; align-items: flex-start; gap: 2px; }
+.prereq.ck-wide:has(> .ck-stage) > .pq-top .pq-prog { margin-left: 0; white-space: normal; }
+.prereq.ck-wide:has(> .ck-stage) > .pq-next { flex-direction: column; align-items: stretch; flex-wrap: nowrap; overflow-x: hidden; overflow-y: auto; min-height: 0; flex: 0 1 auto; margin: 0; padding: 0; }
+.prereq.ck-wide:has(> .ck-stage) > .pq-next .pq-chip { max-width: none; justify-content: flex-start; border-radius: 10px; }
+.prereq.ck-wide:has(> .ck-stage) > .pq-next > .ck-k { margin-top: 6px; }
+
+/* the list */
+.prereq .pq-list { display: flex; flex-direction: column; padding-bottom: 8px; }
+.prereq .pq-sec-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 2px 4px; }
+.prereq .pq-sec-h:first-child { padding-top: 4px; }
+.prereq .pq-row { display: flex; align-items: center; gap: 2px; min-height: 52px; border-bottom: 1px solid var(--border); }
+.prereq .pq-row.on { background: var(--ck-soft); border-radius: 8px; }
+.prereq .pq-box { flex: none; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; }
+.prereq .pq-box .ck-i, .prereq .pq-dot .ck-i, .prereq .pq-known .ck-i, .prereq .pq-c .ck-i { width: 22px; height: 22px; }
+.prereq .s-known .pq-box, .prereq .pq-dot.s-known, .prereq .s-known.pq-known, .prereq .pq-c.s-known .ck-i { color: var(--pq-known); }
+.prereq .s-next .pq-box, .prereq .pq-dot.s-next, .prereq .pq-c.s-next .ck-i { color: var(--pq-next); }
+.prereq .s-refresh .pq-box, .prereq .pq-dot.s-refresh, .prereq .pq-c.s-refresh .ck-i { color: var(--pq-known); }
+.prereq .s-locked .pq-box, .prereq .pq-dot.s-locked, .prereq .pq-c.s-locked .ck-i { color: var(--pq-lock); }
+.prereq .pq-rmain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.prereq .pq-rn { max-width: 100%; font-size: 15px; font-weight: 600; }
+.prereq .pq-rn .ck-i { display: inline-block; width: 14px; height: 14px; color: var(--pq-next); vertical-align: -2px; }
+.prereq .s-locked .pq-rn { color: var(--text-muted); font-weight: 500; }
+.prereq .sub { max-width: 100%; font-size: 12.5px; color: var(--text-muted); }
+.prereq .pq-h { flex: none; padding: 0 8px; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+.prereq .pq-more { padding: 6px 2px; color: var(--text-muted); }
+
+/* the start */
+.prereq .pq-start { display: flex; flex-direction: column; padding-bottom: 12px; }
+.prereq .pq-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 4px 10px; text-align: center; }
+.prereq .pq-mark { color: var(--pq-known); }
+.prereq .pq-ask { font-size: 20px; font-weight: 700; }
+.prereq .pq-new { display: flex; gap: 8px; width: 100%; max-width: 460px; }
+.prereq .pq-new .ck-in { flex: 1 1 auto; min-width: 0; }
+.prereq .pq-new .ck-b { flex: none; }
+.prereq .pq-sugg { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.prereq .pq-sugg:empty { display: none; }
+.prereq .pq-pick .pq-sugg, .prereq .pq-trails .pq-sugg { justify-content: flex-start; margin-top: 8px; }
+.prereq .pq-sugg .ck-chip.bad { opacity: .5; text-decoration: line-through; }
+.prereq .pq-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.prereq .pq-libt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 76px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.prereq .pq-libt:hover { background: var(--surface-hover); }
+.prereq .pq-libt b { font-size: 14px; line-height: 1.25; }
+.prereq .pq-libt span { font-size: 12.5px; color: var(--text-muted); line-height: 1.3; }
+.prereq .pq-libt small { display: inline-flex; align-items: center; gap: 3px; margin-top: auto; padding-top: 4px; font-size: 12px; color: var(--text-faint); }
+.prereq .pq-libt small .ck-i { width: 13px; height: 13px; color: var(--pq-known); }
+.prereq .pq-libt.have { border-color: color-mix(in srgb, var(--pq-known) 45%, var(--border)); }
+
+/* sheets */
+.prereq .pq-sk { display: flex; flex-direction: column; gap: 14px; }
+.prereq .pq-sk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.prereq .pq-known { gap: 8px; }
+.prereq .pq-known[aria-pressed="true"] { border-color: color-mix(in srgb, var(--pq-known) 50%, var(--border)); background: color-mix(in srgb, var(--pq-known) 13%, var(--surface)); color: var(--pq-known); }
+.prereq .s-next .pq-known .ck-i { color: var(--pq-next); }
+.prereq .s-locked .pq-known .ck-i { color: var(--pq-lock); }
+.prereq .pq-say { font-size: 13px; color: var(--text-muted); }
+.prereq .pq-about { margin: 0; padding: 10px 12px; border-left: 3px solid var(--pq-known); border-radius: 4px; background: var(--surface-2, var(--surface)); font-size: 14px; line-height: 1.45; }
+.prereq .pq-sec { display: flex; flex-direction: column; gap: 6px; }
+.prereq .pq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.prereq .pq-c { max-width: 100%; }
+.prereq .pq-c .ck-i { width: 17px !important; height: 17px !important; }
+.prereq .pq-step { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; }
+.prereq .pq-step span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.prereq .pq-tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0 9px; padding: 0; border: 2px solid var(--border); border-radius: 7px; background: var(--surface); color: #fff; cursor: pointer; }
+.prereq .pq-tick::before { content: ''; position: absolute; width: 44px; height: 44px; }
+.prereq .pq-tick { position: relative; }
+.prereq .pq-tick[aria-pressed="true"] { border-color: var(--pq-known); background: var(--pq-known); }
+.prereq .pq-tick[aria-pressed="true"] + span { color: var(--text-muted); text-decoration: line-through; }
+.prereq .pq-tick .ck-i { width: 16px; height: 16px; }
+.prereq .pq-link { display: flex; align-items: center; gap: 4px; min-height: 40px; }
+.prereq .pq-link a { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: 14px; text-decoration: none; }
+.prereq .pq-link a .ck-i { flex: none; width: 15px; height: 15px; }
+.prereq .pq-sk textarea, .prereq .pq-add textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
+.prereq .pq-many { font-family: var(--font-mono, ui-monospace, monospace); min-height: 170px !important; }
+.prereq .pq-also { margin: 0; color: var(--text-muted); font-size: 13px; }
+.prereq .pq-add { display: flex; flex-direction: column; gap: 12px; }
+.prereq .pq-under { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prereq .pq-count { min-height: 18px; color: var(--text-muted); font-size: 13px; }
+.prereq .pq-set { display: flex; flex-direction: column; gap: 8px; }
+.prereq .pq-set .ck-seg { width: 100%; }
+.prereq .pq-danger { margin-top: 10px; flex-wrap: wrap; }
+
+/* the trails, the search, the way */
+.prereq .pq-trails, .prereq .pq-path { display: flex; flex-direction: column; gap: 6px; }
+.prereq .pq-trails .pq-new { max-width: none; margin-top: 8px; }
+.prereq .pq-trow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 6px 8px; border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.prereq .pq-trow:hover { background: var(--surface-hover); }
+.prereq .pq-trow.on { background: var(--ck-soft); border-radius: 8px; }
+.prereq .pq-trow .main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.prereq .pq-trow .main b { font-size: 15px; font-weight: 600; }
+.prereq .pq-bar { flex: none; width: 64px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.prereq .pq-bar i { display: block; height: 100%; background: var(--pq-known); border-radius: 3px; }
+.prereq .pq-dot { flex: none; display: grid; place-items: center; width: 26px; color: var(--text-muted); }
+.prereq .pq-trow.lib .pq-dot .ck-i { width: 18px; height: 18px; }
+.prereq .pq-found { display: flex; flex-direction: column; }
+.prereq .pq-found[hidden], .prereq .pq-body[hidden] { display: none; }
+.prereq .pq-none { padding: 18px 0; text-align: center; color: var(--text-muted); }
+.prereq .pq-way { list-style: none; margin: 0; padding: 0; counter-reset: w; }
+.prereq .pq-way li { counter-increment: w; }
+.prereq .pq-path .ck-stats { margin: 4px 0; }
+
+/* larger text */
+.prereq.pq-big .pq-rn, .prereq.pq-big .pq-trow .main b { font-size: 17px; }
+.prereq.pq-big .sub { font-size: 14px; }
+.prereq.pq-big .pq-chip { font-size: 15px; }
+
+/* sideways the buttons take two rows, so the snack finds its place beside them */
+.prereq.ck-wide:has(> .ck-stage) > .ck-bar > .ck-tool { flex-basis: 30%; }

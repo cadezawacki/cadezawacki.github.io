@@ -31,14 +31,14 @@
       cat: TITLE[c.category] ? c.category : /(^|,)\s*(game|toy)\s*(,|$)/i.test(c.tags || '') ? 'action' : 'home', since: c.since || '', prefs: !!c.prefs
     })).sort((a, b) => order.compare(sorted(a.name), sorted(b.name)));
   }
-  const isNew = (r, day) => !!r.since && day - K.dayNo(r.since) < NEW_DAYS;
+  const isNew = (r, day) => !!r.since && day - K.dayNo(r.since.slice(0, 10)) < NEW_DAYS;   // since: '2026-12-29', or with a time for a second lot of the day
 
-  // Top to bottom: [{ id, title, rows }]. Only the favorites are there without any.
+  // Top to bottom: [{ id, title, rows }]. Only the favorites are there without any. New: the latest first.
   // used: { key: when it was last opened here }, day: today's number (K.dayNo)
   function shelves(rows, st, used, day) {
     const by = new Map(rows.map(r => [r.key, r])), fav = favorites(st).map(k => by.get(k)).filter(Boolean);
     const recent = rows.filter(r => used[r.key] && !fav.includes(r)).sort((a, b) => used[b.key] - used[a.key]).slice(0, RECENT);
-    return [{ id: 'fav', title: 'Favorites', rows: fav }, { id: 'recent', title: 'Recent', rows: recent }, { id: 'new', title: 'New', rows: rows.filter(r => isNew(r, day)) }]
+    return [{ id: 'fav', title: 'Favorites', rows: fav }, { id: 'recent', title: 'Recent', rows: recent }, { id: 'new', title: 'New', rows: rows.filter(r => isNew(r, day)).sort((a, b) => (b.since > a.since) - (a.since > b.since)) }]
       .concat(CATS.map(c => ({ id: c[0], title: c[1], game: !!c[2], rows: rows.filter(r => r.cat === c[0]) }))).filter(s => s.id === 'fav' || s.rows.length);
   }
 
