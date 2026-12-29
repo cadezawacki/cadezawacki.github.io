@@ -1,0 +1,29 @@
+/* Jigsaw: a table (canvas) and a tray of pieces below it; the rest is the kit's */
+.jigsaw { padding-bottom: 0; }
+.ck.jigsaw.ck-wide > .ck-stage { position: relative; left: auto; top: auto; bottom: auto; width: auto; }
+.jigsaw .jg-table { position: relative; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 70%, var(--bg)); }
+.jigsaw .jg-table canvas { position: absolute; inset: 0; display: block; }
+.jigsaw .jg-side { position: absolute; right: 8px; top: 8px; z-index: 2; display: flex; flex-direction: column; gap: 8px; }
+.jigsaw .jg-side .ck-b { width: 44px; height: 44px; padding: 0; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.jigsaw .jg-peek[aria-pressed="true"] { color: var(--accent); }
+.jigsaw .jg-count { position: absolute; left: 10px; top: 10px; z-index: 2; padding: 3px 9px; border-radius: 99px; background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--text-muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+/* the tray: sideways by the finger (pan-x), a piece goes up out of it */
+.jigsaw .jg-tray { flex: none; display: flex; align-items: center; gap: 6px; height: 80px; margin: 6px -10px 0; padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 4px); overflow-x: auto; overflow-y: hidden; touch-action: pan-x; scrollbar-width: thin; border-top: 1px solid var(--border); background: var(--surface); transition: background-color .15s; user-select: none; -webkit-user-select: none; }
+.jigsaw .jg-tray.jg-back { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.jigsaw .jg-tp { flex: none; cursor: grab; touch-action: pan-x; -webkit-touch-callout: none; }
+.jigsaw .jg-tp.out { visibility: hidden; }
+.jigsaw .jg-empty { margin: auto; color: var(--text-muted); font-size: 13px; }
+/* new puzzle */
+.jg-form { display: flex; flex-direction: column; gap: 14px; }
+.jg-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.jg-pic { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0 0 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; overflow: hidden; cursor: pointer; }
+.jg-pic canvas { width: 100%; aspect-ratio: 4 / 3; display: block; background: var(--surface); }
+.jg-pic.jg-own { align-items: center; justify-content: center; gap: 6px; min-height: 96px; color: var(--accent); }
+.jg-pic.jg-own .ck-i { width: 28px; height: 28px; }
+.jg-game { align-items: center; gap: 10px; text-align: left; }
+.jg-th { width: 64px; height: 48px; flex: none; border-radius: 6px; background: var(--surface-2); }
+.jg-bar { display: block; height: 4px; margin-top: 5px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.jg-bar b { display: block; height: 100%; background: var(--accent); }
+/* sideways: the tray stays under the table, as wide as the panel */
+.ck.jigsaw.ck-wide:has(> .ck-stage) > .jg-tray { width: auto !important; align-self: stretch !important; }
+.ck.jigsaw.ck-wide:has(> .ck-stage) > .ck-coach, .ck.jigsaw.ck-wide:has(> .ck-stage) > .ck-flash { left: 50%; }
