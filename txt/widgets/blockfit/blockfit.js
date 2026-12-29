@@ -221,6 +221,7 @@
         const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
         if (mv) {
           if (sel == null) { const i = G.hand.findIndex(id => id >= 0 && fitsAny(G.b, Z.n, PIECES[id])); if (i >= 0) choose(i, true); return true; }
+          if (!aim) { choose(sel, true); return true; }                      // picked with a finger or the mouse: the keys begin where it fits
           const p = PIECES[G.hand[sel]]; aim = { x: K.clamp(aim.x + mv[0], 0, Z.n - p.w), y: K.clamp(aim.y + mv[1], 0, Z.n - p.h) }; ghost = fits(G.b, Z.n, p, aim.x, aim.y) ? aim : null; draw(); return true;
         }
         if ((k === 'Enter' || k === ' ') && sel != null) { if (ghost) drop(sel, ghost.x, ghost.y, null); else nope(); return true; }
@@ -331,9 +332,9 @@
         D.save(); hud();
       }
       const better = fresh2 && G.sc > (was || 0) && G.sc > 0;
-      const rows = [['Score', K.num(G.sc), better], ['Best', K.num(daily ? D.state.d[today] : D.state.b[key])], ['Lines', K.num(G.ln)], ['Longest streak', G.top ? '×' + G.top : '–']];
+      const rows = [['Score', K.num(G.sc)], ...(better ? [] : [['Best', K.num(daily ? D.state.d[today] : D.state.b[key])]]), ['Lines', K.num(G.ln)], ['Longest streak', G.top ? '×' + G.top : '–']];
       const buttons = [];
-      if (G.undo && G.snaps.length) buttons.push({ label: 'Undo (' + G.undo + ' left)', icon: 'undo', run: () => { acts.undo(); } });
+      if (G.undo && G.snaps.length) buttons.push({ label: 'Undo', icon: 'undo', run: () => { acts.undo(); } });
       if (daily) buttons.push({ label: 'Share', icon: 'share', run: () => { K.share({ text: 'Block Fit daily ' + today + ': ' + K.num(G.sc) + ' points, ' + K.plural(G.ln, 'line') }); return false; } });
       buttons.push(daily ? { label: 'Lines', icon: 'play', go: true, run: () => switchTo('lines') } : { label: 'New game', icon: 'play', go: true, run: () => fresh() });
       F.result({ title: better ? 'New best' : 'No more room', rows, party: better && !K.still(), buttons });
