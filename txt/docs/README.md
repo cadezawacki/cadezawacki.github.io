@@ -830,6 +830,8 @@ What keeps every line:
   They hand each other what was changed (`tabSync`), with the keys of the texts it was
   made from (`_ours`, oldest first; the text here now is always the last one). The other
   one merges from the last text both know, and takes over the later one of the two bases.
+  When both hand over something at the same moment, each puts the two together and comes to
+  the same text: that one counts as known to both (`made`), before it is passed on.
 
 A device with a version of the app from before this still overwrites when both come back
 at the same moment.

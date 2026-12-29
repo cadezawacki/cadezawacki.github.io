@@ -16660,7 +16660,8 @@ function _fbHoldText(db, room) {
 // that isn't answered; `merged`: another device's changes went along that aren't
 // in `text`; text null: not known (see loadRoomSent); `there`: the server has it.
 // `had`: it got there from this window or another one; `apart`: the base of another
-// window, which the texts before it here weren't part of.
+// window, which the texts before it here weren't part of; `made`: put together here from
+// what another window handed over, and not stored or passed on yet.
 const _ours = new Map();
 function _oursAdd(room, text, sent) {
   if (!_ours.has(room)) _ours.set(room, []);
@@ -17917,16 +17918,16 @@ const tabSync = (() => {
   // unsent text it doesn't know: that's a newer one of another window.
   function stores(room, text) {
     if (!_heard) return true;
-    const there = store.get('cade-room-cache:' + room), had = (t) => (_ours.get(room) || []).some(p => p.text === t);
-    return there == null || !(text === _inHere.text || had(text)) || there === store.get('cade-room-synced:' + room) || had(there);
+    const there = store.get('cade-room-cache:' + room), it = (t) => (_ours.get(room) || []).find(p => p.text === t), old = it(text);
+    return there == null || !(text === _inHere.text || (old && !old.made)) || there === store.get('cade-room-synced:' + room) || !!it(there);
   }
 
   // The open room was changed here (and is stored).
   function postDoc(room, text) {
     const key = room || '__local__', list = _ours.get(key) || [], last = list[list.length - 1];
-    if (last && last.text === text) return;
+    if (last && last.text === text && !last.made) return;
     const keys = _heard ? list.filter(p => p.text != null).map(keyOf) : null, sent = _inHere.room === key && text === _inHere.text;
-    _oursAdd(key, text);
+    _oursAdd(key, text).made = false;
     if (sent) _oursThere(key, text);
     if (sent && last && last.there) return;   // it's from the server
     const was = _heard ? list.filter(p => p.there && p.text != null).map(keyOf) : null;
@@ -17985,11 +17986,13 @@ const tabSync = (() => {
     if (here && base != null && _inHere.text != null && (msg.was || []).includes(_textKey(_inHere.text))) {
       _inHere = { room: msg.room, text: base, sig: msg.sig == null ? null : msg.sig };
     }
-    // The text that's here now stays the last one of them.
-    const last = list[list.length - 1], stays = last && last.text === editor.state.doc.toString() && list.pop();
+    // The text that's here now stays the last one of them. Put together from both, it is one
+    // of them as well: the other window comes to the same one and goes on from there.
+    const now = editor.state.doc.toString(), last = list[list.length - 1], stays = last && last.text === now && list.pop();
     if (base != null && !list.some(p => p.text === base)) _oursAdd(msg.room, base).apart = true;
     if (!stays || stays.text !== msg.text) _oursAdd(msg.room, msg.text);
     if (stays) list.push(stays);
+    else if (now !== msg.text) _oursAdd(msg.room, now).made = true;
     _theirs = msg.text;
     // A text of the server that waits here may be part of what was handed over.
     if (here && syncState.pendingRemoteText != null && _sentArrived(msg.room, syncState.pendingRemoteSig, syncState.pendingRemoteText)) syncState.pendingRemoteText = null;

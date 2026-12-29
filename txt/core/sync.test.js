@@ -532,6 +532,22 @@ test('what is sent is merged from the last text of this device that the server g
   assert.strictEqual(from([['a\nb'], ['a\nc', true]], 'a\nc d'), 'a\nc');
 });
 
+test('two windows that put their texts together at the same moment both know the result', async () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const W = world(seed), r = W.rnd, [[A, X]] = W.living('- one\n- two', 'windows');
+    const types = async (t) => { for (const c of t) { const e = A.cursor; A.type(x => x.slice(0, e) + c + x.slice(e)); A.cursor = e + 1; await W.sleep(30 + r() * 60); } };
+    await W.run((async () => {
+      await W.sleep(2000);
+      A.cursor = 5;
+      await Promise.all([types(' s'), W.sleep(30 + r() * 70).then(() => X.type(t => t + '\n- [link]'))]);      // about when the “s” is typed
+      await W.sleep(200 + r() * 150);
+      await types('34x s35x s36x');
+      await W.sleep(30000);
+    })());
+    for (const t of [A.text, X.text, W.text()]) assert.strictEqual(t, '- one s34x s35x s36x\n- two\n- [link]', 'round ' + seed);
+  }
+});
+
 // ---- nothing at all under the room's name: another database, or a room just deleted elsewhere ----
 test('a room the server has nothing of keeps its text, and that goes up after a while', async () => {
   const W = world(40), [a] = W.start(BASE, true);
