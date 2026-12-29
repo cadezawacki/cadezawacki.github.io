@@ -47,7 +47,7 @@
     brandt: { name: 'Captain-General Ilse Brandt', short: 'Brandt', nation: 'oster', habit: 'revenge', honest: 0.7, said: 'Answers losses with revenge a week later', look: { face: 2, hat: 'tricorne', hair: 0, beard: 0, coat: 2, age: 1, patch: 1 },
       letters: ['I keep a ledger of grudges. Your page has a line about the {lane}.', 'You took from me. The {lane} will square it.', 'Oster pays its debts. Collection begins in the {lane}.'] },
     hesk: { name: 'Admiral Teodor Hesk', short: 'Hesk', nation: 'oster', habit: 'accountant', honest: 0.6, said: 'Answers your average, never your last move', look: { face: 2, hat: 'wig', hair: 2, beard: 0, coat: 1, age: 2, glasses: 1 },
-      letters: ['Over all the weeks so far you favor the {lane}. I have adjusted.', 'On the average you are predictable. The {lane}, by my figures.', 'Averages, Clerk. Yours points at the {lane}.'] },
+      letters: ['Over all the weeks so far you favor the {lane}. I have adjusted.', 'On the average you are predictable. The {lane}, by my figures.', 'Your average points at the {lane}, Clerk. Averages do not lie.'] },
     pennick: { name: 'Admiral Odile Pennick', short: 'Pennick', nation: 'oster', habit: 'miser', honest: 0.8, said: 'Guards grain, raids little', look: { face: 1, hat: 'bonnet', hair: 1, beard: 0, coat: 1, age: 1 },
       letters: ['Raids are expensive. I will be minding grain in the {lane}.', 'I count powder by the grain. Expect little of me in the {lane}, and expect it on time.', 'My clerks tell me a raid costs four crowns before it fires a shot. So: the {lane}, quietly.', 'Spend nothing you cannot see coming back. I shall be economical in the {lane}.'] },
     quist: { name: 'Rear Admiral Pell Quist', short: 'Quist', nation: 'dunmere', habit: 'mirror', honest: 0.5, said: 'Mirrors your orders two weeks late', look: { face: 1, hat: 'bicorne', hair: 0, beard: 2, coat: 1, age: 1 },
@@ -91,7 +91,7 @@
   const B1 = 'salvage sheet', B2 = B1 + ' letter neutral gale', B3 = B2 + ' repair line letters', B4 = B3 + ' insure', B5 = B4 + ' bribe flag', B6 = B5 + ' fog spy';
   const eng = [
     // War 1: the Grain Tithe — escort and raid, salvage, the sheet, frigates, the letter, neutrals, gales
-    { id: 'e1', title: 'The Copy Room', lanes: ['furrow', 'coin', 'pitch'], weeks: 3, fleet: 's3', rivals: [['varga', 's2', 0]], f: '', goals: [{ k: 'net', x: 0 }, { k: 'guard', L: 0, x: 1 }, { k: 'lead', by: 8 }] },
+    { id: 'e1', title: 'The Copy Room', lanes: ['furrow', 'coin', 'pitch'], weeks: 3, fleet: 's3', rivals: [['varga', 's1', 0]], f: '', goals: [{ k: 'net', x: 0 }, { k: 'guard', L: 0, x: 1 }, { k: 'lead', by: 8 }] },
     { id: 'e2', title: 'Wreckers’ Wages', lanes: ['furrow', 'coin', 'pitch'], weeks: 4, fleet: 's3t1', rivals: [['varga', 's3', 0]], f: 'salvage', goals: [{ k: 'salvage', x: 2 }, { k: 'lead' }, { k: 'keep' }] },
     { id: 'e3', title: 'Reading the Paper', lanes: ['chaff', 'coin', 'pitch'], weeks: 4, fleet: 's3t1', rivals: [['sloane', 's3', 0]], f: B1, goals: [{ k: 'reckon', w: 1 }, { k: 'lead' }, { k: 'net', x: 12 }] },
     { id: 'e4', title: 'Two Masts', lanes: ['furrow', 'coin', 'pitch'], weeks: 5, fleet: 's3f1t1', rivals: [['varga', 's3f1', 0]], f: B1, goals: [{ k: 'lead' }, { k: 'prizes', x: 3 }, { k: 'guard', L: 1, x: 2 }] },

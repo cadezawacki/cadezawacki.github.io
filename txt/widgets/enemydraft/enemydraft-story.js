@@ -152,7 +152,42 @@
     ['endS.3', 'nico', 'The war ended because the soldiers stopped, and nobody has managed to start it again. I closed the second ledger and opened a tab.'],
     ['endP.1', 'pruitt', 'The Duke read both ledgers in one night. The Assessor was found trying to buy a boat. The toll is abolished, and Depots Four and Nine are now one office, the Ministry of Supply: a grand name for two people and a clerk.'],
     ['endP.2', 'stoat', 'The levies were returned to both treasuries. I wept. Only a little. Over the numbers.'],
-    ['endP.3', 'nico', 'Mrs. Pruitt and Q.M. argue about everything, all day, at one desk. It’s the most peaceful thing I’ve ever heard.']
+    ['endP.3', 'nico', 'Mrs. Pruitt and Q.M. argue about everything, all day, at one desk. It’s the most peaceful thing I’ve ever heard.'],    // ---- more of the same people
+    ['a1.0', 'nico', 'Q.M., welcome to Depot Nine. The shelf holds tin figures, the ledger holds what they cost, and the ford out front holds two armies who both think we work for them. Everything else I keep in my head. Mind the third step.'],
+    ['a2.0', 'nico', 'I painted the Duchy’s figures blue and the Towns’ red, like the regulations say. You only paint them after they’re sent, so on the shelf they’re all the same gray. I find that restful.'],
+    ['a3a.3', 'ruy', 'Quartermaster, the Towns’ two generals argued so loudly on Miller’s Rise that my own sentries took notes. I enclose the notes. They are mostly about who owns a horse.'],
+    ['a4a.3', 'fenwick', 'The Crown thanks Depot Nine for its cooperation. The collector reports that he was “left standing in a fog for some hours.” The Crown has no view on fog.'],
+    ['a5b.3', 'stoat', 'Item: one jug of cider, returned empty, with the Duchy’s compliments. I did not know the Duchy had compliments. Have them itemized.'],
+    ['b1.0', 'nico', 'The Marches start where the ford goes soft. The depot boat takes us downriver tomorrow. I packed the ledgers, the paint, the clerk, which is me, and the second ledger, which is also me.'],
+    ['b2b.3', 'stoat', 'Requisition No. 13, a postscript. A Duchy swimmer surfaced under our bridge and asked for directions. We gave them. He thanked us and went home. Is this war?'],
+    ['b3a.3', 'nico', 'The rainmaker rained on the Towns’ own snail, which loved it, and on the Towns’ archers, who didn’t. He has asked to be paid in umbrellas.'],
+    ['b4a.4', 'tibo', 'To the cook. The moths took our lantern and then our sergeant’s lunch. If you have a recipe that moths don’t like, I’d be grateful. If you have one they do like, I’d also be grateful.'],
+    ['b4b.3', 'ottilie', 'To the drummer. Moths don’t care for pepper. Neither do sergeants. I’ve enclosed a twist of it. Mind the giant on your road; he’s sweet, but he sits down without looking.'],
+    ['b5.4', 'stoat', 'For your ledger only, as the Marshal says. Yes, he writes to me. He writes about roses. I write back about rates. Neither of us mentions the war. It is the best correspondence I have.'],
+    ['c1.0', 'nico', 'The road into Abbot’s Wood is old and narrow and smells of moss. A monk met the depot cart with a sign: PLEASE WHISPER. We whispered. The cart did not.'],
+    ['c2a.3', 'ruy', 'The fireworks were tremendous, Quartermaster. I have never seen a forest so surprised. The Abbot has written to me. I will frame it, at a safe distance.'],
+    ['c2b.3', 'fenwick', 'The ferry receipts have been recovered, minus a small handling fee taken by the collector from the bandits, which he then paid to himself on the Crown’s behalf. All is in order.'],
+    ['c3a.3', 'abbot', 'The bees have returned to the hives and the honey to the cellar. Both armies left in a hurry, which is the only way to leave bees. Margery slept through it. I envy her daily.'],
+    ['c4a.3', 'nico', 'Q.M., you wrote back to Mrs. Pruitt. I saw the envelope. Three lines, no figures. You never write three lines to anyone. I’m not asking. I’m writing it down.'],
+    ['c4b.3', 'ottilie', 'To the drummer. A bear came through our camp last night and ate everything but the leeks. Even bears won’t eat my leeks. I’m going to have to rethink the leeks.'],
+    ['c5.4', 'tibo', 'To the cook. The wood is still smoking. We marched through it with wet cloths over our faces. Somebody on your side left a pot of soup by the road with a sign: FOR WHOEVER. It was the best soup I ever had. Was it you?'],
+    ['c5.5', 'ottilie', 'To the drummer. Yes.'],
+    ['d1.0', 'nico', 'The Salt Pans are white to the horizon. The light comes from below as well as above. I’ve made the depot a hat out of a requisition form. It says DENIED on the brim.'],
+    ['d2a.3', 'fenwick', 'The Crown notes the use of mirrors to dazzle archers and reminds both parties that light is a Crown resource. A levy on reflections is under consideration.'],
+    ['d2b.3', 'nico', 'The collectors at the booth took a levy from both generals, a levy from the bandits, and then, because the rules said “whoever has most,” a levy from each other. They are still at it.'],
+    ['d3b.3', 'ruy', 'Quartermaster, a Towns cook brought water to my horses under a white cloth. I sent her a medal. She sent it back with a note: “Not a soldier. Wrong medal.” I have commissioned a right one.'],
+    ['d4b.3', 'ruy', 'The turncoats came over to me, then went over to her, then came back. I have decided to admire their consistency. They are the only ones in this war who always know which side they are on: the winning one.'],
+    ['d5.4', 'pruitt', 'Depot Four. I saw the Assessor’s note to you. He sent me one too, with the same words. He doesn’t know which of us to suspect. Let’s keep it that way a little longer.'],
+    ['e1.0', 'nico', 'Kettle Pass. The air is thin and the goats are rude. Jory carried the depot cart up the last switchback by himself, humming. He says the mountains remind him of home, because home is also uphill.'],
+    ['e2a.3', 'stoat', 'The snail in the tarn has been named “the Treasurer” by both armies. I am told it is a compliment. It eats a great deal and does not move. Itemize that.'],
+    ['e3b.3', 'nico', 'The sappers dug under the Kettle Gate all night and came up in the Duchy’s kitchen. Ottilie gave them breakfast. They went back down. Nobody has explained this to the generals.'],
+    ['e4b.3', 'pruitt', 'We found the Assessor’s levy book in the fort’s chimney, half burned. The half that survived is enough. Your clerk read it twice and then went outside for a long time.'],
+    ['e5.4', 'tibo', 'To the cook. We’re going down to the lake. If there’s one more battle, I’ll play the right ending this time, for you. If there isn’t, I’ll play the wrong one, and we’ll know what it means.'],
+    ['f1.0', 'nico', 'Lake Osk is flat and gray and very large. The palace looks like a wedding cake that has been rained on. The Duke has a sand table in his hall, bigger than ours. Q.M. looked at it the way the Marshal looks at hills.'],
+    ['f2a.3', 'pruitt', 'The Duke asked me at supper which side I favor. I said the one that stops first. He laughed for a while, then stopped, then looked at me, then at his Assessor.'],
+    ['f2b.3', 'jory', 'Jory and Bram here. We sat on the ice at the fair and it didn’t break, because we’re careful now. A child asked which army we’re in. We said the one with soup.'],
+    ['f3a.3', 'fenwick', 'To Depot Nine. I should like to discuss an arrangement. Every war ends, but a levy need not. There would be a percentage. I await your reply.'],
+    ['f3a.4', 'nico', 'Q.M. replied to the Assessor with one line. I read it upside down from across the desk. It said: “Item: no.”']
   ];
   const letters = {};
   L.forEach(x => { letters[x[0]] = { from: x[1], text: x[2] }; });
@@ -226,18 +261,18 @@
     fP:  ['Two Depots', 'both', 'taxman bandit oldgen younggen herald mirror knight cook archer xbow spear swords', 'road river+bridge1 road meadow road river', 'clear', { ending: 'two', need: 'pruitt', rival: true, rivalName: 'Assessor Fenwick', goal: { k: 'quick', n: 40 }, boost: { hp: 1.05 } }]
   };
   // letters before and after each battle
-  const PRE = { a1: ['a1.1', 'a1.2'], a2: ['a2.1', 'a2.2'], a3a: ['a3a.1'], a3b: ['a3b.1'], a4a: ['a4a.1'], a4b: ['a4b.1'], a5a: ['a5a.1', 'a5a.2'], a5b: ['a5b.1'], a6: ['a6.1', 'a6.2'],
-    b1: ['b1.1', 'b1.2'], b2a: ['b2a.1'], b2b: ['b2b.1'], b3a: ['b3a.1'], b3b: ['b3b.1', 'b3b.2'], b4a: ['b4a.1', 'b4a.2'], b4b: ['b4b.1'], b5: ['b5.1', 'b5.2'],
-    c1: ['c1.1'], c2a: ['c2a.1'], c2b: ['c2b.1'], c3a: ['c3a.1'], c3b: ['c3b.1', 'c3b.2'], c4a: ['c4a.1'], c4b: ['c4b.1'], c5: ['c5.1', 'c5.2'],
-    d1: ['d1.1', 'd1.2'], d2a: ['d2a.1'], d2b: ['d2b.1'], d3a: ['d3a.1', 'd3a.2'], d3b: ['d3b.1'], d4a: ['d4a.1', 'd4a.2'], d4b: ['d4b.1'], d5: ['d5.1', 'd5.2'],
-    e1: ['e1.1'], e2a: ['e2a.1'], e2b: ['e2b.1'], e3a: ['e3a.1', 'e3a.2'], e3b: ['e3b.1'], e4a: ['e4a.1'], e4b: ['e4b.1'], e5: ['e5.1', 'e5.2'],
-    f1: ['f1.1', 'f1.2'], f2a: ['f2a.1'], f2b: ['f2b.1'], f3a: ['f3a.1'], f3b: ['f3b.1'], fD: ['fD.1'], fT: ['fT.1'], fE: ['fE.1'], fS: ['fS.1'], fP: ['fP.1'] };
-  const POST = { a1: ['a1.3'], a2: ['a2.3'], a3a: ['a3a.2'], a3b: ['a3b.2'], a4a: ['a4a.2'], a4b: ['a4b.2'], a5a: ['a5a.3'], a5b: ['a5b.2'], a6: ['a6.3', 'a6.4'],
-    b1: ['b1.3'], b2a: ['b2a.2'], b2b: ['b2b.2'], b3a: ['b3a.2'], b3b: ['b3b.3'], b4a: ['b4a.3'], b4b: ['b4b.2'], b5: ['b5.3'],
-    c1: ['c1.2'], c2a: ['c2a.2'], c2b: ['c2b.2'], c3a: ['c3a.2'], c3b: ['c3b.3'], c4a: ['c4a.2'], c4b: ['c4b.2'], c5: ['c5.3'],
-    d1: ['d1.3'], d2a: ['d2a.2'], d2b: ['d2b.2'], d3a: ['d3a.3'], d3b: ['d3b.2'], d4a: ['d4a.3'], d4b: ['d4b.2'], d5: ['d5.3'],
-    e1: ['e1.2'], e2a: ['e2a.2'], e2b: ['e2b.2'], e3a: ['e3a.3'], e3b: ['e3b.2'], e4a: ['e4a.2'], e4b: ['e4b.2'], e5: ['e5.3'],
-    f1: ['f1.3'], f2a: ['f2a.2'], f2b: ['f2b.2'], f3a: ['f3a.2'], f3b: ['f3b.2'] };
+  const PRE = { a1: ['a1.0', 'a1.1', 'a1.2'], a2: ['a2.0', 'a2.1', 'a2.2'], a3a: ['a3a.1'], a3b: ['a3b.1'], a4a: ['a4a.1'], a4b: ['a4b.1'], a5a: ['a5a.1', 'a5a.2'], a5b: ['a5b.1'], a6: ['a6.1', 'a6.2'],
+    b1: ['b1.0', 'b1.1', 'b1.2'], b2a: ['b2a.1'], b2b: ['b2b.1'], b3a: ['b3a.1'], b3b: ['b3b.1', 'b3b.2'], b4a: ['b4a.1', 'b4a.2'], b4b: ['b4b.1'], b5: ['b5.1', 'b5.2'],
+    c1: ['c1.0', 'c1.1'], c2a: ['c2a.1'], c2b: ['c2b.1'], c3a: ['c3a.1'], c3b: ['c3b.1', 'c3b.2'], c4a: ['c4a.1'], c4b: ['c4b.1'], c5: ['c5.1', 'c5.2'],
+    d1: ['d1.0', 'd1.1', 'd1.2'], d2a: ['d2a.1'], d2b: ['d2b.1'], d3a: ['d3a.1', 'd3a.2'], d3b: ['d3b.1'], d4a: ['d4a.1', 'd4a.2'], d4b: ['d4b.1'], d5: ['d5.1', 'd5.2'],
+    e1: ['e1.0', 'e1.1'], e2a: ['e2a.1'], e2b: ['e2b.1'], e3a: ['e3a.1', 'e3a.2'], e3b: ['e3b.1'], e4a: ['e4a.1'], e4b: ['e4b.1'], e5: ['e5.1', 'e5.2'],
+    f1: ['f1.0', 'f1.1', 'f1.2'], f2a: ['f2a.1'], f2b: ['f2b.1'], f3a: ['f3a.1'], f3b: ['f3b.1'], fD: ['fD.1'], fT: ['fT.1'], fE: ['fE.1'], fS: ['fS.1'], fP: ['fP.1'] };
+  const POST = { a1: ['a1.3'], a2: ['a2.3'], a3a: ['a3a.2', 'a3a.3'], a3b: ['a3b.2'], a4a: ['a4a.2', 'a4a.3'], a4b: ['a4b.2'], a5a: ['a5a.3'], a5b: ['a5b.2', 'a5b.3'], a6: ['a6.3', 'a6.4'],
+    b1: ['b1.3'], b2a: ['b2a.2'], b2b: ['b2b.2', 'b2b.3'], b3a: ['b3a.2', 'b3a.3'], b3b: ['b3b.3'], b4a: ['b4a.3', 'b4a.4'], b4b: ['b4b.2', 'b4b.3'], b5: ['b5.3', 'b5.4'],
+    c1: ['c1.2'], c2a: ['c2a.2', 'c2a.3'], c2b: ['c2b.2', 'c2b.3'], c3a: ['c3a.2', 'c3a.3'], c3b: ['c3b.3'], c4a: ['c4a.2', 'c4a.3'], c4b: ['c4b.2', 'c4b.3'], c5: ['c5.3', 'c5.4', 'c5.5'],
+    d1: ['d1.3'], d2a: ['d2a.2', 'd2a.3'], d2b: ['d2b.2', 'd2b.3'], d3a: ['d3a.3'], d3b: ['d3b.2', 'd3b.3'], d4a: ['d4a.3'], d4b: ['d4b.2', 'd4b.3'], d5: ['d5.3', 'd5.4'],
+    e1: ['e1.2'], e2a: ['e2a.2', 'e2a.3'], e2b: ['e2b.2'], e3a: ['e3a.3'], e3b: ['e3b.2', 'e3b.3'], e4a: ['e4a.2'], e4b: ['e4b.2', 'e4b.3'], e5: ['e5.3', 'e5.4'],
+    f1: ['f1.3'], f2a: ['f2a.2', 'f2a.3'], f2b: ['f2b.2', 'f2b.3'], f3a: ['f3a.2', 'f3a.3', 'f3a.4'], f3b: ['f3b.2'] };
   const endings = {
     duchy: { name: 'The Duchy’s Parade', line: 'The war ended with a parade. Most people remember the parade.', letters: ['endD.1', 'endD.2', 'endD.3'] },
     towns: { name: 'The Towns’ Accounts', line: 'The war ended in a ledger, balanced to the penny.', letters: ['endT.1', 'endT.2', 'endT.3'] },

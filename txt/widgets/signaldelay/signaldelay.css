@@ -3,7 +3,8 @@
 .signaldelay .sd-tapebox { flex: none; height: 78px; }
 .signaldelay .sd-cambox { flex: none; position: relative; aspect-ratio: 2.6; max-height: 27%; cursor: zoom-in; }
 .signaldelay .sd-mapbox { flex: 1 1 0; min-height: 120px; position: relative; }
-.signaldelay .sd-tapebox canvas, .signaldelay .sd-cambox canvas, .signaldelay .sd-mapbox canvas { display: block; width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .25); }
+.signaldelay .sd-tapebox, .signaldelay .sd-cambox, .signaldelay .sd-mapbox { position: relative; }
+.signaldelay .sd-tapebox canvas, .signaldelay .sd-cambox canvas, .signaldelay .sd-mapbox canvas { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .25); }
 .signaldelay .sd-cap { position: absolute; left: 8px; right: 8px; bottom: 6px; font: 600 12px/1.3 ui-monospace, Menlo, monospace; color: #ebe8dc; background: rgba(0, 0, 0, .55); padding: 3px 6px; border-radius: 5px; pointer-events: none; }
 .signaldelay .sd-info { position: absolute; left: 10px; right: 10px; bottom: 6px; font: 600 12px/1.3 ui-monospace, Menlo, monospace; color: #d9ddcc; pointer-events: none; text-align: center; min-height: 15px; }
 .signaldelay.sd-big .sd-info, .signaldelay.sd-big .sd-cap { font-size: 14px; }
@@ -21,15 +22,33 @@
 .signaldelay.sd-left .sd-bar { flex-direction: row-reverse; }
 
 /* wide: the map on the left, the desk beside it */
-.signaldelay.ck-wide { display: grid; grid-template-columns: minmax(0, 1fr) min(420px, 42%); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 6px 10px; }
+.signaldelay .sd-feed { display: none; }
+.signaldelay.ck-wide { display: grid; grid-template-columns: minmax(0, 1fr) min(420px, 42%); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 6px 10px; min-height: 0; }
 .signaldelay.ck-wide .sd-mapbox { grid-column: 1; grid-row: 1 / span 5; min-height: 0; }
 .signaldelay.ck-wide .sd-tapebox { grid-column: 2; grid-row: 1; }
 .signaldelay.ck-wide .sd-cambox { grid-column: 2; grid-row: 2; max-height: none; }
+.signaldelay.ck-wide .sd-feed { display: block; grid-column: 2; grid-row: 3; min-height: 0; overflow: hidden; padding: 8px 12px; border-radius: 10px; background: #0c110f; color: #b9bfae; font: 500 12px/1.55 ui-monospace, Menlo, monospace; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.signaldelay .sd-feed p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.signaldelay .sd-feed b { color: #d9ddcc; display: inline-block; min-width: 46px; }
+.signaldelay .sd-feed i { font-style: normal; color: #7d8578; }
+.signaldelay .sd-feed .sd-lost { color: #ee6a5b; }
+.signaldelay .sd-feed .sd-won { color: #8fd18a; }
+.signaldelay .sd-fh { font-weight: 700; letter-spacing: .08em; color: #7d8578; font-size: 11px; margin-bottom: 4px; }
+.signaldelay.sd-big .sd-feed { font-size: 14px; }
 .signaldelay.ck-wide .sd-q { grid-column: 2; grid-row: 4; }
 .signaldelay.ck-wide .sd-bar { grid-column: 2; grid-row: 5; }
-.signaldelay.ck-low:not(.ck-wide) .sd-tapebox { height: 66px; }
-.signaldelay.ck-low:not(.ck-wide) .sd-cambox { aspect-ratio: 3.4; }
-.signaldelay.ck-low.ck-wide .sd-cambox { aspect-ratio: 3; }
+.signaldelay.ck-low:not(.ck-wide) .sd-tapebox { height: 64px; }
+.signaldelay.ck-low:not(.ck-wide) .sd-cambox { aspect-ratio: 3.6; }
+.signaldelay.ck-low.ck-wide { gap: 4px 8px; }
+.signaldelay.ck-low.ck-wide .sd-tapebox { height: 62px; }
+.signaldelay.ck-low.ck-wide .sd-cambox { aspect-ratio: 3.4; }
+.signaldelay.ck-low.ck-wide .sd-feed { display: none; }
+.signaldelay.ck-low.ck-wide .sd-q { height: 40px; }
+@media (max-height: 640px) {
+  .signaldelay:not(.ck-wide) .sd-tapebox { height: 64px; }
+  .signaldelay:not(.ck-wide) .sd-cambox { aspect-ratio: 3.4; }
+  .signaldelay:not(.ck-wide) .sd-q { height: 40px; }
+}
 .signaldelay.sd-big .sd-tapebox { height: 90px; }
 
 /* story cards: a printout from the desk */
@@ -77,3 +96,8 @@
 .sd-mm { text-align: center; font-size: 13px; color: var(--text-muted); }
 .sd-prog { display: grid; gap: 8px; }
 .sd-prog .ck-k { margin-top: 4px; }
+.sd-set .sd-row > .ck-switch { width: 100%; }
+.sd-set .sd-segrow { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 0; }
+.sd-set .sd-lab { font-size: 14px; color: var(--text); }
+.sd-set .sd-segrow .ck-seg { width: 100%; }
+.sd-set .sd-segrow .ck-seg button { flex: 1; }

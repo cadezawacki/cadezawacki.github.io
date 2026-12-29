@@ -206,8 +206,11 @@
   const keeperOn = W => (W.L.order || W.L.only) && W.L.pens.length;
 
   // ---- one step of the rules. I: { go: {x, y} | null, stick: {x, y} (length 0 … 1) | null, lie, bark, whistle }
+  const okXY = p => p && typeof p === 'object' && Number.isFinite(p.x) && Number.isFinite(p.y);
+  const WH = ['away', 'come', 'walk', 'lie'];
   function step(W, I) {
-    I = I || {};
+    I = I && typeof I === 'object' ? I : {};
+    if (I.go && !okXY(I.go) || I.stick && !okXY(I.stick) || I.whistle && !WH.includes(I.whistle)) I = { go: okXY(I.go) ? I.go : null, stick: okXY(I.stick) ? I.stick : null, lie: I.lie, bark: I.bark, whistle: WH.includes(I.whistle) ? I.whistle : null };
     const L = W.L, D = W.D, d = W.dog;
     W.ev.length = 0;
     if (W.done || W.fail) return W;
@@ -482,7 +485,8 @@
       else {
         if (cn) {
           cx /= cn; cy /= cn; vx /= cn; vy /= cn;
-          const dx = cx - a.x, dy = cy - a.y, q = hyp(dx, dy) || 1, wc = (0.22 + 1.1 * Math.min(1, P * 2.2) * (1 - panic)) * Math.min(1, q / 3);
+          const dx = cx - a.x, dy = cy - a.y, q = hyp(dx, dy) || 1, fm = hyp(fx, fy), opp = fm > 0.05 ? (dx * fx + dy * fy) / (q * fm) : 0;
+          const wc = (0.22 + 1.1 * Math.min(1, P * 2.2) * (1 - panic)) * Math.min(1, q / 3) * (opp < 0 ? 1 + 0.75 * opp : 1);   // the others, unless they lie toward the dog
           tx += dx / q * wc; ty += dy / q * wc;
           const fv = hyp(vx, vy);
           if (fv > 0.4) { const wa = 0.35 + 0.4 * Math.min(1, P * 2); tx += vx / fv * wa * Math.min(1, fv / 2); ty += vy / fv * wa * Math.min(1, fv / 2); }
@@ -502,7 +506,7 @@
         // hide in the bracken when upset
         if (a.s > 0.32 && a.pen < 0 && !inBr && L.bracken.length) { const b = nearest(L.bracken, a.x, a.y); if (b && b.d < b.c.r + 9) { const dx = b.c.x - a.x, dy = b.c.y - a.y, q = hyp(dx, dy) || 1; tx += dx / q * 0.9; ty += dy / q * 0.9; } }
         // shade on a hot day
-        if (L.hot && P < 0.1 && a.pen < 0 && L.trees.length) { const b = nearest(L.trees, a.x, a.y), sh = b && { x: b.c.x + b.c.c * 1.1, y: b.c.y + b.c.c * 0.65 }; if (b && hyp(a.x - sh.x, a.y - sh.y) > b.c.c * 0.8 && b.d < 26) { const sx2 = sh.x - a.x, sy2 = sh.y - a.y, q = hyp(sx2, sy2) || 1; tx += sx2 / q * 0.7; ty += sy2 / q * 0.7; } }
+        if (L.hot && P < 0.1 && a.pen < 0 && cn < 5 && L.trees.length) { const b = nearest(L.trees, a.x, a.y), sh = b && { x: b.c.x + b.c.c * 1.1, y: b.c.y + b.c.c * 0.65 }; if (b && hyp(a.x - sh.x, a.y - sh.y) > b.c.c * 0.8 && b.d < 20) { const sx2 = sh.x - a.x, sy2 = sh.y - a.y, q = hyp(sx2, sy2) || 1; tx += sx2 / q * 0.5; ty += sy2 / q * 0.5; } }
         // number 41 goes to the old kiln when nobody watches
         if (a.stray && L.kiln && a.pen < 0 && P < 0.05 && hyp(d.x - a.x, d.y - a.y) > 16) { const dx = L.kiln.x - a.x, dy = L.kiln.y - a.y, q = hyp(dx, dy) || 1; if (q > 2.5) { tx += dx / q * 1.4; ty += dy / q * 1.4; } }
         // the water frightens them: away from the banks, except at a bridge
@@ -510,7 +514,8 @@
         // at a gate they file in rather than pile up on the posts
         if (a.pen < 0 && P > 0.05) for (let k = 0; k < L.pens.length; k++) {
           const p = L.pens[k], g = p.gate, gx = g.x - a.x, gy = g.y - a.y, q = hyp(gx, gy);
-          if (q < 6 && q > 0.3 && (a.x - g.x) * p.nx + (a.y - g.y) * p.ny > 0 && -(tx * p.nx + ty * p.ny) > 0.05 && !(k === 0 && keep && !welcome(W, a))) { tx += gx / q * 1.1; ty += gy / q * 1.1; }
+          const along = (a.x - g.x) * p.nx + (a.y - g.y) * p.ny, side = Math.abs((a.x - g.x) * p.ny - (a.y - g.y) * p.nx);
+          if (q < 6 && q > 0.3 && along > 0 && side < along * 1.2 + p.gw / 2 && -(tx * p.nx + ty * p.ny) > 0.05 && !(k === 0 && keep && !welcome(W, a))) { tx += gx / q * 1.1; ty += gy / q * 1.1; }
         }
         // grazing: a few slow steps now and then
         a.wt -= DT;
@@ -655,7 +660,7 @@
     if (M.anchor && behind.some(a => hyp(a.x - M.anchor.x, a.y - M.anchor.y) < 10)) { mx = M.anchor.x; my = M.anchor.y; }     // stay with the bunch already in hand
     let core = behind.filter(a => hyp(a.x - mx, a.y - my) < 14); if (!core.length) core = behind;
     let cx = 0, cy = 0; core.forEach(a => { cx += a.x; cy += a.y; }); cx /= core.length; cy /= core.length;
-    M.anchor = { x: cx, y: cy }; M.dbg = [cx, cy, core.length, behind.length, lag];
+    M.anchor = { x: cx, y: cy };
     let far = null, fd = 0; behind.forEach(a => { const q = hyp(a.x - cx, a.y - cy); if (q > fd) { fd = q; far = a; } });
     if (far && fd > Math.sqrt(core.length) * 1.1 + 8) {            // more than one bunch out: fetch the nearest one, and keep at it
       const out = behind.filter(a => hyp(a.x - cx, a.y - cy) > Math.sqrt(core.length) * 1.1 + 8);
@@ -682,7 +687,8 @@
     }
     if (far && fd > spread + 6 && !(far.hid && L.bot.skipHid)) {
       // fetch the one that is out: from beyond it, toward the others
-      const ox = far.x - cx, oy = far.y - cy, q = hyp(ox, oy) || 1;
+      const toC = sheepWay(L, M.fw || (M.fw = {}), far.x, far.y, { x: cx, y: cy });     // around water and walls, if need be
+      const ox = far.x - toC.x, oy = far.y - toC.y, q = hyp(ox, oy) || 1;
       P = { x: far.x + ox / q * R * 0.7, y: far.y + oy / q * R * 0.7 }; close = hyp(d.x - far.x, d.y - far.y) < R * 1.1;
       if (far.hid && hyp(d.x - far.x, d.y - far.y) < R) P = { x: far.x + ox / q * 1.5, y: far.y + oy / q * 1.5 };
     } else {
@@ -698,9 +704,13 @@
     const angle = Math.acos(clamp((dcx * pcx + dcy * pcy) / (dq * pq), -1, 1));
     let goal = P;
     if (angle > 0.9 && dq < R * 1.6 + spread) {
-      const side = dcx * pcy - dcy * pcx > 0 ? 1 : -1, a0 = Math.atan2(dcy, dcx) + side * 0.8, rr = Math.max(R * 1.25 + spread, dq);
-      const g2 = { x: clamp(cx + Math.cos(a0) * rr, 1, L.w - 1), y: clamp(cy + Math.sin(a0) * rr, 1, L.h - 1) };
-      if (!wallBetween(L, cx, cy, g2.x, g2.y)) goal = g2;
+      // around the short way, unless that way runs into the edge of the field or a wall: then the long way
+      const rr = Math.max(R * 1.25 + spread, dq), sd0 = dcx * pcy - dcy * pcx > 0 ? 1 : -1;
+      for (const side of [sd0, -sd0]) {
+        const a0 = Math.atan2(dcy, dcx) + side * 0.8, ux2 = cx + Math.cos(a0) * rr, uy2 = cy + Math.sin(a0) * rr;
+        const g2 = { x: clamp(ux2, 1, L.w - 1), y: clamp(uy2, 1, L.h - 1) };
+        if (hyp(g2.x - ux2, g2.y - uy2) < rr * 0.5 && !wallBetween(L, cx, cy, g2.x, g2.y)) { goal = g2; break; }
+      }
     }
     const nav = route(W, M, d, goal);
     const gd = hyp(nav.x - d.x, nav.y - d.y);
@@ -750,7 +760,7 @@
       for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
         const px = x + 0.5, py = y + 0.5;
         let bad = false;
-        for (const w of L.walls) if (segNear(px, py, w.ax, w.ay, w.bx, w.by).d < 0.8) { bad = true; break; }
+        for (const w of L.walls) if (segNear(px, py, w.ax, w.ay, w.bx, w.by).d < 0.55) { bad = true; break; }
         if (!bad && (inC(L.trees, px, py, 0.4) || inC(L.rocks, px, py, 0.4) || inC(L.ponds, px, py, 0.3) || waterAt(L, px, py, 0.2))) bad = true;
         L.gridS[y * cw + x] = bad ? 1 : 0;
       }
@@ -798,7 +808,7 @@
     const hk = [], hv = [];
     const push = (k, v) => { let i = hk.length; hk.push(k); hv.push(v); while (i) { const p = (i - 1) >> 1; if (hk[p] <= hk[i]) break; { const t1 = hk[p]; hk[p] = hk[i]; hk[i] = t1; const t2 = hv[p]; hv[p] = hv[i]; hv[i] = t2; } i = p; } };
     const pop = () => { const v = hv[0], lk = hk.pop(), lv = hv.pop(); if (hk.length) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < hk.length && hk[l] < hk[m]) m = l; if (r < hk.length && hk[r] < hk[m]) m = r; if (m === i) break; { const t1 = hk[m]; hk[m] = hk[i]; hk[i] = t1; const t2 = hv[m]; hv[m] = hv[i]; hv[i] = t2; } i = m; } } return v; };
-    g[idx(sx, sy)] = 0; push(0, idx(sx, sy));
+    const s0 = idx(sx, sy); g[s0] = 0; push(0, s0);
     let found = -1;
     while (hk.length) {
       const cur = pop();
@@ -810,6 +820,7 @@
         if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
         const ni = idx(nx, ny); if (G[ni] && !(nx === ex && ny === ey)) continue;
         if (k > 3 && (G[idx(nx, y)] || G[idx(x, ny)])) continue;
+        if (cur === s0 && wallCross(L, from.x, from.y, (nx + 0.5) * S2, (ny + 0.5) * S2)) continue;   // not out of a wall cell through the wall
         const ng = g[cur] + (k > 3 ? 1.414 : 1);
         if (ng < g[ni]) { g[ni] = ng; came[ni] = cur; push(ng + hyp(ex - nx, ey - ny), ni); }
       }
@@ -842,13 +853,16 @@
     for (let i = 0; i < 2 + r.int(4); i++) def.trees.push([w * (0.1 + r() * 0.8), h * (0.25 + r() * 0.6), 1.6 + r() * 1.4]);
     if (lv > 2 && r() < 0.6) for (let i = 0; i < 1 + r.int(3); i++) def.mud.push([w * (0.15 + r() * 0.7), h * (0.3 + r() * 0.5), 2.5 + r() * 3]);
     if (lv > 4 && r() < 0.5) for (let i = 0; i < 1 + r.int(2); i++) def.bracken.push([w * (0.1 + r() * 0.8), h * (0.3 + r() * 0.5), 3 + r() * 3]);
-    if (lv > 3 && r() < 0.45) { const y = h * (0.5 + r() * 0.15), gap = w * (0.3 + r() * 0.4); def.hedges = [[0, y, gap - 3.5, y], [gap + 3.5, y, w, y]]; def.via = [[gap, y + 5], [gap, y - 5]]; }
+    if (lv > 3 && r() < 0.45) {   // a hedge across, with one gap, between the pen and every flock
+      const top = pen.y + pen.h + 14, lo = Math.min(...def.flock.map(f => f.y - f.r)) - 5;
+      if (lo - top > 3) { const y = top + r() * (lo - top), gap = w * (0.3 + r() * 0.4); def.hedges = [[0, y, gap - 3.5, y], [gap + 3.5, y, w, y]]; def.via = [[gap, y + 5], [gap, y - 5]]; def.gapAt = [gap, y]; }
+    }
     if (lv > 5 && r() < 0.3) def.wind = [r() - 0.5, r() - 0.5];
     if (lv > 6 && r() < 0.25) def.fog = true;
     def.need = lv > 2 && r() < 0.5 ? 'marked' : 'all';
     if (lv > 7 && r() < 0.3) { def.need = 'marked'; def.order = true; }
     // keep the field clear of things lying in a flock or on the pen
-    const pr = [pen.x - 4, pen.y - 4, pen.x + pen.w + 4, pen.y + pen.h + 4], off = c => !(c[0] > pr[0] - c[2] && c[0] < pr[2] + c[2] && c[1] > pr[1] - c[2] && c[1] < pr[3] + c[2]) && def.flock.every(f => hyp(c[0] - f.x, c[1] - f.y) > f.r + c[2] + 2) && hyp(c[0] - def.dog[0], c[1] - def.dog[1]) > c[2] + 2;
+    const pr = [pen.x - 4, pen.y - 4, pen.x + pen.w + 4, pen.y + pen.h + 4], off = c => !(c[0] > pr[0] - c[2] && c[0] < pr[2] + c[2] && c[1] > pr[1] - c[2] && c[1] < pr[3] + c[2]) && def.flock.every(f => hyp(c[0] - f.x, c[1] - f.y) > f.r + c[2] + 2) && hyp(c[0] - def.dog[0], c[1] - def.dog[1]) > c[2] + 2 && !(def.gapAt && hyp(c[0] - def.gapAt[0], c[1] - def.gapAt[1]) < c[2] + 6) && !(def.hedges && Math.abs(c[1] - def.hedges[0][1]) < c[2] + 1);
     def.trees = def.trees.filter(off); def.mud = def.mud.filter(off); def.bracken = def.bracken.filter(off);
     return def;
   }
@@ -1056,17 +1070,22 @@
     // ---- a field begins
     function begin(def, m, snap) {
       F.unsheet();
-      const L = compile(def), W = create(L, { diff: P.diff, seed: m === 'daily' ? def.daily : m === 'gather' ? 'g' + (run && run.gr ? run.gr.round : 1) : 'p' });
-      run = { mode: m, def, L, W, prev: null, over: false, gr: m === 'gather' ? (snap && snap.gr) || { round: 1, run: K.uid(), total: 0 } : null };
+      const gr = m === 'gather' ? (snap && snap.gr) || { round: 1, run: K.uid(), total: 0 } : null;
+      const L = compile(def), W = create(L, { diff: P.diff, seed: m === 'daily' ? def.daily : m === 'gather' ? 'g' + gr.round : 'p' });
+      run = { mode: m, def, L, W, prev: null, over: false, gr, hold: false };
       if (snap && snap.W) restore(W, snap.W);
       P.set('mode', m);
       finger = stick = null; oneShot = {}; acc = 0; fx.length = 0; cam.set = false;
       bg = null; layout();
       setupBar(); hud();
-      coachQ = (L.coach || []).slice(); coachI = 0; coachNext();
+      coachQ = (L.coach || []).slice(); coachI = 0;
       F.say(L.name || 'A field');
       Lp.start(); synthA.ambience(true);
       save();
+      // the story before a field, the first time
+      const pre = m === 'story' && !(snap && snap.W) ? (STORY.before[def.key] || []).filter(sc => !D.state.read[sc.id]) : [];
+      if (pre.length) { run.hold = true; const r0 = run; scenes(pre.slice(), () => { if (run !== r0) return; run.hold = false; acc = 0; coachNext(); Lp.start(); }); }
+      else coachNext();
     }
     function startStory(id) { if (!unlocked(id)) id = D.state.at || FIELDS.list[0].id; begin(defOf(id), 'story'); }
     function startMode(m) {
@@ -1172,7 +1191,7 @@
     function frame(dt, t) {
       if (!run) { Lp.stop(); return; }
       const W = run.W;
-      if (!run.over) {
+      if (!run.over && !run.hold) {
         acc += dt; let n = 0;
         while (acc >= DT && n < 4) {
           run.prev = keepPrev(W, run.prev);
@@ -1784,12 +1803,12 @@
     }
     // story between the fields, then the next one
     function afterField(id, W) {
-      const list = (STORY.after[id] || []).slice();
       const def = defOf(id);
+      const list = (STORY.after[def.key] || []).filter(sc => !D.state.read[sc.id]);
       const go = () => {
         const i = idx(id);
         if (def.finale) { endings(def, W); return; }
-        if (def.choiceAfter) { choose(); return; }
+        if (def.choiceAfter) { if (D.state.choice) startStory(FIELDS.list.find(f => f.finale === D.state.choice).id); else choose(); return; }
         const nx = FIELDS.list[i + 1];
         if (nx && !nx.finale) startStory(nx.id); else fieldsSheet();
       };
@@ -1853,7 +1872,7 @@
       hills.forEach((hh, j) => { g.fillStyle = time === 'night' ? K.mix(hh[1], '#1c2440', 0.6) : time === 'fog' ? K.mix(hh[1], '#e0e4e3', 0.55 - j * 0.1) : hh[1]; g.beginPath(); g.moveTo(0, h); const base = h * hh[0], amp = h * (0.1 - j * 0.015), ph = r() * 6; for (let x = 0; x <= w; x += 8) g.lineTo(x, base - Math.sin(x / w * (2 + j) + ph) * amp - Math.sin(x / 37 + ph) * 3); g.lineTo(w, h); g.fill(); });
       // the farm, a city, a showground
       const ink = time === 'night' ? '#0d1226' : '#3b3a33';
-      if (what === 'farm' || what === 'kiln' || what === 'gate') {
+      if (what === 'farm' || what === 'kiln' || what === 'gate' || what === 'snow') {
         const x = w * 0.62, y = h * 0.66; g.fillStyle = time === 'night' ? '#2c2f45' : '#e9e1cf'; g.fillRect(x, y - 16, 34, 16); g.fillStyle = ink; g.beginPath(); g.moveTo(x - 3, y - 15); g.lineTo(x + 17, y - 28); g.lineTo(x + 37, y - 15); g.fill(); g.fillRect(x + 25, y - 30, 4, 8);
         g.fillStyle = time === 'night' ? '#f2c46a' : '#5a5a52'; g.fillRect(x + 6, y - 11, 5, 5); g.fillRect(x + 22, y - 11, 5, 5);
       }
@@ -1863,7 +1882,7 @@
       if (what === 'snow' || season === 'snow') { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(r() * w, r() * h, 1 + r(), 0, 7); g.fill(); } }
       // the dog, small, looking out
       const dx = w * 0.4, dy = h * 0.86; g.fillStyle = ink; g.beginPath(); g.ellipse(dx, dy - 7, 10, 5, 0, 0, 7); g.fill(); g.beginPath(); g.arc(dx + 10, dy - 12, 4.5, 0, 7); g.fill(); g.beginPath(); g.moveTo(dx + 8, dy - 15); g.lineTo(dx + 9, dy - 21); g.lineTo(dx + 12, dy - 15); g.fill(); g.fillRect(dx - 8, dy - 5, 2.4, 6); g.fillRect(dx + 5, dy - 5, 2.4, 6); g.lineWidth = 2.4; g.strokeStyle = ink; g.beginPath(); g.moveTo(dx - 9, dy - 8); g.quadraticCurveTo(dx - 15, dy - 12, dx - 17, dy - 6); g.stroke();
-      if (what === 'farm' || what === 'gate' || what === 'show') { for (let i = 0; i < 5; i++) { const sx = w * (0.08 + i * 0.07), sy = h * (0.82 + (i % 2) * 0.05); g.fillStyle = '#f3ecdc'; g.beginPath(); g.ellipse(sx, sy, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#2b2621'; g.beginPath(); g.arc(sx + 6, sy - 1, 2, 0, 7); g.fill(); } }
+      if (what === 'farm' || what === 'gate' || what === 'show' || what === 'snow') { for (let i = 0; i < 5; i++) { const sx = w * (0.08 + i * 0.07), sy = h * (0.82 + (i % 2) * 0.05); g.fillStyle = '#f3ecdc'; g.beginPath(); g.ellipse(sx, sy, 6, 4, 0, 0, 7); g.fill(); g.fillStyle = '#2b2621'; g.beginPath(); g.arc(sx + 6, sy - 1, 2, 0, 7); g.fill(); } }
     }
 
     // =========================================================================

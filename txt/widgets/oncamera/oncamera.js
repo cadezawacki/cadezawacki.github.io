@@ -982,7 +982,7 @@
       F.sheet({ title: 'Letters and journal', node, full: true });
       function fill(v) {
         if (v === 'mail') body.innerHTML = got.length ? got.map(k => { const l = ST.letters[k]; return '<article class="oc-letter' + (k === first ? ' new' : '') + '"><h4>' + K.esc(l.from) + '</h4>' + l.text.map(p => '<p>' + K.esc(p) + '</p>').join('') + '</article>'; }).join('') : '<div class="ck-empty">' + K.esc(ST.noMail) + '</div>';
-        else if (v === 'dot') body.innerHTML = ST.journal(D.state, LIB.EV).map(p => '<article class="oc-letter"><h4>' + K.esc(p[0]) + '</h4><p>' + K.esc(p[1]) + '</p></article>').join('');
+        else if (v === 'dot') body.innerHTML = ST.journal(D.state, LIB.EV, id => { try { const S = build(EVS().find(e => e.id === id), 0, 1); return S.clue ? S.clue.note : ''; } catch (e) { return ''; } }).map(p => '<article class="oc-letter"><h4>' + K.esc(p[0]) + '</h4><p>' + K.esc(p[1]) + '</p></article>').join('');
         else body.innerHTML = ST.notes(D.state, LIB.EV).map(p => '<article class="oc-letter"><h4>' + K.esc(p[0]) + '</h4><p>' + K.esc(p[1]) + '</p></article>').join('');
         const n = body.querySelector('.new'); if (n) n.scrollIntoView({ block: 'start' });
       }

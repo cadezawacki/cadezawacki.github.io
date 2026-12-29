@@ -855,7 +855,7 @@
 
     // ---- a game
     function begin(su, log, quiet) {
-      setup = su; S = replay(su, log || []); sel = null; fx = []; busy = false; ended = false;
+      F.stop(thinkT); setup = su; S = replay(su, log || []); sel = null; fx = []; busy = false; ended = false;
       disp = { t: S.P.map(p => p.t), at: S.P.map(p => p.at) };
       base = null; F.unsheet(); layout(); hud(); save();
       if (!quiet) ambience(true);
@@ -884,7 +884,7 @@
       const p = S.P[pi];
       if (p.kind === 'ai') {
         busy = true; hud();
-        thinkT = F.later(() => { const a = think(S, { seed: setup.exp || setup.daily || (setup.site && setup.site.seed) }); play(a); }, 140 + 420 * speed());
+        const S0 = S; F.stop(thinkT); thinkT = F.later(() => { if (S !== S0 || S.over || current(S) !== pi) return; const a = think(S, { seed: setup.exp || setup.daily || (setup.site && setup.site.seed) }); play(a); }, 140 + 420 * speed());
       } else {
         busy = false;
         const many = S.P.filter(q => q.kind === 'human').length > 1;
@@ -893,6 +893,7 @@
       }
     }
     function play(a) {
+      if (!S || S.over || current(S) < 0) return;
       const pi = current(S), p = S.P[pi], was = { t: p.t, at: p.at, x: S.site.T.map(t => t.x) };
       const out = act(S, a);
       if (!out) { if (p.kind === 'ai') play({ k: 'wait' }); return; }
@@ -1228,7 +1229,7 @@
     }
     function flashFx(pi, text) { const q = onTrack(S.P[pi].t); fx.push({ k: 'pop', text, x: q[0], y: q[1] - 10, t: 0, dur: 0.9 }); L.start(); }
     function eventFx(e) {
-      const you = S.P[e.p].kind === 'human' && S.P.filter(q => q.kind === 'human').length === 1, who = you ? 'you' : nm(S.P[e.p]), Who = you ? 'You' : who, v = (a, b) => (you ? b : a);
+      const k = e.e.k, you = S.P[e.p].kind === 'human' && S.P.filter(q => q.kind === 'human').length === 1, who = you ? 'you' : nm(S.P[e.p]), Who = you ? 'You' : who, v = (a, b) => (you ? b : a);
       const what = { night: 'Nightfall: deep pits without props cave in', rain: 'Rain: pits flood. ' + Who + ' ' + v('loses', 'lose') + ' an hour', brine: 'Brine: pits flood. ' + Who + ' ' + v('loses', 'lose') + ' an hour', thaw: 'The thaw: ice turns to mud', hi: 'High tide: the low ground floods', lo: 'Low tide: the low ground drains',
         train: 'Supply train: ' + Who + ' ' + v('gets', 'get') + ' ' + (KIT[e.e.arg] ? (S.P[e.p].kit.indexOf(e.e.arg) >= 0 && e.e.arg ? 'a ' + KIT[e.e.arg].n.toLowerCase() : 'supplies') : 'supplies'), robbers: e.e.took ? 'Robbers take ' + (you ? 'your' : who + '’s') + ' ' + findName(e.e.took).toLowerCase() : 'Robbers find nothing on ' + who }[k];
       F.flash(what, 1700, 0.3);

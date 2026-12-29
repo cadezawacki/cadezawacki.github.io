@@ -49,7 +49,7 @@
     'v1-10': 'The tarn\'s outlet. Everything above this point, I\'ve seen. Everything below, I haven\'t.',
 
     'v2-1': 'The first terrace. Each step holds a field, and each field drains to the one below. A wet house here means water skipped a step.',
-    'v2-2': 'A sluice. Tap it while the rain is running and it opens, once. Too soon and the field below gets nothing. Too late and the dam goes over its spillway.',
+    'v2-2': 'A sluice. Tap it while the rain is running and it opens, once. Left shut, the dam fills and goes over its spillway, and the spillway runs straight at the houses.',
     'v2-3': 'Snowmelt comes in from the top edge, slow at first and then not slow. The river is low when the rain starts and high when it ends.',
     'v2-4': 'Tobiah Rusk watched me open his gate. "Everybody wants it open. Nobody wants it open when they\'re standing under it."',
     'v2-5': 'Two benches, one above the other. What I dig for the upper one runs past the lower one first.',
@@ -99,7 +99,7 @@
     'v6-5': 'Low Corley needs the river to reach it. Their wells go brackish when it doesn\'t.',
     'v6-6': 'Under the scraped spot on my sheet I can see Fenn\'s crack, drawn in her brown. Someone drew the dike whole over it. Lyle wants the Board to pay. The Board wants the polder to pay.',
     'v6-7': 'Storm from both sides over the polder. The pump house roof is held on with rope.',
-    'v6-8': 'A hollow where the polder drains to its pump. The culvert under the dike is small and old.',
+    'v6-8': 'Pump Hollow. The pump broke in March, and Low Corley still needs its share of the river.',
     'v6-9': 'The dike road. Carts use the top of the dike because it\'s the only dry way through.',
     'v6-10': 'Two polders and one dike. Low Corley is watching from its church tower.',
 
@@ -145,12 +145,12 @@
 
   // the sea: by how many hooks were kept, and how well the river was kept
   endings: {
-    commons: { title: 'The Commons Sheet', text: 'I gave the Board Fenn\'s river with her hooks still in it, and a list of every one. Stade asked why I\'d copied mistakes. I said they weren\'t mine and weren\'t mistakes. The Board can\'t divide what the sheet won\'t let it see. Fenn wrote back one line: "Now you know why."' },
-    board: { title: 'The Board\'s Sheet', text: 'I gave the Board the river as it is, every height measured, no hooks. It\'s the best sheet of the Lamb anyone has drawn. They will divide the water by it, fairly by their rules. Fenn wrote back: "It\'s true. Make sure it\'s also yours."' },
-    two: { title: 'Two Sheets', text: 'I drew the river twice. The Board got the true heights. Celia Moss keeps the other, with Fenn\'s hooks, in the harbor office where anyone can ask to see it. Stade called it a forgery. Lyle Hatch, who had come down for the meeting, laughed out loud.' },
-    dry: ' Not one roof on the Lamb got wet behind me, from the tarns to the sea.',
-    wet: ' Some roofs got wet behind me. I wrote their names in the back of the book.',
-    stade: ' Stade has left the Board. Nobody in Amity asked where he went.'
+    commons: { title: 'The Commons Sheet', text: 'I gave the Board Fenn\'s river with her hooks still in it, and a list of every one. Stade asked why I copied mistakes. I said they weren\'t mistakes. Fenn wrote back one line: "Now you know why."' },
+    board: { title: 'The Board\'s Sheet', text: 'I gave the Board the river as it is, every height measured, no hooks. They will divide the water by it, fairly by their rules. Fenn wrote back: "It\'s true. Make sure it\'s also yours."' },
+    two: { title: 'Two Sheets', text: 'I drew the river twice. The Board got the true heights. Celia Moss keeps the other, hooks and all, in the harbor office. Stade called it a forgery. Lyle Hatch laughed out loud.' },
+    dry: ' Not one roof got wet behind me, tarn to sea.',
+    wet: ' Some roofs got wet behind me. I wrote their names down.',
+    stade: ' Stade has left the Board.'
   },
 
   // free play and the daily: no story, a line from the field book's back pages

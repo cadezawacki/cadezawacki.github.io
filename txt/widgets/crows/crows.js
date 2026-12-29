@@ -716,6 +716,7 @@
       html: `
         <div class="cr-hud"><div class="cr-chips"></div><div class="cr-round"></div></div>
         <div class="cr-task ck-cut"></div>
+        <div class="cr-roll"></div>
         <div class="ck-stage cr-stage"><canvas class="ck-hold" role="img" aria-label="The field"></canvas>
           <div class="cr-tale" hidden><canvas class="cr-face" width="56" height="56" aria-hidden="true"></canvas><div class="cr-says"><b class="cr-who"></b><p class="cr-line"></p></div><button class="cr-skip" type="button" aria-label="Skip">${K.icon('next')}</button></div>
           <div class="cr-think" hidden>The council is deciding…</div></div>
@@ -872,6 +873,8 @@
         const at = cellAt(p.x, p.y); if (at < 0) return false;
         const own = ownBirds(), here = own.filter(b => b.at === at), sel = G.S.birds[G.sel];
         p.at = at; p.was = G.sel; p.mode = '';
+        // back over the crow's own roof: that is the next leg, not picking it again
+        if (sel && sel.side === plotSide() && planOf(sel.id).length && planOf(sel.id).length < legsMax() && Game.cheb(G.S, endOf(sel), at) === 1 && here.every(x => x.id === sel.id)) { p.mode = 'next'; p.bird = sel.id; p.last = endOf(sel); return true; }
         if (here.length) {
           const b = here.find(x => x.id === G.sel && planOf(x.id).length === 0) || here.find(x => planOf(x.id).length === 0) || here.find(x => x.id === G.sel) || here[0];
           if (b.id !== G.sel || planOf(b.id).length) { p.fresh = planOf(b.id).slice(); }
@@ -910,7 +913,7 @@
         if (!p.moved || Math.hypot(p.dx, p.dy) < 6) {
           const at = cellAt(p.x, p.y);
           if (p.mode === 'next') addLeg(b, dirTo(endOf(b), at));
-          else if ((p.mode === 'tip' || p.mode === 'bird') && p.was === b.id && endOf(b) === at) addLeg(b, 0);
+          else if ((p.mode === 'tip' || p.mode === 'bird') && p.was === b.id && endOf(b) === at && planOf(b.id).length) addLeg(b, 0);   // tapping the crow itself only picks it; Wait waits
         }
         afterEdit(b);
       },
@@ -1008,10 +1011,13 @@
         const go = () => { if (choice) choose(St.CHOICES[key], () => goOn()); else goOn(); };
         const goOn = () => { if (i + 1 >= St.SITTINGS.length) ending(); else startCamp(i + 1); };
         F.play(out.win ? 'win' : 'lose');
-        F.result({ title: out.win ? lv.name + ': won' : lv.name + ': not this time', stars: out.win ? out.stars : 0, html, party: out.win && out.stars === 3,
+        const told = out.win && (lv.after || []).length > 1 && !D.state.read[key + ':a'];
+        if (told) { tale(lv.after.slice(0, -1), () => { D.state.read[key + ':a'] = 1; D.save(); result(); }); return; }
+        result();
+        function result() { F.result({ title: out.win ? lv.name + ': won' : lv.name + ': not this time', stars: out.win ? out.stars : 0, html, party: out.win && out.stars === 3,
           rows: rowsOf(S),
           buttons: out.win ? [{ label: 'Again', icon: 'restart', run: () => { startCamp(i); return false; } }, { label: next ? 'Next sitting' : 'The vote', icon: 'next', go: true, run: () => { go(); return false; } }]
-            : [{ label: 'Sittings', icon: 'grid', run: () => { sittings(); return false; } }, { label: 'Try again', icon: 'restart', go: true, run: () => { startCamp(i); return false; } }] });
+            : [{ label: 'Sittings', icon: 'grid', run: () => { sittings(); return false; } }, { label: 'Try again', icon: 'restart', go: true, run: () => { startCamp(i); return false; } }] }); }
         return;
       }
       const lead = Game.leaders(S), rows = rowsOf(S);
@@ -1075,6 +1081,8 @@
       if (!G) return;
       const S = G.S, chips = S.sides.map((sd, s) => `<span class="cr-chip${G.mode === 'hot' && s === G.plot && !G.film ? ' on' : ''}" title="${K.esc(sideName(s))}">${shapeSvg(sideShape(S, s), sideCol(S, s))}<i>${K.esc(shortName(s))}</i><b>${Game.score(S, s)}</b></span>`).join('');
       F.q('.cr-chips').innerHTML = chips;
+      // beside the field, when there is room: who sits at this table, and their habit
+      F.q('.cr-roll').innerHTML = S.sides.map((sd, s) => { const c = STORY && STORY.CREW[sd.who], habit = G.mode === 'hot' || sd.human ? (G.mode === 'hot' ? '' : (S.task.kind === 'team' ? 'Your partner flies its own way.' : '')) : (c && c.habit) || ''; return `<div class="cr-rollrow${G.mode === 'hot' && s === G.plot && !G.film ? ' on' : ''}">${shapeSvg(sideShape(S, s), sideCol(S, s))}<div><span>${K.esc(sideName(s))}${S.task.kind === 'team' && s && !sd.neutral && sd.team === S.sides[0].team ? ' · with you' : ''}</span>${habit && !sd.human ? `<small>${K.esc(habit)}</small>` : ''}</div><b>${Game.score(S, s)}</b></div>`; }).join('');
       F.q('.cr-round').innerHTML = `<span class="ck-k">Round</span><b>${Math.min(S.round + 1, S.rounds)}<small>/${S.rounds}</small></b>`;
       F.q('.cr-task').textContent = taskText();
       const fl = F.q('[data-act="fly"] span'), humans = S.sides.filter(sd => sd.human).length;
@@ -1127,6 +1135,43 @@
     const hsh = (a, b) => { let x = (a * 374761393 + b * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
     const cx = i => lay.ox + (i % G.S.w + 0.5) * lay.cs, cy = i => lay.oy + (((i / G.S.w) | 0) + 0.5) * lay.cs;
     const skyOf = () => SKY[G.mode === 'camp' ? (G.lv.season || 0) : (K.hash(G.lv.id || 'x') % 6)];
+    // a cloud cut from paper: puffs on a flat foot, a lit rim on top
+    function cloud(g, x, y, w, h, col, rim, q) {
+      const n = Math.max(2, Math.round(w / (h * 2.4)));
+      const shape = dy => { g.beginPath(); for (let i = 0; i < n; i++) { const cx0 = x + h + (i + 0.5) * (w - 2 * h) / n, r = h * (0.75 + hsh(i + q * 7, 51) * 0.55) * (1 - Math.abs(i - (n - 1) / 2) / n * 0.5); g.moveTo(cx0 + r, y + dy); g.arc(cx0, y + dy, r, 0, 7); } K.rr(g, x, y + dy - h * 0.1, w, h * 0.7, h * 0.35); };
+      g.fillStyle = K.alpha(rim, 0.45); shape(-1.5); g.fill();
+      g.fillStyle = K.alpha(col, 0.92); shape(0); g.fill();
+    }
+    // one far building that says where we are: courthouse, clock tower, lighthouse, water tower, theater, the council's steeple
+    function landmark(g, kind, x, base, h, col, sk) {
+      g.fillStyle = col; g.beginPath();
+      const w = h * 0.32;
+      if (kind === 0 || kind === 5) {          // courthouse: a pediment, a tower, a weathervane
+        g.rect(x - w * 1.3, base - h * 0.36, w * 2.6, h * 0.36); g.moveTo(x - w * 1.45, base - h * 0.36); g.lineTo(x, base - h * 0.52); g.lineTo(x + w * 1.45, base - h * 0.36);
+        g.rect(x - w * 0.32, base - h * 0.82, w * 0.64, h * 0.4); g.moveTo(x - w * 0.4, base - h * 0.82); g.lineTo(x, base - h * 0.95); g.lineTo(x + w * 0.4, base - h * 0.82); g.fill();
+        g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, base - h * 0.95); g.lineTo(x, base - h); g.moveTo(x - w * 0.22, base - h * 0.985); g.lineTo(x + w * 0.22, base - h * 0.985); g.stroke();
+        if (kind === 5) { g.fillStyle = K.alpha(sk[3], 0.7); g.beginPath(); g.arc(x, base - h * 0.66, w * 0.18, 0, 7); g.fill(); }
+      } else if (kind === 1) {                 // the clock tower, Mrs. Glister's
+        g.rect(x - w * 0.42, base - h * 0.8, w * 0.84, h * 0.8); g.moveTo(x - w * 0.55, base - h * 0.8); g.lineTo(x, base - h); g.lineTo(x + w * 0.55, base - h * 0.8); g.fill();
+        g.fillStyle = K.alpha(sk[3], 0.8); g.beginPath(); g.arc(x, base - h * 0.66, w * 0.26, 0, 7); g.fill();
+        g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, base - h * 0.66); g.lineTo(x, base - h * 0.75); g.moveTo(x, base - h * 0.66); g.lineTo(x + w * 0.14, base - h * 0.64); g.stroke();
+        g.fillStyle = col; g.beginPath(); g.rect(x + w * 0.9, base - h * 0.22, w * 1.8, h * 0.22); g.moveTo(x + w * 0.8, base - h * 0.22); g.lineTo(x + w * 1.8, base - h * 0.34); g.lineTo(x + w * 2.8, base - h * 0.22); g.fill();
+      } else if (kind === 2) {                 // the lighthouse, lit
+        g.moveTo(x - w * 0.45, base); g.lineTo(x - w * 0.26, base - h * 0.78); g.lineTo(x + w * 0.26, base - h * 0.78); g.lineTo(x + w * 0.45, base); g.rect(x - w * 0.34, base - h * 0.92, w * 0.68, h * 0.14); g.moveTo(x - w * 0.4, base - h * 0.92); g.lineTo(x, base - h); g.lineTo(x + w * 0.4, base - h * 0.92); g.fill();
+        g.fillStyle = K.alpha(sk[3], 0.9); g.fillRect(x - w * 0.2, base - h * 0.9, w * 0.4, h * 0.09);
+        const beam = g.createLinearGradient(x, 0, x + h * 1.4, 0); beam.addColorStop(0, K.alpha(sk[3], 0.35)); beam.addColorStop(1, K.alpha(sk[3], 0));
+        g.fillStyle = beam; g.beginPath(); g.moveTo(x, base - h * 0.86); g.lineTo(x + h * 1.4, base - h * 1.05); g.lineTo(x + h * 1.4, base - h * 0.7); g.fill();
+        g.fillStyle = col; g.beginPath(); g.moveTo(x + w * 2, base); g.lineTo(x + w * 2.1, base - h * 0.5); g.lineTo(x + w * 2.2, base); g.moveTo(x + w * 2.12, base - h * 0.45); g.lineTo(x + w * 3, base - h * 0.2); g.lineTo(x + w * 2.12, base - h * 0.2); g.fill();
+      } else if (kind === 3) {                 // the water tower over the railway yard, smoke going sideways
+        g.rect(x - w * 0.55, base - h * 0.78, w * 1.1, h * 0.3); g.moveTo(x - w * 0.62, base - h * 0.78); g.lineTo(x, base - h * 0.9); g.lineTo(x + w * 0.62, base - h * 0.78); g.fill();
+        g.strokeStyle = col; g.lineWidth = Math.max(1.5, w * 0.08); g.beginPath(); g.moveTo(x - w * 0.45, base - h * 0.48); g.lineTo(x - w * 0.55, base); g.moveTo(x + w * 0.45, base - h * 0.48); g.lineTo(x + w * 0.55, base); g.moveTo(x - w * 0.5, base - h * 0.25); g.lineTo(x + w * 0.5, base - h * 0.25); g.stroke();
+        g.fillStyle = col; g.fillRect(x + w * 1.4, base - h * 0.62, w * 0.3, h * 0.62);
+        g.fillStyle = K.alpha(sk[2], 0.5); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x + w * (1.7 + i * 0.55), base - h * (0.68 + i * 0.05), w * (0.18 + i * 0.07), 0, 7); g.fill(); }
+      } else {                                 // the Lyric's dome and the church
+        g.rect(x - w * 1.1, base - h * 0.4, w * 2.2, h * 0.4); g.moveTo(x + w * 0.8, base - h * 0.4); g.arc(x, base - h * 0.4, w * 0.8, 0, Math.PI, true); g.rect(x - w * 0.06, base - h * 0.76, w * 0.12, h * 0.1); g.fill();
+        g.beginPath(); g.moveTo(x + w * 1.8, base); g.lineTo(x + w * 1.8, base - h * 0.55); g.lineTo(x + w * 2.1, base - h); g.lineTo(x + w * 2.4, base - h * 0.55); g.lineTo(x + w * 2.4, base); g.fill();
+      }
+    }
     function paintStatic() {
       const S = G.S, key = [lay.w, lay.h, lay.cs, S.round, G.mode, G.lv.id, C.k].join('|');
       if (key === staticKey && staticCv) return;
@@ -1135,31 +1180,31 @@
       const k = C.k; staticCv.width = Math.round(lay.w * k); staticCv.height = Math.round(lay.h * k);
       const g = staticCv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0);
       const sk = skyOf(), late = S.rounds > 1 ? Math.min(1, S.round / (S.rounds - 1)) : 0, cs = lay.cs;
+      const hz = lay.ox > cs * 1.2 ? lay.oy + lay.bh * 0.72 : lay.oy;     // with room at the sides, the town stands beside the roofs
       // the sky goes down with the sun
-      const gr = g.createLinearGradient(0, 0, 0, lay.oy + cs);
+      const gr = g.createLinearGradient(0, 0, 0, hz + cs);
       gr.addColorStop(0, K.mix(sk[0], '#0a0816', late * 0.45)); gr.addColorStop(0.55, K.mix(sk[1], sk[0], late * 0.4)); gr.addColorStop(1, K.mix(sk[2], sk[1], late * 0.55));
       g.fillStyle = gr; g.fillRect(0, 0, lay.w, lay.h);
-      if (late > 0.5) { g.fillStyle = 'rgba(255,248,220,' + (late - 0.5) * 1.4 + ')'; for (let i = 0; i < 26; i++) { const x = hsh(i, 7) * lay.w, y = hsh(i, 9) * lay.oy * 0.8; g.fillRect(x, y, 1.4, 1.4); } }
-      const sunR = Math.max(12, Math.min(cs * 0.85, lay.oy * 0.26, 46)), sx = lay.w * 0.72, sy = lay.oy * 0.28 + (lay.oy - cs * 0.1 - lay.oy * 0.28) * late;
+      if (late > 0.5) { g.fillStyle = 'rgba(255,248,220,' + (late - 0.5) * 1.4 + ')'; for (let i = 0; i < 26; i++) { const x = hsh(i, 7) * lay.w, y = hsh(i, 9) * hz * 0.8; g.fillRect(x, y, 1.4, 1.4); } }
+      const sunR = Math.max(12, Math.min(cs * 0.85, hz * 0.26, 46)), sx = hz > lay.oy ? lay.ox + lay.bw + (lay.w - lay.ox - lay.bw) * 0.5 : lay.w * 0.72, sy = hz * 0.28 + (hz - cs * 0.1 - hz * 0.28) * late;
       const halo = g.createRadialGradient(sx, sy, sunR * 0.6, sx, sy, sunR * 3.4); halo.addColorStop(0, K.alpha(sk[3], 0.42)); halo.addColorStop(1, K.alpha(sk[3], 0));
-      g.fillStyle = halo; g.fillRect(0, 0, lay.w, lay.oy + cs);
+      g.fillStyle = halo; g.fillRect(0, 0, lay.w, hz + cs);
       g.fillStyle = K.mix(sk[3], sk[2], 0.35); g.beginPath(); g.arc(sx, sy, sunR * 1.16, 0, 7); g.fill();
       g.fillStyle = sk[3]; g.beginPath(); g.arc(sx, sy, sunR, 0, 7); g.fill();
-      // long cut-paper clouds across the low sun
-      [[0.18, 0.5, 0.55, 0.06], [0.42, 0.62, 0.38, 0.05], [0.6, 0.15, 0.5, 0.045]].forEach(([yy, xx, ww, hh], q) => {
-        const y = q === 0 ? sy + sunR * 0.3 : lay.oy * yy, x = (q === 0 ? sx : lay.w * xx) - lay.w * ww / 2, h = Math.max(5, Math.min(14, lay.oy * hh));
-        if (lay.oy < cs * 1.6 && q) return;
-        g.fillStyle = K.alpha(K.mix(sk[1], sk[2], 0.3 + q * 0.15), 0.85); K.rr(g, x, y, lay.w * ww, h, h / 2); g.fill();
-        g.fillStyle = K.alpha(K.mix(sk[3], sk[2], 0.4), 0.5); g.fillRect(x + h / 2, y, lay.w * ww - h, Math.max(1, h * 0.18));
-      });
+      // paper clouds, a far flock, and the town's landmark for the season
+      const tall = hz > cs * 1.6 && (hz === lay.oy || lay.ox > cs * 2.5), season = G.mode === 'camp' ? (G.lv.season || 0) : (K.hash(G.lv.id || 'x') % 6);
+      const cloudAt = [[sx - lay.w * 0.2, sy + sunR * 0.55, lay.w * 0.36], [lay.w * 0.2, hz * 0.3, lay.w * 0.3], [lay.w * 0.52, hz * 0.56, lay.w * 0.24]];
+      cloudAt.forEach(([x, y, w], q) => { if (q && !tall) return; cloud(g, x, y, w, Math.max(5, Math.min(14, hz * 0.055)), K.mix(K.mix(sk[1], sk[2], 0.2 + q * 0.15), sk[0], 0.25), K.mix(sk[3], sk[2], 0.45), q); });
+      if (tall) { g.strokeStyle = K.alpha(INK, 0.75); g.lineWidth = 1.3; g.lineCap = 'round'; for (let q = 0; q < 5; q++) { const x = lay.w * 0.18 + hsh(q, 41) * lay.w * 0.3, y = hz * (0.16 + hsh(q, 43) * 0.22), w = 3 + hsh(q, 47) * 3; g.beginPath(); g.moveTo(x - w, y - w * 0.4); g.quadraticCurveTo(x - w * 0.4, y - w * 0.6, x, y); g.quadraticCurveTo(x + w * 0.4, y - w * 0.6, x + w, y - w * 0.4); g.stroke(); } }
+      landmark(g, season, hz > lay.oy ? lay.ox * 0.45 : lay.w * (season % 2 ? 0.2 : 0.14), hz + 1, Math.min(hz * 0.62, cs * 3.4), K.mix(sk[1], sk[0], 0.62), sk);
       // two rows of far roofs, cut from paper
       [[0.42, K.mix(sk[1], sk[0], 0.5), 11], [0.22, K.mix(sk[0], INK, 0.55), 23]].forEach(([hh, col, sd]) => {
-        g.fillStyle = col; g.beginPath(); g.moveTo(0, lay.oy + 2); let x = 0;
-        while (x < lay.w) { const ww = cs * (0.8 + hsh(x | 0, sd) * 1.6), top = lay.oy - cs * hh * (0.5 + hsh(sd, x | 0) * 1.2); g.lineTo(x, top); if (hsh(x | 0, sd + 1) > 0.6) { g.lineTo(x + ww / 2, top - cs * 0.35); } g.lineTo(x + ww, top); if (hsh(x | 0, sd + 2) > 0.7) { g.lineTo(x + ww, top - cs * 0.5); g.lineTo(x + ww + cs * 0.12, top - cs * 0.5); g.lineTo(x + ww + cs * 0.12, top); } x += ww; }
-        g.lineTo(lay.w, lay.oy + 2); g.closePath(); g.fill();
-        if (sd === 23) { g.fillStyle = 'rgba(255,205,120,.75)'; for (let q = 0; q < 14; q++) { const x = hsh(q, 31) * lay.w, y = lay.oy - cs * (0.06 + hsh(q, 37) * 0.12); g.fillRect(x, y, Math.max(2, cs * 0.06), Math.max(2, cs * 0.07)); } }
+        g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 2); let x = 0;
+        while (x < lay.w) { const ww = cs * (0.8 + hsh(x | 0, sd) * 1.6), top = hz - cs * hh * (0.5 + hsh(sd, x | 0) * 1.2); g.lineTo(x, top); if (hsh(x | 0, sd + 1) > 0.6) { g.lineTo(x + ww / 2, top - cs * 0.35); } g.lineTo(x + ww, top); if (hsh(x | 0, sd + 2) > 0.7) { g.lineTo(x + ww, top - cs * 0.5); g.lineTo(x + ww + cs * 0.12, top - cs * 0.5); g.lineTo(x + ww + cs * 0.12, top); } x += ww; }
+        g.lineTo(lay.w, hz + 2); g.closePath(); g.fill();
+        if (sd === 23) { g.fillStyle = 'rgba(255,205,120,.75)'; for (let q = 0; q < 14; q++) { const x = hsh(q, 31) * lay.w, y = hz - cs * (0.06 + hsh(q, 37) * 0.12); g.fillRect(x, y, Math.max(2, cs * 0.06), Math.max(2, cs * 0.07)); } }
       });
-      g.fillStyle = K.mix(sk[5], sk[0], 0.25); g.fillRect(0, lay.oy, lay.w, lay.h - lay.oy);
+      g.fillStyle = K.mix(sk[5], sk[0], 0.25); g.fillRect(0, hz, lay.w, lay.h - hz);
       // the board: a sheet of roofs, with a paper shadow
       g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(lay.ox + 3, lay.oy + 4, lay.bw, lay.bh);
       g.fillStyle = sk[5]; g.fillRect(lay.ox, lay.oy, lay.bw, lay.bh);
@@ -1747,7 +1792,7 @@
           things() {
             const list = St.SITTINGS.filter(x => x.lost);
             const n = list.filter(x => D.state.found[x.id]).length;
-            return `<p class="ck-p">${n} of ${list.length} found. Three stars in a sitting means its lost thing came home.</p><div class="cr-things">` + list.map(x => D.state.found[x.id] ? `<div class="cr-found">${thingSvg(x.lost.kind)}<div><b>${K.esc(x.lost.name)}</b><p>${K.esc(x.lost.text)}</p></div></div>` : `<div class="cr-found off"><span class="cr-q">?</span><div><b>${K.esc(x.name)}</b><p>Still lost.</p></div></div>`).join('') + '</div>';
+            return `<p class="ck-p">${n} of ${list.length} found. Bring a sitting\u2019s lost thing home to find it.</p><div class="cr-things">` + list.map(x => D.state.found[x.id] ? `<div class="cr-found">${thingSvg(x.lost.kind)}<div><b>${K.esc(x.lost.name)}</b><p>${K.esc(x.lost.text)}</p></div></div>` : `<div class="cr-found off"><span class="cr-q">?</span><div><b>${K.esc(x.name)}</b><p>Still lost.</p></div></div>`).join('') + '</div>';
           },
           council() {
             return '<div class="cr-crew">' + Game.COUNCIL.concat(['glister']).map(w => { const c = St.CREW[w], met = D.state.met[w]; return `<div class="cr-member${met ? '' : ' off'}"><canvas data-face="${w}" width="56" height="56"></canvas><div><b>${met ? K.esc(c.title) : 'Not met yet'}</b>${met ? `<p>${K.esc(c.bio)}</p><p class="cr-habit">${K.esc(c.habit)}</p>` : ''}</div></div>`; }).join('') + '</div>';
@@ -1799,7 +1844,7 @@
       F.sheet({ title: 'Pass to ' + PLAYER[s], stay: true, mid: true, cls: 'cr-pass', html: `<p class="cr-quote">${shapeSvg(SHAPES[s % 4], SIDE_COL[s % 4])} The others look away. Your flights stay hidden until everybody flies.</p>`, buttons: [{ label: 'I\u2019m ' + PLAYER[s], go: true, run: () => { hud(); draw(); } }] });
     }
 
-    F.peek = () => ({ G, lay, ready: !!(G && G.ai), film: !!(G && G.film), cell: i => { const r = C.el.getBoundingClientRect(); return [r.left + cx(i), r.top + cy(i)]; } });
+    F.peek = () => ({ G, lay, ready: !!(G && G.ai), film: !!(G && G.film), cell: i => { const r = C.el.getBoundingClientRect(); return [r.left + cx(i), r.top + cy(i)]; }, startCamp, settings, sittings, journal, freeSheet, hotSheet, ending });
 
     // ---- go on where it was left
     story().then(() => {

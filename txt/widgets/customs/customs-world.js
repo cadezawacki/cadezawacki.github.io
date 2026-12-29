@@ -156,7 +156,7 @@
   };
   W.ships = {
     od: { a: ['Brave', 'Iron', 'Gray', 'Honest', 'Late', 'Second', 'Little', 'Old', 'Patient', 'Wet'], b: ['Gannet', 'Lantern', 'Teodora', 'Ox', 'Bell', 'Ferret', 'Hask', 'Widow', 'Orrin', 'Thought', 'Kettle', 'Plover'] },
-    be: { a: ['La Mouette', "L'Obstinée", 'La Belle', 'La Fidèle', 'Le Héron', 'La Petite', 'Le Vieux', 'La Sauvage'], b: ['de Carrow', 'de Lisane', "d'Abrecq", 'du Matin', 'Grise', 'Rousse', 'du Lume', 'Dorée'] },
+    be: { a: ['La Mouette', "L'Obstinée", 'La Belle', 'La Fidèle', 'L’Aigrette', 'La Petite', 'La Vieille', 'La Sauvage'], b: ['de Carrow', 'de Lisane', "d'Abrecq", 'du Matin', 'Grise', 'Rousse', 'du Lume', 'Dorée'] },
     ca: { a: ['Lucky', 'Sweet', 'Bold', 'Merry', 'Saucy', 'Fair', 'Kind'], b: ['Bess', 'Jory', 'Tern', 'Kitty', 'Pellam', 'Molly', 'Ambrose', 'Prue'] },
     tu: { a: ['Orm', 'Hild', 'Skarv', 'Tunna', 'Isfjord', 'Ravn', 'Kvitt', 'Moa'], b: ['', ' II', ' III', ' av Skarre', ' Tarnby', ' Nord'] },
     as: { a: ['Morning of', 'Pearl of', 'Star of', 'Daughter of', 'Rose of', 'Lamp of'], b: ['Qesh', 'Marabeth', 'Zul Ahar', 'the Gulf', 'the Dunes', 'Sefra'] },

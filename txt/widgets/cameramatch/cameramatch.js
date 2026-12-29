@@ -671,7 +671,7 @@
 
   function open() {
     const F = K.panel({
-      id: ID, title: 'Camera Match', size: [960, 720], cls: 'cm',
+      id: ID, title: 'Camera Match', size: [960, 720], cls: 'cm', sound: true,
       head: [{ id: 'gear', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => menu(),
       help: `<p><b>Camera</b> shows the last picture over the live view. Line them up until the meter says <b>Hold it there</b>, then take the picture.</p>
@@ -707,7 +707,12 @@
       if (pics.has(id)) { const p = pics.get(id); pics.delete(id); pics.set(id, p); return p; }
       const pr = store.get(IMG + id).then(v => { const b = blobOf(v); if (!b) throw new Error('missing'); return decode(b); }).then(im => { const cv = canvasFor(im, 1600); im.src = ''; return cv; });
       pics.set(id, pr); pr.catch(() => pics.delete(id));
-      while (pics.size > 6) { const k = pics.keys().next().value; pics.get(k).then(free, () => {}); pics.delete(k); }
+      // six at most; the ones on the screen are never let go, and one that goes is loaded again when it is wanted
+      const shown = view === 'align' ? [refV(), { id: al.id }] : pair();
+      while (pics.size > 6) {
+        const k = [...pics.keys()].find(x => x !== id && !shown.some(v => v && v.id === x)); if (!k) break;
+        pics.get(k).then(free, () => {}); pics.delete(k); scr.delete(k);
+      }
       return pr;
     }
     const full = id => store.get(IMG + id).then(v => { const b = blobOf(v); if (!b) throw new Error('missing'); return b; });
@@ -855,6 +860,7 @@
     let C = null, stage = null, drag = null;
     const scr = new Map();                                 // id → a picture for the screen, when it has come
     const thIm = new Map();                                // id → the small picture, for the strip and All
+    const noTh = new Set();                                // the ones without a small picture
     let redrawSoon = 0;
     const redraw = () => { if (redrawSoon) return; redrawSoon = requestAnimationFrame(() => { redrawSoon = 0; if (view === 'series') draw(); else if (view === 'align') alDraw(); }); };
     F.off(() => { if (redrawSoon) cancelAnimationFrame(redrawSoon); });
@@ -870,7 +876,7 @@
     function thumbOf(v) {
       if (thIm.has(v.id)) return thIm.get(v.id);
       thIm.set(v.id, null);
-      thumbURL(v).then(u => { if (!u || !F.open) return; const i = new Image(); i.onload = () => { if (!F.open) return; thIm.set(v.id, i); redraw(); }; i.src = u; });
+      thumbURL(v).then(u => { if (!F.open) return; if (!u) { noTh.add(v.id); redraw(); return; } const i = new Image(); i.onload = () => { if (!F.open) return; thIm.set(v.id, i); redraw(); }; i.src = u; });
       return null;
     }
     // what the pictures share: the crop, in units of the reference
@@ -885,7 +891,7 @@
       return { l, t, w, h, D: Dk, cx: l - c.x0 * Dk, cy: t - c.y0 * Dk };
     }
     function paint(g, v, G, clip, alpha) {
-      const im = screenOf(v), ref = refV(); if (!im || !ref) return false;
+      const im = screenOf(v), ref = refV(); if (!im || !ref || !im.width) return false;
       const [iw, ih] = sizeOf(im), m = Model.place(Model.xOf(v, ref), iw, ih, G.cx, G.cy, G.D), k = C.k;
       g.save(); g.beginPath(); g.rect(clip[0], clip[1], clip[2], clip[3]); g.clip();
       g.setTransform(m[0] * k, m[1] * k, m[2] * k, m[3] * k, m[4] * k, m[5] * k);
@@ -922,7 +928,7 @@
     }
     function setMode(m) {
       if (!MODES.some(x => x[0] === m)) return;
-      P.set('mode', m); F.qa('.cm-modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+      P.set('mode', m); if (m !== 'slider') F.qa('.ck-coach').forEach(n => n.remove()); F.qa('.cm-modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
       if (m !== 'lapse' && lapse.L) { lapse.L.stop(); lapse.play = false; }
       ctl(); stripDraw(); draw();
       if (m === 'lapse' && !lapse.play) lapseToggle();
@@ -1022,7 +1028,7 @@
       const { cols, rows, w, h } = best, ox = (W - cols * w - (cols - 1) * 4) / 2, oy = (H - rows * h - (rows - 1) * 4) / 2, ref = refV(), font = K.colors().font;
       cells = [];
       list.slice(-n).forEach((v, i) => {
-        const x = ox + (i % cols) * (w + 4), y = oy + Math.floor(i / cols) * (h + 4), G = frameIn(c, x, y, w, h), im = thumbOf(v) || screenOf(v);
+        const x = ox + (i % cols) * (w + 4), y = oy + Math.floor(i / cols) * (h + 4), G = frameIn(c, x, y, w, h), im = thumbOf(v) || scr.get(v.id) || (noTh.has(v.id) ? screenOf(v) : null);
         cells.push([x, y, w, h, v.id]);
         if (im) { const [iw, ih] = sizeOf(im), mtx = Model.place(Model.xOf(v, ref), iw, ih, G.cx, G.cy, G.D), k = C.k; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.setTransform(mtx[0] * k, mtx[1] * k, mtx[2] * k, mtx[3] * k, mtx[4] * k, mtx[5] * k); g.drawImage(im, 0, 0); g.restore(); }
         else { g.fillStyle = '#1d1f23'; g.fillRect(x, y, w, h); }

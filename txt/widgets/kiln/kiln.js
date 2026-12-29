@@ -105,7 +105,7 @@
   const soft = p => 0.45 + 1.1 * p.w;
   function work(p, dt, how) {
     p.f = Math.min(1, p.f + dt * (0.006 + 0.012 * p.w) * how);
-    p.w = Math.max(0, p.w - dt * 0.035 * how);
+    p.w = Math.max(0, p.w - dt * 0.016 * how);
     if (opened(p)) p.pool = Math.min(1, p.pool + dt * 0.03 * p.w * how);
     if (p.w < 0.15) { p.wob = Math.min(1, p.wob + dt * 0.25 * how); p.rim = Math.min(8, p.rim + dt * 0.5); }
   }
@@ -925,7 +925,8 @@
     const parts = opt.piece != null ? [pieces(o)[opt.piece]] : null, t = parts ? parts[0].t : o.t, lid = !parts && o.lid ? lidOf(o) : null;
     const R = curve(t.r), maxR = Math.max.apply(null, t.r.concat(lid ? lid.r : [])), nic = o.need && o.need.niche;
     const Ht = t.h + (lid ? lid.h * 0.75 + 6 : 0), nh = nic ? o.nicheH : 0;
-    const padL = big ? 34 : 8, padR = big ? 64 : 10, padT = big ? 40 : 10, padB = big ? 58 : 10;
+    const nLines = big ? Math.min(3, sketchNotes(o, fmt).length) : 0;
+    const padL = big ? 34 : 8, padR = big ? 64 : 10, padT = big ? 34 + nLines * 16 : 10, padB = big ? 58 : 10;
     const k = Math.min((w - padL - padR) / ((nic ? Math.max.apply(null, nic) + nh * 0.1 + 8 : maxR) * 2), (h - padT - padB) / Math.max(Ht, nh + 8));
     const cx = padL + (w - padL - padR) / 2, base = h - padB;
     const pen = (wd, a) => { g.strokeStyle = 'rgba(58,46,38,' + (a || 0.85) + ')'; g.lineWidth = wd; g.lineCap = 'round'; g.lineJoin = 'round'; };
@@ -984,7 +985,7 @@
     // the wish, in a line
     const notes = sketchNotes(o, fmt);
     g.textAlign = 'left'; g.font = '600 13px ' + HAND; g.fillStyle = '#5a3a2a';
-    notes.slice(0, 3).forEach((n, i) => g.fillText(n, 12, 16 + i * 17));
+    g.font = '600 12px ' + HAND; notes.slice(0, 3).forEach((n, i) => { let t = n; while (t.length > 4 && g.measureText(t).width > w - 20) t = t.slice(0, -2); g.fillText(t === n ? n : t.slice(0, -1) + '…', 10, 12 + i * 16); });
   }
   function sketchNotes(o, fmt) {
     const q = o.need || {}, out = [];
@@ -1158,6 +1159,7 @@
           <div class="kiln-low">
             <button class="kiln-sq" data-act="undo" title="Undo (Z)" aria-label="Undo">${K.icon('undo')}</button>
             <button class="kiln-sq" data-act="fresh" title="A fresh lump" aria-label="A fresh lump">${K.icon('restart')}</button>
+            <button class="ck-b go sm kiln-wire" data-act="wire" aria-label="Wire">${TOOLS.wire[1]}<span>Wire</span></button>
             <button class="ck-b go sm kiln-tokiln" data-act="tokiln" hidden>${K.icon('flame')}<span>To the kiln</span></button>
           </div>
           <div class="kiln-story" hidden>
@@ -1309,7 +1311,7 @@
       play(lines, done) { if (!lines || !lines.length) { if (done) done(); return; } story.on = true; story.q = lines; story.i = 0; story.done = done; story.show(); },
       show() {
         const box = F.q('.kiln-story'), ln = story.q[story.i], who = person(ln[0]);
-        box.hidden = false; box.classList.toggle('note', ln[0] === 'gran'); box.classList.toggle('you', ln[0] === 'you' || !who);
+        box.hidden = false; F.q('.kiln-low').style.visibility = 'hidden'; box.classList.toggle('note', ln[0] === 'gran'); box.classList.toggle('you', ln[0] === 'you' || !who);
         F.q('.kiln-say b').textContent = who ? who.name : ln[0] === 'gran' ? 'Gran’s card' : '';
         F.q('.kiln-say p').textContent = ln[1];
         const s = who ? 64 : 0; SF.el.style.display = who ? '' : 'none';
@@ -1317,7 +1319,7 @@
         F.say((who ? who.name + ': ' : '') + ln[1]);
       },
       next() { story.i++; if (story.i >= story.q.length) story.end(); else story.show(); },
-      end() { story.on = false; F.q('.kiln-story').hidden = true; const d = story.done; story.done = null; if (d) d(); }
+      end() { story.on = false; F.q('.kiln-story').hidden = true; F.q('.kiln-low').style.visibility = ''; const d = story.done; story.done = null; if (d) d(); }
     };
     function intro(o) {
       if (!o) return;
@@ -1369,12 +1371,15 @@
     function coachFor() {
       if (story.on || !job) return;
       const o = orderOf(job), c = o && o.coach;
-      if (mode === 'kiln') { F.coach('Tap a pot, then Glaze. Then Firing, then Fire.', 'kiln'); return; }
-      if (!opened(pot)) F.coach(P.tool === 'open' ? 'Drag down the middle of the clay to open it' : 'Pick Open, then drag down the middle', 'open');
-      else if (c) F.coach(c[1], c[0]);
-      else if (P.tool === 'open' && pot.H < 80 && measure(pot).wmax > 12) F.coach('Pull: drag up along the wall, it rises and thins', 'pull');
+      if (mode === 'kiln') { coach('Tap a pot, then Glaze. Then Firing, then Fire.', 'kiln', 'fire'); return; }
+      if (!opened(pot)) coach(P.tool === 'open' ? 'Drag down the middle of the clay to open it' : 'Pick Open, then drag down the middle', 'open', 'open');
+      else if (c) coach(c[1], c[0], (/^[a-z]+/.exec(c[0]) || [''])[0].replace('sec', 'section').replace('gas', 'firing').replace('wood', 'place'));
+      else if (P.tool === 'open' && pot.H < 80 && measure(pot).wmax > 12) coach('Pull: drag up along the wall, it rises and thins', 'pull', 'pull');
     }
-    function pickTool(t) { if (t === 'wire') { wire(); return; } P.set('tool', t); hud(); if (t === 'needle') F.coach('Needle: drag to the height and let go to cut the rim', 'needle'); }
+    function pickTool(t) { if (t === 'wire') { wire(); return; } P.set('tool', t); hud(); if (t === 'needle') coach('Needle: drag to the height and let go to cut the rim', 'needle', 'needle'); }
+    let coachAct = null;
+    function coach(text, key, act) { if (story.on) return; coachAct = act; F.coach(text, key); }
+    function did(act) { if (coachAct && coachAct === act) { coachAct = null; F.coach.done(); } }
 
     // ---- size and place
     function setView(reset) {
@@ -1433,9 +1438,10 @@
         if (mode === 'kiln') { kilnUp(p); return; }
         if (!touch) return;
         const t = touch; touch = null;
-        if (t.cal) { draw(); return; }
+        if (t.cal) { did('caldrag'); draw(); return; }
         if (P.tool === 'needle') { if (needle(pot, t.ym)) { F.play('slide'); F.snack('Rim cut at ' + unit(t.ym), 'Undo', () => acts.undo()); } else undo.pop(); }
         else if (t.mv < 3 && performance.now() - t.t0 < 160 && P.tool !== 'sponge') undo.pop();      // a tap changes nothing
+        if (t.mv > 6) did(P.tool === 'rib' ? 'section' : P.tool);
         coast = 1.4; L.start(); hud(); keep(); coachFor();
       },
       cancel() { touch = null; L.start(); }
@@ -1445,7 +1451,7 @@
       if (!t || k < 0.05) return;
       const y = t.ym, x = t.xm;
       switch (P.tool) {
-        case 'open': if (open(pot, y, x, dt, k) && !t.hit) { t.hit = 1; F.flash('That is the wheel head', 1200, 0.2); F.play('bad'); } if (opened(pot)) F.coach.done(); break;
+        case 'open': if (open(pot, y, x, dt, k) && !t.hit) { t.hit = 1; F.flash('That is the wheel head', 1200, 0.2); F.play('bad'); } if (opened(pot)) did('open'); break;
         case 'pull': { const dy = y - t.last; t.last = y; if (!opened(pot)) { if (!t.warn) { t.warn = 1; F.flash('Open it first', 1100, 0.2); } break; } pull(pot, y, x, dy, dt, k); if (dy > 0) SND.wet(dy / dt); break; }
         case 'shape': shape(pot, y, x, dt, k); break;
         case 'rib': rib(pot, y, x, dt, k); break;
@@ -1458,13 +1464,13 @@
       if (mode !== 'wheel' || !pot || wiring) return;
       if (pot.fall) { F.flash('It fell. Undo, or a fresh lump', 1500, 0.25); return; }
       if (!opened(pot)) { F.flash('Open it first', 1200, 0.25); F.play('bad'); return; }
-      F.play('slide'); F.coach.done();
+      F.play('slide');
       const was = JSON.stringify(pot);
       wiring = { t: 0 };
       const end = () => {
         wiring = null;
         const pc = piece(), item = { p: packFull(pot), name: pc ? pc.name : 'Pot' };
-        if (job.k === 'free') { job.pcs.push(item); freshLump(); F.snack('On the shelf: ' + K.plural(job.pcs.length, 'pot'), 'To the kiln', () => toKiln()); keep(); return; }
+        if (job.k === 'free') { job.pcs.push(item); if (job.pcs.length >= 6) { toKiln(); keep(); return; } freshLump(); F.snack('On the shelf: ' + K.plural(job.pcs.length, 'pot'), 'To the kiln', () => toKiln()); keep(); return; }
         job.pcs[job.i] = item;
         const all = PCS().length, nextI = PCS().findIndex((x, i) => !job.pcs[i]);
         if (pc && pc.upper && job.pcs[0]) {      // the two halves become one jar
@@ -1490,7 +1496,7 @@
       const kinds = ['wood', 'gas', 'electric'].filter(k => av.kilns.has(k)), kn = o && o.kiln && av.kilns.has(o.kiln) ? o.kiln : kinds[0] || 'electric';
       let k = job.kiln;
       if (!isO(k) || !isO(k.set) || !KILNS[k.set.kiln]) {
-        const kiln = KILNS[kn], c = CLAYS[list[0] ? list[0].clay : 'buff'], cone = kiln.cones.reduce((a, b) => (Math.abs(b - c.mat) < Math.abs(a - c.mat) ? b : a), kiln.cones[0]);
+        const kiln = KILNS[kn], c = CLAYS[list[0] ? list[0].clay : 'buff'], G = GLAZES[((o && o.need && o.need.glaze) || [])[0]], fits = kiln.cones.filter(x => !G || (x >= G.lo - 0.3 && x <= G.hi)), cone = (fits.length ? fits : kiln.cones).reduce((a, b) => (Math.abs(b - c.mat) < Math.abs(a - c.mat) ? b : a));
         k = { gl: [], sp: [], tiles: [], set: { kiln: kn, start: 'slow', cone, soak: 0, cool: 'slow', atm: kiln.atm[0] } };
       }
       k.gl = list.map((p, i) => (isO(k.gl[i]) && GLAZES[k.gl[i].g] && (av.glazes.has(k.gl[i].g) || k.gl[i].g === 'ferry') ? k.gl[i] : { g: av.glazes.has(P.glz) ? P.glz : 'clear', th: 1 }));
@@ -1507,11 +1513,12 @@
 
     // ---- in the kiln: tap a pot, then a place
     let kd = null;
-    function kilnDown(p) { kd = { x: p.x, y: p.y, i: potAt(p.x, p.y), s: spotAt(p.x, p.y) }; }
-    function kilnMove(p) { if (kd) { kd.mx = p.x; kd.my = p.y; draw(); } }
+    let kdTouch = false; const T2 = () => kdTouch;
+    function kilnDown(p) { kdTouch = p.type !== 'mouse'; kd = { x: p.x, y: p.y, i: potAt(p.x, p.y), s: spotAt(p.x, p.y) }; }
+    function kilnMove(p) { if (kd) { kd.mx = p.x; kd.my = p.y - (kdTouch ? 40 : 0); draw(); } }
     function kilnUp(p) {
       if (!kd) return;
-      const s = spotAt(p.x, p.y), i = kd.i, moved = Math.hypot(p.x - kd.x, p.y - kd.y) > 10; kd = null;
+      const s = spotAt(p.x, p.y - (kdTouch ? 40 : 0)), i = kd.i, moved = Math.hypot(p.x - kd.x, p.y - kd.y) > 10; kd = null;
       const K2 = job.kiln;
       if (moved && i >= 0 && s >= 0) { place(i, s); return; }
       if (i >= 0) { if (sel === i) { glazeSheet(); return; } sel = i; F.play('pick'); draw(); return; }
@@ -1522,7 +1529,7 @@
     function place(i, s) {
       const K2 = job.kiln, other = K2.sp.indexOf(s);
       if (other >= 0 && other !== i) K2.sp[other] = K2.sp[i];
-      K2.sp[i] = s; F.play('put'); sel = i; keep(); draw();
+      K2.sp[i] = s; F.play('put'); sel = i; did('place'); keep(); draw();
       F.say(kilnPots()[i] ? 'Moved to ' + KILNS[K2.set.kiln].spots[s][0] : '');
     }
     const potAt = (x, y) => { const K2 = job.kiln; if (!K2) return -1; for (let i = 0; i < K2.sp.length; i++) { const r = spots[K2.sp[i]]; if (r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return i; } return -1; };
@@ -1577,6 +1584,7 @@
       return '<svg class="kiln-curve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Firing curve"><path d="M8 ' + (H - 10) + 'H' + (W - 8) + '" stroke="currentColor" opacity=".2"/><polyline fill="none" stroke="#e0782a" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ') + '"/><text x="' + (W - 8) + '" y="14" text-anchor="end" font-size="12" fill="currentColor">' + tempTxt(s.cone) + ' · ' + hours(s) + ' h</text></svg>';
     }
     function firingSheet() {
+      did('firing');
       const K2 = job.kiln, av = avail(), s = K2.set, box = K.el('div', { class: 'kiln-fset' }), o = orderOf(job);
       const kinds = ['electric', 'gas', 'wood'].filter(k => av.kilns.has(k));
       const graph = K.el('div', { class: 'kiln-graph', html: curveSvg(s) }), due = K.el('p', { class: 'ck-p kiln-due' });
@@ -1605,7 +1613,7 @@
       const res = list.map((p, i) => Object.assign(firePot(p, Object.assign({}, s, { spot: K2.sp[i], glaze: K2.gl[i].g, th: K2.gl[i].th, diff: P.diff, mix })), { clay: p.clay, spot: K2.sp[i], wet: p }));
       const n = KILNS[s.kiln].spots.length, tiles = K2.tiles.map((t, i) => { const p = build(60, () => 30, 6, 6, t.c); return Object.assign(firePot(p, Object.assign({}, s, { spot: (i * 3 + 1) % n, glaze: t.g, th: t.th, diff: P.diff })), { clay: t.c, spot: (i * 3 + 1) % n, tile: t }); });
       out = { res, tiles, set: Object.assign({}, s) };
-      F.coach.done(); F.unsheet();
+      did('fire'); F.unsheet();
       mode = 'fire'; anim = { t: 0, dur: K.still() ? 0.6 : 5.2, pts: curvePts(s) };
       showMode(); L.start(); F.play('go');
     }
@@ -1716,7 +1724,7 @@
         if (mode === 'fire') SND.fire(tempAt(Math.min(1, anim.t / anim.dur)));
         draw();
         if (anim.t >= anim.dur) {
-          if (mode === 'fire') { mode = 'cool'; anim = null; SND.fire(0); showMode(); draw(); L.stop(); F.coach('The kiln has cooled. Open it.', 'door'); }
+          if (mode === 'fire') { mode = 'cool'; anim = null; SND.fire(0); showMode(); draw(); L.stop(); coach('The kiln has cooled. Open it.', 'door', 'door'); }
           else { anim = null; L.stop(); draw(); reveal(); }
         }
         return;
@@ -1750,7 +1758,7 @@
     function drawWheel(g) {
       g.drawImage(shopBg(), 0, 0, C.w, C.h);
       if (!pot) return;
-      const k = V.k, maxR = Math.max.apply(null, pot.ro), R = Math.max(maxR * k * 1.15, Math.min(C.w * 0.3, 150));
+      const k = V.k, maxR = Math.max.apply(null, pot.ro), big = job && (job.k === 'free' || seasonOf(orderOf(job)) >= 4 || (job.k === 'daily' && D.state.at > 32)), R = Math.max(maxR * k * 1.15, Math.min(C.w * (big ? 0.38 : 0.3), big ? 190 : 150));
       wheel(g, V.x, V.y, R, phase, pot.w);
       const sway = pot.fall ? 0 : pot.wob * 2.2 * Math.sin(phase * 1.0) * Math.min(1, spin * 2) * (1 + Math.max(0, stress - 0.7) * 4);
       let x = V.x, y = V.y;
@@ -1799,7 +1807,7 @@
       if (P.tool === 'rib') { g.fillStyle = '#a3683a'; g.beginPath(); g.ellipse(x, y, 7, 16, 0.2 * t.side, 0, 6.3); g.fill(); }
       else if (P.tool === 'sponge') { g.fillStyle = '#e2c25c'; K.rr(g, x - 11, y - 8, 22, 16, 6); g.fill(); g.fillStyle = 'rgba(150,110,40,.6)'; [[-4, -2], [3, 2], [5, -3]].forEach(q => { g.beginPath(); g.arc(x + q[0], y + q[1], 1.6, 0, 6.3); g.fill(); }); }
       else if (P.tool === 'needle') { g.strokeStyle = '#3a3a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 22 * t.side, y - 10); g.lineTo(x, y); g.stroke(); g.strokeStyle = 'rgba(200,60,40,.8)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(V.x - Math.max.apply(null, pot.ro) * V.k - 10, y); g.lineTo(V.x + Math.max.apply(null, pot.ro) * V.k + 10, y); g.stroke(); g.setLineDash([]); }
-      else { g.fillStyle = 'rgba(232,190,160,.75)'; g.strokeStyle = 'rgba(120,80,60,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 9, 0, 6.3); g.fill(); g.stroke(); if (P.tool === 'pull') { g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x - 4, y - 9); g.moveTo(x, y - 14); g.lineTo(x + 4, y - 9); g.stroke(); } }
+      else { const sl = mixA([232, 190, 160], hex2(CLAYS[pot.clay].wet), cl(0.25 + pot.w * 0.5, 0, 0.8)); g.fillStyle = rgb(sl); g.globalAlpha = 0.8; g.strokeStyle = 'rgba(120,80,60,.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 9, 0, 6.3); g.fill(); g.stroke(); if (P.tool === 'pull') { g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x - 4, y - 9); g.moveTo(x, y - 14); g.lineTo(x + 4, y - 9); g.stroke(); } }
       g.restore();
     }
     // the ware board: what is already thrown for this order
@@ -1833,6 +1841,10 @@
           if (showFired) drawPot(g, p, { x: cx, y: base, k, e: 0.18, st: 'fired', look: out.res[i].look, seed: i + 3 });
           else { drawPot(g, p, { x: cx, y: base, k, e: 0.18, st: 'dry', seed: i + 3 }); const gz = K2.gl[i]; if (gz && gz.g !== 'bare') { g.fillStyle = swatch(gz.g, gz.th); g.beginPath(); g.arc(cx + Math.max.apply(null, p.ro) * k + 8, base - 8, 6, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5; g.stroke(); } }
         });
+        if (!showFired && kd && kd.i >= 0 && kd.mx != null && Math.hypot(kd.mx - kd.x, kd.my - kd.y) > 10) {      // carried, above the finger
+          const p = list[kd.i]; g.globalAlpha = 0.85; drawPot(g, p, { x: kd.mx, y: kd.my + 6, k, e: 0.18, st: 'dry', seed: kd.i + 3 }); g.globalAlpha = 1;
+          const to = spotAt(kd.mx, kd.my); if (to >= 0) { const r = spots[to]; g.strokeStyle = 'rgba(255,220,150,.9)'; g.lineWidth = 2; K.rr(g, r.x + 3, r.y + 3, r.w - 6, r.h - 6, 8); g.stroke(); }
+        }
         if (!showFired) {
           g.font = '600 12px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top';
           spots.forEach((r, i) => { const known = D.state.nb.spot[kn + ':' + i], off = KILNS[kn].spots[i][1]; g.fillStyle = 'rgba(255,240,220,.72)'; g.fillText(KILNS[kn].spots[i][0] + (known ? (off > 0.3 ? ' · hot' : off < -0.3 ? ' · cool' : '') : ''), r.x + 6, r.y + 4); });
@@ -1857,16 +1869,17 @@
     // ---- the buttons
     const acts = {
       order: () => orderSheet(),
-      sec: () => { P.set('sec', P.sec ? 0 : 1); hud(); draw(); },
-      cal: () => { P.set('cal', P.cal ? 0 : 1); if (P.cal) F.coach('Drag the red dot up and down to measure', 'cal'); hud(); draw(); },
+      sec: () => { P.set('sec', P.sec ? 0 : 1); did('section'); hud(); draw(); },
+      cal: () => { P.set('cal', P.cal ? 0 : 1); did('cal'); if (P.cal) coach('Drag the red dot up and down to measure', 'cal', 'caldrag'); hud(); draw(); },
       ol: () => { P.set('ol', P.ol ? 0 : 1); hud(); draw(); },
       undo: () => { if (mode !== 'wheel') return; const u = undo.pop(); if (!u) return; try { const p = JSON.parse(u); pot = p; } catch (e) {} touch = null; F.play('tap'); hud(); draw(); keep(); },
       fresh: () => { if (mode !== 'wheel') return; undo.push(JSON.stringify(pot)); const u = undo.slice(-1); pot = lump(lumpFor(piece() && piece().t, clayOf()), clayOf()); undo = u; F.play('thud', { loud: 0.6 }); hud(); draw(); keep(); },
       tokiln: () => toKiln(),
+      wire: () => wire(),
       towheel: () => { mode = 'wheel'; if (job.k !== 'free') { job.pcs = []; job.i = 0; job.step = null; } freshLump(); showMode(); keep(); },
       glaze: () => glazeSheet(), tiles: () => { if (!can('tiles')) { F.flash('Tiles come with the second season', 1500, 0.3); return; } tilesSheet(); }, firing: () => firingSheet(),
       fire: () => fire(),
-      opendoor: () => { if (mode !== 'cool') return; mode = 'open'; anim = { t: 0, dur: K.still() ? 0.3 : 2.4 }; showMode(); L.start(); F.play('slide'); },
+      opendoor: () => { if (mode !== 'cool') return; did('door'); mode = 'open'; anim = { t: 0, dur: K.still() ? 0.3 : 2.4 }; showMode(); L.start(); F.play('slide'); },
       skip: () => { story.q = []; story.end(); },
       next: () => story.next()
     };
@@ -2011,6 +2024,7 @@
 
     function layout() { relay(); }
     function relay() {
+      F.root.classList.toggle('kiln-narrow', (F.w || 400) < 370);
       const w = stage.clientWidth, h = stage.clientHeight;
       if (!w || !h) return;
       const k = pxk(w, h);

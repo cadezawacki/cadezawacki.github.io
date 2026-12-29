@@ -47,7 +47,7 @@
   font: inherit; cursor: pointer; transition: background-color .15s, border-color .15s, transform .12s;
 }
 .linguist .lg-w:active { transform: translateY(1px); }
-.linguist .lg-w.suf { min-width: 34px; padding-left: 3px; padding-right: 3px; border-style: dashed; }
+.linguist .lg-w.suf { padding-left: 3px; padding-right: 3px; border-style: dashed; }
 .linguist .lg-r { font: 600 12px/1.1 var(--font-mono, ui-monospace, monospace); color: var(--text-muted); white-space: nowrap; }
 .linguist .lg-g { display: inline-flex; align-items: center; gap: 2px; max-width: 86px; font-size: 12px; line-height: 1.15; color: var(--accent); white-space: nowrap; }
 .linguist .lg-g span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -62,7 +62,7 @@
 .linguist .lg-line.mine .lg-w { background: var(--surface); border-color: var(--border); }
 .linguist .lg-line .lg-w.new { animation: lg-pop .2s var(--ck-ease); }
 @keyframes lg-pop { from { transform: translateY(8px) scale(.9); opacity: .2; } }
-.linguist .lg-lab { flex: 0 0 100%; margin: -2px 0 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.linguist .lg-lab { flex: 0 0 100%; margin: -2px 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 .linguist .lg-empty { align-self: center; margin: auto; font-size: 13px; color: var(--text-faint); }
 
 /* the words known so far */
@@ -125,3 +125,4 @@
 .lg-wish { margin: 0 0 6px; text-align: center; font-size: 13px; color: var(--text-muted); }
 .lg-wish.yes { color: #d9573f; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .lg-wish .ck-i { width: 16px; height: 16px; }
+.linguist.ck-wide:not(.lg-speaking) .lg-line { max-height: none; }

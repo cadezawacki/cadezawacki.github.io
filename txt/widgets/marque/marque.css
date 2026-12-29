@@ -125,3 +125,4 @@
 .marque .mq-set .ck-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .marque .ck-shade.mq-veil { background: #1c130b; }
 @media (prefers-reduced-motion: reduce) { .marque .mq-cell { transition: none; } }
+.marque:not(.ck-wide) > .ck-coach { top: 10px; bottom: auto; }

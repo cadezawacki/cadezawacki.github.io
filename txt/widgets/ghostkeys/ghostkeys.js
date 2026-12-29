@@ -627,7 +627,7 @@
       stop();
       let i = 0;
       const sh = F.sheet({ title: ST.title || 'Night log', cls: 'gk-story', html: '<div class="gk-cardbox"></div>', buttons: [{ label: 'Skip', run: () => true }, { label: 'Next', go: true, icon: 'next', run: () => { if (i < sc.cards.length - 1) { i++; show(); return false; } return true; } }],
-        closed: () => { D.state.read[sc.id] = 1; D.save(); if (then) F.later(then, 30); } });
+        closed: () => { D.state.read[sc.id] = 1; D.save(); home(); if (then) F.later(then, 30); } });
       function show() {
         sh.q('.gk-cardbox').innerHTML = card(sc.cards[i], i, sc.cards.length);
         const go = sh.q('.ck-sheet-foot .go span'); if (go) go.textContent = i < sc.cards.length - 1 ? 'Next' : 'Close';
@@ -660,7 +660,7 @@
       });
       const chs = LV.chapters;
       const html = rows.length ? '<div class="ck-list">' + rows.map((r, i) => { const ch = chs.find(c => c.ids.includes(r.d.id)); const c0 = r.cards[0]; return `<button type="button" class="ck-row" data-i="${i}"><span class="main">${K.esc(r.d.id + ' · ' + (c0.title || r.d.name))}</span><span class="sub">${K.esc(ch ? ch.time || '' : '')}</span></button>`; }).join('') + '</div>' : '<div class="ck-empty">Nothing logged yet.</div>';
-      const sh = F.sheet({ title: 'Logbook', html, full: true });
+      const sh = F.sheet({ title: 'Logbook', html, full: true, closed: home });
       sh.body.addEventListener('click', ev => { const b = ev.target.closest('[data-i]'); if (!b) return; const r = rows[+b.dataset.i]; sh.close(); scene({ id: r.id, cards: r.cards }); });
     }
 
@@ -682,7 +682,7 @@
         html += `<div class="gk-chap"><div class="gk-ch"><b>Night shifts</b><span>${D.state.nights} / ${night.length}</span></div>` +
           (nightOpen ? `<div class="ck-btns"><button type="button" class="ck-b" data-night="${at}">${K.icon('next')}<span>Shift ${at + 1}</span></button><button type="button" class="ck-b" data-daily="1">${K.icon('calendar')}<span>${D.state.d[today] ? 'Daily: ' + D.state.d[today] + ' beats' : 'Daily'}</span></button></div>` : '<div class="ck-p">After the first chapter.</div>') + '</div>';
       }
-      const sh = F.sheet({ title: 'Levels', html, full: true });
+      const sh = F.sheet({ title: 'Levels', html, full: true, closed: home });
       sh.body.addEventListener('click', e => {
         const b = e.target.closest('[data-id]'), n = e.target.closest('[data-night]'), dy = e.target.closest('[data-daily]');
         if (b) { sh.close(); begin(b.dataset.id); }
@@ -698,20 +698,22 @@
     }
 
     // ---- settings
+    // after a sheet, the keyboard goes back to the game (not to the title-bar button, where Space would open it again)
+    function home() { F.later(() => { const a = F.root.ownerDocument.activeElement; if (!a || a === F.root.ownerDocument.body || (a.closest && a.closest('.ck-head'))) F.root.focus({ preventScroll: true }); }, 40); }
     function settings() {
       stop();
       const node = K.el('div', { class: 'gk-set' });
-      const row = (label, ctl) => { node.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), ctl])); };
-      row('Sound', K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); sound.wake(); sound.amb(true); } }));
-      row('Hum and tape hiss', K.toggle({ label: 'Hum and tape hiss', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); sound.amb(true); } }));
+      const row = (label, ctl) => { node.append(label ? K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), ctl]) : ctl); };
+      row('', K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); sound.wake(); sound.amb(true); } }));
+      row('', K.toggle({ label: 'Hum and tape hiss', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); sound.amb(true); } }));
       row('Beat', K.seg({ options: [[0, 'Fast'], [1, 'Steady'], [2, 'Slow'], [3, 'Turns']], value: P.speed, onChange: v => { P.set('speed', +v); } }));
       row('Tape length', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', +v); if (lv) { const keep = { id: def.id, tapes, head, sel }; load(def.id, keep); } } }));
       row('Phosphor', K.seg({ options: [[0, 'Green'], [1, 'Amber'], [2, 'White']], value: P.phos, onChange: v => { P.set('phos', +v); paint(); } }));
-      row('Screen effects', K.toggle({ label: 'Glow, curve and scan lines', value: !!P.fx, onChange: v => { P.set('fx', v ? 1 : 0); paint(); } }));
-      row('Larger characters', K.toggle({ label: 'Larger characters', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); paint(); } }));
-      row('Pad on the right', K.toggle({ label: 'Pad on the right', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); F.root.classList.toggle('gk-lefty', !!v); } }));
-      row('Swipe on the screens to move', K.toggle({ label: 'Swipe to move', value: !!P.swipe, onChange: v => { P.set('swipe', v ? 1 : 0); } }));
-      const sh = F.sheet({ title: 'Settings', node, buttons: [{ label: 'Start over', no: true, icon: 'trash', run: () => { F.confirm({ title: 'Start over?', text: 'All levels, stars and the logbook go back to nothing.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = clean({}); D.save(); P.set('save', null); begin(main[0].id); }); return true; } }, { label: 'Done', go: true }] });
+      row('', K.toggle({ label: 'Glow, curve and scan lines', value: !!P.fx, onChange: v => { P.set('fx', v ? 1 : 0); paint(); } }));
+      row('', K.toggle({ label: 'Larger characters', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); paint(); } }));
+      row('', K.toggle({ label: 'Pad on the right', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); F.root.classList.toggle('gk-lefty', !!v); } }));
+      row('', K.toggle({ label: 'Swipe on the screens to move', value: !!P.swipe, onChange: v => { P.set('swipe', v ? 1 : 0); } }));
+      const sh = F.sheet({ title: 'Settings', node, buttons: [{ label: 'Start over', no: true, icon: 'trash', run: () => { F.confirm({ title: 'Start over?', text: 'All levels, stars and the logbook go back to nothing.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = clean({}); D.save(); P.set('save', null); begin(main[0].id); }); return true; } }, { label: 'Done', go: true }] , closed: home });
       return sh;
     }
 
@@ -753,6 +755,12 @@
         if (!best || s > best.s) best = { cols, rws, bw, bh, s };
       });
       let s = best.s;
+      // small screens: the terminal you type on large, the others as small screens in a row beneath it
+      if (n > 1 && s < 15) {
+        const hb = Math.round((ah - 10) * (n === 2 ? 0.6 : 0.64)), tw = (w - (n - 2) * 10) / (n - 1), th = ah - hb - 10;
+        const sb = fit(w, hb, lv.rooms[sel]), st2 = Math.min(...lv.rooms.filter((R, r) => r !== sel).map(R => fit(tw, th, R)));
+        if (sb >= s + 3) return thumbs(w, h, ah, sh, hb, tw, th, sb, st2);
+      }
       if (best.rws > 1 && best.cols === 1 && s < 17 && n > 1) {
         const share = n === 2 ? 0.6 : 0.46, hs = lv.rooms.map((R, r) => (r === sel ? share : (1 - share) / (n - 1)) * (ah - (n - 1) * 10));
         const ss = lv.rooms.map((R, r) => fit(best.bw, hs[r], R));
@@ -774,6 +782,21 @@
       paint();
     }
 
+    function thumbs(w, h, ah, sh, hb, tw, th, sb, st2) {
+      let k = 0;
+      M = lv.rooms.map((R, r) => {
+        const big = r === sel, s = big ? sb : st2, bw = big ? w : tw, bh = big ? hb : th;
+        const bez = K.clamp(Math.round(Math.min(bw, bh) * 0.035), 5, 14);
+        const mw = Math.min(bw, Math.max(R.w * s + 2 * bez + 22, (R.h * s + 2 * bez + 36) * 1.2)), mh = bh;
+        const x = big ? (w - mw) / 2 : k * (tw + 10) + (tw - mw) / 2, y = big ? 0 : hb + 10;
+        if (!big) k++;
+        const m = { x, y, w: mw, h: mh, bez, sx: x + bez, sy: y + bez, sw: mw - 2 * bez, sh: mh - 2 * bez, s };
+        m.gx = m.sx + (m.sw - R.w * s) / 2; m.gy = m.sy + 18 + (m.sh - 18 - R.h * s) / 2;
+        return m;
+      });
+      strip = { x: 6, y: h - sh, w: w - 12, h: sh, rows: lv.rooms.length };
+      paint();
+    }
     // stacked screens of different heights: the one recorded on is larger
     function focus(w, h, ah, sh, hs, ss) {
       let y = 0;
@@ -844,12 +867,16 @@
       let what = '';
       if (s.fail && s.fail.r === r) what = 'NO CARRIER';
       else if (a.out >= 0) what = 'LOGGED OUT';
-      else if (R.echo) what = 'ECHO TTY' + (R.echo.of + 1) + (R.echo.mode === 'rev' ? ' ◂◂' : R.echo.mode === 'mirror' ? ' ⇄' : '');
+      else if (R.echo) what = 'ECHO TTY' + (R.echo.of + 1) + (R.echo.mode === 'rev' ? ' ◂◂' : R.echo.mode === 'mirror' ? ' ⇄' : R.echo.mode === 'flip' ? ' ⇅' : '');
       else if (R.tape) what = 'TAPE ' + (R.label || '');
       else if (on) what = mode === 'rec' ? '● REC' : 'REC';
       else what = (tapes[r] || '').length ? 'TAPE' : '';
       const glitch = def.glitch && (def.glitch.r == null || def.glitch.r === r) ? def.glitch : null;
       if (glitch && glitch.k === 'label' && head >= (glitch.at || 0)) what = glitch.text;
+      // too narrow for both: the shorter word, or none
+      const room0 = m.sw - 2 * inx - g.measureText('TTY0 ').width;
+      if (g.measureText(what + '▮').width > room0) what = what === '● REC' ? 'REC' : /^TAPE /.test(what) ? 'TAPE' : /^ECHO/.test(what) ? 'ECHO' : what === 'LOGGED OUT' ? 'OUT' : what === 'NO CARRIER' ? 'LOST' : what;
+      if (g.measureText(what).width > room0) what = '';
       g.textAlign = 'right';
       g.fillStyle = s.fail && s.fail.r === r ? ph.hi : on ? ph.on : ph.mid;
       g.fillText(what + (on && mode === 'rec' && Math.floor(flick * 2.5) % 2 ? '▮' : ''), m.sx + m.sw - inx, ty);

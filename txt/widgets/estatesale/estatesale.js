@@ -53,7 +53,7 @@
     T('time', 'Things that keep time', it => !!it.t.time, 'Time'),
     T('soft', 'Paper and cloth', it => it.m === 'paper' || it.m === 'cloth', 'Paper & cloth')
   ];
-  for (let h = 1; h <= 6; h++) THEMES.push(T('h' + h, 'Belonged to ' + ['', 'Hollis Ostrander', 'Bunny Kowalczyk', 'the Pruitts', 'the Vances', 'Cordelia Hume', 'Arvid Lindqvist'][h], it => it.h === h, ['', 'Ostrander', 'Kowalczyk', 'Pruitt', 'Vance', 'Hume', 'Lindqvist'][h]));
+  for (let h = 1; h <= 6; h++) THEMES.push(T('h' + h, 'Belonged to ' + ['', 'Hollis Ostrander', 'Bunny Kowalczyk', 'the Pruitts', 'the Vances', 'Cordelia Hume', 'Arvid Lindqvist'][h], it => it.h === h, ['', 'Ostrander’s', 'Bunny’s', 'The Pruitts’', 'The Vances’', 'Mrs. Hume’s', 'Arvid’s'][h]));
   const TH = {}; THEMES.forEach(t => { TH[t.id] = t; });
   const item = id => DB.byId[id];
   const fits = (th, id) => !!(TH[th] && item(id) && TH[th].test(item(id)));
@@ -115,6 +115,8 @@
     let pool = DB.items.filter(it => !it.story && (house ? it.h === house || it.h === 0 : true));
     if (o.pool) pool = o.pool.map(item).filter(Boolean);
     if (house) { const home = pool.filter(it => it.h === house), other = pool.filter(it => it.h !== house); rshuffle(S, other); pool = home.concat(other.slice(0, Math.round(home.length * (o.mix == null ? 0.8 : o.mix)))); }
+    const fav = o.favor != null && o.seats[o.favor] && TH[o.seats[o.favor].theme];        // the player's collection can always be filled
+    if (fav && house) DB.items.forEach(it => { if (!it.story && it.h === 0 && fav.test(it) && !pool.includes(it)) pool.push(it); });
     const fixed = (o.fixed || []).concat(o.story ? [o.story] : []);
     // collections: given, a favorite, or any that this pool can fill
     const taken = {}, themes = [];
@@ -153,7 +155,7 @@
     // give every collection about `want` things, the poorest first; ties in a shuffled order, so no seat comes first
     const fair = rshuffle(S, themes.slice());
     for (let round = 0; round < 60 && chosen.length < need; round++) {
-      const need_ = th => (o.favor != null && th === themes[o.favor] ? want + 2 : want) - cover(th);
+      const need_ = th => (o.favor != null && th === themes[o.favor] ? (cover(th) < want + 1 ? 99 : 0) : want - cover(th));
       const poor = fair.slice().sort((a, b) => need_(b) - need_(a))[0];
       if (need_(poor) <= 0) break;
       const k = avail.findIndex(it => TH[poor].test(it));
@@ -738,8 +740,8 @@
       const S = Game.campaignSale(id, { str: P.str, tries, calm: P.pace === 0 });
       G = { mode: 'camp', id, S, me: 0, opts: {}, tries };
       const f = Game.saleById(id), h = f.house;
-      F.unsheet(); clearFx(); layout(); hud();
-      const pre = () => scene(f.sale.pre, { key: 'p' + id, title: f.sale.room }, () => begin());
+      F.unsheet(); clearFx(); layout(); hud(); kick(400);
+      const pre = () => scene([['', f.sale.set]].concat(f.sale.pre), { key: 'p' + id, title: f.sale.room }, () => begin());
       if (id === h.sales[0].id && !D.state.read['i' + h.n]) scene(h.intro, { key: 'i' + h.n, title: h.name, sub: h.owner + ' · ' + h.life }, pre);
       else if (!first || !D.state.read['p' + id]) pre(); else begin();
       saveNow();
@@ -767,31 +769,32 @@
       const S = G.S;
       if (S.over) return finish();
       if (F.busy && !looking) { timer = F.later(pump, 400); return; }
-      if (!S.lot) return handle(Game.startLot(S));
+      if (!S.lot) { handle(Game.startLot(S)); return pump(); }
       const L = S.lot;
       if (L.done) {
         if (S.peekWait != null && humanSeat(S.peekWait)) return chooseLook(S.peekWait);
-        return later(() => { handle(Game.next(S)); }, 1500);
+        return later(() => { handle(Game.next(S)); pump(); }, 1500);
       }
       if (G.mode === 'hand') return pumpHand();
-      if (L.f === 'sealed') { if (L.t === 0) return later(() => handle(Game.tick(S)), 500); return; }
-      if (L.f === 'once') { if (L.turn < L.order.length && humanSeat(L.order[L.turn])) return; return later(() => handle(Game.tick(S)), 900); }
-      if (L.f === 'dutch') return later(() => handle(Game.tick(S)), L.t === 0 ? 1300 : 430);
-      if (L.f === 'candle') return later(() => handle(Game.tick(S)), 560);
-      later(() => handle(Game.tick(S)), L.t === 0 ? 1200 : L.stage > 0 ? 1050 : 720);
+      if (L.f === 'sealed') { if (L.t === 0) return later(step, 500); return; }
+      if (L.f === 'once') { if (L.turn < L.order.length && humanSeat(L.order[L.turn])) return; return later(step, 900); }
+      if (L.f === 'dutch') return later(step, L.t === 0 ? 1300 : 430);
+      if (L.f === 'candle') return later(step, 560);
+      later(step, L.t === 0 ? 1200 : L.stage > 0 ? 1050 : 720);
     }
+    function step() { if (!G || G.S.over || !G.S.lot) return pump(); handle(Game.tick(G.S)); pump(); }
     const humanSeat = k => k >= 0 && G.S.seats[k].human && !G.S.seats[k].robot;
     // pass and play: the phone goes round; only the person whose turn it is sees their own things
     function pumpHand() {
       const S = G.S, L = S.lot;
       if (L.f === 'sealed') {
-        if (L.t === 0) return later(() => handle(Game.tick(S)), 500);
+        if (L.t === 0) return later(step, 500);
         const k = S.seats.findIndex((s, q) => humanSeat(q) && L.bids[q] == null);
         if (k >= 0 && G.me !== k) return passTo(k);
         return;
       }
       if (L.turn < L.order.length && humanSeat(L.order[L.turn])) { const k = L.order[L.turn]; if (G.me !== k) passTo(k); return; }
-      later(() => handle(Game.tick(S)), 900);
+      later(step, 900);
     }
     function passTo(k) {
       G.me = -1; hud(); draw();
@@ -850,6 +853,7 @@
           clearFx(); fx.plate = t; sealAmt = suggest();
           fx.chant = S.lot.f === 'open' ? pick(ST.CHANT.open(S.lot.open)) : pick(ST.CHANT[S.lot.f === 'once' ? 'once1' : S.lot.f]);
           F.play('card'); tells();
+          if (S.i === 0) S.seats.forEach((s, k) => { if (!humanSeat(k)) F.later(() => { if (G && G.S === S && S.i === 0) { talk(k, 'hi', 1); draw(); } }, 300 + k * 900); });
           if (G.mode === 'camp' && G.id === '1-1' && S.i === 0) F.coach('Tap +1 to raise your paddle. Win what fits your collection', 'bid');
           else if (G.mode === 'camp' && G.id === '1-1' && S.i === 2) F.coach('Losers split the price. Push a rival up, then pass', 'split');
           else if (G.mode === 'camp' && G.id === '1-1' && S.i === 4) F.coach('The book at the top is your notebook: guess who collects what', 'book');
@@ -1000,14 +1004,14 @@
       if (!G || !ART) return;
       const S = G.S, top = rivals(), n = Math.max(1, top.length), big = P.big ? 1.12 : 1;
       const wide = W > H * 1.2;
-      const capH = 22, shelfH = G.me >= 0 && G.mode !== 'hand' ? K.clamp(Math.round(H * 0.11), 50, 68) : (G.mode === 'hand' ? 30 : 0);
-      const headsH = K.clamp(Math.round(H * (wide ? 0.3 : 0.22)), 96, 150);
-      const sw = Math.min(W / n, 170), hs = Math.round(Math.min(sw * 0.56, headsH - 44));
-      const seats = top.map((k, i) => ({ k, x: W / 2 + (i - (n - 1) / 2) * sw, y: capH + 6 + hs * 0.5, s: hs, w: sw }));
-      const statusH = Math.round(54 * big);
+      const low = H < 430, capH = 22, shelfH = low ? 0 : G.me >= 0 && G.mode !== 'hand' ? K.clamp(Math.round(H * 0.1), 50, 64) : (G.mode === 'hand' ? 30 : 0);
+      const headsH = low ? K.clamp(Math.round(H * 0.28), 74, 104) : K.clamp(Math.round(H * (wide ? 0.3 : 0.22)), 96, 150);
+      const sw = Math.min(W / n, 170), hs = Math.round(Math.min(sw * 0.56, headsH - 42 * big));
+      const seats = top.map((k, i) => ({ k, x: W / 2 + (i - (n - 1) / 2) * sw, y: capH + 4 + hs * 0.5, s: hs, w: sw }));
+      const statusH = Math.round((low ? 42 : 54) * big);
       const py = capH + headsH, ph = H - py - statusH - shelfH - 8;
       const pw = Math.min(W - 20, wide ? Math.max(ph * 2.1, W * 0.62) : 560);
-      lay = { capH, shelfH, headsH, seats, statusH, plate: { x: (W - pw) / 2, y: py, w: pw, h: Math.max(120, ph) }, wide, big, status: py + Math.max(120, ph) + 4 };
+      lay = { capH, shelfH, headsH, seats, statusH, plate: { x: (W - pw) / 2, y: py, w: pw, h: Math.max(100, ph) }, wide, big, low, status: py + Math.max(100, ph) + 4 };
       draw();
     }
     const rivals = () => G.S.seats.map((s, k) => k).filter(k => G.mode === 'hand' ? true : k !== G.me);
@@ -1032,7 +1036,8 @@
       // caption
       g.fillStyle = 'rgba(30,22,14,.72)'; g.fillRect(0, 0, W, lay.capH);
       g.fillStyle = '#efe4cc'; g.font = '600 12px ' + SERIF; g.textBaseline = 'middle'; g.textAlign = 'left';
-      g.fillText(fit(g, caption(), W - 16), 8, lay.capH / 2 + 1);
+      if (lay.low && G.me >= 0 && G.mode !== 'hand') { const th = S.seats[G.me].theme, mine_ = 'Yours: ' + Game.TH[th].short + ' · ' + Game.points(th, S.won[G.me]).n; g.textAlign = 'right'; g.fillText(mine_, W - 8, lay.capH / 2 + 1); const mw = g.measureText(mine_).width; g.textAlign = 'left'; g.fillText(fit(g, caption(), W - mw - 30), 8, lay.capH / 2 + 1); }
+      else g.fillText(fit(g, caption(), W - 16), 8, lay.capH / 2 + 1);
       lay.seats.forEach(p => seat(g, p, t));
       plate(g, lay.plate, t);
       status(g, t);
@@ -1115,7 +1120,7 @@
 
     // the catalog plate: the lot, numbered, drawn, named
     function plate(g, r, t) {
-      const S = G.S, Lt = S.lot || (S.over ? null : null);
+      const S = G.S, Lt = S.lot || (S.over || !S.lots[S.i] ? null : Object.assign({ est: Game.est(S.lots[S.i].items), done: false }, S.lots[S.i]));
       const k0 = still() ? 1 : Math.min(1, (t - fx.plate) / 300), ease = 1 - Math.pow(1 - k0, 3);
       g.save(); g.translate(0, (1 - ease) * 26); g.globalAlpha = ease;
       // the card
@@ -1134,7 +1139,7 @@
       const top = r.y + 14 + fs + 8, room = r.h - (top - r.y) - 12;
       let artX, artY, artS, tx, tw, ty;
       if (horiz) { artS = Math.min(room, r.w * 0.42); artX = r.x + 18; artY = top + (room - artS) / 2; tx = artX + artS + 14; tw = r.x + r.w - 18 - tx; ty = top + 6; }
-      else { const textH = fs * 5.6; artS = Math.max(60, Math.min(room - textH, r.w - 40)); artX = r.x + (r.w - artS) / 2; artY = top; tx = r.x + 18; tw = r.w - 36; ty = artY + artS + 4; }
+      else { const textH = fs * 6.4; artS = Math.max(56, Math.min(room - textH, r.w - 40)); artX = r.x + (r.w - artS) / 2; artY = top; tx = r.x + 18; tw = r.w - 36; ty = artY + artS + 4; }
       // the drawing
       if (Lt.kind === 'notebook') ART.notebook(g, artX, artY, artS);
       else if (Lt.kind === 'mystery') ART.mystery(g, artX, artY, artS);
@@ -1152,12 +1157,18 @@
       else if (Lt.kind === 'mystery') { nm = 'Mystery box'; sub = 'Est. $' + e[0] + '–' + e[1]; line = 'Duane: “All I’ll tell you is, it’s ' + Game.hintText(Lt.hint) + '.”'; }
       else if (Lt.kind === 'three') { nm = items[0].n + ', ' + items[1].n + ', and one more'; sub = 'Est. $' + e[0] + '–' + e[1]; line = 'The third is under the cloth.'; }
       else { const it = items[0]; nm = it.n; sub = 'Est. $' + e[0] + '–' + e[1] + ' · c. ' + it.y + (Lt.kind === 'reserve' ? ' · reserve' : ''); line = it.l || ''; }
+      const h1 = fs * 1.3 + 3, h3 = fs * 1.05 + 3, worth = P.values && G.me >= 0 && Lt.kind !== 'notebook' && S.lot;
+      g.font = '700 ' + Math.round(fs * 1.3) + 'px ' + SERIF; const L1 = wrap(g, nm, tw, 2);
+      g.font = 'italic ' + Math.round(fs * 1.05) + 'px ' + SERIF;
+      const bottom = r.y + r.h - 12 - (worth ? fs + 4 : 0), fixedH = L1.length * h1 + fs + 5;
+      const L3 = wrap(g, line, tw, Math.max(0, Math.min(horiz ? 5 : 3, Math.floor((bottom - ty - fixedH) / h3))));
+      if (horiz) y = Math.max(ty, artY + artS * 0.55 - (fixedH + L3.length * h3) / 2);
       g.fillStyle = INK; g.font = '700 ' + Math.round(fs * 1.3) + 'px ' + SERIF;
-      wrap(g, nm, tw, 2).forEach(l => { g.fillText(l, cx, y); y += fs * 1.3 + 3; });
+      L1.forEach(l => { g.fillText(l, cx, y); y += h1; });
       g.font = '600 ' + fs + 'px ' + SERIF; g.fillStyle = FADE; g.fillText(fit(g, sub, tw), cx, y); y += fs + 5;
       g.font = 'italic ' + Math.round(fs * 1.05) + 'px ' + SERIF; g.fillStyle = INK;
-      wrap(g, line, tw, horiz ? 4 : 2).forEach(l => { g.fillText(l, cx, y); y += fs * 1.05 + 3; });
-      if (P.values && G.me >= 0 && Lt.kind !== 'notebook') { g.font = '700 ' + fs + 'px ' + SERIF; g.fillStyle = RED; g.fillText('Worth to you: about $' + Math.round(Game.worth(S, G.me, Lt)), cx, y + 2); }
+      L3.forEach(l => { g.fillText(l, cx, y); y += h3; });
+      if (worth) { const v = Math.round(Game.worth(S, G.me, Lt)); g.font = '700 ' + fs + 'px ' + SERIF; g.fillStyle = RED; g.fillText(v > 0 ? 'Worth to you: about $' + v : 'Worth nothing to you', cx, y + 2); }
       // the stamp: it fits your collection
       if (G.me >= 0 && Lt.kind !== 'notebook') {
         const th = S.seats[G.me].theme, n = Lt.items.filter(id => Game.fits(th, id)).length;
@@ -1230,22 +1241,18 @@
     function shelf(g) {
       const S = G.S, me = G.me, y = H - lay.shelfH, th = S.seats[me].theme, fs = Math.round(12 * lay.big);
       g.fillStyle = '#5e4330'; g.fillRect(0, y, W, lay.shelfH); g.fillStyle = 'rgba(255,240,210,.18)'; g.fillRect(0, y, W, 2);
-      g.fillStyle = '#3e2c1f'; g.fillRect(0, H - 8, W, 8);
-      g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#f3e7cc'; g.font = '700 ' + fs + 'px ' + SERIF;
-      const label = 'Yours: ' + Game.TH[th].short;
-      g.fillText(label, 10, y + 6);
-      const lw = Math.max(g.measureText(label).width + 18, 0);
-      const won = S.won[me], s = lay.shelfH - 16, room = W - 10 - (lay.wide ? lw : 0);
-      const x0 = lay.wide || W > 520 ? lw : 10, y0 = lay.wide || W > 520 ? y + 4 : y + fs + 6, ss = lay.wide || W > 520 ? s : Math.max(22, lay.shelfH - fs - 12);
-      const per = Math.max(1, Math.floor((W - x0 - 8) / (ss + 4)));
-      const show = won.slice(-per);
-      if (!won.length) { g.fillStyle = '#cdb994'; g.font = 'italic ' + fs + 'px ' + SERIF; g.fillText('nothing yet', x0, y0 + ss / 2 - fs / 2); }
+      g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#f3e7cc'; g.font = '700 ' + fs + 'px ' + SERIF;
+      const cy = y + lay.shelfH / 2, label = Game.TH[th].short;
+      g.fillStyle = '#cdb994'; g.font = '600 ' + fs + 'px ' + SERIF; g.fillText('Yours', 10, cy - fs * 0.62);
+      g.fillStyle = '#f3e7cc'; g.font = '700 ' + fs + 'px ' + SERIF; g.fillText(fit(g, label, 110), 10, cy + fs * 0.62);
+      const x0 = Math.min(128, Math.max(g.measureText(label).width, 40) + 22), ss = lay.shelfH - 12, won = S.won[me];
+      const per = Math.max(1, Math.floor((W - x0 - 8) / (ss + 4))), show = won.slice(-per);
+      if (!won.length) { g.fillStyle = '#cdb994'; g.font = 'italic ' + fs + 'px ' + SERIF; g.fillText('nothing yet', x0, cy); }
       show.forEach((id, i) => {
-        const x = x0 + i * (ss + 4);
+        const x = x0 + i * (ss + 4), y0 = y + 6;
         g.drawImage(thingImg(id, Math.round(ss)), x, y0, ss, ss);
-        if (Game.fits(th, id)) { g.beginPath(); g.arc(x + ss - 5, y0 + 6, 6, 0, 7); g.fillStyle = '#f3e7cc'; g.fill(); g.strokeStyle = RED; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x + ss - 8, y0 + 6); g.lineTo(x + ss - 5.5, y0 + 8.5); g.lineTo(x + ss - 1.5, y0 + 3); g.stroke(); }
+        if (Game.fits(th, id)) { g.beginPath(); g.arc(x + ss - 5, y0 + 6, 6.5, 0, 7); g.fillStyle = '#f3e7cc'; g.fill(); g.strokeStyle = RED; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x + ss - 8.5, y0 + 6); g.lineTo(x + ss - 5.5, y0 + 9); g.lineTo(x + ss - 1.5, y0 + 3); g.stroke(); }
       });
-      void room;
     }
     function where(k) {
       const p = lay.seats.find(q => q.k === k);
@@ -1302,7 +1309,7 @@
         title: final ? 'Who collects what?' : 'Notebook', cls: 'es-sheet', live: !final,
         html: '<div class="es-nb"><div class="es-mine"><span class="ck-k">Your collection</span><b>' + K.esc(Game.TH[th].name) + '</b><span class="es-pts">' + mineP.pts + ' points so far · ' + mineP.n + ' thing' + (mineP.n === 1 ? '' : 's') + '</span><ul>' + mineList + '</ul></div>' +
           (G.mode === 'camp' ? '<p class="es-goal">' + K.icon('target') + K.esc(Game.goalText(G.id)) + '</p>' : '') +
-          '<span class="ck-k es-guess-k">Guess each rival’s collection: 2 points for each one right</span>' + rows + '</div>',
+          '<span class="ck-k es-guess-k">Guesses · 2 points each</span>' + rows + '</div>',
         buttons: final ? [{ label: 'Show the results', go: true }] : null,
         closed: () => { if (done) done(); else pump(); }
       });
@@ -1342,7 +1349,7 @@
     function reveal() {
       const S = G.S, rk = Game.ranking(S), sc = Game.score(S), me = 0;
       const place = rk.findIndex(x => x.k === me) + 1, mineS = sc[me];
-      const table = '<table class="es-table"><tr><th></th><th>Collection</th><th>Pts</th></tr>' + rk.map((r, i) => '<tr class="' + (humanSeat(r.k) ? 'me' : '') + '"><td><b>' + ORD[i] + '</b> ' + K.esc(name(r.k)) + '</td><td>' + K.esc(Game.TH[r.theme].short) + ' · ' + r.n + (G.mode !== 'hand' && r.k !== me ? (S.guess[me][r.k] === r.theme ? ' ' + K.icon('check') : S.guess[me][r.k] ? ' ✗' : '') : '') + '</td><td><b>' + r.total + '</b></td></tr>').join('') + '</table>';
+      const table = '<table class="es-table"><tr><th></th><th>Collection</th><th>Pts</th></tr>' + rk.map((r, i) => '<tr class="' + (humanSeat(r.k) ? 'me' : '') + '"><td><b>' + ORD[i] + '</b> ' + K.esc(name(r.k)) + '</td><td>' + (G.mode !== 'hand' && r.k !== me ? (S.guess[me][r.k] === r.theme ? K.icon('check') + ' ' : S.guess[me][r.k] ? '✗ ' : '') : '') + K.esc(Game.TH[r.theme].short) + ' · ' + r.n + '</td><td><b>' + r.total + '</b></td></tr>').join('') + '</table>';
       if (G.mode === 'hand') {
         F.play('win');
         return F.result({ title: name(rk[0].k) + ' wins', html: table, party: true, buttons: [{ label: 'Again', go: true, run: () => { startHand(G.opts); } }, { label: 'Done', run: () => startCamp(nextSale()) }] });
@@ -1367,6 +1374,7 @@
       rec.done = 1; rec.tries++; rec.goal = rec.goal || (met ? 1 : 0); rec.best = Math.max(rec.best, stars); rec.place = rec.place ? Math.min(rec.place, place) : place;
       D.state.sales[id] = rec;
       S.won[me].forEach(x => { if (x === f.sale.item && !rec.goal) return; if (!D.state.shop.includes(x) && D.state.shop.length < 600) D.state.shop.push(x); });
+      if (!rec.goal) { const w = winnerOf(f.sale.item); if (w > 0) D.state.choice['w' + id] = S.seats[w].who; }
       D.save(); G.tries = rec.tries;
       F.play(met ? 'win' : 'lose');
       const it = Game.item(f.sale.item);
@@ -1383,12 +1391,21 @@
       if (ST.POSTCARDS[id]) steps.push(done => scene([['fran', ST.POSTCARDS[id]]], { key: 'c' + id, title: 'The mail' }, done));
       if (id === h.sales[5].id) {
         if (h.outro.length) steps.push(done => scene(h.outro, { key: 'o' + h.n, title: h.name }, done));
+        steps.push(done => broughtBack(h, done));
         const v = ST.VISITS.find(x => x.after === h.n);
         if (v) steps.push(done => visit(v, done));
         if (h.n === 6) steps.push(done => finale(done));
       }
       const run = i => { if (!F.open) return; if (i >= steps.length) return startCamp(nextAfter(id)); steps[i](() => run(i + 1)); };
       run(0);
+    }
+    // at the end of a house, one thing that got away comes back to the shop, carried by whoever took it
+    function broughtBack(h, done) {
+      const s = h.sales.find(x => !(D.state.sales[x.id] && D.state.sales[x.id].goal) && !D.state.shop.includes(x.item) && !D.state.flags['b' + x.item]);
+      if (!s) return done();
+      const who = D.state.choice['w' + s.id] && ST.PEOPLE[D.state.choice['w' + s.id]] ? D.state.choice['w' + s.id] : s.rivals[0], it = Game.item(s.item);
+      D.state.flags['b' + s.item] = 1; if (!D.state.shop.includes(s.item)) D.state.shop.push(s.item); D.save();
+      scene([['', 'The bell over the shop door. ' + ST.PEOPLE[who].name + ' has brought something back: ' + it.n + '.'], [who, ST.PEOPLE[who].back], ['doc', s.got.text, s.got.title]], { key: 'b' + s.id, title: 'Brought back' }, done);
     }
     function nextAfter(id) { const l = seq(), i = l.indexOf(id), n = l.slice(i + 1).find(x => !(D.state.sales[x] && D.state.sales[x].done)); return n || nextSale(); }
 
@@ -1474,6 +1491,7 @@
           add('f' + s.id, s.got.title, 'Found at ' + h.name, [['doc', s.got.text, s.got.title]].concat(s.got.after || []), { title: s.got.title });
           if (ST.POSTCARDS[s.id]) add('c' + s.id, 'A postcard from Fran', '', [['fran', ST.POSTCARDS[s.id]]], { title: 'The mail' });
         });
+        h.sales.forEach(s => add('b' + s.id, s.got.title, 'Brought back to the shop', [['doc', s.got.text, s.got.title]], { title: s.got.title }));
         add('o' + h.n, 'After ' + h.name, '', h.outro, { title: h.name });
         const v = ST.VISITS.find(x => x.after === h.n); if (v) add('v' + h.n, v.title, 'At the shop', v.lines.concat(D.state.choice['v' + h.n] ? v.reply[D.state.choice['v' + h.n]] : []), { title: v.title });
       });

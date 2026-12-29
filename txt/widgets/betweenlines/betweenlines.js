@@ -741,7 +741,7 @@
         [/“/.test(p.text) && p.ch >= 3, 'Quotation marks are doors to each other', 'q'], [/\(/.test(p.text), 'Parentheses close you in', 'par'], [!!p.note, 'The mark leads to its footnote and back', 'fn'],
         [levers().includes('t'), 'Tap the middle button to change the letter spacing', 'tr'], [levers().includes('m'), 'Margins can move too', 'mg'], [(o.blots || []).length, 'Blots stay where they fell', 'blot'],
         [/;/.test(p.text) && p.ch >= 4, 'A semicolon lets you through once', 'semi'], [!!o.eraser, 'The eraser comes a stride closer with every reflow', 'er'], [/\{/.test(p.text), 'Some words change when you stand on them', 'alt'], [/\[/.test(p.text), 'Stand beside a loose word and tap it to push it', 'push'],
-        [!!p.facing, 'Two of you now. Tap Other to switch', 'two'], [!!o.flip, 'The page is upside down. So is everything on it', 'flip']];
+        [!!p.facing, 'Two of you now. Tap Other to switch', 'two'], [!!o.flip, 'The page is upside down. So is everything on it', 'flip'], [p.text.includes('<'), 'A letter has fallen out. Stand on its word to keep it', 'lt']];
       const x = say.find(q => q[0]);
       if (x) F.coach(x[1], x[2]); else F.coach.done();
     }
@@ -1055,8 +1055,8 @@
     function story(lines, title, then) {
       const list = Array.isArray(lines) ? lines : [lines];
       let i = 0;
-      const s = F.sheet({ mid: true, title, cls: 'bl-story', html: `<div class="bl-note"></div>`, stay: true, buttons: [{ label: 'Skip', run: () => { if (then) then(); } }, { label: 'On', go: true, run: () => { i++; if (i >= list.length) { if (then) then(); return true; } fill(); return false; } }] });
-      const fill = () => { s.q('.bl-note').innerHTML = '<p>' + K.esc(list[i]).replace(/\n/g, '</p><p>') + '</p>'; const b = s.qa('.ck-sheet-foot .ck-b'); if (b[1]) b[1].querySelector('span').textContent = i < list.length - 1 ? 'On' : 'Close'; if (b[0]) b[0].hidden = i >= list.length - 1; };
+      const s = F.sheet({ mid: true, title, cls: 'bl-story', html: `<div class="bl-note"></div>`, stay: true, buttons: [{ label: 'Skip', run: () => { if (then) then(); } }, { label: 'Next', go: true, run: () => { i++; if (i >= list.length) { if (then) then(); return true; } fill(); return false; } }] });
+      const fill = () => { s.q('.bl-note').innerHTML = '<p>' + K.esc(list[i]).replace(/\n/g, '</p><p>') + '</p>'; const b = s.qa('.ck-sheet-foot .ck-b'); if (b[1]) b[1].querySelector('span').textContent = i < list.length - 1 ? 'Next' : 'Close'; if (b[0]) b[0].hidden = i >= list.length - 1; };
       fill();
     }
     function ending() {

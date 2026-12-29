@@ -771,7 +771,7 @@
       ({ c: cs, R } = caseOf(sh, i, P.diff, sh.endless));
       cs.setInfo = s.set || null;
       if (!G.cur || G.cur.n !== i) {
-        G.cur = { n: i, cited: [], asked: [], view: {}, insp: 0, tab: 'man', tab2: '', two: F.root.classList.contains('ck-wide') && F.w >= 860 ? 1 : 0, offer: '', at: s.at, hello: 0 };
+        G.cur = { n: i, t0: Math.max(G.clock, s.at), cited: [], asked: [], view: {}, insp: 0, tab: 'man', tab2: '', two: F.root.classList.contains('ck-wide') && F.w >= 860 ? 1 : 0, offer: '', at: s.at, hello: 0 };
         if (G.clock < s.at) G.clock = s.at;
         anim.ship = performance.now(); anim.leave = 0;
       }
@@ -809,8 +809,8 @@
       return '<button type="button" class="cu-f cu-stamp' + (pick === r.id ? ' sel' : '') + (citedIds().has(r.id) ? ' cited' : '') + '" data-f="' + r.id + '" aria-label="Stamp: ' + esc(r.text) + ', ' + esc(r.date) + '" aria-pressed="' + (pick === r.id) + '">' +
         '<svg viewBox="0 0 120 120" style="transform:rotate(' + rot + 'deg);color:' + ink + '"><defs><path id="' + id + '" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0"/></defs>' +
         '<circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="60" cy="60" r="34" fill="none" stroke="currentColor" stroke-width="1.6"/>' +
-        '<text font-size="' + (name.length > 22 ? 9.2 : 10.5) + '" fill="currentColor" font-weight="700" letter-spacing="1"><textPath href="#' + id + '" startOffset="50%" text-anchor="middle">' + esc(name) + '</textPath></text>' +
-        '<text x="60" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + esc(r.date) + '</text><path d="M38 66h44" stroke="currentColor" stroke-width="1.2"/><text x="60" y="80" text-anchor="middle" font-size="8.5" fill="currentColor" letter-spacing="2">PASSED</text></svg></button>';
+        '<text font-size="11" fill="currentColor" font-weight="700" letter-spacing="' + (name.length > 20 ? 0.4 : 1) + '"><textPath href="#' + id + '" startOffset="50%" text-anchor="middle">' + esc(name) + '</textPath></text>' +
+        '<text x="60" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + esc(r.date) + '</text><path d="M38 66h44" stroke="currentColor" stroke-width="1.2"/><text x="60" y="82" text-anchor="middle" font-size="10.5" fill="currentColor" letter-spacing="1.5">PASSED</text></svg></button>';
     }
     function sigBtn(r) {
       return '<button type="button" class="cu-f cu-sig' + (r.fresh ? ' wet' : '') + (pick === r.id ? ' sel' : '') + (citedIds().has(r.id) ? ' cited' : '') + '" data-f="' + r.id + '" aria-pressed="' + (pick === r.id) + '" aria-label="Signed ' + esc(r.text) + (r.fresh ? ', the ink still wet' : '') + '"><span class="l">Signed</span><span class="v">' + esc(r.text) + '</span>' + (r.fresh ? '<i class="smear"></i>' : '') + '</button>';
@@ -1175,6 +1175,7 @@
       clockT = F.every(() => {
         if (paused || F.busy || F.min || talkQ.length || !G.cur || G.cur.stamped) return;
         G.clock += 1; hud();
+        if (!G.cur.waited && G.cur.t0 != null && G.clock - G.cur.t0 > 35) { G.cur.waited = 1; say(cs.setInfo ? whoName(cs.setInfo.who) : cs.captain, K.rng(cs.seed + ':w').pick(S.wait)); F.play('tock'); }
         const q = queue();
         if (q >= 3 && G.clock - ring > 45) { ring = G.clock; F.play('ring'); say('Ouvrard, on the telephone', K.rng(G.clock + ':ph').pick(S.phone)); G.comp += P.diff >= 1 ? 1 : 0; }
         if (G.clock % 5 === 0) { drawSky(); save(); }
@@ -1266,7 +1267,9 @@
       const now = performance.now();
       if (now - anim.ship > 2600 && now - (anim.leave || 0) > 2600 && now - anim.gull > 7000) sky.stop();
     }
-    F.every(() => { if (!paused && !F.min && !K.still() && P.amb) { anim.gull = performance.now(); sky.start(); if (F.soundOn && P.amb && Math.random() < 0.5) gull(); } }, 21000);
+    let lastAct = performance.now();
+    F.on(F.root, 'pointerdown keydown', () => { lastAct = performance.now(); }, { passive: true });
+    F.every(() => { if (!paused && !F.min && !K.still() && P.amb && performance.now() - lastAct < 60000) { anim.gull = performance.now(); sky.start(); if (F.soundOn && P.amb && Math.random() < 0.5) gull(); } }, 21000);
     function lightAt(m) {
       const keys = [[300, ['#1c2433', '#2c3647', '#3b4659']], [360, ['#2c3a55', '#7c6a8a', '#e3a27a']], [420, ['#4d6f96', '#c7a49a', '#f3c98b']], [480, ['#6f9cc4', '#b9cfd9', '#f2e2bd']], [600, ['#7fb0d8', '#cfe1ea', '#eef0e6']], [800, ['#86b6dc', '#d4e6ef', '#f2f2ea']]];
       let a = keys[0], b = keys[keys.length - 1];
@@ -1451,9 +1454,9 @@
     F.acts(acts);
     F.onTheme(() => { drawSky(); });
 
-    const jump = (day, i) => { const done = {}; for (let d = 1; d < day; d++) done[d] = { ok: 7, n: 8, held: 0, st: 2 }; D.state = clean(Object.assign({}, D.state, { day, done, end: null, money: 60 })); D.save(); G = fresh('story', { day, i: i || 0, talk: -1, fx: 1 }); begin(); };
+    const jump = (day, i, talkToo) => { const done = {}; for (let d = 1; d < day; d++) done[d] = { ok: 7, n: 8, held: 0, st: 2 }; D.state = clean(Object.assign({}, D.state, { day, done, end: null, money: 60 })); D.save(); G = fresh('story', { day, i: i || 0, talk: talkToo ? null : -1, fx: 1 }); begin(); };
     const showFact = (id, pane) => { const p = id.split(':')[0], d = ({ rule: 'rules', port: 'ports', off: 'ports', tar: 'tariff', hand: 'hands', hoff: 'hands' })[p] || p; lastPane = G.cur.two ? pane || 0 : 0; showDoc(d); };
-    F.peek = () => ({ jump, show: showFact, G, cs, R, docs: docs.map(d => d.id), truth: cs && truth(cs, R), seen: cs && G.cur ? seen() : [], pick, talk: talkQ.length ? talkAt : -1, D: D.state, at: id => { const el = F.root.querySelector('.cu-pane:not([hidden]) [data-f="' + CSS.escape(id) + '"]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; } });
+    F.peek = () => ({ jump, show: showFact, wire: b => wire(Object.assign({ time: '7:40', from: 'ministry', text: 'Test.' }, b)), ending, stampSheet, G, cs, R, docs: docs.map(d => d.id), truth: cs && truth(cs, R), seen: cs && G.cur ? seen() : [], pick, talk: talkQ.length ? talkAt : -1, D: D.state, at: id => { const el = F.root.querySelector('.cu-pane:not([hidden]) [data-f="' + CSS.escape(id) + '"]'); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; } });
 
     // ---- go on where it was left
     const side = P.side;

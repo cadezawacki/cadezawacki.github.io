@@ -1061,7 +1061,7 @@ void main(){
       LEVELS = [];
       data.chapters.forEach((ch, c) => ch.levels.forEach((lv, k) => LEVELS.push(Object.assign({ no: LEVELS.length + 1, ch: c, k }, lv))));
       const shared = /[#&]sc=([0-9]{1,2}\.[A-Za-z0-9_-]+)/.exec(String(location.hash || ''));
-      if (shared) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} const d = decodeDesign(shared[1]); if (d) { P.set('shop', shared[1]); startShop(shared[1]); return; } }
+      if (shared) { try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {} const d = decodeDesign(shared[1]); if (d) { P.set('shop', shared[1]); startShop(shared[1]); return; } }
       const was = P.game;
       if (was && was.kind === 'daily' && was.day === today) startDaily(was.past);
       else if (was && was.kind === 'quarry' && was.k === D.state.q) startQuarry(was.past);
@@ -1552,24 +1552,37 @@ void main(){
       return `<div class="sc-scene">${who ? '<b class="sc-who">' + K.esc(who) + '</b>' : ''}${String(pg.text).split('\n').map(p => '<p>' + K.esc(p) + '</p>').join('')}</div>`;
     }
     // the end: the patron's stones in a row on the plinth, their back-wall shadows side by side
+    const r0w = rows => rows[0].length;
     function walls() {
       F.qa('.sc-wall').forEach(cv => {
         if (cv.dataset.done) return;
         const w = cv.clientWidth || 300; if (w < 20) return;
-        const pieces = LEVELS.filter(l => l.patron), dpr = Math.min(2, window.devicePixelRatio || 1), h = Math.round(w * 0.34);
+        // each stone's shadow cropped to its drawing (a plinth's full rows left out) and set to one height
+        const pieces = LEVELS.filter(l => l.patron).map(l => {
+          let rows = pic(l.front, l.n);
+          while (rows.length > 1 && rows[rows.length - 1].every(v => v)) rows = rows.slice(0, -1);
+          while (rows.length > 1 && !rows[rows.length - 1].some(v => v)) rows = rows.slice(0, -1);
+          while (rows.length > 1 && !rows[0].some(v => v)) rows = rows.slice(1);
+          let c0 = 0, c1 = l.n - 1;
+          while (c0 < c1 && rows.every(r => !r[c0])) c0++;
+          while (c1 > c0 && rows.every(r => !r[c1])) c1--;
+          return rows.map(r => r.slice(c0, c1 + 1));
+        });
+        const dpr = Math.min(2, window.devicePixelRatio || 1), units = pieces.reduce((a, r) => a + r[0].length / r.length, 0);
+        const gapU = 0.22, H = Math.min(64, w * 0.94 / (units + gapU * (pieces.length + 1))), h = Math.round(H * 1.7), gap = H * gapU;
         cv.dataset.done = 1; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px';
         const c = cv.getContext('2d'); c.scale(dpr, dpr);
         const g = c.createRadialGradient(w / 2, h * 0.2, 10, w / 2, h * 0.4, w * 0.7);
         g.addColorStop(0, '#efe4cc'); g.addColorStop(1, '#a99a7e');
         c.fillStyle = g; c.fillRect(0, 0, w, h);
-        const gap = w * 0.012, cell = (w - gap * (pieces.length + 3)) / pieces.reduce((a, l) => a + l.n, 0) * 0.98;
-        let x = gap * 2;
-        pieces.forEach((l, k) => {
-          const rows = pic(l.front, l.n), y0 = h * 0.82 - l.n * cell;
-          if (k === pieces.length - 1) x += gap * 1.5;
-          c.fillStyle = 'rgba(28,22,16,.84)';
+        let x = (w - (units * H + gap * (pieces.length - 1))) / 2;
+        const y0 = h * 0.82 - H - H * 0.12;
+        pieces.forEach((rows, k) => {
+          const cell = H / rows.length;
+          if (k === pieces.length - 1) x += gap * 0.8;
+          c.fillStyle = 'rgba(28,22,16,.86)';
           rows.forEach((r, i) => r.forEach((v, j) => { if (v) c.fillRect(x + j * cell, y0 + i * cell, cell + 0.4, cell + 0.4); }));
-          x += l.n * cell + gap;
+          x += r0w(rows) * cell + gap;
         });
         c.fillStyle = 'rgba(60,48,34,.45)'; c.fillRect(0, h * 0.82, w, h * 0.18);
       });

@@ -1211,7 +1211,7 @@
       const deskH = Math.round(clamp(h * 0.14, h < 480 ? 92 : 100, 112) * (P.big ? 1.12 : 1));
       R = { w, h, wide, laneH };
       if (!wide) {
-        const th = Math.round(clamp(h * (h < 520 ? 0.3 : 0.37), 110, 330));
+        const th = Math.round(clamp(h * (h < 520 ? 0.3 : 0.37), 110, Math.min(330, Math.max(150, w * 0.6))));
         R.town = { x: 0, y: 0, w, h: th }; R.desk = { x: 0, y: th, w, h: deskH };
         R.chart = { x: 0, y: th + deskH + 6, w, h: h - th - deskH - 6 };
       } else {

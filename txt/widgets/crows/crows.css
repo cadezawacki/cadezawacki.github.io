@@ -12,6 +12,18 @@
 .crows .cr-round small { font-size: 12px; color: var(--text-muted); font-weight: 600; }
 .crows .cr-task { flex: none; font-size: 12.5px; color: var(--text-muted); margin-top: -2px; }
 @media (max-width: 360px) { .crows .cr-chip i { display: none; } }
+.crows .cr-roll { display: none; }
+.crows.ck-wide .cr-roll { display: flex; flex-direction: column; gap: 9px; flex: 0 1 auto; min-height: 0; overflow: auto; padding-top: 4px; }
+.crows.ck-wide .cr-chips { display: none; }
+.crows.ck-wide .cr-hud { justify-content: flex-end; }
+.crows .cr-rollrow { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.3; }
+.crows .cr-rollrow .cr-shape { margin-top: 1px; }
+.crows .cr-rollrow > div { flex: 1 1 auto; min-width: 0; }
+.crows .cr-rollrow span { display: block; font-weight: 700; color: var(--text); }
+.crows .cr-rollrow small { display: block; font-size: 12px; color: var(--text-muted); }
+.crows .cr-rollrow b { font-size: 16px; font-weight: 800; }
+.crows .cr-rollrow.on span { color: var(--accent); }
+@media (max-height: 430px) { .crows.ck-wide .cr-rollrow small { display: none; } }
 
 .crows .cr-stage { border-radius: 10px; overflow: hidden; background: #1b1929; }
 .crows .cr-stage > canvas { position: absolute; left: 0; top: 0; }

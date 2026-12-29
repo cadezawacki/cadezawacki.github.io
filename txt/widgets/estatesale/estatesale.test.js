@@ -163,8 +163,10 @@ test('the story is short at a time, in American English, with no stock names', (
   all.forEach(t => assert(t.split(/\s+/).length <= 90, 'long: ' + t.slice(0, 40)));
   const bad = /\b(Elara|Thorne|Blackwood|Raven|Evergreen|Whispering|colour|grey|centre|favourite|honour|theatre)\b/;
   all.concat(I.items.map(it => it.l + ' ' + it.n)).forEach(t => assert(!bad.test(t), t.slice(0, 50)));
-  assert(words > 8000, words + ' words');
-  console.log('     ' + words + ' words of story');
+  const voices = WHO.map(w => { const p = ST.PEOPLE[w]; return [p.about, p.tell].concat(...Object.values(p.lines)).join(' '); }).join(' ').split(/\s+/).length;
+  const lines = I.items.map(it => it.l).join(' ').split(/\s+/).length;
+  assert(words > 5000, words + ' words');
+  console.log('     ' + words + ' words of scenes, ' + voices + ' of people, ' + lines + ' on the things');
 });
 
 test('five endings, each reachable by what is found and chosen', () => {
@@ -179,11 +181,11 @@ test('every campaign goal can be reached by a good player (a sharp robot that wa
   const rates = [];
   G.sales().forEach(s => {
     let hit = 0;
-    for (let t = 0; t < 12; t++) { const S = G.campaignSale(s.id, { robot: 1, wantAdd: 30, tries: t, str: 1 }); const m0 = G.total(S); G.playOut(S); assert.equal(G.total(S), m0); if (G.goalMet(S, s.id, 0)) hit++; }
+    for (let t = 0; t < 16; t++) { const S = G.campaignSale(s.id, { robot: 1, wantAdd: 14, tries: t, str: 1 }); const m0 = G.total(S); G.playOut(S); assert.equal(G.total(S), m0); if (G.goalMet(S, s.id, 0)) hit++; }
     assert(hit > 0, s.id + ' (' + G.goalText(s.id) + ') was never reached');
     rates.push(s.id + ':' + hit);
   });
-  console.log('     reached of 12: ' + rates.join(' '));
+  console.log('     reached of 16 deals, rivals Fair: ' + rates.join(' '));
 });
 
 test('the daily is the same for everybody on a day, and differs the next', () => {

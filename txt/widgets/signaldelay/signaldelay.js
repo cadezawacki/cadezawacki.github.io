@@ -764,6 +764,7 @@
       html: `
         <div class="sd-tapebox"><canvas class="sd-tape" role="img" aria-label="The link"></canvas></div>
         <div class="sd-cambox"><canvas class="sd-cam" role="img" aria-label="Camera"></canvas><div class="sd-cap" hidden></div></div>
+        <div class="sd-feed" aria-label="What came down the line"></div>
         <div class="sd-mapbox"><canvas class="sd-map ck-hold" role="img" aria-label="Map"></canvas><div class="sd-info" aria-live="polite"></div></div>
         <div class="sd-q"><div class="sd-chips"></div><button class="sd-del" data-act="del" aria-label="Take back the last order">${K.icon('undo')}</button></div>
         <div class="ck-bar sd-bar">
@@ -843,23 +844,23 @@
     function startMade(kind, key) {
       const id = kind === 'day' ? 'day-' + key : 'sv-' + key;
       if (rawOf(id)) { startSite(id); return; }
-      const R2 = rng(id), part = kind === 'day' ? 2 + R2.int(7) : 1 + ((key - 1) % 8), i = kind === 'day' ? 3 + R2.int(3) : Math.min(7, 2 + Math.floor((key - 1) / 8));
-      F.flash('Plotting a site…', 4000);
+      const R2 = rng(id), part = kind === 'day' ? 2 + R2.int(7) : 1 + ((key - 1) % 8), i = kind === 'day' ? 2 + R2.int(3) : Math.min(5, 1 + Math.floor((key - 1) / 8));
+      F.flash('Plotting a site…', 2500);
       const got = raw => {
         if (!raw) { F.flash('No site came out of that. Try again.', 2000); return; }
         raw.id = id; raw.name = kind === 'day' ? 'Daily · ' + new Date(key + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'Survey ' + key; raw.part = part;
         const made = {}; Object.keys(P.made).filter(k => k !== id && (/^sv-/.test(k) ? k === 'sv-' + D.state.sv : k === 'day-' + K.dayKey())).forEach(k => { made[k] = P.made[k]; });
         made[id] = raw; P.set('made', made);
-        startSite(id);
+        F.flash(raw.name, 700); startSite(id);
       };
-      const q = { part, i, seed: 'signaldelay:' + id, tries: 24 };
+      const q = { part, i, seed: 'signaldelay:' + id, tries: 16 };
       try {
         if (!WORKER_URL) throw new Error('no worker');
         if (!worker) worker = new Worker(WORKER_URL);
         worker.onmessage = e => { if (F.open && e.data && e.data.seed === q.seed) got(e.data.raw); };
-        worker.onerror = () => { worker = null; F.later(() => got(pick(recipe(part, i), q.seed, 12, part)), 30); };
+        worker.onerror = () => { worker = null; F.later(() => got(pick(recipe(part, 1), q.seed, 4, part)), 30); };
         worker.postMessage(q);
-      } catch (e) { F.later(() => got(pick(recipe(part, i), q.seed, 12, part)), 30); }
+      } catch (e) { F.later(() => got(pick(recipe(part, 1), q.seed, 4, part)), 30); }
     }
 
     // ---- what has come down the line: pictures, telemetry
@@ -960,7 +961,7 @@
         if (!F.open || !G) return;
         if (G.over || telling) { stopSending(); return; }
         sendOne();
-        if (G.run.hist[G.run.c].won && !G.over) { stopSending(); confirm(); return; }
+        if (G.run.hist[G.run.c].won && !G.over) { stopSending(); awaitConfirm(); return; }
         if (!G.queue.length || stopAsked || G.over) { stopSending(); return; }
         F.later(tick, turnMs());
       };
@@ -969,7 +970,7 @@
     function stopSending() { sending = false; stopAsked = false; hud(); }
     const turnMs = () => (K.still() ? 120 : P.speed ? 300 : 560);
     // Mule is through: wait for the picture that says so
-    function confirm() {
+    function awaitConfirm() {
       if (confirming || G.over) return;
       confirming = true; hud(); F.flash('Waiting for confirmation', 1200, 0.3);
       const tick = () => { if (!F.open || !G || G.over) { confirming = false; hud(); return; } sendOne(); if (!G.over) F.later(tick, K.still() ? 60 : 230); else { confirming = false; hud(); } };
@@ -1029,7 +1030,10 @@
     function trigger(kind) {
       if (!G || G.mode !== 'site') return;
       const list = STORY.beats.filter(b => b.site === G.id && !D.state.seen[b.id] && !G.shown[b.id] && fits(b) && (kind === 'see7' ? b.at === 'see7' : /^t\d+$/.test(b.at) && G.run.c >= +b.at.slice(1)));
-      if (list.length) { if (sending) stopAsked = true; tell(list); }
+      // telemetry while driving comes in as a line that doesn't stop the sending; the rest is a card
+      const quiet = list.filter(b => b.kind === 'tel' && kind !== 'see7'), loud = list.filter(b => quiet.indexOf(b) < 0);
+      quiet.forEach(b => { G.shown[b.id] = 1; D.state.seen[b.id] = 1; D.save(); F.snack(cast(b.who).name + ': ' + b.text.split('\n')[0], 'Read', () => readBeat(b)); F.play('tick'); });
+      if (loud.length) { if (sending) stopAsked = true; tell(loud); }
     }
     // cards one after the other; a choice holds until it is made
     function tell(list, then) {
@@ -1071,7 +1075,7 @@
       const ends = G.mode === 'site' && raw.n === SITES.length;
       const show = () => F.result({
         title: G.mode === 'site' ? raw.name + ': done' : raw.name + ': done', stars, party: stars === 3,
-        rows: [['Turns', t + ' / ' + raw.par[0], better && !!was], ['Power', used + ' / ' + raw.par[1]], ['Medals', (tm ? 'Turns ' : '') + (pm ? 'Power' : '') || '—']],
+        rows: [['Turns', t + ' / ' + raw.par[0], better && !!was], ['Power', used + ' / ' + raw.par[1]], ['Medals', tm && pm ? 'Turns, power' : tm ? 'Turns' : pm ? 'Power' : 'None']],
         buttons: [{ label: 'Again', icon: 'restart', run: () => { startSite(G.id); return false; } }, { label: ends ? 'The end' : 'Next', icon: 'next', go: true, run: () => { next(); return false; } }]
       });
       const next = () => {
@@ -1098,7 +1102,7 @@
         D.state.end[id] = 1; D.save();
         const e = STORY.endings[id], seen = Object.keys(D.state.end).length;
         F.result({ title: e.title, party: id !== 'filed', html: '<p class="ck-p">' + K.esc(e.line) + '</p>', rows: [['Endings', seen + ' of 4'], ['Proofs', n + ' of ' + STORY.proofs.length]],
-          buttons: [{ label: 'Choose again', icon: 'restart', run: () => { delete D.state.ch.final; Object.keys(D.state.seen).forEach(b => { if (/^e-|^c3/.test(b)) delete D.state.seen[b]; }); D.save(); startSite(SITES[48 + 7].id); return false; } }, { label: 'Mission map', go: true, run: () => { missionMap(); return false; } }] });
+          buttons: [{ label: 'Choose again', icon: 'restart', run: () => { delete D.state.ch.final; Object.keys(D.state.seen).forEach(b => { if (/^e-|^c3/.test(b)) delete D.state.seen[b]; }); D.save(); startSite(SITES[56].id); return false; } }, { label: 'Mission map', go: true, run: () => { missionMap(); return false; } }] });
       });
     }
 
@@ -1109,6 +1113,7 @@
       if (n === 1 && c === 0 && G.queue.length < 3) F.coach('Tap Fwd three times: that is your queue', 'q');
       else if (n === 1 && c === 0) { F.coach.done(); F.coach('Send. One order goes out each turn', 's'); }
       else if (n === 1 && c > 0 && c < 7) { F.coach.done(); F.coach('The picture is three turns old. The dashed ghost is where Mule is now', 'g'); }
+      else if (n === 1 && c >= 9 && !G.queue.length && !G.over) { F.coach.done(); F.coach('Nothing queued: Hold until a picture shows Mule there', 'h'); }
       else if (n === 1 && c >= 7) F.coach.done();
       else if (n === 3 && c === 0) F.coach('Stand on the sample, then Tools › Arm', 'arm');
       else if (n === 9 && c === 0) F.coach('Dust slides you on until something stops you', 'dust');
@@ -1188,7 +1193,7 @@
       g.strokeStyle = FAINT; g.lineWidth = 1; g.setLineDash([2, 4]);
       g.beginPath(); g.moveTo(x0, yU); g.lineTo(x1, yU); g.moveTo(x0, yD); g.lineTo(x1, yD); g.stroke(); g.setLineDash([]);
       g.fillStyle = DIM; g.beginPath(); g.moveTo(x1 + 4, yU); g.lineTo(x1 - 2, yU - 4); g.lineTo(x1 - 2, yU + 4); g.fill(); g.beginPath(); g.moveTo(x0 - 4, yD); g.lineTo(x0 + 2, yD - 4); g.lineTo(x0 + 2, yD + 4); g.fill();
-      g.font = '600 ' + Math.round(10 * b) + 'px ' + MONO; g.fillStyle = FAINT; g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 2, yU - 10 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 11 * b);
+      g.font = '600 ' + Math.round(10 * b) + 'px ' + MONO; g.fillStyle = FAINT; g.textAlign = 'left'; g.fillText('ORDERS OUT', x0 + 24 * b, yU - 10 * b); g.textAlign = 'right'; g.fillText('FRAMES BACK', x1 - 2, yD + 11 * b);
       const tNow = tauOf(run, c);
       if (s.storm && tNow >= s.storm[0] - 2 && tNow <= s.storm[1]) {                    // the storm sits between us
         g.save(); g.beginPath(); g.rect(x0 + len * 0.3, yU - 12, len * 0.4, yD - yU + 24); g.clip();
@@ -1321,11 +1326,11 @@
           g.strokeStyle = AMBER; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath();
           pth.forEach((q, i) => { const x = ox + q.x * u + u / 2, y = oy + q.y * u + u / 2; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); g.setLineDash([]);
           const e = rk.end;
-          if (e !== rk.now) { roverGlyph(g, ox + e.x * u + u / 2, oy + e.y * u + u / 2, u, e.d, AMBER, true, 0.6); tinyLabel(g, 'END', ox + e.x * u + u / 2, oy + e.y * u - 2, AMBER); }
+          if (e.x !== rk.now.x || e.y !== rk.now.y || e.d !== rk.now.d) { roverGlyph(g, ox + e.x * u + u / 2, oy + e.y * u + u / 2, u, e.d, AMBER, true, 0.6); tinyLabel(g, 'END', ox + e.x * u + u / 2, oy + e.y * u - 2, AMBER); }
           if (e.lost) { g.strokeStyle = RED; g.lineWidth = 2.5; const x = ox + e.x * u + u / 2, y = oy + e.y * u + u / 2, q = u * 0.3; g.beginPath(); g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x + q, y - q); g.lineTo(x - q, y + q); g.stroke(); }
         }
         const n = rk.now;
-        if (n.k !== k || n.x !== r.x || n.y !== r.y || n.d !== r.d) { roverGlyph(g, ox + n.x * u + u / 2, oy + n.y * u + u / 2, u, n.d, AMBER, true); tinyLabel(g, 'NOW', ox + n.x * u + u / 2, oy + n.y * u - 2, AMBER); }
+        if (n.x !== r.x || n.y !== r.y || n.d !== r.d) { roverGlyph(g, ox + n.x * u + u / 2, oy + n.y * u + u / 2, u, n.d, AMBER, true); tinyLabel(g, 'NOW', ox + n.x * u + u / 2, oy + n.y * u - 2, AMBER); }
       }
       // Mule as last confirmed
       roverGlyph(g, ox + r.x * u + u / 2, oy + r.y * u + u / 2, u, r.d, INK, false);
@@ -1334,9 +1339,26 @@
       { const av = [{ x: ox + r.x * u + u / 2, y: oy + r.y * u + u / 2 }]; if (P.help && !G.over) { const rk = reckon(); av.push({ x: ox + rk.now.x * u + u / 2, y: oy + rk.now.y * u + u / 2 }, { x: ox + rk.end.x * u + u / 2, y: oy + rk.end.y * u + u / 2 }); } flushLabels(g, u, av); }
       // the cell being read
       if (G.info >= 0) { g.strokeStyle = AMBER; g.lineWidth = 1.5; g.strokeRect(cx(G.info) + 1, cy(G.info) + 1, u - 2, u - 2); }
+      feed();
       MC.el.setAttribute('aria-label', 'Map. Mule confirmed at ' + cellName(s, r.y * s.w + r.x) + ' facing ' + 'north east south west'.split(' ')[r.d] + ' at turn ' + k + '.');
       info();
     }
+    // the desk printout (wide screens): what each confirmed turn did, newest first
+    function feed() {
+      const box = F.q('.sd-feed'); if (!box || !G || !box.offsetParent) return;
+      const run = G.run, s = G.s, lines = [];
+      const say = e => ({ slide: 'slid', bump: 'blocked', push: 'pushed by a devil', crack: 'ice cracked behind', take: 'sample stowed', core: 'core drilled', fix: 'probe repaired', hitch: 'sled hitched', miss: 'arm found nothing', ping: 'ping', lostup: 'order torn out', halt: 'program halted', abort: 'abort', prog: 'program step' }[e.k]);
+      for (let k = G.last; k >= 1 && lines.length < 14; k--) {
+        const r = run.hist[k], ev = (r.ev || []).filter(e => e.k !== 'do' && say(e)).map(say);
+        const did = (r.ev || []).find(e => e.k === 'do'), st = k - run.D, o = did ? did.o : st >= 0 ? run.sent[st] : null;
+        if (frameLost(run, k)) { lines.push(`<p class="sd-lost"><b>T+${k}</b> no picture</p>`); continue; }
+        const what = did ? label(did.o) : (r.ev || []).some(e => e.k === 'prog') ? 'Program' : o && o !== 'H' ? '' : 'Hold';
+        const pos = cellName(s, r.y * s.w + r.x);
+        lines.push(`<p${r.lost ? ' class="sd-lost"' : r.won ? ' class="sd-won"' : ''}><b>T+${k}</b> ${K.esc(what)}${ev.length ? ' · ' + K.esc([...new Set(ev)].join(', ')) : ''} <i>${pos}</i>${r.lost ? ' · lost' : r.won ? ' · done' : ''}</p>`);
+      }
+      box.innerHTML = '<div class="sd-fh">DOWNLINK</div>' + (lines.join('') || '<p><i>Waiting for the first picture</i></p>');
+    }
+
     // labels of things on the map: each tries above, below, right, left of its cell, and never covers another label or rover
     let LABELS = [];
     function tinyLabel(g, text, x, y, color) { LABELS.push({ text, cx: x, cy: y, color }); }
@@ -1448,19 +1470,20 @@
     }
     function settings() {
       const body = K.el('div', { class: 'sd-set' });
-      const row = (name, node) => body.append(K.el('div', { class: 'sd-row' }, [K.el('span', { class: 'ck-k' }, name), node]));
-      row('Sound', K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); hum(!!v); } }));
-      row('Carrier hum', K.toggle({ label: 'Carrier hum', value: !!P.hum, onChange: v => { P.set('hum', v ? 1 : 0); hum(!!v); } }));
-      row('Console reckoning', K.seg({ options: [[2, 'Full'], [1, 'Position'], [0, 'Off']], value: P.help, onChange: v => { P.set('help', v); drawMap(); } }));
+      const row = (name, node) => body.append(K.el('div', { class: 'sd-row sd-segrow' }, [K.el('span', { class: 'sd-lab' }, name), node]));
+      const sw = node => body.append(K.el('div', { class: 'sd-row' }, [node]));
+      sw(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); hum(!!v); } }));
+      sw(K.toggle({ label: 'Carrier hum', value: !!P.hum, onChange: v => { P.set('hum', v ? 1 : 0); hum(!!v); } }));
+      row('Console reckoning', K.seg({ options: [[2, 'Full'], [1, 'Where now'], [0, 'Off']], value: P.help, onChange: v => { P.set('help', v); drawMap(); } }));
       row('Difficulty', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => {
         const old = P.diff, was = G && { sends: G.run.sent.slice(), queue: G.queue.slice(), marks: G.marks.slice() }, id = G && G.id;
         P.set('diff', v); if (!G) return; F.unsheet(); startSite(id, null);
         F.snack(DIFF[v].name + (v === 2 ? ': four turns of delay' : '') + ', site restarted', 'Undo', () => { P.set('diff', old); startSite(id, was); });
       } }));
-      row('Larger text', K.toggle({ label: 'Larger text', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('sd-big', !!v); F.layout(); } }));
-      row('Captions on frames', K.toggle({ label: 'Captions', value: !!P.cap, onChange: v => { P.set('cap', v ? 1 : 0); layout(); } }));
       row('Turn speed', K.seg({ options: [[0, 'Calm'], [1, 'Quick']], value: P.speed, onChange: v => P.set('speed', v) }));
-      row('Send on the left', K.toggle({ label: 'Left hand', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); F.root.classList.toggle('sd-left', !!v); } }));
+      sw(K.toggle({ label: 'Larger text', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('sd-big', !!v); F.layout(); } }));
+      sw(K.toggle({ label: 'Captions on pictures', value: !!P.cap, onChange: v => { P.set('cap', v ? 1 : 0); layout(); } }));
+      sw(K.toggle({ label: 'Send button on the left', value: !!P.left, onChange: v => { P.set('left', v ? 1 : 0); F.root.classList.toggle('sd-left', !!v); } }));
       body.append(K.el('button', { class: 'ck-b no full sd-over', type: 'button', onclick: () => {
         F.confirm({ title: 'Start over?', text: 'All sites, medals, pictures, proofs and choices on every device go back to the first night.', ok: 'Start over', no: true }).then(yes => {
           if (!yes) return;

@@ -169,11 +169,13 @@
     return s;
   }
   // → tape, or null when it is not a tape a guard could have walked on that map
-  function unpackTape(M, s) {
+  // room: where it must begin (the guard room by default; false: anywhere)
+  function unpackTape(M, s, room) {
+    if (room == null) room = M.room;
     if (typeof s !== 'string' || s.length < 6 || s.length > 1400) return null;
     const v = [...s].map(dec); if (v.some(n => n < 0)) return null;
     let x = v[0] * 64 + v[1], y = v[2] * 64 + v[3], a = v[4];
-    if (a >= NDIR || !freeAt(M, null, x, y) || !M.room[tileOf(M, x, y)]) return null;
+    if (a >= NDIR || !freeAt(M, null, x, y) || (room && !room[tileOf(M, x, y)])) return null;
     const X = [x], Y = [y], A = [a], ev = [];
     let last = -1, alarm = 0;
     for (let i = 5; i < v.length; i++) {
@@ -198,7 +200,7 @@
       last = sym;
     }
     const T = makeTape(X, Y, A, ev);
-    return checkTape(M, T) ? null : T;
+    return checkTape(M, T, room || { [tileOf(M, X[0], Y[0])]: 1 }) ? null : T;
   }
   // What is wrong with a tape (null: nothing). A guard walks where a guard can, ends where it began.
   function checkTape(M, T, room) {
@@ -474,6 +476,25 @@
     return r;
   }
   const jobById = id => DATA && DATA.jobs.find(j => j.id === id);
+  // The watchman's clock: in a guard job the filed round must turn the key at two stations, the two places on the
+  // job's own proven round that are farthest from the way in (so nobody can just stand and stare at the door).
+  const KEYS = {};
+  function keysOf(job) {
+    if (!job || job.kind !== 'guard' || !job.ref) return [];
+    if (Array.isArray(job.keys)) return job.keys;
+    if (KEYS[job.id]) return KEYS[job.id];
+    const M = mapOf(job.map), T = compile(M, job.ref), en = job.en || M.en, far = from => { const d = new Int32Array(M.n).fill(-1), qu = [from[1] * M.w + from[0]]; d[qu[0]] = 0; for (let i = 0; i < qu.length; i++) { const k = qu[i], x = k % M.w, y = (k / M.w) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const j = (y + dy) * M.w + x + dx; if (x + dx >= 0 && y + dy >= 0 && x + dx < M.w && y + dy < M.h && M.walk[j] && d[j] < 0) { d[j] = d[k] + 1; qu.push(j); } }); } return d; };
+    const dEn = far(en), on = [];
+    for (let i = 0; i < T.L; i++) { const k = tileOf(M, T.x[i], T.y[i]); if (on.indexOf(k) < 0 && M.doorAt[k] < 0) on.push(k); }
+    const room = roomOf(M, job), cand = on.filter(k => !room[k]);
+    const a = cand.reduce((b, k) => (dEn[k] > dEn[b] ? k : b), cand[0]), dA = far([a % M.w, (a / M.w) | 0]);
+    const b = cand.reduce((c, k) => (Math.min(dEn[k], dA[k]) > Math.min(dEn[c], dA[c]) ? k : c), cand[0]);
+    return (KEYS[job.id] = (a === b ? [a] : [a, b]).map(k => [k % M.w, (k / M.w) | 0]));
+  }
+  // the stations a round has not passed (it passes one when the guard's body is on that tile)
+  function keysMissed(M, keys, T) {
+    return keys.filter(([x, y]) => { for (let i = 0; i < T.L; i++) if (tileOf(M, T.x[i], T.y[i]) === y * M.w + x) return false; return true; });
+  }
   // medals of a heist: unseen (never in any light), quick (under par), untouched (never ran, no prints)
   function medals(job, R) {
     if (!R.out || !R.out.won) return 0;
@@ -527,7 +548,9 @@
   // What is kept. Progress on all devices; patrols and results of friends with it.
   // =========================================================================
   // { jobs: { id: { m: medals, t: best ticks, n: tries } }, read: { beat: 1 }, end: ending, pv: [ { id, code, mine, made, res: [{ who, won, t, why, run, at }] } ], tries: [{ id, guard, won, t, at }] }
+  const sortKeys = x => { const o = {}; Object.keys(x).sort().forEach(k => { o[k] = x[k]; }); return o; };
   function clean(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
     const o = { jobs: {}, read: {}, end: '', pv: [], tries: [], daily: {} };
     const J = raw.jobs && typeof raw.jobs === 'object' ? raw.jobs : {};
     Object.keys(J).forEach(id => { const j = J[id]; if (!/^[a-z0-9]{1,8}$/.test(id) || !j || typeof j !== 'object') return; o.jobs[id] = { m: K.clamp(j.m | 0, 0, 7), t: Math.max(0, j.t | 0), n: Math.max(0, j.n | 0), w: j.w ? 1 : 0 }; });
@@ -539,24 +562,25 @@
       o.pv.push({ id: p.id.slice(0, 12), code: p.code, mine: p.mine ? 1 : 0, made: +p.made || 0, res: (Array.isArray(p.res) ? p.res : []).slice(0, 8).filter(r => r && typeof r === 'object').map(r => ({ who: tidy(r.who, 16) || 'A thief', won: r.won ? 1 : 0, t: Math.max(0, r.t | 0), why: r.why | 0, run: typeof r.run === 'string' && r.run.length <= 2400 ? r.run : '', at: +r.at || 0 })) });
     });
     (Array.isArray(raw.tries) ? raw.tries : []).slice(0, 40).forEach(r => { if (r && typeof r.id === 'string') o.tries.push({ id: r.id.slice(0, 12), guard: tidy(r.guard, 16) || 'A guard', won: r.won ? 1 : 0, t: Math.max(0, r.t | 0), at: +r.at || 0 }); });
+    o.jobs = sortKeys(o.jobs); o.read = sortKeys(o.read); { const d = {}; Object.keys(o.daily).sort().slice(-400).forEach(k => { d[k] = o.daily[k]; }); o.daily = d; }
     return o;
   }
   function merge(a, b) {
     const o = clean(a), B = clean(b);
     Object.keys(B.jobs).forEach(id => { const x = o.jobs[id], y = B.jobs[id]; o.jobs[id] = x ? { m: x.m | y.m, t: x.t && y.t ? Math.min(x.t, y.t) : x.t || y.t, n: Math.max(x.n, y.n), w: x.w | y.w } : y; });
     Object.assign(o.read, B.read);
-    o.end = o.end || B.end;
+    o.end = o.end > B.end ? o.end : B.end;
     Object.keys(B.daily).forEach(d => { o.daily[d] = Math.min(o.daily[d] || 1e9, B.daily[d]); });
-    const pv = {}; o.pv.concat(B.pv).forEach(p => { const x = pv[p.id]; if (!x) { pv[p.id] = { id: p.id, code: p.code, mine: p.mine, made: p.made, res: p.res.slice() }; return; } x.mine |= p.mine; x.made = Math.max(x.made, p.made); p.res.forEach(r => { if (!x.res.some(q => q.who === r.who && q.at === r.at)) x.res.push(r); }); });
+    const pv = {}; o.pv.concat(B.pv).forEach(p => { const x = pv[p.id]; if (!x) { pv[p.id] = { id: p.id, code: p.code, mine: p.mine, made: p.made, res: p.res.slice() }; return; } x.mine |= p.mine; x.made = Math.max(x.made, p.made); if (p.code > x.code) x.code = p.code; p.res.forEach(r => { const i = x.res.findIndex(q => q.who === r.who && q.at === r.at); if (i < 0) x.res.push(r); else if (JSON.stringify(r) > JSON.stringify(x.res[i])) x.res[i] = r; }); });
     o.pv = Object.values(pv).sort((x, y) => y.made - x.made || (x.id < y.id ? -1 : 1)).slice(0, 12);
     o.pv.forEach(p => { p.res.sort((x, y) => y.at - x.at || (x.who < y.who ? -1 : 1)); p.res = p.res.slice(0, 8); });
-    const tr = {}; o.tries.concat(B.tries).forEach(r => { tr[r.id + '|' + r.at] = r; });
+    const tr = {}; o.tries.concat(B.tries).forEach(r => { const k = r.id + '|' + r.at, x = tr[k]; if (!x || JSON.stringify(r) > JSON.stringify(x)) tr[k] = r; });
     o.tries = Object.values(tr).sort((x, y) => y.at - x.at || (x.id < y.id ? -1 : 1)).slice(0, 40);
-    return o;
+    return clean(o);
   }
 
   const Game = { Q, NDIR, DX, DY, DIFF, PROOF, ROBUST, GPROOF, MAXTAPE, MAXLOOP, PRINT, TICK, WHY, LIGHT, parseMap, roomOf, tileOf, center, freeAt, slide, route, compile, makeTape, packTape, unpackTape, checkTape,
-    world, frameAt, los, inCone, cone, guardCone, seen, printSeen, newRun, stepRun, replay, packRun, unpackRun, solver, solve, bare, useData, mapOf, jobWorld, jobById, medals, medalCount,
+    world, frameAt, los, inCone, cone, guardCone, seen, printSeen, newRun, stepRun, replay, packRun, unpackRun, solver, solve, bare, useData, mapOf, jobWorld, jobById, keysOf, keysMissed, medals, medalCount,
     packPatrol, unpackPatrol, packResult, unpackResult, patrolWorld, patrolId, b64text, textb64, tidy, clean, merge, turn, wrap, dirOf, get data() { return DATA; } };
   if (NODE) { module.exports = Game; return; }
   if (typeof window.Cade === 'undefined') return;
@@ -576,7 +600,7 @@
   const ROLE = { heist: 'Thief', guard: 'Guard' };
   const linkBase = () => location.origin + location.pathname + '?widget=' + ID;
   const hashCode = () => { const h = String(location.hash || ''); const m = /[#&](nwr?)=([^&]*)/.exec(h); return m ? { kind: m[1], code: decodeURIComponent(m[2]) } : null; };
-  const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
+  const clearHash = () => { try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
 
   function open() {
     const F = K.panel({
@@ -603,7 +627,7 @@
       help: `<p><b>Thief:</b> drag on the floor to move. Stay out of the flashlights, take the exhibit, get back out the way you came.</p>
         <p>Pull the stick far, or tap <b>Run</b>, to run: quicker, but guards nearby hear it. Carpet is quiet, marble is loud.</p>
         <p>Dust shows your footprints to a flashlight. Dogs smell you close by. Cameras turn, lasers blink, a lit lamp shows you to any guard who can see the room.</p>
-        <p><b>Guard:</b> walk your round from the guard room and back within 40 seconds. Sweep the light, shut doors, switch the lamp, lay the alarm mat. Doors open again when you are back.</p>
+        <p><b>Guard:</b> walk your round from the guard room (or the night desk) and back within 40 seconds, turning the key at every brass clock. Sweep the light, shut doors, switch the lamp, lay the alarm mat. Doors open again when you are back.</p>
         <p>Send a round to a friend from ⋯. They steal against it, and you both get the replay.</p>`,
       layout, save, pause: () => pauseAll(), resume: () => draw(),
       back: () => { if (noteOn()) { endNotes(); return true; } return false; },
@@ -652,21 +676,21 @@
     }
     function startGuard(job, o) {
       const M = G.mapOf(job.map), W = G.jobWorld(job);
-      S = { kind: 'guard', src: 'job', job, M, W, run: false, acc: 0, over: false, room: G.roomOf(M, job), tools: job.tools || '' };
+      S = { kind: 'guard', src: 'job', job, M, W, run: false, acc: 0, over: false, room: G.roomOf(M, job), tools: job.tools || '', keys: G.keysOf(job) };
       S.rec = newRec(M, job.desk || M.guard, job);
       bars(); fit(); hud(); draw();
     }
     function startRecord(mapId) {
       const M = G.mapOf(mapId) || G.mapOf('gil1');
       P.set('map', M.id);
-      S = { kind: 'record', src: 'free', job: null, M, W: G.world({ map: M }), run: false, acc: 0, over: false, room: M.room, tools: 'dla' };
+      S = { kind: 'record', src: 'free', job: null, M, W: G.world({ map: M }), run: false, acc: 0, over: false, room: M.room, tools: 'dla', keys: [] };
       S.rec = newRec(M, M.guard, null);
       bars(); fit(); hud(); draw();
       F.coach('Walk your round. Be back in the guard room before the bell.', 'rec');
     }
     function newRec(M, at, job) {
       const x = G.center(at[0]), y = G.center(at[1]), a = openDir(M, at);
-      return { x, y, a, a0: a, X: [x], Y: [y], A: [a], ev: [], closed: new Uint8Array(M.doors.length), lamp: 0, mat: null, sweep: 0, moveDir: a, t: 0, out: false, closes: 0, tape: null };
+      return { x, y, a, a0: a, X: [x], Y: [y], A: [a], ev: [], got: [], closed: new Uint8Array(M.doors.length), lamp: 0, mat: null, sweep: 0, moveDir: a, t: 0, out: false, closes: 0, tape: null };
     }
     function openDir(M, at) {
       let best = 0, bd = -1;
@@ -682,7 +706,7 @@
     function coachFor() {
       if (!S) return;
       if (S.kind === 'heist' && S.job && S.job.id === 'g1') F.coach(F.touch && P.ctl === 'stick' ? 'Drag anywhere to sneak. Stay out of the light.' : 'Drag to where you want to go. Stay out of the light.', 'move');
-      else if (S.kind === 'guard' && S.job && S.job.id === 'g5') F.coach('You are the guard now. Walk, and shut doors as you pass.', 'guard');
+      else if (S.kind === 'guard' && S.job && S.job.id === 'g5') F.coach('You are the guard now. Turn the key at both brass clocks, shut doors, come back.', 'guard');
     }
 
     // ---------------------------------------------------------------- the bar
@@ -705,11 +729,19 @@
         if (q('door')) { const d = nearDoor(); q('door').disabled = d < 0 || r.out; q('door').innerHTML = K.icon(d >= 0 && r.closed[d] ? 'unlock' : 'lock') + (d >= 0 && r.closed[d] ? 'Open' : 'Shut'); }
         if (q('lamp')) q('lamp').disabled = !nearLamp() || r.out;
         if (q('mat')) q('mat').disabled = !!r.mat || r.out || !!S.room[G.tileOf(S.M, r.x, r.y)];
-        q('done').disabled = r.out || !r.t || !S.room[G.tileOf(S.M, r.x, r.y)];
+        q('done').disabled = r.out || !r.t || !S.room[G.tileOf(S.M, r.x, r.y)] || r.got.filter(Boolean).length < S.keys.length;
         q('sweep').setAttribute('aria-pressed', r.sweep ? 'true' : 'false');
       }
       if (S.kind === 'replay' && q('play')) q('play').innerHTML = K.icon(S.play.on ? 'x' : 'next') + (S.play.on ? 'Pause' : 'Play');
     }
+    // a door within reach of the guard (not the one he stands in), the lamp beside him
+    function nearDoor() {
+      const r = S.rec, M = S.M; let best = -1, bd = 1e9;
+      M.doors.forEach(([x, y], i) => { const dx = G.center(x) - r.x, dy = G.center(y) - r.y, d = dx * dx + dy * dy; if (d <= 36 && d < bd && !touches(M, r.x, r.y, x, y)) { bd = d; best = i; } });
+      return best;
+    }
+    const touches = (M, gx, gy, x, y) => ((gx - 1) >> 2) <= x && ((gx + 1) >> 2) >= x && ((gy - 1) >> 2) <= y && ((gy + 1) >> 2) >= y;
+    const nearLamp = () => { const r = S.rec, l = S.M.lamps[0]; if (!l) return false; const dx = G.center(l[0]) - r.x, dy = G.center(l[1]) - r.y; return dx * dx + dy * dy <= 36; };
     const acts = {
       run() { P.set('run', P.run ? 0 : 1); bars(); },
       routes() { P.set('routes', P.routes ? 0 : 1); bars(); draw(); },
@@ -766,14 +798,29 @@
         if (m > 9) { [vx, vy] = vecWorld(inp.sx, inp.sy); far = m; }
         if (far > 74) run = true;
       } else if (inp.on || inp.go) {
-        const w = inp.on ? toWorld(inp.px, inp.py - lift()) : inp.go;
-        vx = w[0] * 4 - x; vy = w[1] * 4 - y;
-        if (Math.hypot(vx, vy) < 1.2) { vx = vy = 0; inp.go = null; }
+        const w = inp.on ? toWorld(inp.px, inp.py - lift()) : inp.go, to = steer(x, y, w);
+        vx = to[0] - x; vy = to[1] - y;
+        if (Math.hypot(vx, vy) < 0.6) { vx = vy = 0; inp.go = null; }
       }
       const m = Math.hypot(vx, vy);
       if (!m) return [0, 0, false];
-      const sx = Math.abs(vx) > m * 0.38 ? Math.sign(vx) : 0, sy = Math.abs(vy) > m * 0.38 ? Math.sign(vy) : 0;
+      let sx = Math.abs(vx) > m * 0.38 ? Math.sign(vx) : 0, sy = Math.abs(vy) > m * 0.38 ? Math.sign(vy) : 0;
+      // nothing moves that way: lean towards the other side of it too (a doorway when standing a little beside it)
+      const closed = S.kind === 'heist' ? S.R.F.closed : S.rec.closed, p = G.slide(S.M, closed, x, y, sx, sy);
+      if (p[0] === x && p[1] === y && m >= 0.9) { sx = Math.abs(vx) >= 0.5 ? Math.sign(vx) : 0; sy = Math.abs(vy) >= 0.5 ? Math.sign(vy) : 0; }
       return [sx, sy, run];
+    }
+    // follow the finger around corners: towards the farthest of the next tiles of the way that can be seen in a straight line
+    function steer(x, y, w) {
+      const M = S.M, tx = K.clamp(Math.floor(w[0]), 0, M.w - 1), ty = K.clamp(Math.floor(w[1]), 0, M.h - 1), goal = [w[0] * 4, w[1] * 4];
+      const closed = S.kind === 'heist' ? S.R.F.closed : S.rec.closed, F2 = { closed };
+      if ((x >> 2) === tx && (y >> 2) === ty) return goal;
+      const way = G.route(M, closed, [x >> 2, y >> 2], [tx, ty]);
+      if (!way || !way.length) return goal;
+      if (G.los(M, F2, x, y, goal[0], goal[1]) && G.freeAt(M, closed, x + Math.sign(goal[0] - x), y + Math.sign(goal[1] - y))) return goal;
+      let pick = way[0];
+      for (let i = 1; i < Math.min(4, way.length); i++) { const c = way[i]; if (G.los(M, F2, x, y, G.center(c[0]), G.center(c[1]))) pick = c; else break; }
+      return [G.center(pick[0]), G.center(pick[1])];
     }
     const moving = () => held.size || inp.on || inp.go;
     function begin() { if (!S || S.run || S.over) return; S.run = true; S.acc = 0; F.coach.done(); sfx.wake(); L.start(); }
@@ -821,6 +868,7 @@
       const p = G.slide(M, r.closed, r.x, r.y, w[0], w[1]), mv = p[0] !== r.x || p[1] !== r.y;
       if (mv) { r.moveDir = G.dirOf(p[0] - r.x, p[1] - r.y); if (r.t % 3 === 0) sfx.step(M.floor[G.tileOf(M, p[0], p[1])], false); }
       r.x = p[0]; r.y = p[1]; r.t++;
+      S.keys.forEach(([kx, ky], i) => { if (!r.got[i] && G.tileOf(M, r.x, r.y) === ky * M.w + kx) { r.got[i] = 1; F.play('tick'); F.flash('Key turned', 700, 0.12); if (r.got.filter(Boolean).length === S.keys.length) F.coach.done(); } });
       // the light: where the second finger or the mouse points, else ahead, swinging when Sweep is on
       let aim = r.moveDir;
       const at = inp.aim || (!inp.on && !held.size && inp.hover) || (P.ctl === 'follow' && inp.on && !mv ? toWorld(inp.px, inp.py - lift()) : null);
@@ -832,17 +880,18 @@
       if (r.t % 5 === 0) { hud(); tools(); }
       const left = G.MAXTAPE - r.t;
       if (left === 100) F.flash('10 seconds to the bell', 1200, 0.1);
-      if (left <= 0) { if (S.room[G.tileOf(M, r.x, r.y)]) finishRound(); else failRound(); }
+      if (left <= 0) { if (S.room[G.tileOf(M, r.x, r.y)] && r.got.filter(Boolean).length === S.keys.length) finishRound(); else failRound(); }
     }
     function failRound() {
       S.rec.out = true; S.run = false; F.play('bad');
-      F.result({ title: 'Not back by the bell', html: '<p class="ck-p">A round has to end where it began, in the ' + (S.job && S.job.desk ? 'night desk' : 'guard room') + '.</p>', buttons: [{ label: 'Walk it again', go: true, icon: 'restart', run: () => { again(); } }] });
+      const miss = S.rec.got.filter(Boolean).length < S.keys.length;
+      F.result({ title: miss ? 'A key not turned' : 'Not back by the bell', html: '<p class="ck-p">' + (miss ? 'A filed round turns the key at every brass clock.' : 'A round has to end where it began, at the ' + (S.job && S.job.desk ? 'night desk' : 'guard room') + '.') + '</p>', buttons: [{ label: 'Walk it again', go: true, icon: 'restart', run: () => { again(); } }] });
     }
     function again() { if (S.kind === 'guard') startGuard(S.job); else startRecord(S.M.id); }
     // the round is over: back to where it began, then it loops
     function finishRound() {
       const r = S.rec;
-      if (r.out || !S.room[G.tileOf(S.M, r.x, r.y)]) return;
+      if (r.out || !S.room[G.tileOf(S.M, r.x, r.y)] || r.got.filter(Boolean).length < S.keys.length) return;
       r.out = true; S.run = false;
       const x0 = r.X[0], y0 = r.Y[0];
       while (r.x !== x0 || r.y !== y0) { r.x += Math.sign(x0 - r.x); r.y += Math.sign(y0 - r.y); r.X.push(r.x); r.Y.push(r.y); r.A.push(r.a); }
@@ -914,7 +963,8 @@
         const R = G.replay(W, P.diff, inp2, { cone: c, forgive: 0 });
         const tape = S.rec.tape, rec = S.rec;
         const L2 = tape.L, medals = (L2 <= 300 ? 2 : 0) | (!rec.mat ? 4 : 0) | (!rec.closes ? 1 : 0);
-        watch({ W, inp: inp2, R, cone: c, title: found ? 'Through the gap' : 'Caught in your light', thief: job.thief || 'pia',
+        F.flash('', 1);
+        watch({ W, inp: inp2, R, cone: c, speed: 2.5, again: () => startGuard(job), title: found ? 'Through the gap' : 'Caught in your light', thief: job.thief || 'pia',
           done: () => guardResult(found, R, medals) });
       };
       F.later(slice, 30);
@@ -947,15 +997,15 @@
     }
     // the tick where the light came closest: the thief in front of a guard, nearest
     function closest() {
-      const p = S.play, W = S.W; let best = 1e9, bt = 0;
+      const p = S.play, W = S.W; let best = 1e9, bd = 0, bt = 0;
       for (let t = 0; t <= p.end; t++) {
         const F2 = G.frameAt(W, t), x = p.path[t * 2], y = p.path[t * 2 + 1];
-        F2.gs.forEach(g => { const vx = x - g.x, vy = y - g.y, d = vx * vx + vy * vy, dot = vx * G.DX[g.a] + vy * G.DY[g.a]; const score = dot > 0 ? d : d * 3; if (score < best) { best = score; bt = t; } });
+        F2.gs.forEach(g => { const vx = x - g.x, vy = y - g.y, d = vx * vx + vy * vy, dot = vx * G.DX[g.a] + vy * G.DY[g.a]; const score = dot > 0 ? d : d * 4; if (score < best) { best = score; bd = d; bt = t; } });
       }
-      p.close = bt; p.closeLabel = 'Closest: ' + (Math.sqrt(best) / 4).toFixed(1) + ' tiles, at ' + K.clock(bt * 100);
+      p.close = bt; p.closeLabel = 'Closest to the light: ' + (Math.sqrt(bd) / 4).toFixed(1) + ' tiles, at ' + K.clock(bt * 100);
     }
     function replayTap(p) { /* the board itself does nothing in a replay */ }
-    F.on(range, 'input', () => { if (!S || S.kind !== 'replay') return; S.play.on = false; S.play.t = +range.value; tools(); draw(); });
+    F.on(range, 'input', () => { if (!S || S.kind !== 'replay') return; const p = S.play; p.on = false; p.t = +range.value; tools(); draw(); if (p.t >= p.end && p.done) { const f = p.done; p.done = null; F.later(f, 200); } });
     function watchRound() {
       if (!S || !S.W) return;
       const job = S.job, src = S.src, day = S.day, R = G.replay(S.W, S.diff, S.R ? S.R.inp : []);
@@ -999,7 +1049,8 @@
       F.flash('The thief is looking for a gap…', 2000, 0.4);
       const slice = () => { const t0 = performance.now(); let r; do { r = gen.next(); } while (!r.done && performance.now() - t0 < 8); if (!r.done) { F.later(slice, 0); return; }
         const s = r.value, inp2 = s.ok ? s.inp : (G.bare(W).inp || []), R = G.replay(W, p.diff, inp2);
-        watch({ W, R, title: s.ok ? 'A gap' : 'Airtight', again: () => startRecord(p.map), done: () => F.result({ title: s.ok ? 'The computer got through' : 'The computer was caught', html: '<p class="ck-p">' + (s.ok ? 'Your friends might find that gap too.' : 'A good round. A person may still find a way.') + '</p>', buttons: [{ label: 'Walk again', icon: 'restart', run: () => startRecord(p.map) }, { label: 'Send', go: true, icon: 'share', run: () => { sendPatrol(p); return false; } }] }) });
+        F.flash('', 1);
+        watch({ W, R, speed: 2.5, title: s.ok ? 'A gap' : 'Airtight', again: () => startRecord(p.map), done: () => F.result({ title: s.ok ? 'The computer got through' : 'The computer was caught', html: '<p class="ck-p">' + (s.ok ? 'Your friends might find that gap too.' : 'A good round. A person may still find a way.') + '</p>', buttons: [{ label: 'Walk again', icon: 'restart', run: () => startRecord(p.map) }, { label: 'Send', go: true, icon: 'share', run: () => { sendPatrol(p); return false; } }] }) });
       };
       F.later(slice, 30);
     }
@@ -1125,8 +1176,9 @@
     // ---------------------------------------------------------------- story notes over the board
     let queue = [], after = null;
     const noteOn = () => !note.hidden;
-    function notes(lines, done) {
-      queue = lines.slice(); after = done; pauseAll(); showNote();
+    let last = '';
+    function notes(lines, done, end) {
+      queue = lines.slice(); after = done; last = end || (S && S.run === false && !S.over && S.kind !== 'replay' ? 'Tap to begin' : 'Tap to close'); pauseAll(); showNote();
     }
     function showNote() {
       const l = queue.shift();
@@ -1134,7 +1186,7 @@
       const who = STORY.people[l[0]] || { name: '' };
       note.querySelector('.nw-note-who').textContent = l[0] === 'note' ? '' : who.name;
       note.querySelector('.nw-note-text').textContent = l[1];
-      note.querySelector('.nw-more').textContent = queue.length ? 'Tap to go on' : 'Tap to begin';
+      note.querySelector('.nw-more').textContent = queue.length ? 'Tap to go on' : last;
       note.dataset.who = l[0];
       note.hidden = false; note.classList.remove('in'); void note.offsetWidth; note.classList.add('in');
       F.say(who.name + ': ' + l[1]);
@@ -1156,7 +1208,7 @@
         const r = S.rec;
         set('a', S.kind === 'guard' ? 'Job ' + (order().indexOf(S.job) + 1) : 'Round', S.kind === 'guard' ? S.job.name : S.M.name);
         set('b', S.thinking ? 'Thief' : 'Bell in', S.thinking ? 'looking…' : K.clock(Math.max(0, G.MAXTAPE - r.t) * 100));
-        set('c', 'Shut', String(r.closed.reduce((a, b) => a + b, 0)) + (r.mat ? ' · mat' : ''));
+        if (S.keys.length) set('c', 'Keys', r.got.filter(Boolean).length + ' of ' + S.keys.length); else set('c', 'Shut', String(r.closed.reduce((a, b) => a + b, 0)) + (r.mat ? ' · mat' : ''));
       } else if (S.kind === 'replay') {
         set('a', 'Replay', S.label || '');
         set('b', S.thiefName ? 'Thief' : 'Time', S.thiefName || K.clock(S.play.end * 100));
@@ -1416,6 +1468,8 @@
       g.globalCompositeOperation = 'source-over';
       exhibit(g, W.ex[0], W.ex[1], sc.taken);
       entrance(g, M, W.en);
+      if (S.keys && S.rec) S.keys.forEach((k, i) => station(g, k[0], k[1], S.rec.got[i]));
+
       // people
       sc.cams.forEach(c => camera(g, c, sc.cut));
       sc.dogs.forEach(d => dog(g, d));
@@ -1478,6 +1532,17 @@
       g.strokeStyle = '#3d3424'; g.lineWidth = 0.05; g.stroke();
       g.fillStyle = on ? '#fff4cf' : '#57503f'; g.beginPath(); g.arc(0, 0, 0.1, 0, 7); g.fill();
       g.restore();
+    }
+    // a watchman's clock on the wall: a brass box with a key; turned, it shows a green tick
+    function station(g, x, y, done) {
+      g.save(); g.translate(x + 0.5, y + 0.5);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(0.05, 0.07, 0.34, 0, 7); g.fill();
+      g.fillStyle = done ? '#7fc97a' : '#d6a943'; g.beginPath(); g.arc(0, 0, 0.32, 0, 7); g.fill();
+      g.strokeStyle = '#3b2a10'; g.lineWidth = 0.05; g.stroke();
+      g.fillStyle = '#f7ecd0'; g.beginPath(); g.arc(0, 0, 0.21, 0, 7); g.fill();
+      g.strokeStyle = '#3b2a10'; g.lineWidth = 0.06; g.lineCap = 'round'; g.beginPath();
+      if (done) { g.moveTo(-0.1, 0); g.lineTo(-0.02, 0.09); g.lineTo(0.12, -0.09); } else { g.moveTo(0, 0); g.lineTo(0, -0.14); g.moveTo(0, 0); g.lineTo(0.1, 0.04); }
+      g.stroke(); g.restore();
     }
     function mat(g, x, y) {
       g.save(); g.translate(x + 0.5, y + 0.5);
@@ -1631,7 +1696,7 @@
     function pauseAll() { held.clear(); inp.on = false; inp.id = null; inp.go = null; sfx.stop(); }
 
     function save() { if (S && S.kind === 'heist' && S.src === 'job') P.set('at', S.job.id); }
-    F.peek = () => ({ S, P, D: D.state, V, G, toScreen: (x, y) => { const r = C.el.getBoundingClientRect(); return V.rot ? [r.left + V.ox + (S.M.h - y) * V.s, r.top + V.oy + x * V.s] : [r.left + V.ox + x * V.s, r.top + V.oy + y * V.s]; }, notes: noteOn() });
+    F.peek = () => ({ S, P, D: D.state, V, G, go: startJob, toScreen: (x, y) => { const r = C.el.getBoundingClientRect(); return V.rot ? [r.left + V.ox + (S.M.h - y) * V.s, r.top + V.oy + x * V.s] : [r.left + V.ox + x * V.s, r.top + V.oy + y * V.s]; }, notes: noteOn() });
 
     // ---------------------------------------------------------------- go: a link, or the job where it was left
     F.root.classList.toggle('nw-big', !!P.big);

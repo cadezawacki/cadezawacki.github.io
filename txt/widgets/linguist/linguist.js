@@ -1042,6 +1042,7 @@
         <div class="ck-bar"></div>`,
       head: [{ id: 'book', icon: 'book', title: 'Notebook', run: () => notebook() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => !S ? [] : [
+        { label: 'Notebook', icon: 'book', run: () => notebook() },
         { label: 'Scenes', icon: 'grid', run: () => scenesSheet() },
         { label: 'Journal', icon: 'note', run: () => journal() },
         { label: D.state.at >= S.chap[0].list.length ? 'Errand of the day' : 'Errand of the day (after Tuppet)', icon: 'calendar', off: D.state.at < S.chap[0].list.length, run: () => startErrand() },
@@ -1119,7 +1120,11 @@
     F.on(F.q('.lg-card'), 'click', e => { if (e.target.closest('button') || !e.target.closest('a')) closeCard(); });
 
     // ---- the top line, the sentence line, the tray, the bar
+    // the words around the stage grow and shrink with the phase and the sentence: fit the diorama again when they did
+    let fitT = 0;
+    function fit() { if (fitT) return; fitT = 1; F.later(() => { fitT = 0; if (G && stage.clientWidth && (!dims || stage.clientWidth !== dims.w || stage.clientHeight !== dims.h)) layout(); }, 0); }
     function hud() {
+      fit();
       if (!G) return;
       const sc = G.sc;
       F.q('.lg-where').textContent = G.errand ? 'Errand · ' + S.L[sc.lang].name : (sc.ch + 1) + '·' + sc.no + ' ' + sc.title;
@@ -1163,6 +1168,7 @@
     }
     function words() {
       if (!G) return;
+      fit();
       const sc = G.sc;
       let toks = [], label = '';
       if (G.phase === 'watch') { const it = sc.items[G.demo]; if (it) { toks = it.s.split(' '); label = it.kind === 'line' ? 'Overheard' : ''; } }
@@ -1338,7 +1344,7 @@
       D.state.end = ['', 'quiet', 'home', 'speak'].indexOf(end) > ['', 'quiet', 'home', 'speak'].indexOf(D.state.end) ? end : D.state.end || end; D.save();
       const E = (S.endings || {})[end] || [];
       let k = 0;
-      const show = () => { if (k >= E.length) { F.unsheet(); scenesSheet(); return; } const t = E[k++]; showCard(t, k === 1 ? 'The Crease' : '', show, k === E.length ? 'Close the notebook' : 'Go on'); };
+      const show = () => { if (k >= E.length) { F.unsheet(); scenesSheet(); return; } const t = E[k++]; showCard(t, k === 1 ? 'Afterward' : '', show, k === E.length ? 'Close the notebook' : 'Go on'); };
       F.unsheet(); show(); F.confetti();
     }
 
@@ -1353,8 +1359,8 @@
         <input class="ck-in lg-gin" maxlength="40" placeholder="What does it mean?" value="${K.esc(gl.t)}" aria-label="Your guess">
         <div class="lg-stks">${STK_ORDER.map(x => `<button class="lg-stk${x === k ? ' on' : ''}" data-k="${x}" aria-label="${K.esc(STK_LABEL[x] || x)}" aria-pressed="${x === k}">${stkSvg(x)}<span>${K.esc(STK_LABEL[x] || x)}</span></button>`).join('')}</div>`,
         buttons: [{ label: 'Clear', run: () => { setGloss(lang, tok, '', ''); } }, { label: 'Save', go: true, run: sh => { setGloss(lang, tok, sh.q('.lg-gin').value.trim(), k); } }] });
-      s.body.addEventListener('click', e => { const b = e.target.closest('.lg-stk'); if (!b) return; k = b.dataset.k === k ? '' : b.dataset.k; s.qa('.lg-stk').forEach(x => { x.classList.toggle('on', x.dataset.k === k); x.setAttribute('aria-pressed', x.dataset.k === k); }); F.play('tap'); });
-      const inp = s.q('.lg-gin'); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); s.go.click(); } });
+      F.on(s.body, 'click', e => { const b = e.target.closest('.lg-stk'); if (!b) return; k = b.dataset.k === k ? '' : b.dataset.k; s.qa('.lg-stk').forEach(x => { x.classList.toggle('on', x.dataset.k === k); x.setAttribute('aria-pressed', x.dataset.k === k); }); F.play('tap'); });
+      const inp = s.q('.lg-gin'); F.on(inp, 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); s.go.click(); } });
       if (!F.touch) inp.focus();
     }
     function setGloss(lang, tok, t, k) {
@@ -1388,7 +1394,7 @@
         s.q('.lg-bbody').innerHTML = h || '<div class="ck-empty">Nothing yet</div>';
       };
       render();
-      s.body.addEventListener('click', e => {
+      F.on(s.body, 'click', e => {
         const l = e.target.closest('[data-l]'), p = e.target.closest('[data-p]'), r = e.target.closest('[data-t]');
         if (l) { lang = l.dataset.l; render(); return; }
         if (p) { page = p.dataset.p; render(); return; }
@@ -1412,7 +1418,7 @@
       box.append(K.toggle({ label: 'Larger words', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('lg-bigw', !!P.big); words(); } }));
       box.append(K.el('p', { class: 'lg-snote' }, 'Relaxed: the notebook says when a guess is right, and hints come sooner. Hard: no hints, no marks where things should go.'));
       const b = K.el('button', { class: 'ck-b no full', type: 'button' }, 'Start over');
-      b.addEventListener('click', () => { F.confirm({ title: 'Start over?', text: 'Progress, stars and every guess in the notebook will be gone.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = clean({}); D.save(); P.set('phase', ''); P.set('words', []); P.set('sc', 0); startScene(0); }); });
+      F.on(b, 'click', () => { F.confirm({ title: 'Start over?', text: 'Progress, stars and every guess in the notebook will be gone.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = clean({}); D.save(); P.set('phase', ''); P.set('words', []); P.set('sc', 0); startScene(0); }); });
       box.append(b);
     }
     function scenesSheet() {
@@ -1424,7 +1430,7 @@
           return `<button class="ck-cell${st ? ' done' : ''}${sc.finale ? ' fin' : ''}" data-n="${i}"${G && i === G.i ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="${K.esc(sc.title)}">${sc.no}${st ? K.stars(st) : locked ? K.icon('lock') : ''}${D.state.wish[sc.id] ? '<em class="lg-wsh">' + K.icon('heart') + '</em>' : ''}</button>`;
         }).join('') + '</div>' + (open ? '' : '');
       }).join('') });
-      s.body.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) startScene(+b.dataset.n); });
+      F.on(s.body, 'click', e => { const b = e.target.closest('[data-n]'); if (b) startScene(+b.dataset.n); });
       const here = s.q('[aria-current]'); if (here) here.scrollIntoView({ block: 'center' });
     }
     function journal() {
@@ -1469,7 +1475,7 @@
       // a long street on a narrow screen: spots keep a usable size and the view pans along (the camera follows the action)
       const minStep = Math.min(36, h * 0.12);
       let m = Math.max(26, w * 0.06), step = Math.max((w - 2 * m) / gaps, minStep), unit = Math.min(step * 0.92, h * 0.19, 92);
-      if (m < unit * 0.62) { m = unit * 0.62; step = Math.max((w - 2 * m) / gaps, minStep); unit = Math.min(step * 0.92, h * 0.19, 92); }
+      if (m < unit * 0.85) { m = unit * 0.85; step = Math.max((w - 2 * m) / gaps, minStep); unit = Math.min(step * 0.92, h * 0.19, 92); }
       const ww = Math.max(w, 2 * m + gaps * step);
       dims = { w, h, ww, m, n, unit, base: Math.min(h * 0.8, Math.max(h * 0.62, h - unit * 1.5)), step };
       cam = K.clamp(cam, 0, ww - w); camSnap = true;

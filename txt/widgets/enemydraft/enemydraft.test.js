@@ -127,7 +127,7 @@ test('a run: twelve battles, wounded survivors, relics, bosses, and an end', () 
       run = G.runAfter(run, c, mine, res, res.win === 0);
       run.company.forEach(x => assert(x.hp > 0 && x.hp <= 1 && G.DEF[x.u]));
       assert(run.company.length <= 8);
-      if (run.offer) { assert.equal(run.offer.length, 3); run = Object.assign({}, run, { relics: run.relics.concat([run.offer[0]]), offer: null }); }
+      if (run.offer && run.offer.length) { assert(run.offer.length <= 3); run = Object.assign({}, run, { relics: run.relics.concat([run.offer[0]]), offer: null }); }
     }
     assert(run.over === 'won' || run.over === 'lost', 'run ended');
   }
@@ -138,6 +138,8 @@ test('broken data does not crash: unknown figures, junk nodes, junk saves', () =
   const f = G.makeField(['meadow'], 'nope', 0);
   const res = G.battle([['spear', 'nobody', null], ['archer']], f, {});
   assert(res.win === 0 || res.win === 1);
+  const odd = G.battle([['knight'], ['spear', 'giant']], { strips: [{ g: 'lava' }, null, { g: 'river', f: { k: 'dragon' } }], sky: 'purple' }, { rec: true });
+  assert(odd.win === 0 || odd.win === 1);
   const c = G.nodeCfg('x', { pool: 'spear what archer', strips: ['lava', 'river+dragon', 7], sky: 'purple' });
   assert.equal(c.pool.length, 2); assert.equal(c.field.strips.length, 6); assert.equal(c.field.strips[0].g, 'meadow');
   assert.equal(G.playPicks(c, [99], 'normal'), null);

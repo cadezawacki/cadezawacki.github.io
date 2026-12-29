@@ -1090,7 +1090,7 @@
         <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Scenes</span>${isOpen(p) ? `<button class="ck-b sm" data-x="cut">Split at the cursor</button>` : ''}</div><div class="ck-list">${scenes || '<p class="ck-p wk-none">–</p>'}</div></section>
         <section class="wk-sec"><div class="wk-sh"><span class="ck-k">Notes</span></div><textarea class="ck-in wk-notes" rows="4" aria-label="Notes">${K.esc(p.notes)}</textarea></section>`;
       const notes = page.querySelector('.wk-notes');
-      notes.addEventListener('input', () => { const q = D.state.projects.find(x => x.id === p.id); if (!q) return; q.notes = notes.value.slice(0, 4000); touch(q); D.saveSoon(800); });
+      notes.oninput = () => { const q = D.state.projects.find(x => x.id === p.id); if (!q) return; q.notes = notes.value.slice(0, 4000); touch(q); D.saveSoon(800); };
       page.onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.char) editChar(b.dataset.char);

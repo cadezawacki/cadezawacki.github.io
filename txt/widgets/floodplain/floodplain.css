@@ -43,8 +43,10 @@
 
 /* settings */
 .floodplain .fp-set { display: flex; flex-direction: column; gap: 2px; }
-.floodplain .fp-row { flex-wrap: wrap; justify-content: space-between; }
-.floodplain .fp-row .ck-k { font-size: 14px; color: var(--text); }
+.floodplain .fp-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 4px 10px; border-bottom: var(--ck-line); }
+.floodplain .fp-row .ck-k { font-size: 14px; color: var(--text); text-transform: none; letter-spacing: 0; font-weight: 600; }
+.floodplain .fp-row .ck-seg { width: 100%; }
+.floodplain .fp-row .ck-seg button { flex: 1 1 0; }
 .floodplain .fp-note { margin: 8px 2px 4px; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
 .floodplain .fp-over { align-self: flex-start; margin-top: 8px; }
 .floodplain .fp-word { font-size: 16px; margin-top: 8px; }

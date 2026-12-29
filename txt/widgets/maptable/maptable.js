@@ -1755,7 +1755,7 @@
       const prev = K.el('div', { class: 'mt-prev' }), draw = () => { prev.innerHTML = ''; prev.append(faceNode(t, 96)); B.need(); };
       const name = input(t.n, { maxlength: 40, 'aria-label': 'Name' });
       name.addEventListener('input', () => { t.n = name.value.trim() || 'Token'; B.need(); });
-      const kinds = K.seg({ options: M.KINDS, value: t.k, label: 'Kind', onChange: v => { t.k = v; draw(); } });
+      const kinds = K.seg({ cls: 'mt-kinds', options: M.KINDS, value: t.k, label: 'Kind', onChange: v => { t.k = v; draw(); } });
       const size = K.seg({ options: [[1, 'Small'], [2, 'Large'], [3, 'Huge'], [4, 'Giant']], value: t.s, label: 'Size', onChange: v => { t.x += (v - t.s) / 2; t.y += (v - t.s) / 2; t.s = v; B.need(); } });
       const colors = K.el('div', { class: 'mt-colors', role: 'radiogroup', 'aria-label': 'Color' });
       K.hues.forEach((h, i) => colors.append(K.el('button', { type: 'button', role: 'radio', 'aria-checked': t.c === i, 'aria-label': 'Color ' + (i + 1), style: 'background:' + h, onclick: e => { t.c = i; colors.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-checked', j === i)); draw(); } })));

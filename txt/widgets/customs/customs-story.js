@@ -587,7 +587,7 @@
     seal: ['Sealed? We’ll sit here and rot politely.', 'Fine. Seal it. We’ll play cards.'], turn: ['Back out on the tide, then. Thank you so much.', 'I’ll try Carrow. They used to be friendly.'],
     seize: ['You can’t— well. You can.', 'I want to speak to someone. Anyone.']
   };
-  S.wait = ['The tide’s turning, Inspector.', 'My fish don’t wait.', 'We’ve been on the bar since six.', 'Is there a reason for this, or is it a hobby?'];
+  S.wait = ['The tide’s turning, Inspector.', 'I’ve aged a year waiting. My first mate has aged two.', 'Is it the ink? I can wait for the ink. I can’t wait for the tide.', 'My crew is asking if you’ve died. I said you were reading. They said that’s worse.', 'The gulls have started reading over your shoulder, Inspector. Even they’re bored.', 'My fish don’t wait.', 'We’ve been on the bar since six.', 'Is there a reason for this, or is it a hobby?'];
   S.phone = ['OUVRARD. Four hulls on the bar and the tide is turning. Stamp something.', 'OUVRARD. The Lark is anchored off the light. The Lark is a patient ship. I am not.', 'OUVRARD. The fish on the Gannet are starting to look at me.', 'OUVRARD. Is your stamp broken? I can send a man with a hammer.'];
 
   // the help sheet

@@ -7,8 +7,8 @@
 }
 [data-theme="light"] .ck.dnd { --dn-red: #7b1f17; --dn-redline: color-mix(in srgb, #7b1f17 75%, transparent); }
 .ck.dnd.dn-big { --dn-fs: 17px; }
-.dnd .dn-page { position: relative; padding: 0 10px 14px; }
-.dnd .dn-page.dn-pad { padding-top: 10px; }
+.dnd .dn-page { position: relative; padding: 0 10px 14px; --dn-top: 0px; }
+.dnd .dn-page.dn-pad { padding-top: 10px; --dn-top: -10px; }
 .dnd .dn-tabs { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: var(--ck-line); background: var(--surface); }
 .dnd .dn-tabs .ck-tool { border-color: transparent; background: transparent; }
 .dnd .dn-tabs .ck-tool[aria-pressed="true"] { background: var(--ck-soft); border-color: var(--ck-soft-line); color: var(--accent); }
@@ -16,14 +16,14 @@
 .dnd .ck-k { font-size: 12px; }
 
 /* ---- two panes on a wide panel ---- */
-.dnd .dn-page.dn-two { display: flex; padding: 0; overflow: hidden; }
+.dnd .dn-page.dn-two { display: flex; padding: 0; overflow: hidden; --dn-top: 0px; }
 .dnd .dn-two > .dn-list-pane { flex: 0 0 min(380px, 40%); min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px 14px; border-right: var(--ck-line); scrollbar-width: thin; }
 .dnd .dn-two > .dn-entry-pane { flex: 1 1 auto; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 0 22px 24px; scrollbar-width: thin; }
 .dnd .dn-two .dn-nt, .dnd .dn-two .dn-chars { padding-top: 10px; }
 
 /* ---- the search ---- */
-.dnd .dn-look-top { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; align-items: center; padding: 10px 0 6px; background: var(--bg); }
-.dnd .dn-list-pane .dn-look-top { background: var(--bg); }
+.dnd .dn-look-top { position: sticky; top: var(--dn-top); z-index: 3; display: flex; gap: 6px; align-items: center; padding: 10px 0 6px; background: var(--surface); }
+.dnd .dn-list-pane .dn-look-top { background: var(--surface); }
 .dnd .dn-search { position: relative; flex: 1 1 auto; min-width: 0; }
 .dnd .dn-search > .ck-i { position: absolute; left: 10px; top: 50%; width: 17px; height: 17px; transform: translateY(-50%); color: var(--text-faint); pointer-events: none; }
 .dnd .dn-search .ck-in { padding-left: 34px; }
@@ -31,8 +31,8 @@
 .dnd .dn-fb { position: relative; }
 .dnd .dn-fb sup { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 12px; line-height: 15px; }
 .dnd .dn-edb { padding: 0 10px; font-variant-numeric: tabular-nums; }
-.dnd .dn-kinds { position: sticky; top: 54px; z-index: 3; padding-bottom: 8px; background: var(--bg); }
-.ck-touch .dnd .dn-kinds { top: 62px; }
+.dnd .dn-kinds { position: sticky; top: calc(54px + var(--dn-top)); z-index: 3; padding-bottom: 8px; background: var(--surface); }
+.ck-touch .dnd .dn-kinds { top: calc(62px + var(--dn-top)); }
 .dnd .dn-count { margin: 2px 2px 4px; font-size: 12px; color: var(--text-muted); }
 .dnd .dn-hit .dn-n, .dnd .dn-crow .dn-n, .dnd .dn-nrow .dn-n { font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 1px); font-weight: 600; letter-spacing: .005em; }
 .dnd .dn-hit.on { background: var(--ck-soft); border-radius: 6px; }
@@ -52,7 +52,7 @@
 .dnd .dn-more { margin-top: 8px; }
 
 /* ---- an entry: a page of a book ---- */
-.dnd .dn-ebar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; min-height: 48px; margin: 0 -2px; padding: 4px 0; background: var(--bg); border-bottom: var(--ck-line); }
+.dnd .dn-ebar { position: sticky; top: var(--dn-top); z-index: 3; display: flex; align-items: center; gap: 4px; min-height: 48px; margin: 0 -2px; padding: 4px 0; background: var(--surface); border-bottom: var(--ck-line); }
 .dnd .dn-ek { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 .dnd .dn-back { padding: 0 10px 0 4px; }
 .dnd .dn-book { max-width: 680px; margin: 0 auto; padding: 14px 2px 10px; font-family: var(--dn-serif); font-size: var(--dn-fs); line-height: 1.55; color: var(--text); }
@@ -272,7 +272,7 @@
 .dnd .dn-steps i.now { background: var(--accent); }
 .dnd .dn-mkh { margin: 10px 0 8px; font-family: var(--dn-serif); font-size: 24px; font-weight: 600; font-variant: small-caps; }
 .dnd .dn-mkb { display: flex; flex-direction: column; gap: 12px; }
-.dnd .dn-mkf { position: sticky; bottom: 0; z-index: 2; margin-top: 16px; padding: 8px 0; background: var(--bg); }
+.dnd .dn-mkf { position: sticky; bottom: -14px; z-index: 2; margin-top: 16px; padding: 8px 0; background: var(--surface); }
 .dnd .dn-pick { gap: 4px; padding: 0; }
 .dnd .dn-pick .dn-pk { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; padding: 6px 8px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .dnd .dn-pick .dn-pk b { display: flex; align-items: center; gap: 6px; font-family: var(--dn-serif); font-size: calc(var(--dn-fs) + 1px); font-weight: 600; }
@@ -310,7 +310,7 @@
 .dnd .dn-at { font-weight: 600; text-decoration-style: solid; }
 
 /* ---- the Dungeon Master ---- */
-.dnd .dn-dmtop { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: 8px 10px; background: var(--bg); border-bottom: var(--ck-line); }
+.dnd .dn-dmtop { position: sticky; top: var(--dn-top); z-index: 3; display: flex; align-items: center; gap: 8px; margin: -10px -10px 8px; padding: 8px 10px; background: var(--surface); border-bottom: var(--ck-line); }
 .dnd .dn-dmtop > [data-dmseg] { flex: 1 1 auto; min-width: 0; }
 .dnd .dn-timer { flex: none; font-variant-numeric: tabular-nums; }
 .dnd .dn-timer[aria-pressed="true"] { color: var(--accent); border-color: var(--ck-soft-line); }

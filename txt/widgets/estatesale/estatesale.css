@@ -57,7 +57,7 @@
 .es-table td { padding: 6px 4px; border-top: var(--ck-line); }
 .es-table td:last-child, .es-table th:last-child { text-align: right; }
 .es-table tr.me td { font-weight: 700; }
-.es-table .ck-i { width: 14px; height: 14px; vertical-align: -2px; }
+.es-table .ck-i { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
 .es-goalline { justify-content: center; margin: 0 0 8px; text-align: left; }
 .es-houses { display: flex; flex-direction: column; gap: 14px; }
 .es-hname { display: flex; flex-direction: column; margin-bottom: 6px; }

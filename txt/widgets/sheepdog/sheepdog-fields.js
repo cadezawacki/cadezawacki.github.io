@@ -60,6 +60,8 @@
   add({ key: 'plank', name: 'The Plank Bridge', w: 44, h: 72, stream: { pts: [[0, 30], [44, 42]], w: 3.5, bridges: [[22, 36, 1.3]] }, via: [[22, 43], [22, 29]], pen: { x: 30, y: 4, w: 10, h: 8, gate: 's' }, flock: [{ n: 14, x: 30, y: 58, r: 5 }], dog: [10, 66], par: 150, trees: [[8, 50, 2.2]] });
   add({ key: 'f41', name: 'Number Forty-One', w: 50, h: 76, kiln: [42, 10], pen: { x: 4, y: 60, w: 10, h: 8, gate: 'e' }, flock: [{ n: 9, x: 24, y: 48, r: 4 }, { n: 1, x: 32, y: 40, r: 1, stray: true }], dog: [25, 70], par: 140, trees: [[12, 22, 2.4]],
     coach: [['in', 'Forty-one slips off to the old kiln whenever you look away.']] });
+  add({ key: 'nursery', name: 'The Nursery Paddock', w: 50, h: 72, mud: [[26, 34, 3]], pen: { x: 20, y: 4, w: 10, h: 8, gate: 's' }, flock: [{ n: 8, x: 15, y: 46, r: 4, lambs: 3, mark: [1, 2] }, { n: 6, x: 36, y: 54, r: 3, lambs: 2, mark: [3] }], need: 'marked', dog: [25, 68], par: 150, trees: [[42, 20, 2.4]],
+    coach: [['in', 'The painted ewes and their lambs. The rest can stay.']] });
   add({ key: 'showers', name: 'April Showers', w: 54, h: 80, rain: true, mud: [[16, 60, 4], [38, 22, 3.5]], stream: { pts: [[0, 44], [20, 40], [36, 46], [54, 42]], w: 3, bridges: [[20, 40]] }, via: [[20, 48], [20, 34]], pen: { x: 38, y: 5, w: 11, h: 8, gate: 's' }, flock: [{ n: 12, x: 36, y: 62, r: 5, lambs: 3 }], dog: [30, 74], par: 170, trees: [[8, 20, 2.2]] });
   add({ key: 'trial1', name: 'The Show Trial', w: 60, h: 92, trial: 'show', dog: [30, 85], flock: [{ n: 6, x: 30, y: 14, r: 2.5 }], pen: { x: 46, y: 68, w: 8, h: 7, gate: 'w', gw: 4 },
     course: course([30, 14], [[30, 46, 'Fetch'], [14, 62, 'Drive'], [34, 76, 'Cross']], 7, { lane: 7, rival: 78, time: 300, post: [30, 85] }), par: 200 });
@@ -124,7 +126,7 @@
   add({ key: 'fog', name: 'Fog on the Top', w: 60, h: 84, fog: true, pen: { x: 25, y: 4, w: 10, h: 8, gate: 's' }, flock: [{ n: 5, x: 14, y: 40, r: 3 }, { n: 5, x: 46, y: 52, r: 3 }], dog: [30, 76], par: 175, rocks: [[30, 30, 1.8]],
     coach: [['in', 'Fog. Listen for them; the arrows show the painted ones and the pen.']] });
   add({ key: 'bleats', name: 'Bleats in the Fog', w: 66, h: 90, fog: true, pen: { x: 4, y: 40, w: 9, h: 10, gate: 'e' }, flock: [{ n: 4, x: 50, y: 14, r: 2, mark: [1] }, { n: 4, x: 56, y: 72, r: 2, mark: [2] }, { n: 4, x: 30, y: 80, r: 2, mark: [3] }], need: 'marked', dog: [30, 45], par: 220, trees: [[40, 40, 2.4]] });
-  add({ key: 'tups', name: 'Tup Sale', w: 56, h: 76, barks: 3, order: true, pen: { x: 23, y: 4, w: 10, h: 8, gate: 's' }, flock: [{ n: 3, x: 28, y: 44, r: 4, all: 'ram', mark: [1, 2, 3] }, { n: 8, x: 26, y: 50, r: 4 }], need: 'marked', dog: [28, 70], par: 190,
+  add({ key: 'tups', name: 'Ram Sale', w: 56, h: 76, barks: 3, order: true, pen: { x: 23, y: 4, w: 10, h: 8, gate: 's' }, flock: [{ n: 3, x: 28, y: 44, r: 4, all: 'ram', mark: [1, 2, 3] }, { n: 8, x: 26, y: 50, r: 4 }], need: 'marked', dog: [28, 70], par: 190,
     coach: [['in', 'Three rams for the sale, in their order. Rams don’t like dawdling.']] });
   add({ key: 'sorting', name: 'Sorting Day', w: 60, h: 80, only: true, order: true, pen: { x: 4, y: 34, w: 9, h: 10, gate: 'e' }, flock: [{ n: 20, x: 36, y: 42, r: 6, mark: [1, 2, 3] }], need: 'marked', dog: [50, 72], par: 220, trees: [[44, 12, 2.4]] });
   add({ key: 'tracks', name: 'Tracks', w: 56, h: 80, barks: 3, wolf: [56, 10, 30, 35], pen: { x: 4, y: 64, w: 10, h: 8, gate: 'e' }, flock: [{ n: 10, x: 30, y: 30, r: 4 }], dog: [24, 70], par: 165, trees: [[50, 50, 2.6]],

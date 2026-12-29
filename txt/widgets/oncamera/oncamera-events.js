@@ -956,6 +956,845 @@
     }
   });
 
+  // =====================================================================================
+  // Part 4 — The Courier, Late City
+  // =====================================================================================
+  ev({ id: 'getaway', part: 4, title: 'Alarm on Ninth Street', place: 'First Mercantile, Ninth Street',
+    brief: 'Night desk. A bank alarm, two men, a van that won’t start. Get Officer Lusk bringing the runner down under the streetlight. Fast film is in the bag: grainy, but it sees in the dark.',
+    say: { front: 'Under the lamp, both of them, sharp. That’s Late City. Front.', inside: 'Page three. Crime is crime.', spike: 'Night is not an excuse, it’s the job.', scoop: 'The bag. The money. In the air. Front page, and the bank will hate it.' },
+    heads: [
+      ['scoop in:bag', 'Money to Burn, Briefly', 'A sack of First Mercantile’s money comes open on Ninth Street.'],
+      ['m:tackle in:lusk in:runner sharp:lusk', 'Caught Under the Lamp', 'Officer Dee Lusk brings down a suspect on Ninth Street after the First Mercantile alarm.'],
+      ['m:tackle soft', 'A Chase on Ninth', 'The arrest on Ninth Street, at speed.'],
+      ['', 'Bank Alarm on Ninth Street', 'Ninth Street, after midnight.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1700, hc: 1.6, len: 30, lv: 7.4, frames: 18, haze: 0.2, hazeC: '#2a3040', night: 0.6, nightC: '#0a0e1a', start: { x: 700, y: 10, z: 1, f: 0.08 }, cy: [-160, 140], amb: 'street', ambLv: 0.2,
+        set: [['sky', { c: SKY.night, g: '#1a1c22' }], ['facades', { x0: 50, d: 18, list: [[16, 12, '#6a6a6a', 'FIRST MERCANTILE', '#f2d58a', '#2a2a2a', '#f0e0a0'], [9, 10, '#5a4a3a'], [12, 9, '#4a5a6a', 'NITE OWL', '#f2d58a', '#c4352a', '#f8f2e4'], [10, 11, '#6a5a4a']] }],
+          ['ground', { d0: 13, d1: 18, c: '#4a4a4e' }], ['road', { d0: 5, d1: 13, c: '#2a2c30' }], ['ground', { d0: 0.5, d1: 5, c: '#3a3a3e' }], ['lamps', { x0: 940, x1: 940, d: 12.8, n: 1 }]],
+        cast: [
+          H.a('van', 'van', { c: ['#5a6a5a', '#c8d0c8'], p: [[0, 350, 10]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('cruiser', 'car', { c: ['#f0ece2', '#25303a'], p: [[0, 1800, 9], [17 + s, 1800, 9], [19 + s, 1300, 9]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          H.a('runner', 'person', { c: ['#25303a', '#2a3140', '#191919', '#e5b48e'], hat: 'beanie', prop: 'briefcase', p: [[0, 450, 11], [18 + s, 450, 11], [20.6 + s, 900, 11.8], [21.2 + s, 960, 12]], a: [[0, 'stand'], [18 + s, 'run'], [20.9 + s, 'fall'], [21.6 + s, 'lie']], f: [[0, 'r']] }),
+          H.a('lusk', 'person', { c: ['#25303a', '#25303a', '#191919', '#7a4a2e'], hat: 'police', hatC: '#25303a', p: [[0, 1400, 12], [19.2 + s, 1300, 12], [20.6 + s, 990, 12], [21.2 + s, 970, 12]], a: [[0, 'stand'], [19.2 + s, 'run'], [20.6 + s, 'dive'], [21.6 + s, 'kneel']], f: [[0, 'l']] }),
+          H.a('bag', 'burst', { c: ['#8ab87a'], s: 0.12, p: [[0, 700, 11, 0.2]], a: [[0, 'stand'], [13 + s, 'burst']], thin: 1 }),
+          H.a('second', 'person', { c: ['#3a3f46', '#2a3140', '#191919', '#a56b45'], hat: 'cap', p: [[0, 380, 10.6], [12 + s, 380, 10.6], [13 + s, 700, 11], [15 + s, 1000, 14], [16 + s, 1100, 16]], a: [[0, 'stand'], [12 + s, 'run'], [13 + s, 'slip'], [13.8 + s, 'run']], f: [[0, 'r']] }),
+          VANCE(H, { p: [[0, 1500, 6], [19.4 + s, 1500, 6], [20.2 + s, 1300, 6]], a: [[0, 'stand'], [19.4 + s, 'run'], [20.2 + s, 'shoot']], f: [[0, 'l'], [20.2 + s, 'a']] }),
+          H.a('booth', 'sign', { c: ['#c4352a'], text: 'PHONE', p: [[0, 1220, 15]], a: [[0, 'stand']] }),
+          DOT(H, { prop: null, p: [[0, 1250, 15.2]], a: [[0, 'stand'], [8 + s, 'speak'], [12 + s, 'stand'], [16 + s, 'point'], [18 + s, 'stand']], f: [[0, 'l'], [16 + s, 'c']] })
+        ],
+        moments: [
+          { id: 'tackle', t: 20.9 + s, w: 0.5, cue: 18 + s, who: ['lusk', 'runner'], tip: 'One of them breaks for it', snd: 'whistle', csnd: 'horn', loud: 0.3 },
+          { id: 'money', t: 13.5 + s, w: 0.6, cue: 12 + s, who: ['bag'], tip: 'The other one has the bag', csnd: 'gasp' },
+          { id: 'call', t: 10 + s, w: 3, who: ['dot'] }],
+        want: { m: 'tackle', in: ['lusk', 'runner'], txt: 'The officer bringing the runner down under the lamp.' },
+        scoop: { m: 'money', in: ['bag', 'second'] },
+        clue: { who: 'dot', m: 'call', note: 'Inside the phone booth across the street, a mustard coat, talking fast. The police were called before the alarm went off.' }
+      };
+    }
+  });
+
+  ev({ id: 'flood', part: 4, title: 'The Linwood Flood', place: 'Main Street, Linwood',
+    brief: 'Mill Creek is over Main Street. Your old town. Get the rescue boat at Pruitt Hardware: the crew helping Walt Pruitt down from the porch roof.',
+    say: { front: 'That’s your town and you made it matter to the whole city. Front.', inside: 'Inside, kid. It’s a good picture of a sad day.', spike: 'I know it’s home. That’s why it has to be right.', scoop: 'Biscuit on the floating door. Linwood’s dog. The whole city will cheer. Front.' },
+    heads: [
+      ['scoop in:raft', 'Biscuit Rides It Out', 'Biscuit, Linwood’s dog of no fixed address, floats down Main Street on a door.'],
+      ['m:lift in:walt in:boat', 'Linwood Under Water', 'A rescue crew helps Walt Pruitt down from the roof of his hardware store, Main Street, Linwood.'],
+      ['in:boat', 'Boats on Main Street', 'Rescue crews on Main Street, Linwood.'],
+      ['', 'Mill Creek Floods Linwood', 'Main Street, Linwood.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1800, hc: 1.8, len: 32, lv: 10.6, frames: 18, haze: 0.35, hazeC: '#9aa4ac', start: { x: 700, y: 10, z: 1, f: 0.06 }, cy: [-170, 150], amb: 'rain', weather: 'rain',
+        set: [['sky', { c: SKY.storm, g: '#6a7478' }], ['facades', { x0: 120, d: 18, list: [[9, 9, '#c98d62', 'FEED & SEED', null, '#f2ead8', '#3a2a1a'], [7, 11, '#8a5a4a'], [7, 8, '#d8cfbd', 'THE LEDGER', null, '#2a2622', '#f2ead8'], [14, 7.5, '#3f6f5a', 'PRUITT HARDWARE', null, '#f2ead8', '#2a2622', '#c4352a'], [8, 10, '#b8a58a'], [10, 8.5, '#7a8a9a', 'DINER', null, '#c4352a', '#f8f2e4']] }],
+          ['water', { d0: 0.5, d1: 17.6, c: '#6a6a52', c2: '#8a8a6a' }], ['box', { x: 960, w: 6, d: 16.7, h0: 4.2, h1: 4.6, c: '#5a4a3a', top: '#3a2a24' }], ['lamps', { x0: 300, x1: 1500, d: 14, n: 4 }]],
+        cast: [
+          H.a('walt', 'person', { c: ['#e9e2d0', '#4a4a4a', '#d8d4cc', '#e5b48e'], vest: '#c4352a', hs: 2, glasses: 1, h: 1.7, p: [[0, 960, 16.4, 4.6], [20 + s, 960, 16.4, 4.6], [21.6 + s, 940, 15.6, 1.4], [22.4 + s, 930, 15.2, 0.6]], a: [[0, 'wave'], [19 + s, 'reach'], [21.6 + s, 'sit']], f: [[0, 'c']] }),
+          H.a('boat', 'boat', { c: ['#e8782a', '#f0ece2'], w: 4.4, p: [[0, 300, 15], [17 + s, 900, 15.2], [26 + s, 1600, 13]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('crew1', 'person', { c: ['#e8782a', '#25303a', '#191919', '#a56b45'], hat: 'helmet', hatC: '#e9b33a', p: [[0, 330, 15, 0.5], [17 + s, 930, 15.2, 0.5], [26 + s, 1630, 13, 0.5]], a: [[0, 'row'], [17 + s, 'stand'], [19.6 + s, 'reach'], [21.6 + s, 'hug'], [23 + s, 'row']], f: [[0, 'r'], [17 + s, 'c']] }),
+          H.a('raft', 'roof', { c: ['#7a5a3a'], s: 0.25, p: [[0, -100, 11, 0], [30, 1900, 11, 0]], a: [[0, 'stand']], part: 'biscuit' }),
+          H.a('biscuit', 'dog', { c: ['#c98d4a', '#f2ede2'], p: [[0, -100, 10.95, 0.75], [30, 1900, 10.95, 0.75]], a: [[0, 'sit']], f: [[0, 'r']], part: 'raft' }),
+          ...H.crowd({ id: 'cr', x0: 1300, x1: 1700, d0: 16.6, d1: 17.4, n: 5, face: 'l', act: 'wade' }),
+          H.a('dotboat', 'boat', { c: ['#d9a21b', '#3a3430'], w: 3, p: [[0, 200, 13], [14 + s, 600, 13.4], [17 + s, 600, 13.4], [22 + s, 400, 13]], a: [[0, 'stand']], f: [[0, 'r']], part: 'dot' }),
+          DOT(H, { prop: null, p: [[0, 200, 12.9, 0.45], [14 + s, 600, 13.3, 0.45], [17 + s, 600, 13.3, 0.45], [22 + s, 400, 12.9, 0.45]], a: [[0, 'row'], [14 + s, 'point'], [16.6 + s, 'row']], f: [[0, 'r'], [14 + s, 'c'], [17 + s, 'l']], part: 'dotboat' })
+        ],
+        moments: [
+          { id: 'lift', t: 21.2 + s, w: 0.9, cue: 18 + s, who: ['walt', 'crew1'], tip: 'The boat reaches Pruitt’s', snd: 'cheer', loud: 0.3 },
+          { id: 'raft', t: 17.3, w: 1.0, cue: 14, who: ['biscuit'], tip: 'Something is floating down Main Street', csnd: 'bark' },
+          { id: 'guide', t: 15.2 + s, w: 1.8, who: ['dot'] }],
+        want: { m: 'lift', in: ['walt', 'boat'], txt: 'The crew helping Walt down from the porch roof.' },
+        scoop: { m: 'raft', in: ['biscuit', 'raft'] },
+        clue: { who: 'dot', m: 'guide', note: 'A small boat on Main Street before the rescue crew: the mustard coat at the oars, pointing them to Pruitt’s. She knows every porch in Linwood.' }
+      };
+    }
+  });
+
+  ev({ id: 'storm', part: 4, title: 'The Pier in the Storm', place: 'South Pier, Brightwater',
+    brief: 'A nor’easter. Get the big wave breaking over the pier light, with the keeper’s figure at the rail. Don’t go out there yourself.',
+    say: { front: 'The sea, the light, one small man. That’s the storm. Front.', inside: 'Inside, weather page. Wet.', spike: 'Gray on gray on gray.', scoop: 'The TV weatherman’s umbrella inside out and him still talking. I’m sorry, Chip. Front.' },
+    heads: [
+      ['scoop in:chip', 'Weather Report', 'Channel 6 meteorologist Chip Yarrow, live, on South Pier.'],
+      ['m:crash in:wave in:keeper', 'The Nor’easter Arrives', 'A wave breaks over South Pier Light as keeper Amos Tull checks the rail.'],
+      ['in:wave', 'Storm Batters the Pier', 'South Pier, Brightwater.'],
+      ['', 'Nor’easter Hits the Coast', 'South Pier, Tuesday.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2000, hc: 2.4, len: 32, lv: 10.2, frames: 18, haze: 0.4, hazeC: '#7a848c', start: { x: 900, y: -20, z: 1, f: 0.02 }, cy: [-240, 140], amb: 'wind', weather: 'storm',
+        set: [['sky', { c: SKY.storm, g: '#4a5a64' }], ['water', { d0: 0.5, d1: 1e4, c: '#3a4a54', c2: '#5a6a74' }], ['pier', { x0: 900, x1: 1100, d0: 12, d1: 70, w: 120, c: '#4a4038' }],
+          ['lighthouse', { x: 1000, d: 72, h: 14, h0: 1 }]],
+        cast: [
+          H.a('wave', 'wave', { h: 1, p: [[0, 1000, 75, 0]], a: [[0, 'stand'], [7 + s, 'crash'], [9 + s, 'stand'], [21.2 + s, 'crash'], [24 + s, 'stand']], thin: 1 }),
+          H.a('keeper', 'person', { c: ['#e9b33a', '#25303a', '#8e8a86', '#e5b48e'], coat: '#e9b33a', hat: 'hood', hatC: '#e9b33a', p: [[0, 1060, 66, 1]], a: [[0, 'stand'], [21 + s, 'tug'], [23 + s, 'stand']], f: [[0, 'l']] }),
+          H.a('chip', 'person', { c: ['#2f6db5', '#25303a', '#4b2f1d', '#e5b48e'], prop: 'umbrella', p: [[0, 760, 14, 0.4]], a: [[0, 'speak'], [12.4 + s, 'tug'], [14 + s, 'speak']], f: [[0, 'c']] }),
+          H.a('cam', 'person', { c: ['#3a3f46', '#2a3140', '#191919', '#7a4a2e'], prop: 'camera', p: [[0, 640, 12.4, 0.4]], a: [[0, 'shoot']], f: [[0, 'r']] }),
+          VANCE(H, { bl: 1, p: [[0, 1400, 5], [18.6 + s, 1400, 5], [20.2 + s, 1060, 5], [20.6 + s, 1000, 5], [22.2 + s, 600, 5]], a: [[0, 'stand'], [18.6 + s, 'walk'], [20.2 + s, 'shoot'], [20.6 + s, 'walk']], f: [[0, 'l'], [20.2 + s, 'a'], [20.6 + s, 'l']] }),
+          DOT(H, { p: [[0, 1040, 40, 1], [15 + s, 1040, 40, 1], [17 + s, 1040, 50, 1], [19 + s, 1040, 40, 1]], a: [[0, 'stand'], [15 + s, 'walk'], [17 + s, 'wave'], [17.8 + s, 'walk'], [19 + s, 'stand']], f: [[0, 'a'], [17 + s, 'c'], [17.8 + s, 'c']] })
+        ],
+        moments: [
+          { id: 'crash', t: 22.0 + s, w: 0.7, cue: 19.4 + s, who: ['wave', 'keeper'], tip: 'A big set is building', snd: 'crash', loud: 0.8 },
+          { id: 'brolly', t: 12.8 + s, w: 0.8, cue: 11.6 + s, who: ['chip'], tip: 'The weatherman is losing the wind', csnd: 'whistle' },
+          { id: 'warn', t: 17.4 + s, w: 1.2, who: ['dot'] }],
+        want: { m: 'crash', in: ['wave', 'keeper'], txt: 'The big wave over the pier light, the keeper at the rail.' },
+        scoop: { m: 'brolly', in: ['chip'] },
+        clue: { who: 'dot', m: 'warn', note: 'Halfway down the pier in the spray, waving the keeper back to the light before the big set: the mustard coat. Nobody else is out there.' }
+      };
+    }
+  });
+
+  ev({ id: 'verdict', part: 4, title: 'Verdict on the Steps', place: 'Harmon County Courthouse',
+    brief: 'Not guilty. Get Lena Castellano coming down the steps, arms up, face to you, through the scrum. The ladder will put you over it.',
+    say: { front: 'Over the scrum, into her face. That’s why we carry ladders. Front.', inside: 'Page two. Everybody had it; you had it too.', spike: 'Forty photographers and you got the back of thirty-nine.', scoop: 'The prosecutor eating a pretzel on the steps. Unfair, and front.' },
+    heads: [
+      ['scoop in:pros', 'Afterward', 'Prosecutor Hal Briggs on the courthouse steps after the verdict.'],
+      ['m:free face:lena in:lena', 'Free', 'Lena Castellano leaves the Harmon County Courthouse after her acquittal.'],
+      ['in:lena', 'Castellano Acquitted', 'Lena Castellano on the courthouse steps.'],
+      ['', 'Verdict in the Castellano Trial', 'The Harmon County Courthouse.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1800, hc: 1.6, len: 30, lv: 12.8, frames: 18, haze: 0.2, start: { x: 800, y: 10, z: 1, f: 0.05 }, cy: [-220, 150], amb: 'crowd', ambLv: 0.6,
+        set: [['sky', { c: SKY.gray, g: '#9a968c' }], ['columns', { x: 900, d: 36, w: 34, h: 14, c: '#d8d0c0' }], ['text', { x: 900, d: 35.8, h: 15.6, s: 1.1, text: 'HARMON COUNTY COURTHOUSE', c: '#5a4a3a' }],
+          ['steps', { x: 900, d0: 22, d1: 34, w: 34, n: 10, rise: 0.3 }], ['ground', { d0: 0.5, d1: 22, c: '#a8a296' }]],
+        cast: [
+          H.a('lena', 'person', { c: ['#25303a', '#25303a', '#191919', '#c98d62'], dress: '#25303a', hs: 3, h: 1.7, p: [[0, 900, 33, 3.0], [16 + s, 900, 33, 3.0], [20 + s, 900, 26, 1.2], [22 + s, 905, 24, 0.6]], a: [[0, 'stand'], [16 + s, 'walk'], [19.4 + s, 'cheer'], [21 + s, 'walk']], f: [[0, 'c']] }),
+          H.a('lawyer', 'person', { c: ['#5c6470', '#5c6470', '#8e8a86', '#e5b48e'], prop: 'briefcase', glasses: 1, p: [[0, 850, 33.4, 3.0], [16 + s, 850, 33.4, 3.0], [20 + s, 850, 26.4, 1.2], [22 + s, 850, 24.4, 0.6]], a: [[0, 'stand'], [16 + s, 'walk'], [19.6 + s, 'point'], [21 + s, 'walk']], f: [[0, 'c']] }),
+          H.a('pros', 'person', { c: ['#25303a', '#25303a', '#e8e2d6', '#f3cfb0'], prop: 'bread', p: [[0, 1250, 30, 2.2]], a: [[0, 'stand'], [24 + s, 'feed'], [26 + s, 'stand']], f: [[0, 'l'], [24 + s, 'c']] }),
+          ...H.crowd({ id: 'pr', x0: 600, x1: 1200, d0: 14, d1: 19, n: 18, face: 'a', props: ['camera', 0.8], extra: { act: 'shoot' }, cheer: [[19.4 + s, 23, 'shoot']] }),
+          ...H.crowd({ id: 'ps', x0: 200, x1: 1600, d0: 22, d1: 24, n: 10, face: 'c', gap: [800, 1000] }),
+          VANCE(H, { bl: 0, p: [[0, 950, 13.6]], a: [[0, 'shoot']], f: [[0, 'a']] }),
+          DOT(H, { prop: null, p: [[0, 1060, 34, 3.2]], a: [[0, 'stand'], [17.6 + s, 'wave'], [19 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'free', t: 19.7 + s, w: 0.8, cue: 16 + s, who: ['lena'], tip: 'The doors open', snd: 'cheer', loud: 0.9 },
+          { id: 'pretzel', t: 24.8 + s, w: 1.2, cue: 23.4 + s, who: ['pros'], tip: 'The prosecutor stops on the steps' },
+          { id: 'wave', t: 18.2 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'free', in: ['lena'], face: ['lena'], min: 0.25, txt: 'Her coming down the steps, arms up, face to you.' },
+        scoop: { m: 'pretzel', in: ['pros'] },
+        clue: { who: 'dot', m: 'wave', note: 'Between the columns behind the defendant, a mustard coat lifts a hand to her. Castellano lifts both arms back.' }
+      };
+    }
+  });
+
+  ev({ id: 'snow', part: 4, title: 'Snow Emergency', place: 'Lindell Avenue, Brightwater',
+    brief: 'Two feet overnight, still falling. Get the first plow up Lindell Avenue throwing its plume, driver waving to the kids on the hill.',
+    say: { front: 'The plow, the plume, the kids. The whole city woke up to that. Front.', inside: 'Weather, inside. Cold.', spike: 'White. A white rectangle. Snow is white, kid.', scoop: 'A snowball on the councilman’s hat. There goes my Christmas card. Front.' },
+    heads: [
+      ['scoop in:council', 'Councilman, Struck', 'Councilman Royce Abend takes a snowball on Lindell Avenue.'],
+      ['m:plume in:plow in:driver', 'The First Plow', 'Driver Gina Castro waves to sledders as the first plow climbs Lindell Avenue.'],
+      ['in:plow', 'Plows Out on Lindell', 'Lindell Avenue, morning.'],
+      ['', 'City Digs Out', 'Lindell Avenue.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1800, hc: 1.6, len: 32, lv: 12, frames: 18, haze: 0.4, hazeC: '#dfe5ea', start: { x: 700, y: 10, z: 1, f: 0.06 }, cy: [-180, 150], amb: 'wind', weather: 'snow',
+        set: [['sky', { c: SKY.gray, g: '#e8edf0' }], ['hills', { y: 4, a: 60, c: '#eef2f4', s: 6, w: 400 }], ['facades', { x0: 1100, d: 30, list: [[10, 9, '#8a5a4a'], [12, 12, '#7a8a9a'], [10, 10, '#b8a58a']] }],
+          ['ground', { d0: 0.5, d1: 1e4, c: '#f0f3f5' }], ['road', { d0: 10, d1: 16, c: '#c8ccd0', dash: false }], ['lamps', { x0: 200, x1: 1600, d: 17, n: 4 }]],
+        cast: [
+          H.a('plow', 'plow', { c: ['#e8782a', '#3a3f46'], p: [[0, -400, 13], [22 + s, 900, 13], [32 + s, 2200, 13]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('driver', 'person', { c: ['#e8782a', '#25303a', '#191919', '#a56b45'], hat: 'beanie', hatC: '#e8782a', h: 1.7, p: [[0, -380, 13.1, 1.6], [22 + s, 920, 13.1, 1.6], [32 + s, 2220, 13.1, 1.6]], a: [[0, 'sit'], [21.2 + s, 'wave'], [23 + s, 'sit']], f: [[0, 'c']], part: 'plow' }),
+          H.a('plume', 'burst', { c: ['#f6f8fa'], s: 0.18, p: [[0, -350, 12.8, 1], [22 + s, 950, 12.8, 1], [32 + s, 2250, 12.8, 1]], a: [[0, 'stand'], [20.5 + s, 'burst']], thin: 1 }),
+          ...H.crowd({ id: 'sl', x0: 300, x1: 1100, d0: 24, d1: 30, n: 9, kids: 0.8, face: 'c', hats: 0.9, extra: { hat: 'beanie' }, cheer: [[21 + s, 24]] }),
+          H.a('council', 'person', { c: ['#25303a', '#25303a', '#8e8a86', '#f3cfb0'], hat: 'top', hatC: '#191919', p: [[0, 1400, 8.6]], a: [[0, 'speak'], [11.6 + s, 'fall'], [12.2 + s, 'sit'], [14 + s, 'stand']], f: [[0, 'c']] }),
+          H.a('ball', 'ball', { c: ['#f6f8fa'], s: 1.4, p: [[10.4 + s, 900, 20, 1.2], [11.6 + s, 1400, 8.7, 1.8, 1.4]], a: [[0, 'stand']], on: [10.4 + s, 11.7 + s] }),
+          VANCE(H, { p: [[0, 1700, 6], [19 + s, 1700, 6], [20.4 + s, 1300, 6], [21 + s, 1180, 6]], a: [[0, 'stand'], [19 + s, 'walk'], [21 + s, 'shoot']], f: [[0, 'l'], [21 + s, 'a']] }),
+          DOT(H, { prop: 'shovel', p: [[0, 1000, 17]], a: [[0, 'dig'], [9 + s, 'throw'], [10 + s, 'dig']], f: [[0, 'r']] })
+        ],
+        moments: [
+          { id: 'plume', t: 21.8 + s, w: 0.8, cue: 18 + s, who: ['plow', 'driver'], tip: 'A plow is coming up the avenue', snd: 'engine', loud: 0.5 },
+          { id: 'hit', t: 11.6 + s, w: 0.5, cue: 9.6 + s, who: ['council'], tip: 'Kids are throwing', csnd: 'thud' },
+          { id: 'throw', t: 9.4 + s, w: 1, who: ['dot'] }],
+        want: { m: 'plume', in: ['plow', 'driver'], face: ['driver'], txt: 'The plow and its plume, the driver waving.' },
+        scoop: { m: 'hit', in: ['council', 'ball'] },
+        clue: { who: 'dot', m: 'throw', note: 'Shoveling the sidewalk opposite: the mustard coat. She straightens up, packs a snowball, and throws it a very long way.' }
+      };
+    }
+  });
+
+  ev({ id: 'ostrich', part: 4, title: 'The Ostrich on Fifth', place: 'Fifth Avenue, Brightwater',
+    brief: 'An ostrich got out of a zoo truck at rush hour. Get keeper Marisol Duarte’s dive for it: keeper and bird in one frame.',
+    say: { front: 'A woman flying at an ostrich. I’ve waited my whole career. Front.', inside: 'Inside. It’s an ostrich, it sells itself.', spike: 'Half an ostrich. The back half.', scoop: 'The ostrich in the bus shelter, reading the timetable. Front.' },
+    heads: [
+      ['scoop in:ostrich', 'Waiting for the Number 9', 'Big Bert takes a break in a Fifth Avenue bus shelter.'],
+      ['m:dive in:ostrich in:duarte sharp:duarte', 'Keeper Makes Her Move', 'Zookeeper Marisol Duarte dives for Big Bert on Fifth Avenue.'],
+      ['m:dive soft', 'The Chase on Fifth', 'Big Bert and his keeper, at speed.'],
+      ['', 'Ostrich Loose on Fifth Avenue', 'Fifth Avenue, rush hour.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2000, hc: 1.6, len: 30, lv: 13.2, frames: 18, haze: 0.2, start: { x: 800, y: 10, z: 1, f: 0.07 }, cy: [-160, 150], amb: 'street', ambLv: 0.5,
+        set: [['sky', { c: SKY.warm, g: '#9a968c' }], ['facades', { x0: 0, d: 24, list: [[18, 20, '#b8a58a'], [14, 24, '#7a8a9a', 'HOTEL', '#f2d58a'], [18, 16, '#c9b79a'], [16, 22, '#8a5a4a'], [20, 18, '#9aa0a8']] }],
+          ['ground', { d0: 18, d1: 24, c: '#b8b2a4' }], ['road', { d0: 6, d1: 18, c: '#62656b' }], ['ground', { d0: 0.5, d1: 6, c: '#aaa597' }], ['box', { x: 1510, w: 3.2, d: 19.2, h1: 2.6, c: '#9fb7c6', top: '#3a4a5a', text: 'BUS 9', fs: 0.4, tc: '#25303a' }]],
+        cast: [
+          H.a('ostrich', 'ostrich', { p: [[0, 1520, 18.6], [12 + s, 1520, 18.6], [14 + s, 1300, 15], [18 + s, 1000, 12], [19.6 + s, 860, 12], [22 + s, 400, 13]], a: [[0, 'stand'], [12 + s, 'run']], f: [[0, 'l']] }),
+          H.a('duarte', 'person', { c: ['#3f8f5a', '#4a3a2c', '#2a1c13', '#a56b45'], hat: 'cap', hatC: '#3f8f5a', hs: 3, p: [[0, 1700, 14], [14 + s, 1700, 14], [18.6 + s, 1040, 12.2], [19.4 + s, 900, 12.1, 0.3, 0.6], [20 + s, 860, 12.2]], a: [[0, 'stand'], [14 + s, 'run'], [18.8 + s, 'dive'], [20 + s, 'lie'], [21 + s, 'kneel']], f: [[0, 'l']] }),
+          H.a('truck', 'truck', { c: ['#3f8f5a', '#f0ece2'], p: [[0, 1820, 10]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          H.a('cab', 'car', { c: ['#e9b33a', '#25303a'], p: [[0, -300, 9], [17.2 + s, 700, 9], [17.6 + s, 720, 9]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          ...H.crowd({ id: 'cr', x0: 200, x1: 1800, d0: 19, d1: 22, n: 16, face: 'c', turn: [[12 + s, 900]], cheer: [[19.2 + s, 22, 'point']] }),
+          VANCE(H, { p: [[0, 300, 5], [17.4 + s, 300, 5], [18.8 + s, 760, 5], [19 + s, 800, 5]], a: [[0, 'stand'], [17.4 + s, 'run'], [19 + s, 'shoot']], f: [[0, 'r'], [19 + s, 'a']] }),
+          DOT(H, { prop: null, p: [[0, 1640, 9.2], [9 + s, 1640, 9.2], [10.4 + s, 1640, 9.2]], a: [[0, 'stand'], [9.6 + s, 'tug'], [10.8 + s, 'stand']], f: [[0, 'l'], [11 + s, 'c']] })
+        ],
+        moments: [
+          { id: 'dive', t: 19.1 + s, w: 0.45, cue: 14 + s, who: ['ostrich', 'duarte'], tip: 'The keeper is gaining', snd: 'gasp', csnd: 'honk', loud: 0.6 },
+          { id: 'wait', t: 6, w: 3, cue: 3, who: ['ostrich'], tip: 'The ostrich is in the bus shelter' },
+          { id: 'latch', t: 10 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'dive', in: ['ostrich', 'duarte'], txt: 'The keeper’s dive: keeper and bird in one frame.' },
+        scoop: { m: 'wait', in: ['ostrich'] },
+        clue: { who: 'dot', m: 'latch', note: 'At the back of the zoo truck, before anything happens: a mustard coat, a hand on the latch. Then the gate swings open.' }
+      };
+    }
+  });
+
+  ev({ id: 'warehouse', part: 4, title: 'The Warehouse Fire', place: 'Tanner Street warehouses',
+    brief: 'Five alarms on Tanner Street. Get the roof going in, with the ladder crew pulling back in silhouette. Hold the shutter open and you get fire; hold it short and you get men.',
+    say: { front: 'Men and fire in the same frame. That’s the hardest picture there is. Front.', inside: 'Inside. Big fire, small picture.', spike: 'I can’t see the fire. It was the size of a block.', scoop: 'The night watchman’s dog. Carried out by the watchman. Front.' },
+    heads: [
+      ['scoop in:watch', 'Last Out', 'Night watchman Gil Ferrante carries out Duke, his dog, from the Tanner Street fire.'],
+      ['m:roof in:roof in:crew1', 'Tanner Street Burns', 'The roof of the Ames warehouse collapses as a ladder crew pulls back.'],
+      ['in:roof', 'Five Alarms on Tanner Street', 'The Ames warehouse fire.'],
+      ['', 'Warehouse Fire on Tanner Street', 'Tanner Street, overnight.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1900, hc: 1.6, len: 32, lv: 8.6, frames: 18, haze: 0.4, hazeC: '#3a2018', night: 0.5, nightC: '#100a0c', start: { x: 800, y: -40, z: 1, f: 0.03 }, cy: [-300, 140], amb: 'night', ambLv: 0.6,
+        set: [['sky', { c: ['#1a0c10', '#3a1a14', '#6a2a18', '#8a3a1a'], g: '#2a1a14' }], ['wall', { d: 40, h: 14, c: '#3a2a24', win: [5, 1, 2.4, 10, 3], wc: '#ff8a3a' }],
+          ['smoke', { x: 900, d: 40, h: 14, t0: 0, c: '#4a3a3a', rise: 30, wind: 10 }], ['smoke', { x: 700, d: 40.2, h: 12, t0: 2, c: '#ff7a2a', rise: 8, wind: 3 }], ['smoke', { x: 1150, d: 40.2, h: 12, t0: 1, c: '#ffa040', rise: 9, wind: 3 }],
+          ['ground', { d0: 0.5, d1: 40, c: '#2a2a2c' }]],
+        cast: [
+          H.a('roof', 'burst', { c: ['#ffb050'], s: 0.45, p: [[0, 930, 40, 6]], a: [[0, 'stand'], [21.6 + s, 'burst']], thin: 1 }),
+          H.a('engine', 'truck', { c: ['#c4352a', '#e8e2d4'], p: [[0, 1300, 28]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          H.a('crew1', 'person', { c: ['#3a3020', '#3a3020', '#191919', '#a56b45'], hat: 'helmet', hatC: '#e9b33a', p: [[0, 860, 30], [21 + s, 860, 30], [23 + s, 760, 27]], a: [[0, 'stand'], [16 + s, 'point'], [21 + s, 'run']], f: [[0, 'a'], [21 + s, 'c']] }),
+          H.a('crew2', 'person', { c: ['#3a3020', '#3a3020', '#191919', '#e5b48e'], hat: 'helmet', hatC: '#191919', prop: 'hose', p: [[0, 980, 30.5], [21.2 + s, 980, 30.5], [23.2 + s, 900, 27.5]], a: [[0, 'hold'], [21.2 + s, 'run']], f: [[0, 'a'], [21.2 + s, 'c']] }),
+          H.a('watch', 'person', { c: ['#5a6a7a', '#2a3140', '#8e8a86', '#e5b48e'], hat: 'cap', prop: 'cat', p: [[0, 1500, 34], [10 + s, 1500, 34], [14 + s, 1450, 14]], a: [[0, 'stand'], [10 + s, 'walk'], [14 + s, 'stand']], f: [[0, 'c']], on: [10 + s, 40] }),
+          ...H.crowd({ id: 'cr', x0: 100, x1: 600, d0: 14, d1: 18, n: 8, face: 'r', props: ['blanket', 0.2] }),
+          VANCE(H, { bl: 1, p: [[0, 400, 12], [17.6 + s, 400, 12], [19.8 + s, 920, 12], [20.2 + s, 980, 12], [22 + s, 1400, 12]], a: [[0, 'stand'], [17.6 + s, 'walk'], [19.8 + s, 'shoot'], [20.2 + s, 'walk']], f: [[0, 'r'], [19.8 + s, 'a'], [20.2 + s, 'r']] }),
+          DOT(H, { prop: null, p: [[0, 1600, 33], [6 + s, 1600, 33], [8 + s, 1530, 33], [11 + s, 1530, 33], [13 + s, 1700, 20]], a: [[0, 'stand'], [6 + s, 'walk'], [8 + s, 'tug'], [9.6 + s, 'point'], [11 + s, 'walk'], [13 + s, 'stand']], f: [[0, 'c'], [6 + s, 'l'], [9.6 + s, 'c'], [11 + s, 'm']] })
+        ],
+        moments: [
+          { id: 'roof', t: 22.1 + s, w: 0.8, cue: 19.4 + s, who: ['roof', 'crew1'], tip: 'The roof is groaning', snd: 'crash', loud: 0.9 },
+          { id: 'dog', t: 12.6 + s, w: 1.4, cue: 10 + s, who: ['watch'], tip: 'Someone is coming out the side door' },
+          { id: 'door', t: 9 + s, w: 1.8, who: ['dot'] }],
+        want: { m: 'roof', in: ['roof', 'crew1'], txt: 'The roof going in, the crew pulling back.' },
+        scoop: { m: 'dog', in: ['watch'] },
+        clue: { who: 'dot', m: 'door', note: 'At the side door, before the watchman comes out: the mustard coat, pulling it open, pointing inside. The arson squad is asking about a woman in a yellow coat.', key: 1 }
+      };
+    }
+  });
+
+  ev({ id: 'election', part: 4, title: 'Election Night', place: 'The Palladium Ballroom',
+    brief: 'Mayor-elect Denise Okoro takes the stage. Get her arms up in the confetti with her family, face to you, over the crowd. The second camera body swaps lenses in a blink.',
+    say: { front: 'The city has a new mayor and we have her best face. Front, Late City, every edition.', inside: 'Inside. Every paper has the same picture.', spike: 'Confetti is not a mayor.', scoop: 'Her grandmother dancing. That’s the night. Front.' },
+    heads: [
+      ['scoop in:gran', 'Grandma Celebrates', 'Ruth Okoro, 91, dances as her granddaughter is elected mayor.'],
+      ['m:win face:okoro in:okoro', 'Okoro', 'Denise Okoro claims victory at the Palladium Ballroom.'],
+      ['in:okoro', 'Okoro Elected Mayor', 'Denise Okoro at the Palladium.'],
+      ['', 'Election Night at the Palladium', 'The Palladium Ballroom.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1700, hc: 1.6, len: 32, lv: 9.0, frames: 18, haze: 0.12, start: { x: 800, y: 10, z: 1, f: 0.05 }, cy: [-170, 140], amb: 'crowd', ambLv: 0.9, weather: 'confetti', confettiAt: 19.6,
+        set: [['wall', { d: 30, h: 14, c: '#3a2a4a' }], ['chandelier', { x: [300, 850, 1400], d: 24, h: 9 }], ['stage', { x: 850, d: 24, w: 20, h: 1.4, c: '#25303a', back: 1, bh: 6, bc: '#2a5a8a' }],
+          ['text', { x: 850, d: 23.9, h: 5.4, s: 1.6, text: 'OKORO', c: '#f6f2e8' }], ['ground', { d0: 0.5, d1: 30, c: '#4a3a3a' }]],
+        cast: [
+          H.a('okoro', 'person', { c: ['#c4352a', '#25303a', '#191919', '#55331f'], dress: '#c4352a', hs: 3, h: 1.72, p: [[0, 400, 23.6, 1.4], [16 + s, 400, 23.6, 1.4], [19 + s, 850, 23.6, 1.4]], a: [[0, 'walk'], [19 + s, 'wave'], [19.8 + s, 'cheer'], [22 + s, 'speak']], f: [[0, 'r'], [19 + s, 'c']] }),
+          H.a('husband', 'person', { c: ['#25303a', '#25303a', '#191919', '#7a4a2e'], p: [[0, 340, 23.8, 1.4], [16 + s, 340, 23.8, 1.4], [19 + s, 770, 23.8, 1.4]], a: [[0, 'walk'], [19 + s, 'clap']], f: [[0, 'r'], [19 + s, 'c']] }),
+          H.a('gran', 'person', { c: ['#7a4ca0', '#7a4ca0', '#e8e2d6', '#55331f'], dress: '#7a4ca0', hat: 'brim', hatC: '#7a4ca0', h: 1.55, p: [[0, 1150, 23.8, 1.4]], a: [[0, 'stand'], [12 + s, 'dance'], [15 + s, 'stand']], f: [[0, 'c']] }),
+          ...H.crowd({ id: 'cr', x0: 100, x1: 1600, d0: 9, d1: 20, n: 34, face: 'a', cheer: [[19.4 + s, 26]], props: ['sign', 0.12] }),
+          VANCE(H, { bl: 0, p: [[0, 860, 8.4]], a: [[0, 'shoot']], f: [[0, 'a']] }),
+          DOT(H, { prop: null, p: [[0, 1450, 22, 4]], a: [[0, 'stand'], [18.6 + s, 'tug'], [19.8 + s, 'cheer'], [22 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'win', t: 20.2 + s, w: 0.8, cue: 16 + s, who: ['okoro'], tip: 'She is coming out', snd: 'cheer', loud: 1.3 },
+          { id: 'dance', t: 13.4 + s, w: 1.4, cue: 12 + s, who: ['gran'], tip: 'Grandma is dancing' },
+          { id: 'rope', t: 19.2 + s, w: 1.2, who: ['dot'] }],
+        want: { m: 'win', in: ['okoro', 'husband'], face: ['okoro'], txt: 'Her arms up in the confetti, face to you.' },
+        scoop: { m: 'dance', in: ['gran'] },
+        clue: { who: 'dot', m: 'rope', note: 'Up in the balcony by the confetti nets, a mustard coat pulls the cord a beat early. Gus Amaro is standing next to her.' }
+      };
+    }
+  });
+
+  // =====================================================================================
+  // Part 5 — The Continental
+  // =====================================================================================
+  ev({ id: 'rocket', part: 5, title: 'Launch Day', place: 'Cape Tamsin launch site',
+    brief: 'A national paper and a national story. Get the Halcyon rocket clearing the tower, fire and all. It is far: the long lens, and steady hands.',
+    say: { front: 'The rocket and the tower and the fire under it. You belong here.', inside: 'Inside. Every paper in the world has it.', spike: 'A rocket is the one thing that comes with its own light.', scoop: 'The engineer’s kid on his shoulders, mouth open. That’s the launch. Front.' },
+    heads: [
+      ['scoop in:kid', 'Watching It Go', 'Priya Lund, 6, on her father’s shoulders as the Halcyon launches.'],
+      ['m:clear in:rocket in:tower', 'Halcyon Clears the Tower', 'The Halcyon lifts off from Cape Tamsin.'],
+      ['in:rocket', 'Halcyon Launches', 'The Halcyon over Cape Tamsin.'],
+      ['', 'Launch Day at Cape Tamsin', 'Cape Tamsin.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2000, hc: 1.6, len: 34, lv: 14.4, frames: 18, haze: 0.35, hazeC: '#cfd8e0', hazeD: 600, start: { x: 700, y: -20, z: 1, f: 0.0 }, cy: [-380, 150], amb: 'wind',
+        set: [['sky', { c: SKY.day, g: '#b8b49a' }], ['water', { d0: 300, d1: 1e4, c: '#5a8aa8', c2: '#7aa0b8' }], ['ground', { d0: 0.5, d1: 300, c: '#c8c098' }],
+          ['smoke', { x: 1000, d: 1400, h: 2, t0: 22 + s, c: '#f0ece2', rise: 40, wind: 20 }]],
+        cast: [
+          H.a('tower', 'gantry', { c: ['#c6452f'], p: [[0, 1010, 1400]], a: [[0, 'stand']] }),
+          H.a('rocket', 'rocket', { p: [[0, 1000, 1395, 0], [22 + s, 1000, 1395, 0], [25 + s, 1000, 1395, 40], [28 + s, 1010, 1395, 150], [34 + s, 1080, 1395, 600]], a: [[0, 'stand'], [21.6 + s, 'fire']] }),
+          H.a('dad', 'person', { c: ['#f0ece2', '#2a3140', '#191919', '#c98d62'], prop: 'notes', p: [[0, 520, 9]], a: [[0, 'stand'], [22.4 + s, 'point']], f: [[0, 'a'], [14 + s, 'c'], [16 + s, 'a']] }),
+          H.a('kid', 'kid', { c: ['#e9b33a', '#2f6db5', '#2a1c13', '#c98d62'], hs: 3, h: 1.05, p: [[0, 520, 8.95, 1.5]], a: [[0, 'stand'], [22.2 + s, 'cheer']], f: [[0, 'c']], part: 'dad' }),
+          ...H.crowd({ id: 'cr', x0: 100, x1: 1900, d0: 12, d1: 16, n: 18, face: 'a', cheer: [[22.4 + s, 30]], gap: [440, 600] }),
+          VANCE(H, { bl: 0, p: [[0, 1300, 10]], a: [[0, 'shoot']], f: [[0, 'a']] }),
+          DOT(H, { prop: null, p: [[0, 1600, 30, 2]], a: [[0, 'stand'], [18 + s, 'wave'], [19.6 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'clear', t: 25.6 + s, w: 0.9, cue: 21 + s, who: ['rocket', 'tower'], tip: 'Ten, nine, eight…', snd: 'boom', loud: 1 },
+          { id: 'kid', t: 24 + s, w: 1.4, cue: 21.8 + s, who: ['kid'], tip: 'Someone small is watching' },
+          { id: 'wave', t: 18.8 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'clear', in: ['rocket', 'tower'], min: 0.4, txt: 'The rocket clearing the tower, fire and all.' },
+        scoop: { m: 'kid', in: ['kid', 'dad'] },
+        clue: { who: 'dot', m: 'wave', note: 'On the press stand, a thousand miles from Linwood, a mustard coat. She waves to me. To me. She knows I keep finding her.' }
+      };
+    }
+  });
+
+  ev({ id: 'whale', part: 5, title: 'The Breach', place: 'Marrow Bank, off Cape Sorrel',
+    brief: 'From the deck of the Kittiwake. Get the humpback clear of the water with the tour boat in the frame for scale. There’s a little warning; then it’s over.',
+    say: { front: 'A whale the size of a bus in the air. Teodor Lisk is not easily moved. I am moved.', inside: 'Inside. Nature page. Big.', spike: 'Water. You photographed water.', scoop: 'The tail with the boy under it. That one goes on the wall. Front.' },
+    heads: [
+      ['scoop in:tail in:boy', 'Goodbye, Then', 'A humpback’s tail over the Kittiwake on Marrow Bank.'],
+      ['m:breach in:whale in:tour', 'Out of the Sea', 'A humpback breaches near a tour boat on Marrow Bank.'],
+      ['in:whale', 'Whales on Marrow Bank', 'A humpback off Cape Sorrel.'],
+      ['', 'Marrow Bank, Morning', 'Off Cape Sorrel.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2200, hc: 3.4, len: 34, lv: 13.6, frames: 18, haze: 0.3, hazeC: '#c8d4dc', hazeD: 200, start: { x: 1000, y: 20, z: 1, f: 0.0 }, cy: [-150, 150], amb: 'sea',
+        set: [['sky', { c: SKY.day, g: '#5a7a8a' }], ['clouds', { n: 5, y: -300, s: 67 }], ['water', { d0: 0.5, d1: 1e4, c: '#2f5a74', c2: '#4a7a94' }], ['mountains', { y: 0, a: 30, c: '#7a8a9a', s: 4 }]],
+        cast: [
+          H.a('tour', 'ferry', { c: ['#f0ece2', '#2a5a8a'], s: 0.4, p: [[0, 1300, 110], [34, 1350, 110]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          H.a('whale', 'whale', { c: ['#2a3440'], p: [[0, 1050, 95, -6], [19 + s, 1050, 95, -6], [21.6 + s, 1080, 95, 2, 9], [23 + s, 1110, 95, -6]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('tail', 'whale', { c: ['#2a3440'], s: 0.6, p: [[0, 700, 26, -6], [11 + s, 700, 26, -6], [12.4 + s, 720, 26, -1.2], [13.6 + s, 740, 26, -6]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          H.a('boy', 'kid', { c: ['#c4352a', '#2a3140', '#2a1c13', '#e5b48e'], hat: 'hood', hatC: '#c4352a', p: [[0, 620, 8, 1.2]], a: [[0, 'stand'], [11.6 + s, 'point'], [14 + s, 'cheer']], f: [[0, 'a']] }),
+          H.a('rail', 'crowdband', { thin: 1, p: [[0, -100, 6]], a: [[0, 'stand']], on: [-1, -1] }),
+          ...H.crowd({ id: 'deck', x0: 200, x1: 2000, d0: 6, d1: 8, n: 9, face: 'a', cheer: [[20.8 + s, 24]], hats: 0.6, extra: { coat: '#e8782a' }, gap: [560, 680] }),
+          VANCE(H, { bl: 1, p: [[0, 1800, 4], [17.6 + s, 1800, 4], [19.2 + s, 1180, 4], [19.6 + s, 1100, 4], [21 + s, 500, 4]], a: [[0, 'stand'], [17.6 + s, 'walk'], [19.2 + s, 'shoot'], [19.6 + s, 'walk']], f: [[0, 'l'], [19.2 + s, 'a'], [19.6 + s, 'l']] }),
+          H.a('dinghy', 'boat', { c: ['#d9a21b', '#3a3430'], w: 3, p: [[0, 1250, 70]], a: [[0, 'stand']], f: [[0, 'l']], part: 'dot' }),
+          DOT(H, { prop: null, p: [[0, 1250, 69.9, 0.5]], a: [[0, 'sit'], [16 + s, 'reach'], [18 + s, 'sit']], f: [[0, 'l']], part: 'dinghy' })
+        ],
+        moments: [
+          { id: 'breach', t: 21.6 + s, w: 0.6, cue: 19.4 + s, who: ['whale'], tip: 'A shadow is rising under the boat', snd: 'splash', csnd: 'gasp', loud: 0.7 },
+          { id: 'tail', t: 12.6 + s, w: 0.8, cue: 11 + s, who: ['tail', 'boy'], tip: 'A tail, close by' },
+          { id: 'tap', t: 17 + s, w: 1.6, who: ['dot'] }],
+        want: { m: 'breach', in: ['whale', 'tour'], txt: 'The whale clear of the water, the boat for scale.' },
+        scoop: { m: 'tail', in: ['tail', 'boy'] },
+        clue: { who: 'dot', m: 'tap', note: 'A yellow dinghy alone on Marrow Bank. The mustard coat, leaning over the side, knocking on the water with her umbrella. A minute later the whale comes up.' }
+      };
+    }
+  });
+
+  ev({ id: 'champs', part: 5, title: 'The Champions Come Home', place: 'Commerce Street, Brightwater',
+    brief: 'Brightwater won the national title. Get captain Theo Abara lifting the trophy on the bus roof, face to you, with the confetti.',
+    say: { front: 'The city will buy this paper twice. Front.', inside: 'Inside. Too many arms.', spike: 'A bus is very big. It was right there.', scoop: 'The fan on the lamppost with the sign. The whole country will know him. Front.' },
+    heads: [
+      ['scoop in:fan', 'The Best Seat on Commerce Street', 'A fan watches the championship parade from a lamppost.'],
+      ['m:lift face:abara in:abara', 'Champions', 'Captain Theo Abara lifts the trophy on Commerce Street.'],
+      ['in:abara', 'Brightwater Celebrates', 'The championship parade.'],
+      ['', 'A Parade for the Champions', 'Commerce Street.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2200, hc: 1.6, len: 34, lv: 13.8, frames: 18, haze: 0.2, start: { x: 900, y: -20, z: 1, f: 0.05 }, cy: [-260, 150], amb: 'crowd', ambLv: 0.9, weather: 'confetti', confettiAt: 0,
+        set: [['sky', { c: SKY.day, g: '#9a968c' }], ['facades', { x0: 0, d: 30, list: [[18, 24, '#b8a58a'], [14, 30, '#7a8a9a'], [20, 20, '#c9b79a'], [18, 26, '#8a5a4a'], [22, 22, '#9aa0a8'], [16, 28, '#8a7a6a']] }],
+          ['ground', { d0: 0.5, d1: 1e4, c: '#7a7d82' }], ['lamps', { x0: 300, x1: 1900, d: 14, n: 4 }]],
+        cast: [
+          H.a('bus', 'bus', { c: ['#2a5a8a', '#f0ece2'], p: [[0, -800, 18], [34 + s, 2200, 18]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('abara', 'person', { c: ['#2a5a8a', '#f0ece2', '#191919', '#55331f'], prop: 'trophy', h: 1.9, p: [[0, -800, 18, 3.2], [34 + s, 2200, 18, 3.2]], a: [[0, 'wave'], [22 + s, 'cheer'], [24 + s, 'wave']], f: [[0, 'c']], part: 'bus' }),
+          H.a('mate', 'person', { c: ['#2a5a8a', '#f0ece2', '#191919', '#c98d62'], h: 1.8, p: [[0, -900, 18.3, 3.2], [34 + s, 2100, 18.3, 3.2]], a: [[0, 'cheer']], f: [[0, 'c']], part: 'bus' }),
+          H.a('fan', 'person', { c: ['#2a5a8a', '#2a3140', '#191919', '#e5b48e'], prop: 'sign', p: [[0, 1450, 13.8, 3.2]], a: [[0, 'hold'], [10 + s, 'cheer'], [13 + s, 'hold']], f: [[0, 'c']] }),
+          ...H.crowd({ id: 'cr', x0: 0, x1: 2200, d0: 10, d1: 13, n: 30, face: 'a', cheer: [[20 + s, 30]], props: ['flag', 0.3] }),
+          VANCE(H, { bl: 0, p: [[0, 900, 9.4]], a: [[0, 'shoot']], f: [[0, 'a']] }),
+          DOT(H, { prop: 'flag', p: [[0, -760, 17.8, 3.2], [34 + s, 2240, 17.8, 3.2]], a: [[0, 'stand'], [19 + s, 'wave'], [21 + s, 'stand']], f: [[0, 'c']], part: 'bus' })
+        ],
+        moments: [
+          { id: 'lift', t: 22.8 + s, w: 0.9, cue: 19 + s, who: ['abara'], tip: 'The bus is turning onto Commerce', snd: 'cheer', loud: 1.2 },
+          { id: 'fan', t: 11.4 + s, w: 1.6, cue: 9.6 + s, who: ['fan'], tip: 'Somebody is up the lamppost' },
+          { id: 'roof', t: 20 + s, w: 2, who: ['dot'] }],
+        want: { m: 'lift', in: ['abara'], face: ['abara'], min: 0.25, txt: 'The captain lifting the trophy on the bus roof, face to you.' },
+        scoop: { m: 'fan', in: ['fan'] },
+        clue: { who: 'dot', m: 'roof', note: 'On the bus roof behind the captain, waving a flag with the team: the mustard coat. Nobody asks who she is. Nobody ever does.' }
+      };
+    }
+  });
+
+  ev({ id: 'bridge', part: 5, title: 'The Bridge That Stuck', place: 'Kell River drawbridge',
+    brief: 'The governor opens the restored drawbridge. Get the leaves rising with the governor at the rail, waving.',
+    say: { front: 'Halfway up and stuck. The governor waving anyway. It’s perfect.', inside: 'Inside. A bridge doing a bridge thing.', spike: 'It’s two hundred feet long. It was right there.', scoop: 'The sailboat’s mast and the bridge stuck over it. The country will laugh. Front.' },
+    heads: [
+      ['scoop in:sail', 'Waiting on the Kell', 'The sloop Persistence waits under the stuck Kell River bridge.'],
+      ['m:stuck in:bridge in:gov', 'Halfway There', 'Gov. Ann Mercer waves as the restored Kell River bridge sticks halfway open.'],
+      ['in:bridge', 'Kell Bridge Reopens', 'The Kell River drawbridge.'],
+      ['', 'Drawbridge Ceremony', 'The Kell River.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2000, hc: 1.8, len: 32, lv: 13.4, frames: 18, haze: 0.3, hazeC: '#cfd6dc', start: { x: 900, y: -40, z: 1, f: 0.02 }, cy: [-260, 140], amb: 'wind',
+        set: [['sky', { c: SKY.warm, g: '#6a8a9a' }], ['skyline', { x0: -100, x1: 2100, h: 90, c: '#8a9aaa', s: 71 }], ['water', { d0: 0.5, d1: 1e4, c: '#4a6a7a', c2: '#6a8a9a' }],
+          ['pier', { x0: -100, x1: 500, d0: 6, d1: 20, w: 20, c: '#8a8070' }]],
+        cast: [
+          H.a('bridge', 'bridge', { c: ['#3f6f5a'], p: [[0, 1050, 90]], a: [[0, 'stand'], [16 + s, 'raise'], [20.5 + s, 'stuck']] }),
+          H.a('gov', 'person', { c: ['#2a5a8a', '#2a5a8a', '#dcc27c', '#f3cfb0'], dress: '#2a5a8a', hs: 3, p: [[0, 380, 16, 0.6]], a: [[0, 'speak'], [15.6 + s, 'point'], [20.8 + s, 'wave'], [23 + s, 'speak']], f: [[0, 'c'], [16 + s, 'r'], [20.6 + s, 'c']] }),
+          H.a('sail', 'boat', { c: ['#f0ece2', '#c4352a'], w: 8, p: [[0, 1300, 70], [9 + s, 1300, 70], [13 + s, 1100, 72], [20 + s, 1060, 75]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          ...H.crowd({ id: 'cr', x0: 100, x1: 480, d0: 13, d1: 19, n: 9, face: 'r', cheer: [[16 + s, 19]] }),
+          VANCE(H, { bl: 0, p: [[0, 250, 9, 0.6]], a: [[0, 'shoot']], f: [[0, 'r']] }),
+          H.a('booth', 'sign', { c: ['#3f6f5a'], text: 'OPERATOR', p: [[0, 1280, 80, 3]], a: [[0, 'stand']] }),
+          DOT(H, { prop: null, p: [[0, 1250, 80, 3]], a: [[0, 'stand'], [20 + s, 'tug'], [21.4 + s, 'look']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'stuck', t: 21.2 + s, w: 1.0, cue: 15.6 + s, who: ['bridge', 'gov'], tip: 'The governor gives the signal', snd: 'horn', loud: 0.6 },
+          { id: 'mast', t: 19 + s, w: 1.6, cue: 13 + s, who: ['sail'], tip: 'A sailboat is waiting for the bridge' },
+          { id: 'lever', t: 20.6 + s, w: 1.2, who: ['dot'] }],
+        want: { m: 'stuck', in: ['bridge', 'gov'], face: ['gov'], txt: 'The leaves rising, the governor waving.' },
+        scoop: { m: 'mast', in: ['sail', 'bridge'] },
+        clue: { who: 'dot', m: 'lever', note: 'In the operator’s window, a mustard coat, pulling a lever back. The bridge stops halfway. The governor laughs. It makes a better picture.' }
+      };
+    }
+  });
+
+  ev({ id: 'eclipse', part: 5, title: 'Totality', place: 'Harlan, on the eclipse line',
+    brief: 'A total eclipse over a small town. Get the people on the church lawn looking up at the corona. The light falls off a cliff at totality: be ready to change everything.',
+    say: { front: 'The sun gone and a town looking up. One frame. I’ll remember this.', inside: 'Inside. Dark, and a little sad.', spike: 'Midnight at noon, and the picture is midnight too.', scoop: 'The dog howling at the black sun. Front.' },
+    heads: [
+      ['scoop in:hound', 'One Voice in the Dark', 'A hound sings to the eclipse in Harlan.'],
+      ['m:total in:watch1 in:watch2', 'Two Minutes Without the Sun', 'Harlan looks up at the total eclipse from the lawn of First Methodist.'],
+      ['in:watch1', 'The Eclipse Over Harlan', 'Harlan, at totality.'],
+      ['', 'The Moon Crosses Harlan', 'Harlan, at midday.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1800, hc: 1.6, len: 34, lv: 14.4, lvT: [[0, 14.4], [18 + s, 13], [19.6 + s, 5.4], [23.4 + s, 5.4], [25 + s, 13], [34, 14.4]], frames: 18, haze: 0.2, night: 0, start: { x: 900, y: -100, z: 1, f: 0.06 }, cy: [-320, 140], amb: 'wind',
+        set: [['sky', { c: ['#1a2442', '#24304e', '#4a5a7a', '#8a7a6a'], g: '#5a6a4a' }], ['corona', { x: 1000, y: -330, r: 26, t0: 19.6 + s, t1: 23.4 + s }],
+          ['house', { x: 600, d: 40, w: 12, h: 8, c: '#f0ece2', roof: '#5a4038', r: 6 }], ['columns', { x: 600, d: 40.1, w: 2, h: 16, h0: 8, c: '#f0ece2' }],
+          ['trees', { x0: 900, x1: 1800, d: 50, n: 8, h: 11, c: '#3a5a3a', s: 73 }], ['ground', { d0: 0.5, d1: 1e4, c: '#5a7a4a' }]],
+        cast: [
+          H.a('watch1', 'person', { c: ['#c4352a', '#2a3140', '#7b4a24', '#e5b48e'], p: [[0, 860, 15]], a: [[0, 'stand'], [19.4 + s, 'look'], [20.6 + s, 'point'], [22 + s, 'look']], f: [[0, 'r'], [19.4 + s, 'c']] }),
+          H.a('watch2', 'kid', { c: ['#e9b33a', '#2f6db5', '#2a1c13', '#7a4a2e'], h: 1.2, p: [[0, 920, 15.2]], a: [[0, 'stand'], [19.6 + s, 'look'], [21 + s, 'cheer'], [22.4 + s, 'look']], f: [[0, 'l'], [19.4 + s, 'c']] }),
+          H.a('hound', 'dog', { c: ['#8a5a3a', '#f2ede2'], p: [[0, 1200, 12]], a: [[0, 'sit']], f: [[0, 'l']] }),
+          ...H.crowd({ id: 'cr', x0: 300, x1: 1600, d0: 18, d1: 26, n: 16, face: 'c', act: 'look', gap: [820, 960] }),
+          VANCE(H, { bl: 1, p: [[0, 1600, 5], [17 + s, 1600, 5], [19 + s, 900, 5], [19.4 + s, 860, 5], [21 + s, 300, 5]], a: [[0, 'stand'], [17 + s, 'walk'], [19 + s, 'shoot'], [19.4 + s, 'walk']], f: [[0, 'l'], [19 + s, 'a'], [19.4 + s, 'l']] }),
+          DOT(H, { prop: 'umbrella', p: [[0, 1060, 22]], a: [[0, 'stand'], [21 + s, 'wave'], [22.6 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'total', t: 21.4 + s, w: 1.2, cue: 18 + s, who: ['watch1', 'watch2'], tip: 'The last of the sun is going', snd: 'ooh', loud: 0.6 },
+          { id: 'howl', t: 22.2 + s, w: 1.0, cue: 20.4 + s, who: ['hound'], tip: 'A dog lifts its head' },
+          { id: 'turn', t: 21.8 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'total', in: ['watch1', 'watch2'], face: ['watch1', 'watch2'], txt: 'The people on the lawn looking up at the corona.' },
+        scoop: { m: 'howl', in: ['hound'] },
+        clue: { who: 'dot', m: 'turn', note: 'In the dark at noon, everyone looks up except one woman in a mustard coat, who looks at me and lifts her umbrella like a hat.' }
+      };
+    }
+  });
+
+  ev({ id: 'summit', part: 5, title: 'The Lakehouse Summit', place: 'Lake Ondessa',
+    brief: 'Two heads of state shake hands on a dock for the cameras. Get the handshake with both faces. Security hates flash; quiet, steady, wait for it.',
+    say: { front: 'Two faces, one handshake, nobody blinking. Hard. Front.', inside: 'Inside. Handshakes are handshakes.', spike: 'You flashed two heads of state. I got a call from two countries.', scoop: 'The retriever off the end of the dock. Diplomacy. Front.' },
+    heads: [
+      ['scoop in:retriever', 'Off the Dock', 'Juniper, the host’s retriever, does not wait for the communique.'],
+      ['m:shake face:pres1 face:pres2 !flash', 'Hands Across the Lake', 'The two leaders shake hands on the dock at Lake Ondessa.'],
+      ['flash', 'The Flash at Ondessa', 'Security moves in on the dock at Lake Ondessa.'],
+      ['in:pres1 in:pres2', 'Summit at Lake Ondessa', 'The two leaders on the dock.'],
+      ['', 'Lakehouse Summit Opens', 'Lake Ondessa.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1700, hc: 1.6, len: 32, lv: 13.2, frames: 18, haze: 0.25, quiet: 1, start: { x: 800, y: 10, z: 1, f: 0.05 }, cy: [-160, 140], amb: 'sea', ambLv: 0.2,
+        set: [['sky', { c: SKY.warm, g: '#5a7a6a' }], ['mountains', { y: 10, a: 80, c: '#5a6a7a', s: 8 }], ['trees', { x0: 0, x1: 1700, d: 120, n: 20, h: 14, c: '#3a5a4a', s: 79, pine: 1 }],
+          ['water', { d0: 0.5, d1: 1e4, c: '#3a6a7a', c2: '#5a8a9a' }], ['house', { x: 400, d: 60, w: 16, h: 7, c: '#8a5a3a', roof: '#3a2a24' }], ['pier', { x0: 700, x1: 1000, d0: 6, d1: 26, w: 30, c: '#8a6a48' }]],
+        cast: [
+          H.a('pres1', 'person', { c: ['#25303a', '#25303a', '#8e8a86', '#f3cfb0'], h: 1.8, shy: 1, p: [[0, 700, 22, 0.6], [16 + s, 700, 22, 0.6], [18.6 + s, 820, 21, 0.6]], a: [[0, 'stand'], [16 + s, 'walk'], [18.6 + s, 'reach'], [21 + s, 'wave']], f: [[0, 'r'], [18.6 + s, 'c']] }),
+          H.a('pres2', 'person', { c: ['#5a2a3a', '#25303a', '#191919', '#7a4a2e'], dress: '#5a2a3a', hs: 3, h: 1.7, shy: 1, p: [[0, 1000, 22, 0.6], [16 + s, 1000, 22, 0.6], [18.6 + s, 880, 21, 0.6]], a: [[0, 'stand'], [16 + s, 'walk'], [18.6 + s, 'reach'], [21 + s, 'wave']], f: [[0, 'l'], [18.6 + s, 'c']] }),
+          H.a('retriever', 'dog', { c: ['#d8a050', '#f2ede2'], p: [[0, 900, 25, 0.6], [24 + s, 900, 25, 0.6], [25.4 + s, 930, 28, 0.6, 1.2], [26 + s, 940, 29, -0.2]], a: [[0, 'sit'], [24 + s, 'run'], [24.8 + s, 'jump'], [26 + s, 'sit']], f: [[0, 'a']] }),
+          H.a('usher', 'person', { c: ['#25303a', '#25303a', '#191919', '#e5b48e'], usher: 1, glasses: 1, p: [[0, 1150, 10, 0.6]], a: [[0, 'stand']], f: [[0, 'l']] }),
+          ...H.crowd({ id: 'pr', x0: 200, x1: 1500, d0: 7, d1: 8, n: 8, face: 'a', props: ['camera', 0.7], extra: { act: 'shoot' }, gap: [760, 940] }),
+          VANCE(H, { bl: 0, p: [[0, 1050, 7.6]], a: [[0, 'shoot']], f: [[0, 'a']] }),
+          H.a('dotboat', 'boat', { c: ['#d9a21b', '#3a3430'], w: 4, p: [[0, 1200, 45]], a: [[0, 'stand']], f: [[0, 'l']], part: 'dot' }),
+          DOT(H, { prop: null, p: [[0, 1200, 44.9, 0.5]], a: [[0, 'sit'], [23 + s, 'wave'], [24.4 + s, 'sit']], f: [[0, 'l'], [23 + s, 'c']], part: 'dotboat' })
+        ],
+        moments: [
+          { id: 'shake', t: 19.4 + s, w: 0.9, cue: 16 + s, who: ['pres1', 'pres2'], tip: 'They walk toward each other' },
+          { id: 'jump', t: 25.2 + s, w: 0.6, cue: 24 + s, who: ['retriever'], tip: 'The dog has seen something', csnd: 'splash' },
+          { id: 'call', t: 23.6 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'shake', in: ['pres1', 'pres2'], face: ['pres1', 'pres2'], min: 0.25, txt: 'The handshake with both faces.' },
+        scoop: { m: 'jump', in: ['retriever'] },
+        clue: { who: 'dot', m: 'call', note: 'Out on the lake in a yellow rowboat, past the security line, a mustard coat whistles. The retriever goes off the dock like a shot.' }
+      };
+    }
+  });
+
+  ev({ id: 'splash', part: 5, title: 'Splashdown', place: 'Aboard the USS Corrigan, Pacific',
+    brief: 'The crew of Halcyon comes home. Get the capsule under its chutes, the moment it hits the water.',
+    say: { front: 'Chutes, capsule, spray. The whole voyage in one frame. Front, every edition.', inside: 'Inside. We’ll run the NASA picture on the front.', spike: 'They fell out of the sky into your viewfinder. Nearly.', scoop: 'The swimmer jumping from the helicopter. That’s courage. Front.' },
+    heads: [
+      ['scoop in:swimmer', 'Into the Pacific', 'A Navy rescue swimmer drops from the helicopter toward the Halcyon capsule.'],
+      ['m:splash in:capsule in:chutes', 'Halcyon Home', 'The Halcyon capsule splashes down in the Pacific.'],
+      ['in:capsule', 'Splashdown', 'The Halcyon capsule.'],
+      ['', 'Halcyon Crew Returns', 'The Pacific.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2000, hc: 12, len: 34, lv: 14.6, frames: 18, haze: 0.35, hazeC: '#cfe0ea', hazeD: 400, start: { x: 1000, y: -40, z: 1, f: 0.0 }, cy: [-300, 220], amb: 'sea',
+        set: [['sky', { c: SKY.day, g: '#3a6a8a' }], ['clouds', { n: 6, y: -320, s: 83 }], ['water', { d0: 0.5, d1: 1e4, c: '#2a5a7a', c2: '#4a7a9a' }]],
+        cast: [
+          H.a('capsule', 'capsule', { p: [[0, 1100, 400, 300], [21.4 + s, 1050, 400, 0.5], [34, 1040, 400, 0.5]], a: [[0, 'stand']] }),
+          H.a('chutes', 'chute', { thin: 1, p: [[0, 1100, 400, 320], [21.4 + s, 1050, 400, 20], [23 + s, 1090, 400, 6], [34, 1200, 400, 0]], a: [[0, 'stand']], part: 'capsule' }),
+          H.a('spray', 'burst', { c: ['#f6f8fa'], s: 0.25, thin: 1, p: [[0, 1050, 400, 0]], a: [[0, 'stand'], [21.3 + s, 'burst']] }),
+          H.a('heli', 'jet', { c: ['#5c6470'], s: 0.4, p: [[0, 700, 160, 30], [34, 760, 160, 30]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('swimmer', 'person', { c: ['#e8782a', '#25303a', '#191919', '#e5b48e'], hat: 'helmet', hatC: '#f0ece2', p: [[0, 720, 160, 28], [12 + s, 720, 160, 28], [13.4 + s, 725, 160, 0], [16 + s, 760, 160, -1.2]], a: [[0, 'stand'], [12 + s, 'jump'], [13.4 + s, 'swim']], f: [[0, 'c']], on: [12 + s, 40] }),
+          ...H.crowd({ id: 'deck', x0: 200, x1: 1800, d0: 14, d1: 18, n: 10, face: 'a', hats: 0.8, extra: { hat: 'cap', hatC: '#2a3140' }, cheer: [[21.4 + s, 26]] }),
+          VANCE(H, { bl: 0, p: [[0, 400, 12]], a: [[0, 'shoot']], f: [[0, 'r']] }),
+          DOT(H, { prop: null, hat: 'cap', hatC: '#2a3140', p: [[0, 1650, 15]], a: [[0, 'stand'], [18 + s, 'point'], [19.6 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'splash', t: 21.5 + s, w: 0.6, cue: 17 + s, who: ['capsule', 'chutes'], tip: 'Chutes in the sky, off the bow', snd: 'splash', loud: 0.8 },
+          { id: 'jump', t: 12.8 + s, w: 0.6, cue: 11 + s, who: ['swimmer'], tip: 'The helicopter door is open' },
+          { id: 'point', t: 18.8 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'splash', in: ['capsule', 'chutes'], txt: 'The capsule under its chutes as it hits the water.' },
+        scoop: { m: 'jump', in: ['swimmer'] },
+        clue: { who: 'dot', m: 'point', note: 'On the deck of a Navy ship in the middle of the Pacific, in a borrowed sailor’s cap, pointing out the chutes before the radar does: the mustard coat.' }
+      };
+    }
+  });
+
+  ev({ id: 'hearing', part: 5, title: 'The Hearing', place: 'State Fire Marshal’s hearing, Brightwater',
+    brief: 'Vance Lutterby’s pictures put a woman at two fires. Today she answers for them. Her name is Dorothea Kessling. Get her face when she answers. No flash in a hearing room.',
+    say: { front: 'You got her. Not the woman in his pictures. Her. Front.', inside: 'Inside. Fair, careful. Good.', spike: 'You flashed a hearing. Don’t make me say it twice.', scoop: 'Lutterby being shown the door. I shouldn’t run it. I’m running it.' },
+    heads: [
+      ['scoop in:vance in:bailiff', 'The Photographer Leaves', 'Star photographer Vance Lutterby is asked to leave the fire marshal’s hearing.'],
+      ['m:answer face:dot in:dot !flash', 'The Woman in the Mustard Coat', 'Dorothea Kessling, 81, founder of the Linwood Ledger, answers questions about the Varga and Tanner Street fires.'],
+      ['in:dot', 'Kessling Testifies', 'Dorothea Kessling at the hearing.'],
+      ['', 'Fire Hearing Opens', 'The State Fire Marshal’s hearing room.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1500, hc: 1.6, len: 32, lv: 9.0, frames: 18, haze: 0.05, quiet: 1, start: { x: 600, y: 10, z: 1, f: 0.1 }, cy: [-140, 130], amb: 'hall', ambLv: 0.1,
+        set: [['wall', { d: 15, h: 10, c: '#6a5a4a', win: [5, 1.2, 2.4, 8, 5], wc: '#d0d8d8' }], ['text', { x: 750, d: 14.8, h: 7.4, s: 0.8, text: 'OFFICE OF THE STATE FIRE MARSHAL', c: '#e8d8b0' }],
+          ['ground', { d0: 0.5, d1: 15, c: '#5a4030' }], ['rope', { x0: 100, x1: 1400, d: 9 }]],
+        cast: [
+          H.a('bench', 'table', { c: ['#4a3020'], w: 6, thin: 1, p: [[0, 750, 13.6, 0.4]], a: [[0, 'stand']] }),
+          H.a('marshal', 'person', { c: ['#25303a', '#25303a', '#8e8a86', '#e5b48e'], glasses: 1, p: [[0, 750, 14, 0.4]], a: [[0, 'sit'], [15 + s, 'speak'], [18 + s, 'sit']], f: [[0, 'c']] }),
+          H.a('witness', 'table', { c: ['#4a3020'], w: 1.2, thin: 1, p: [[0, 1050, 11.6]], a: [[0, 'stand']] }),
+          DOT(H, { prop: null, hat: 'beret', p: [[0, 1050, 12]], a: [[0, 'sit'], [18.6 + s, 'stand'], [19.2 + s, 'speak'], [21.6 + s, 'point'], [22.6 + s, 'speak'], [26 + s, 'look'], [27.4 + s, 'sit']], f: [[0, 'l'], [18.6 + s, 'c']] }),
+          H.a('gus', 'person', { c: ['#5c6470', '#2a3140', '#8e8a86', '#a56b45'], glasses: 1, beard: '#e8e2d6', p: [[0, 400, 8.2]], a: [[0, 'sit'], [22 + s, 'clap'], [23 + s, 'sit']], f: [[0, 'a']] }),
+          ...H.crowd({ id: 'gal', x0: 150, x1: 1400, d0: 7.6, d1: 8.4, n: 9, face: 'a', seat: 1, gap: [[980, 1130]] }),
+          VANCE(H, { bl: 0, p: [[0, 1250, 6], [26 + s, 1250, 6], [28 + s, 1450, 6]], a: [[0, 'shoot'], [24.4 + s, 'glare'], [26 + s, 'walk']], f: [[0, 'a'], [24.4 + s, 'c'], [26 + s, 'r']] }),
+          H.a('bailiff', 'person', { c: ['#5a6a5a', '#25303a', '#191919', '#7a4a2e'], usher: 1, hat: 'police', hatC: '#25303a', p: [[0, 1400, 9.6], [24 + s, 1400, 9.6], [25.2 + s, 1290, 6.4], [26 + s, 1290, 6.4], [28 + s, 1480, 6.4]], a: [[0, 'stand'], [24 + s, 'walk'], [25.2 + s, 'point'], [26 + s, 'walk']], f: [[0, 'l'], [28 + s, 'r']] })
+        ],
+        moments: [
+          { id: 'answer', t: 21.9 + s, w: 0.9, cue: 18.6 + s, who: ['dot'], tip: 'She stands to answer' },
+          { id: 'door', t: 25.6 + s, w: 0.9, cue: 24 + s, who: ['vance', 'bailiff'], tip: 'The bailiff is walking toward the press row' },
+          { id: 'look', t: 26.6 + s, w: 1.2, who: ['dot'] }],
+        want: { m: 'answer', in: ['dot'], face: ['dot'], min: 0.25, txt: 'Her face when she answers.' },
+        scoop: { m: 'door', in: ['vance', 'bailiff'] },
+        clue: { who: 'dot', m: 'look', note: 'When it is over she turns and looks straight down my lens, the way she has from the back of fifty pictures. She knew all along.' }
+      };
+    }
+  });
+
+  // =====================================================================================
+  // Part 6 — Pressline
+  // =====================================================================================
+  ev({ id: 'shootout', part: 6, title: 'Penalties', place: 'Continental Cup final, Arena Norte',
+    brief: 'On the wire now: your picture goes to four hundred papers in an hour. The Cup final goes to penalties. Get the last kick: keeper, ball, and the striker who took it.',
+    say: { front: 'Four hundred papers ran it. That’s the wire. That’s you now.', inside: 'Moved on the wire. Some took it.', spike: 'We sent somebody else’s. Don’t let that happen again.', scoop: 'The two goalkeepers hugging after. Everyone ran it. Everyone.' },
+    heads: [
+      ['scoop in:keep1 in:keep2', 'Keepers', 'The two goalkeepers embrace after the Continental Cup shootout.'],
+      ['m:kick in:keeper in:ball sharp:keeper', 'Saved', 'Goalkeeper Yusuf Demir saves the final penalty of the Continental Cup.'],
+      ['m:kick soft', 'The Last Kick', 'The final penalty, Arena Norte.'],
+      ['', 'Cup Final Goes to Penalties', 'Arena Norte.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2000, hc: 1.6, len: 32, lv: 10.4, frames: 18, haze: 0.15, night: 0.25, start: { x: 900, y: 10, z: 1, f: 0.04 }, cy: [-200, 160], amb: 'crowd', ambLv: 0.8,
+        set: [['sky', { c: SKY.night, g: '#2a4a2a' }], ['floodlights', { d: 80, x: [100, 1900], h: 40 }], ['stands', { x0: -100, x1: 2100, d: 42, h: 16, c: '#3a3f46' }],
+          ['crowdband', { x0: -90, x1: 2090, d: 42.5, rows: 6, dd: 1.6, c: ['#c4352a', '#f0ece2', '#2a5a8a', '#e9b33a'] }],
+          ['ground', { d0: 0.5, d1: 1e4, c: '#3f7a3a', stripes: 14 }], ['lines', { at: [28, 33.5], c: '#eef2e8' }]],
+        cast: [
+          H.a('goal', 'goalnet', { p: [[0, 1000, 34]], a: [[0, 'stand']] }),
+          H.a('keeper', 'person', { c: ['#e9b33a', '#191919', '#191919', '#a56b45'], prop: 'glove', h: 1.92, p: [[0, 1000, 33.4], [20.4 + s, 1000, 33.4], [21.1 + s, 920, 33.3, 0.2, 0.7], [21.8 + s, 890, 33.3]], a: [[0, 'ready'], [20.4 + s, 'dive'], [21.8 + s, 'lie'], [23 + s, 'cheer']], f: [[0, 'c']] }),
+          H.a('ball', 'ball', { c: ['#f6f2e8'], p: [[0, 1000, 27, 0.1], [20.3 + s, 1000, 27, 0.1], [20.9 + s, 940, 33.2, 1.4], [21.6 + s, 900, 30, 0, 0.6]], a: [[0, 'stand']] }),
+          H.a('striker', 'person', { c: ['#c4352a', '#f0ece2', '#191919', '#e5b48e'], p: [[0, 1040, 23], [18.6 + s, 1040, 23], [20.2 + s, 1010, 26.4]], a: [[0, 'stand'], [18.6 + s, 'run'], [20.1 + s, 'kick'], [20.6 + s, 'stand'], [21.8 + s, 'kneel']], f: [[0, 'a']] }),
+          H.a('keep1', 'person', { c: ['#e9b33a', '#191919', '#191919', '#a56b45'], prop: 'glove', p: [[0, 1300, 26], [25 + s, 1300, 26], [27 + s, 1150, 26]], a: [[0, 'stand'], [25 + s, 'walk'], [27 + s, 'hug']], f: [[0, 'l'], [27 + s, 'l']], on: [24 + s, 40] }),
+          H.a('keep2', 'person', { c: ['#3f8f5a', '#191919', '#191919', '#e5b48e'], prop: 'glove', p: [[0, 1100, 26]], a: [[0, 'stand'], [27 + s, 'hug']], f: [[0, 'r']] }),
+          ...H.crowd({ id: 'tm', x0: 400, x1: 900, d0: 18, d1: 19, n: 10, face: 'c', shirts: ['#c4352a', '#3f8f5a'], extra: { act: 'stand' }, cheer: [[21.2 + s, 26]] }),
+          VANCE(H, { bl: 0, p: [[0, 1500, 9]], a: [[0, 'shoot']], f: [[0, 'l']] }),
+          DOT(H, { prop: 'flag', p: [[0, 1150, 41, 5]], a: [[0, 'stand'], [18.2 + s, 'wave'], [20 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'kick', t: 20.95 + s, w: 0.4, cue: 18.4 + s, who: ['keeper', 'ball'], tip: 'The last penalty', snd: 'gasp', loud: 1.3 },
+          { id: 'hug', t: 27.4 + s, w: 1, cue: 25 + s, who: ['keep1', 'keep2'], tip: 'The other keeper walks over' },
+          { id: 'flag', t: 19 + s, w: 1.6, who: ['dot'] }],
+        want: { m: 'kick', in: ['keeper', 'ball'], min: 0.3, txt: 'The last kick: keeper and ball.' },
+        scoop: { m: 'hug', in: ['keep1', 'keep2'] },
+        clue: { who: 'dot', m: 'flag', note: 'Behind the goal, ten thousand miles from Linwood, a mustard coat waves a flag left as the striker runs up. He shoots right. Into the keeper.' }
+      };
+    }
+  });
+
+  ev({ id: 'carnival', part: 6, title: 'Carnival Night', place: 'Porto Lume carnival',
+    brief: 'Night, drums, fire. Get the fire-breather’s flame lighting the faces of the crowd around her. Slow shutter, fast film, or the flash: choose.',
+    say: { front: 'Fire and faces at night, all sharp. That’s a wire picture.', inside: 'Moved. A few took it.', spike: 'Black with a hot spot. Not tonight.', scoop: 'The drummer boy asleep on his drum in the middle of it all. Everybody took that.' },
+    heads: [
+      ['scoop in:sleeper', 'Too Much Carnival', 'A young drummer sleeps through the Porto Lume carnival.'],
+      ['m:fire in:breather in:flame', 'Fire in Porto Lume', 'A fire-breather lights up the carnival crowd in Porto Lume.'],
+      ['in:breather', 'Carnival Night', 'Porto Lume.'],
+      ['', 'Porto Lume Carnival', 'Porto Lume, at night.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1700, hc: 1.6, len: 32, lv: 7.2, frames: 18, haze: 0.15, night: 0.55, nightC: '#120a1e', start: { x: 800, y: 10, z: 1, f: 0.1 }, cy: [-160, 140], amb: 'crowd', ambLv: 0.8,
+        set: [['sky', { c: SKY.night, g: '#2a1a2a' }], ['facades', { x0: 0, d: 20, list: [[10, 10, '#c4352a'], [9, 12, '#e9b33a'], [11, 9, '#3f8f5a'], [10, 11, '#4fa6b8'], [9, 10, '#c25b8c']] }],
+          ['bunting', { x0: 0, x1: 1700, d: 16, h: 6 }], ['bunting', { x0: 0, x1: 1700, d: 12, h: 5.4, c: ['#e9b33a', '#c25b8c', '#4fa6b8'] }], ['ground', { d0: 0.5, d1: 20, c: '#4a3a3a' }]],
+        cast: [
+          H.a('breather', 'person', { c: ['#e9b33a', '#191919', '#191919', '#7a4a2e'], dress: '#c4352a', hs: 3, prop: 'torch', p: [[0, 850, 6.6]], a: [[0, 'dance'], [17 + s, 'hold'], [19.2 + s, 'look'], [20 + s, 'dance']], f: [[0, 'r'], [19 + s, 'c']] }),
+          H.a('flame', 'burst', { c: ['#ff9a3a'], s: 0.12, p: [[0, 870, 6.5, 0.6]], a: [[0, 'stand'], [19 + s, 'burst']], thin: 1 }),
+          ...H.crowd({ id: 'ring', x0: 640, x1: 1100, d0: 7.6, d1: 9.2, n: 8, face: 'c', cheer: [[19.2 + s, 23]], gap: [800, 940] }),
+          H.a('sleeper', 'kid', { c: ['#f0ece2', '#2a3140', '#191919', '#55331f'], p: [[0, 1350, 7.5]], a: [[0, 'sit'], [10 + s, 'lie']], f: [[0, 'c']] }),
+          H.a('drum', 'stool', { c: ['#c4352a'], p: [[0, 1380, 7.4]], a: [[0, 'stand']] }),
+          ...H.crowd({ id: 'dr', x0: 200, x1: 600, d0: 9, d1: 12, n: 6, face: 'c', props: ['drum', 0.8], extra: { act: 'drum' } }),
+          VANCE(H, { bl: 0, p: [[0, 1500, 10]], a: [[0, 'shoot']], f: [[0, 'l']] }),
+          DOT(H, { prop: 'lantern', p: [[0, 1190, 12.6]], a: [[0, 'stand'], [17.6 + s, 'reach'], [18.8 + s, 'stand']], f: [[0, 'l']] })
+        ],
+        moments: [
+          { id: 'fire', t: 19.5 + s, w: 0.7, cue: 17 + s, who: ['breather', 'flame'], tip: 'She lifts the torch', snd: 'whistle', loud: 0.8 },
+          { id: 'nap', t: 12 + s, w: 3, cue: 10 + s, who: ['sleeper'], tip: 'A drummer has stopped' },
+          { id: 'light', t: 18.2 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'fire', in: ['breather', 'flame'], face: ['breather'], txt: 'The flame lighting the faces around her.' },
+        scoop: { m: 'nap', in: ['sleeper'] },
+        clue: { who: 'dot', m: 'light', note: 'Before the fire, a lantern held out from the crowd: she lights the torch from it. The mustard coat again, two oceans from home.' }
+      };
+    }
+  });
+
+  ev({ id: 'liner', part: 6, title: 'The Last Voyage', place: 'Port Aldine harbor mouth',
+    brief: 'The Meridian Star leaves for the breakers. Get the whole ship passing the breakwater light with her horn going, the tug in front. She is enormous: go wide.',
+    say: { front: 'The whole ship, the light, the tug. A goodbye. The wire loved it.', inside: 'Moved. Half a ship is half a picture.', spike: 'A wall of white paint. That was the ship.', scoop: 'The old steward saluting from the breakwater. Everybody cried. Everybody ran it.' },
+    heads: [
+      ['scoop in:steward', 'One Last Salute', 'Walter Ingham, a steward aboard the Meridian Star for 31 years, salutes her from the breakwater.'],
+      ['m:horn in:meridian in:tug', 'The Meridian Star Goes', 'The liner Meridian Star leaves Port Aldine for the last time.'],
+      ['in:meridian', 'Last Voyage', 'The Meridian Star.'],
+      ['', 'A Liner’s Last Day', 'Port Aldine.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 2600, hc: 3, len: 34, lv: 13.2, frames: 18, haze: 0.35, hazeC: '#d8dce0', hazeD: 300, start: { x: 1100, y: -20, z: 1, f: 0.0 }, cy: [-260, 140], amb: 'sea',
+        set: [['sky', { c: SKY.warm, g: '#6a8a9a' }], ['clouds', { n: 5, y: -300, s: 89 }], ['water', { d0: 0.5, d1: 1e4, c: '#3a6a8a', c2: '#5a8aa8' }],
+          ['lighthouse', { x: 1250, d: 260, h: 18, h0: 2 }], ['pier', { x0: 900, x1: 1300, d0: 40, d1: 255, w: 200, c: '#8a8070' }]],
+        cast: [
+          H.a('meridian', 'liner', { c: ['#f0ece2', '#c4352a'], p: [[0, -900, 330], [34 + s, 2400, 330]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('tug', 'boat', { c: ['#c4352a', '#25303a'], w: 14, p: [[0, -680, 300], [34 + s, 2620, 300]], a: [[0, 'stand']], f: [[0, 'r']] }),
+          H.a('steward', 'person', { c: ['#f0ece2', '#25303a', '#e8e2d6', '#e5b48e'], hat: 'police', hatC: '#25303a', p: [[0, 1150, 60, 1]], a: [[0, 'stand'], [12 + s, 'point'], [15 + s, 'stand']], f: [[0, 'a']] }),
+          ...H.crowd({ id: 'cr', x0: 980, x1: 1300, d0: 80, d1: 200, n: 10, face: 'a', cheer: [[20 + s, 26, 'wave']] }),
+          VANCE(H, { bl: 0, p: [[0, 400, 9]], a: [[0, 'shoot']], f: [[0, 'r']] }),
+          DOT(H, { prop: 'umbrella', p: [[0, 1240, 240, 2]], a: [[0, 'stand'], [16 + s, 'wave'], [18 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'horn', t: 19.4 + s, w: 1.4, cue: 15 + s, who: ['meridian', 'tug'], tip: 'The ship is clearing the breakwater', snd: 'horn', loud: 0.6 },
+          { id: 'salute', t: 13 + s, w: 1.6, cue: 11.6 + s, who: ['steward'], tip: 'An old man in uniform on the breakwater' },
+          { id: 'wave', t: 17 + s, w: 1.6, who: ['dot'] }],
+        want: { m: 'horn', in: ['meridian', 'tug'], txt: 'The whole ship passing the light, the tug in front.' },
+        scoop: { m: 'salute', in: ['steward'] },
+        clue: { who: 'dot', m: 'wave', note: 'At the foot of the breakwater light, the red and white umbrella waving to the bridge of a ship. And the ship answers with its horn.' }
+      };
+    }
+  });
+
+  ev({ id: 'swim', part: 6, title: 'The Night Swim', place: 'Cap Grisane, at dawn',
+    brief: 'Mara Lindqvist has swum through the night across the strait. Get her standing up in the surf with the flares behind her. The light comes slowly.',
+    say: { front: 'Standing up out of the sea at dawn. You can’t stage that. Front everywhere.', inside: 'Moved. Dark, but true.', spike: 'Gray water. She was in it.', scoop: 'Her mother running into the sea in her clothes. That’s the picture.' },
+    heads: [
+      ['scoop in:mother', 'Into the Sea', 'Annika Lindqvist runs into the surf to meet her daughter at Cap Grisane.'],
+      ['m:stand in:mara', 'Across', 'Mara Lindqvist stands in the surf at Cap Grisane after swimming the strait in 14 hours.'],
+      ['in:mara', 'Lindqvist Swims the Strait', 'Cap Grisane.'],
+      ['', 'Dawn at Cap Grisane', 'Cap Grisane.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1800, hc: 1.6, len: 34, lv: 8.4, lvT: [[0, 8], [34, 10.4]], frames: 18, haze: 0.3, hazeC: '#b8a8b8', night: 0.3, nightC: '#1a1a30', start: { x: 900, y: 10, z: 1, f: 0.03 }, cy: [-160, 140], amb: 'sea',
+        set: [['sky', { c: SKY.dawn, g: '#5a6a7a' }], ['water', { d0: 16, d1: 1e4, c: '#4a5a7a', c2: '#6a7a9a' }], ['ground', { d0: 0.5, d1: 16, c: '#c8b898' }]],
+        cast: [
+          H.a('mara', 'person', { c: ['#c4352a', '#c4352a', '#e8e2d6', '#f3cfb0'], hat: 'helmet', hatC: '#e9b33a', h: 1.72, p: [[0, 900, 40], [16 + s, 900, 26], [19 + s, 905, 18], [21 + s, 905, 16.5]], a: [[0, 'swim'], [18.6 + s, 'wade'], [20.2 + s, 'cheer'], [22 + s, 'kneel']], f: [[0, 'c']] }),
+          H.a('flare1', 'flare', { c: ['#ff5a3a'], s: 1.6, p: [[0, 700, 30, 1]], a: [[0, 'stand']] }),
+          H.a('flare2', 'flare', { c: ['#ff5a3a'], s: 1.6, p: [[0, 1150, 32, 1]], a: [[0, 'stand']] }),
+          H.a('pilot', 'boat', { c: ['#f0ece2', '#2a5a8a'], w: 6, p: [[0, 1000, 60], [20 + s, 1100, 50]], a: [[0, 'stand']], f: [[0, 'c']] }),
+          H.a('mother', 'person', { c: ['#2a5a8a', '#4a3a2c', '#e8e2d6', '#f3cfb0'], dress: '#2a5a8a', hs: 3, p: [[0, 1300, 10], [22 + s, 1300, 10], [24 + s, 960, 15.6]], a: [[0, 'stand'], [22 + s, 'run'], [24 + s, 'hug']], f: [[0, 'l'], [24 + s, 'l']] }),
+          ...H.crowd({ id: 'cr', x0: 200, x1: 1700, d0: 8, d1: 11, n: 12, face: 'a', cheer: [[20.2 + s, 25]], gap: [[820, 1000], [1260, 1340]] }),
+          VANCE(H, { bl: 0, p: [[0, 1500, 7]], a: [[0, 'shoot']], f: [[0, 'l']] }),
+          DOT(H, { prop: 'lantern', p: [[0, 620, 14]], a: [[0, 'stand'], [14 + s, 'wave'], [17 + s, 'stand']], f: [[0, 'r']] })
+        ],
+        moments: [
+          { id: 'stand', t: 20.6 + s, w: 0.9, cue: 17 + s, who: ['mara'], tip: 'She is touching bottom', snd: 'cheer', loud: 0.7 },
+          { id: 'run', t: 24.2 + s, w: 0.8, cue: 22 + s, who: ['mother', 'mara'], tip: 'Someone is running into the water' },
+          { id: 'lamp', t: 15.4 + s, w: 2, who: ['dot'] }],
+        want: { m: 'stand', in: ['mara'], min: 0.3, txt: 'Her standing in the surf, flares behind.' },
+        scoop: { m: 'run', in: ['mother', 'mara'] },
+        clue: { who: 'dot', m: 'lamp', note: 'On the beach before dawn, a lantern swinging to show the swimmer where to land. The mustard coat. Mara swims straight to it.' }
+      };
+    }
+  });
+
+  ev({ id: 'lanterns', part: 6, title: 'A Thousand Lanterns', place: 'Lantern Festival, Haru River',
+    brief: 'Get one girl letting go of her lantern, her face lit by it, with the rest rising behind.',
+    say: { front: 'One lantern, one face, a thousand behind. The wire wept.', inside: 'Moved. Pretty.', spike: 'Dots of light and nobody under them.', scoop: 'The lantern caught in the old man’s hat. Gentle. Funny. Everywhere.' },
+    heads: [
+      ['scoop in:oldman', 'A Lantern Rests', 'A lantern settles on a festival-goer’s hat on the Haru River.'],
+      ['m:release face:girl in:girl in:lamp', 'Let Go', 'A girl releases her lantern at the festival on the Haru River.'],
+      ['in:girl', 'Lantern Festival', 'The Haru River.'],
+      ['', 'Lanterns Fill the Sky', 'The Haru River, at night.']],
+    make(H) {
+      const s = H.s, lamps = [];
+      for (let i = 0; i < 16; i++) { const x = 200 + H.r() * 1500, d = 20 + H.r() * 60, t0 = H.r() * 20; lamps.push(H.a('ln' + i, 'lantern', { c: ['#ffb050'], p: [[0, x, d, 2], [t0, x, d, 2], [t0 + 30, x + 60, d, 40]], a: [[0, 'stand']], thin: 1 })); }
+      return {
+        W: 1800, hc: 1.6, len: 32, lv: 6.6, frames: 18, haze: 0.15, night: 0.6, nightC: '#0a0a1e', start: { x: 900, y: -30, z: 1, f: 0.1 }, cy: [-260, 140], amb: 'night',
+        set: [['sky', { c: SKY.night, g: '#1a1a2a' }], ['stars', { n: 50 }], ['water', { d0: 12, d1: 1e4, c: '#141a30', c2: '#202848' }], ['ground', { d0: 0.5, d1: 12, c: '#3a3030' }]],
+        cast: [
+          ...lamps,
+          H.a('girl', 'kid', { c: ['#c25b8c', '#2a3140', '#191919', '#e5b48e'], hs: 3, h: 1.3, p: [[0, 880, 6.2]], a: [[0, 'hold'], [19.4 + s, 'cheer'], [21 + s, 'look']], f: [[0, 'c']] }),
+          H.a('lamp', 'lantern', { c: ['#ffc060'], s: 1.2, p: [[0, 880, 6.0, 1.45], [19.4 + s, 880, 6.0, 1.45], [24 + s, 900, 6.5, 8]], a: [[0, 'stand']], thin: 1 }),
+          H.a('oldman', 'person', { c: ['#5c6470', '#2a3140', '#e8e2d6', '#e5b48e'], hat: 'brim', hatC: '#6d5136', p: [[0, 1350, 8]], a: [[0, 'look'], [12.6 + s, 'stand']], f: [[0, 'c']] }),
+          H.a('hatlamp', 'lantern', { c: ['#ffb050'], p: [[0, 1300, 10, 6], [11 + s, 1330, 8.2, 3], [12.6 + s, 1350, 8, 1.95]], a: [[0, 'stand']], thin: 1 }),
+          ...H.crowd({ id: 'cr', x0: 200, x1: 1700, d0: 8, d1: 11, n: 12, face: 'a', props: ['lantern', 0.4], gap: [[780, 980], [1300, 1400]] }),
+          VANCE(H, { bl: 0, p: [[0, 400, 7]], a: [[0, 'shoot']], f: [[0, 'r']] }),
+          DOT(H, { prop: 'lantern', p: [[0, 1020, 9]], a: [[0, 'stand'], [17 + s, 'reach'], [18.4 + s, 'stand']], f: [[0, 'l']] })
+        ],
+        moments: [
+          { id: 'release', t: 19.8 + s, w: 0.9, cue: 17 + s, who: ['girl', 'lamp'], tip: 'She is ready to let go', snd: 'ooh', loud: 0.5 },
+          { id: 'hat', t: 12.8 + s, w: 1.2, cue: 11 + s, who: ['oldman'], tip: 'A lantern is coming down' },
+          { id: 'light', t: 17.6 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'release', in: ['girl', 'lamp'], face: ['girl'], txt: 'The girl letting go, her face lit by it.' },
+        scoop: { m: 'hat', in: ['oldman', 'hatlamp'] },
+        clue: { who: 'dot', m: 'light', note: 'The lantern the girl lets go was lit by the woman beside her: a mustard coat, a match, a nod. Then she steps out of my frame.' }
+      };
+    }
+  });
+
+  ev({ id: 'airshow', part: 6, title: 'The Air Show', place: 'Rensel Field air show',
+    brief: 'Four jets, crossing at three hundred miles an hour over the crowd. Get the cross: all four, with the smoke. Pan with them, or freeze them.',
+    say: { front: 'All four, the smoke, sharp. Do you know how hard that is? Front everywhere.', inside: 'Moved. Three jets.', spike: 'Sky. A lovely sky.', scoop: 'The boy with the toy plane copying them. The wire ran it everywhere.' },
+    heads: [
+      ['scoop in:boy', 'Wingman', 'A boy flies his own formation at Rensel Field.'],
+      ['m:cross in:jet1 in:jet2 sharp:jet1', 'The Cross', 'The Swallows display team crosses over Rensel Field.'],
+      ['m:cross soft', 'Speed', 'The Swallows, faster than the shutter.'],
+      ['', 'Air Show at Rensel Field', 'Rensel Field.']],
+    make(H) {
+      const s = H.s, J = (id, x0, x1, z0, z1, t0, t1, f) => H.a(id, 'jet', { c: ['#c4352a'], trail: 1, s: 0.8, p: [[0, x0, 300, z0], [t0, x0, 300, z0], [t1, x1, 300, z1], [t1 + 4, x1 + (x1 - x0), 300, z1]], a: [[0, 'stand']], f: [[0, f]] });
+      return {
+        W: 2200, hc: 1.6, len: 32, lv: 14.6, frames: 18, haze: 0.25, start: { x: 1100, y: -100, z: 1, f: 0.0 }, cy: [-320, 150], amb: 'wind',
+        set: [['sky', { c: SKY.day, g: '#8a9a7a' }], ['clouds', { n: 4, y: -400, s: 97 }], ['ground', { d0: 0.5, d1: 1e4, c: '#8aa06a' }], ['barn', { x: 400, d: 120, w: 30, h: 12, c: '#9aa0a8' }]],
+        cast: [
+          J('jet1', -600, 1100, 60, 80, 14 + s, 21 + s, 'r'), J('jet2', 2800, 1100, 100, 80, 14 + s, 21 + s, 'l'), J('jet3', -600, 1100, 100, 80, 14 + s, 21 + s, 'r'), J('jet4', 2800, 1100, 60, 80, 14 + s, 21 + s, 'l'),
+          H.a('boy', 'kid', { c: ['#2f6db5', '#2a3140', '#2a1c13', '#e5b48e'], prop: 'kite', h: 1.25, p: [[0, 1500, 9], [10 + s, 1500, 9], [13 + s, 1700, 9.4]], a: [[0, 'stand'], [10 + s, 'run'], [13 + s, 'cheer']], f: [[0, 'c'], [10 + s, 'r']] }),
+          ...H.crowd({ id: 'cr', x0: 100, x1: 2100, d0: 12, d1: 18, n: 20, face: 'a', cheer: [[21 + s, 25, 'point']], hats: 0.4 }),
+          VANCE(H, { bl: 0, p: [[0, 600, 8]], a: [[0, 'shoot']], f: [[0, 'a']] }),
+          DOT(H, { prop: 'flag', p: [[0, 400, 110, 0]], a: [[0, 'stand'], [18 + s, 'wave'], [19.4 + s, 'stand']], f: [[0, 'c']] })
+        ],
+        moments: [
+          { id: 'cross', t: 21 + s, w: 0.4, cue: 17 + s, who: ['jet1', 'jet2'], tip: 'Four jets, coming from both sides', snd: 'engine', loud: 1 },
+          { id: 'boy', t: 11.5 + s, w: 1.4, cue: 10 + s, who: ['boy'], tip: 'A boy is running with his plane' },
+          { id: 'flag', t: 18.6 + s, w: 1.4, who: ['dot'] }],
+        want: { m: 'cross', in: ['jet1', 'jet2', 'jet3', 'jet4'], txt: 'The cross: all four, with the smoke.' },
+        scoop: { m: 'boy', in: ['boy'] },
+        clue: { who: 'dot', m: 'flag', note: 'Out on the runway by the hangars, with the marshals, waving the start flag: the mustard coat. She is everywhere I am. I am everywhere she is.' }
+      };
+    }
+  });
+
+  ev({ id: 'press', part: 6, title: 'The Last Edition', place: 'The Linwood Ledger, press room',
+    brief: 'Gus called. The Ledger prints its last edition tonight. Get him holding up the first copy off the press, face to you, ink and all.',
+    say: { front: 'You came home for it. Thank you, kid. — Gus', inside: 'It doesn’t matter where it runs. You were here.', spike: 'Shoot it again, kid. Please. For me.', scoop: 'Dot and me by the press. Run it. She’ll be furious. — Gus' },
+    heads: [
+      ['scoop in:gus in:dot', 'The Ledger’s Last Night', 'Gus Amaro and Dorothea Kessling, who founded the Linwood Ledger in 1968, at its last edition.'],
+      ['m:first face:gus in:gus', 'Thirty: The Ledger’s Last Edition', 'Editor Gus Amaro with the first copy of the Linwood Ledger’s final edition.'],
+      ['in:gus', 'The Ledger Stops the Press', 'The Linwood Ledger press room.'],
+      ['', 'Last Night at the Ledger', 'Main Street, Linwood.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1400, hc: 1.6, len: 30, lv: 7.8, frames: 18, haze: 0.08, start: { x: 600, y: 10, z: 1, f: 0.15 }, cy: [-120, 130], amb: 'hall', ambLv: 0.5,
+        set: [['wall', { d: 11, h: 7, c: '#6a5a4a', win: [4, 1, 1.6, 4.6, 2.2], wc: '#1a2030' }], ['chandelier', { x: [400, 900], d: 9, h: 4.4 }],
+          ['text', { x: 700, d: 10.9, h: 5.8, s: 0.6, text: 'THE LINWOOD LEDGER · EST. 1968', c: '#e8d8b0' }], ['ground', { d0: 0.5, d1: 11, c: '#4a4038' }]],
+        cast: [
+          H.a('presses', 'press', { p: [[0, 620, 9.4]], a: [[0, 'stand'], [8 + s, 'run']] }),
+          H.a('gus', 'person', { c: ['#e8e2d6', '#2a3140', '#e8e2d6', '#a56b45'], vest: '#5c6470', glasses: 1, beard: '#e8e2d6', prop: 'paper', h: 1.76, p: [[0, 860, 8.2], [16 + s, 860, 8.2], [17 + s, 820, 7.8]], a: [[0, 'stand'], [16 + s, 'reach'], [17.6 + s, 'hold'], [20 + s, 'hug'], [22 + s, 'stand']], f: [[0, 'l'], [17.4 + s, 'c']] }),
+          ...H.crowd({ id: 'st', x0: 200, x1: 1200, d0: 7, d1: 9.6, n: 7, face: 'c', cheer: [[17.8 + s, 20, 'clap']], gap: [[740, 900]] }),
+          H.a('walt', 'person', { c: ['#e9e2d0', '#4a4a4a', '#d8d4cc', '#e5b48e'], vest: '#c4352a', hs: 2, glasses: 1, p: [[0, 1150, 8.6]], a: [[0, 'stand'], [17.8 + s, 'clap']], f: [[0, 'l']] }),
+          VANCE(H, { bl: 0, prop: 'camera', p: [[0, 250, 7]], a: [[0, 'stand'], [17.6 + s, 'shoot']], f: [[0, 'r']] }),
+          DOT(H, { prop: null, p: [[0, 540, 8.8], [11 + s, 540, 8.8], [12 + s, 560, 8.6]], a: [[0, 'stand'], [11.4 + s, 'tug'], [12.6 + s, 'stand'], [20 + s, 'hug'], [22 + s, 'stand']], f: [[0, 'c'], [11.4 + s, 'r'], [12.6 + s, 'c'], [20 + s, 'r']] })
+        ],
+        moments: [
+          { id: 'first', t: 18.2 + s, w: 0.9, cue: 15.6 + s, who: ['gus'], tip: 'The first copy is coming off', snd: 'applause', loud: 0.6 },
+          { id: 'hug', t: 20.6 + s, w: 1.2, cue: 19.6 + s, who: ['gus', 'dot'], tip: 'Gus turns to someone' },
+          { id: 'lever', t: 11.8 + s, w: 1.2, who: ['dot'] }],
+        want: { m: 'first', in: ['gus'], face: ['gus'], min: 0.3, txt: 'Gus with the first copy, face to you.' },
+        scoop: { m: 'hug', in: ['gus', 'dot'] },
+        clue: { who: 'dot', m: 'lever', note: 'The one who starts the press for the last run is the one who started it for the first: Dot, in her mustard coat, pulling the big lever with both hands.' }
+      };
+    }
+  });
+
+  ev({ id: 'centennial', part: 6, final: 1, title: 'Linwood at One Hundred', place: 'Linwood Green',
+    brief: 'Pressline sends you home for the last one. Linwood turns a hundred: Mayor Junie Pruitt and Walt pull the sheet off the new town clock. Get the clock revealed and both their faces. And Dot will be there. You know she will. Which picture goes out is up to you.',
+    say: { front: 'Moved on the wire, and in every paper that ever ran one of yours. — H.S.', inside: 'It went out. It’s a good one.', spike: 'Shoot it again. This one should be right.', scoop: 'That’s the one. You know which one it is.' },
+    heads: [
+      ['scoop in:biscuit', 'Biscuit Gets There First', 'Biscuit, Linwood’s dog of no fixed address, greets the centennial clock on Linwood Green.'],
+      ['clue', 'The Woman Who Made the News', 'Dorothea Kessling, 82, pulls the cord at Linwood’s centennial. For fifty-six years, the pictures in the Ledger were helped along by its founder.'],
+      ['m:reveal face:junie face:walt in:clock', 'Linwood, One Hundred', 'Mayor Junie Pruitt and her grandfather Walt unveil the centennial clock on Linwood Green.'],
+      ['in:clock', 'A Clock for the Green', 'Linwood’s centennial clock.'],
+      ['', 'Linwood Turns One Hundred', 'Linwood Green.']],
+    make(H) {
+      const s = H.s;
+      return {
+        W: 1800, hc: 1.6, len: 34, lv: 13.8, lvT: [[0, 13.8], [34, 13]], frames: 18, haze: 0.2, start: { x: 800, y: 0, z: 1, f: 0.06 }, cy: [-200, 160], amb: 'crowd', ambLv: 0.5, weather: 'confetti', confettiAt: 21 + s,
+        set: [['sky', { c: SKY.warm, g: '#7a9a6a' }], ['sun', { x: 1600, y: -200, r: 30, c: '#ffe6b0', glow: 1, sky: '#efe2c8' }],
+          ['trees', { x0: 0, x1: 1800, d: 50, n: 14, h: 12, c: '#4f7a4a', c2: '#5a8a50', s: 101 }], ['bandstand', { x: 1350, d: 30, w: 9, c: '#f2ede2', roof: '#3f6f5a' }],
+          ['facades', { x0: 0, d: 60, list: [[14, 7.5, '#3f6f5a', 'PRUITT HARDWARE', null, '#f2ead8', '#2a2622', '#c4352a'], [7, 8, '#d8cfbd', 'THE LEDGER', null, '#2a2622', '#f2ead8'], [10, 8.5, '#7a8a9a', 'DINER', null, '#c4352a', '#f8f2e4']] }],
+          ['bunting', { x0: 500, x1: 1200, d: 17, h: 5 }], ['ground', { d0: 0.5, d1: 1e4, c: '#7fa060' }]],
+        cast: [
+          H.a('clock', 'sign', { c: ['#2a2622'], text: '100', s: 2.2, p: [[0, 860, 18]], a: [[0, 'stand']] }),
+          H.a('sheet', 'roof', { c: ['#f0ece2'], s: 0.4, p: [[0, 860, 17.8, 1.8], [21 + s, 860, 17.8, 1.8], [22.4 + s, 1000, 17.6, -2]], a: [[0, 'stand']], on: [0, 22.4 + s], thin: 1 }),
+          H.a('junie', 'person', { c: ['#2f5a8a', '#2f5a8a', '#7b4a24', '#c98d62'], dress: '#2f5a8a', badge: '#e3b23c', hs: 1, h: 1.66, p: [[0, 790, 17.6]], a: [[0, 'speak'], [20.6 + s, 'tug'], [21.4 + s, 'cheer'], [23.4 + s, 'clap']], f: [[0, 'c']] }),
+          H.a('walt', 'person', { c: ['#e9e2d0', '#4a4a4a', '#e8e2d6', '#e5b48e'], vest: '#c4352a', hs: 2, glasses: 1, h: 1.66, p: [[0, 930, 17.6]], a: [[0, 'stand'], [20.6 + s, 'tug'], [21.4 + s, 'wave'], [23.4 + s, 'clap']], f: [[0, 'c']] }),
+          H.a('gus', 'person', { c: ['#e8e2d6', '#2a3140', '#e8e2d6', '#a56b45'], vest: '#5c6470', glasses: 1, beard: '#e8e2d6', p: [[0, 640, 18.4]], a: [[0, 'stand'], [21.4 + s, 'clap']], f: [[0, 'r']] }),
+          H.a('biscuit', 'dog', { c: ['#c98d4a', '#f2ede2'], p: [[0, 1060, 17]], a: [[0, 'sit'], [21.4 + s, 'jump'], [22.4 + s, 'sit']], f: [[0, 'l']] }),
+          ...H.crowd({ id: 'cr', x0: 300, x1: 1500, d0: 21, d1: 25, n: 18, face: 'c', cheer: [[21.4 + s, 26]], props: ['flag', 0.3] }),
+          ...H.crowd({ id: 'cf', x0: 200, x1: 1600, d0: 8, d1: 9, n: 6, face: 'a', gap: [[700, 1120]] }),
+          VANCE(H, { bl: 0, p: [[0, 1450, 10]], a: [[0, 'shoot']], f: [[0, 'l']] }),
+          DOT(H, { prop: null, p: [[0, 1110, 18.6], [18 + s, 1110, 18.6], [19.6 + s, 1060, 18.2]], a: [[0, 'stand'], [18 + s, 'walk'], [19.6 + s, 'tug'], [21.4 + s, 'look'], [23 + s, 'clap']], f: [[0, 'c'], [18 + s, 'l'], [21.4 + s, 'c']] })
+        ],
+        moments: [
+          { id: 'reveal', t: 21.9 + s, w: 0.9, cue: 19 + s, who: ['junie', 'walt', 'clock'], tip: 'Junie and Walt take the cord', snd: 'cheer', loud: 1 },
+          { id: 'dog', t: 21.8 + s, w: 0.6, cue: 21 + s, who: ['biscuit'], tip: 'Biscuit is here too' },
+          { id: 'cord', t: 21.0 + s, w: 1.6, who: ['dot'] }],
+        want: { m: 'reveal', in: ['clock', 'junie', 'walt'], face: ['junie', 'walt'], txt: 'The clock revealed, both their faces.' },
+        scoop: { m: 'dog', in: ['biscuit', 'clock'] },
+        clue: { who: 'dot', m: 'cord', note: 'The cord under the sheet runs past Junie’s hand to a woman in a mustard coat, who pulls it a moment before the mayor does, and turns, and smiles at me.' }
+      };
+    }
+  });
+
   const X = { parts: PARTS, list: L, SKY };
   if (typeof module === 'object' && module.exports) module.exports = X; else window.__OnCameraEvents = X;
 })();

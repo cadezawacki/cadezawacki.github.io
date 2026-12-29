@@ -1073,7 +1073,7 @@
     }
     function showNote(pages, then) {
       let at = 0;
-      note.open = true; note.then = then;
+      note.open = true; note.then = then; F.root.classList.add('ik-noting');
       const put = () => {
         const p = pages[at];
         noteEl.innerHTML = `<div class="ik-card${p.chapter ? ' ik-chapter' : ''}"><div class="ik-who">${K.esc(p.who || '')}</div><p>${dropCap(p.text)}</p><div class="ik-go">${at < pages.length - 1 ? 'Read on ›' : p.alt ? 'Two requests: the dotted rings marked A and B' : 'To the roll ›'}</div></div>`;
@@ -1084,7 +1084,7 @@
     }
     function hideNote(quiet) {
       if (!note.open) { noteEl.hidden = true; return; }
-      note.open = false; noteEl.hidden = true;
+      note.open = false; noteEl.hidden = true; F.root.classList.remove('ik-noting');
       const t = note.then; note.then = null; if (t && !quiet) t();
       coachNow();
     }

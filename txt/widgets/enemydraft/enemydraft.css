@@ -54,3 +54,11 @@
 .ck-sheet .ed-rung { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
 .ck-sheet .ed-relic .main b { font-size: 14px; }
 .ck-sheet .ed-set .ck-field { margin-bottom: 6px; }
+.enemydraft .ed-side { display: none; }
+.enemydraft.ck-wide .ed-side { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 2px 2px; }
+.enemydraft .ed-side .ck-k { margin: 4px 0; }
+.enemydraft .ed-side ul { margin: 0; padding: 0; list-style: none; }
+.enemydraft .ed-side li { font-size: 12px; line-height: 1.35; padding: 4px 0; border-bottom: var(--ck-line); color: var(--text-muted); }
+.enemydraft .ed-side li b { display: block; color: var(--text); font-size: 13px; }
+@media (max-height: 640px) { .enemydraft .ed-card { height: 66px; padding: 6px 8px; } }
+.ck-sheet .ed-set { display: flex; flex-direction: column; gap: 10px; }

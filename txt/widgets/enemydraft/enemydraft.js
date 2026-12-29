@@ -110,7 +110,7 @@
 
   // a field: { strips: [{ g, f: { k, lane } | null } × 6], sky, from: the side the sun or wind comes from }
   function makeField(strips, sky, from) {
-    return { strips: strips.map(s => (typeof s === 'string' ? { g: s, f: null } : { g: s.g || s[0], f: s.f || (s[1] ? Object.assign({}, s[1]) : null) })), sky: sky || 'clear', from: from | 0 };
+    return { strips: strips.map(s => (typeof s === 'string' ? { g: s, f: null } : !s || typeof s !== 'object' ? { g: 'meadow', f: null } : { g: s.g || s[0], f: s.f || (s[1] ? Object.assign({}, s[1]) : null) })), sky: sky || 'clear', from: from | 0 };
   }
   const cloneField = f => ({ strips: f.strips.map(s => ({ g: s.g, f: s.f ? Object.assign({}, s.f) : null })), sky: f.sky, from: f.from });
   // What a drafter knows: the strips seen, plain meadow for the rest.
@@ -126,7 +126,7 @@
   // =========================================================================
   const WANT = { front: 0, flank: 1, mid: 2, back: 3 };
   function formation(squad) {
-    const list = squad.map((u, i) => ({ u, i, w: WANT[DEF[u].want] }));
+    const list = squad.map((u, i) => ({ u, i, w: DEF[u] ? WANT[DEF[u].want] : 0 }));
     list.sort((a, b) => a.w - b.w || a.i - b.i);
     const out = [];
     for (let r = 0; r * 3 < list.length; r++) {
@@ -144,6 +144,10 @@
   // =========================================================================
   function battle(squads, field0, opt) {
     opt = opt || {};
+    squads = [0, 1].map(k => (Array.isArray(squads && squads[k]) ? squads[k] : []).filter(u => DEF[u]));
+    field0 = field0 && Array.isArray(field0.strips) && field0.strips.length === NS ? field0 : makeField((field0 && field0.strips || []).concat(Array(NS).fill('meadow')).slice(0, NS), field0 && field0.sky, field0 && field0.from);
+    if (!SKY_NAME[field0.sky]) field0 = Object.assign({}, field0, { sky: 'clear' });
+    if (field0.strips.some(s => !s || !GROUND_NAME[s.g] || (s.f && !FEAT_NAME[s.f.k]))) field0 = Object.assign({}, field0, { strips: field0.strips.map(s => (s && GROUND_NAME[s.g] ? { g: s.g, f: s.f && FEAT_NAME[s.f.k] ? s.f : null } : { g: 'meadow', f: null })) });
     const DT = opt.fast ? 0.2 : 0.1;
     const field = cloneField(field0), B = [], rec = !!opt.rec, frames = rec ? [] : null, events = rec ? [] : null;
     const relic = (opt.relics || []).reduce((o, r) => { o[r] = 1; return o; }, {});
@@ -535,8 +539,11 @@
     if (rec) frames.push(snap());
 
     // ---- the battle
-    let win = -1, steps = Math.round(CAP / DT);
-    for (let n = 1; n <= steps && win < 0; n++) {
+    let win = -1, steps = Math.round(CAP / DT), n = 0;
+    // a page plays it a few milliseconds at a time (opt.slice): step(ms) → the result once it is over, else null
+    function advance(until) {
+    while (n < steps && win < 0 && (!until || Date.now() < until)) {
+      n++;
       t = n * DT;
       auras();
       if (rainedBy < 0 && t >= 8 && sky !== 'rain') { const r = B.find(b => b.u === 'rainmaker' && living(b)); if (r) { rainedBy = r.side; sky = 'rain'; ev({ k: 'sky', sky }); note('rain', r.side, 60, { side: r.side, was: field.sky }); } }
@@ -632,6 +639,8 @@
       if (!u0 || !u1) win = u0 ? 0 : 1;
       if (rec) frames.push(snap());
     }
+    return n >= steps || win >= 0;
+    }
     function hitWall(b, far) {
       if (!wall || wall.hp <= 0) return;
       if (Math.abs(b.y - wall.y) > (far || 2.6)) { move(b, b.x, wall.y + (b.y < wall.y ? -1.5 : 1.5), 0); return; }
@@ -645,6 +654,10 @@
       gate(b);
     }
     function snap() { return B.map(b => [Math.round(b.x * 100) / 100, Math.round(b.y * 100) / 100, Math.max(0, Math.round(b.hp)), (b.alive ? 1 : 0) | (b.out ? 2 : 0) | (b.sleep ? 4 : 0) | (b.fleeing || b.flee > 0 ? 8 : 0) | (b.stun > 0 ? 16 : 0) | (b.lamp ? 32 : 0) | (b.curse > 0 ? 64 : 0) | (b.rage || b.blood ? 128 : 0) | (b.arrested ? 256 : 0), b.side, b.max]); }
+    if (opt.slice) { let res = null; return { step: ms => res || (advance(Date.now() + ms) ? (res = finish()) : null) }; }
+    advance(0);
+    return finish();
+    function finish() {
     const frac = [0, 1].map(s => B.reduce((a, o) => a + (o.side === s && living(o) && o.u !== 'sheep' ? o.hp : 0), 0) / total[s]);
     if (win < 0) win = frac[0] > frac[1] ? 0 : 1;
     const left = [0, 1].map(s => B.filter(o => o.side === s && living(o) && o.u !== 'sheep' && o.u !== 'bear').length);
@@ -652,6 +665,7 @@
     const mvp = B.filter(b => b.side === win && b.side < 2).sort((p, q) => q.dmg - p.dmg || p.k - q.k)[0];
     return { win, t: Math.round(t * 10) / 10, left, frac, notes: Object.values(notes).sort((p, q) => q.w - p.w || (p.key < q.key ? -1 : 1)), mvp: mvp ? { u: mvp.u, side: mvp.side, dmg: Math.round(mvp.dmg) } : null,
       bodies: B.map(b => ({ k: b.k, u: b.u, side: b.side, home: b.home, si: b.si, max: b.max, hp: Math.max(0, b.hp), alive: b.alive, out: b.out })), n0: N0, frames, events, sky, rainedBy, field };
+    }
   }
 
   // A measure for drafting minds: from side 0's view, -1 … 1
@@ -1214,6 +1228,7 @@
         </div>
         <div class="ck-stage ed-stage"><canvas class="ck-hold" role="img"></canvas></div>
         <div class="ed-card"></div>
+        <div class="ed-side"></div>
         <div class="ck-bar ed-bar"></div>`,
       head: [{ id: 'map', icon: 'route', title: 'Map', run: () => mapSheet() }, { id: 'set', icon: 'sliders', title: 'Settings', run: () => settings() }],
       more: () => [
@@ -1236,7 +1251,7 @@
 
     const D = F.follow(K.data(ID, { clean: Game.clean, merge: Game.merge }), () => { hud(); });
     const P = K.prefs(ID, { game: null, run: null, speed: 1, diff: 'normal', labels: 0, safe: 0, music: 1, duel: '', last: 'camp' });
-    const C = F.canvas(F.q('canvas')), L = F.loop(step, false), card = F.q('.ed-card'), bar = F.q('.ed-bar');
+    const C = F.canvas(F.q('canvas')), L = F.loop(step, false), card = F.q('.ed-card'), side = F.q('.ed-side'), bar = F.q('.ed-bar');
     let S = null;                // the story, once loaded
     let G = null;                // the game at hand: { mode, key, cfg, draft, phase, res, swap }
     let sel = -1, hintAt = -1, paused = false, thinking = null, V = null, B = null, cursor = -1;
@@ -1284,7 +1299,11 @@
       next();
       return true;
     }
-    function save() { if (G) P.set('game', { mode: G.mode, key: G.key, log: G.draft.log, phase: G.phase === 'draft' ? 'draft' : 'ready' }); }
+    function save() {
+      if (!G) return;
+      if (G.phase === 'done' && G.mode === 'camp' && D.state.camp.done[G.key]) { P.set('game', null); return; }   // won: come back to the road ahead
+      P.set('game', { mode: G.mode, key: G.key, log: G.draft.log, phase: G.phase === 'draft' ? 'draft' : 'ready' });
+    }
     const keyOf = () => P.last;
     function goCamp() { if (!S) return; const at = campAt(); if (G && G.mode === 'camp' && G.key === at) { mapSheet(); return; } P.set('last', 'camp'); setUp('camp', at); preLetters(at); }
     function startDaily() { P.set('last', 'daily'); setUp('daily', today); }
@@ -1295,7 +1314,8 @@
       const path = D.state.camp.path, last = path[path.length - 1];
       if (!last) return S.start;
       if (!D.state.camp.done[last]) return last;
-      return last;
+      const nx = nextOf(last).filter(x => !D.state.camp.done[x]);
+      return nx.length === 1 ? nx[0] : last;
     }
     // where one may go from a won node: the next row of its land, or the next land's first row
     function nextOf(id) {
@@ -1364,9 +1384,20 @@
     function next() {
       if (!G || G.phase !== 'draft') return;
       const w = whoNow();
-      if (!w) { G.phase = 'ready'; F.later(() => { flights = flights.concat(Game.free(G.draft).length && !G.cfg.rival ? Game.free(G.draft).map(i => ({ i, from: trayPos(i), to: campSpot(0, i), t: 0, dur: K.still() ? 0 : 0.5, side: 0 })) : []); L.start(); hud(); save(); F.play('go'); }, 380); hud(); return; }
+      if (!w) { G.phase = 'ready'; teach(); F.later(() => { flights = flights.concat(Game.free(G.draft).length && !G.cfg.rival ? Game.free(G.draft).map(i => ({ i, from: trayPos(i), to: campSpot(0, i), t: 0, dur: K.still() ? 0 : 0.5, side: 0 })) : []); L.start(); hud(); save(); F.play('go'); }, 380); hud(); return; }
       if (w === 'rival' && G.mode !== 'duel') think();
-      else if (G.mode === 'camp' && G.key === S.start) F.coach('Tap a figure, then Send. What you don’t send fights for you', 'first');
+      teach();
+    }
+    // the first battle teaches, one line at a time
+    function teach() {
+      if (!G || G.mode !== 'camp') return;
+      const k = G.draft.foe.length;
+      if (G.key === S.start) {
+        if (G.phase === 'ready') F.coach('Squads are set. The battle runs by itself', 'battle');
+        else if (k === 0) F.coach('Tap a figure, then Send. What you don’t send fights for you', 'first');
+        else if (k === 1) F.coach('Each send uncovers a strip. Tap a strip to read it', 'strip');
+        else if (k === 3) F.coach('Send them what does badly there: horses to the mud', 'bad');
+      } else if (G.cfg.rival && G.draft.you.length === 0 && k <= 1) F.coach(G.cfg.rivalName + ' sends you figures in turn, the worst on the shelf', 'rival');
     }
     function think() {
       const lv = diff(), m = Game.mind(G.draft, 'rival', { tries: lv.tries, wild: lv.wild, full: lv.full, opt: { boost: G.cfg.boost } });
@@ -1408,12 +1439,23 @@
       return o;
     }
     const q0len = () => (G.mode === 'run' ? Array(Game.squads(G.draft)[0].length).fill(0) : []);
-    function fight(squadsOver) {
-      if (!G) return;
+    // the rules run a few milliseconds at a time, so the page never stalls
+    function simulate(q, opt, then) {
+      const job = Game.battle(q, G.cfg.field, Object.assign(opt, { slice: true })), g0 = G;
+      const go = () => { if (G !== g0 || !F.open) return; const r = job.step(8); if (r) then(r); else F.later(go, 0); };
+      go();
+    }
+    function fight(squadsOver, kind) {
+      if (!G || G.busy) return;
       const q = squadsOver || sides();
-      const res = Game.battle(q, G.cfg.field, battleOpt());
-      G.res = res; G.phase = 'battle'; G.q = q;
-      B = { r: res, pt: 0, ev: 0, on: true, dead: {}, notes: [], over: false };
+      G.busy = true;
+      F.unsheet();
+      simulate(q, battleOpt(), res => { G.busy = false; start(q, res, kind || ''); });
+    }
+    function start(q, res, kind) {
+      if (kind !== 'what') { G.res = res; G.q = q; }
+      G.phase = 'battle';
+      B = { r: res, pt: 0, ev: 0, on: true, dead: {}, notes: [], over: false, kind, q };
       fx = []; flights = []; rising = {}; lastNote = ''; sel = -1;
       F.unsheet(); F.coach.done();
       F.play('go'); F.awake(true);
@@ -1426,8 +1468,17 @@
       B.over = true; B.on = false; F.awake(false); drums(false);
       const r = B.r, won = r.win === 0, g = G;
       G.phase = 'done';
+      if (B.kind === 'what') {
+        F.play(won ? 'win' : 'lose');
+        const lines = Game.decided(r, G.names.map(a => cap(a.pos)));
+        F.result({ title: 'What if: ' + (won ? 'won' : 'lost'), rows: [['Standing', String(r.left[0])], ['Before', G.res.win === 0 ? G.res.left[0] + ' standing' : 'lost']], html: '<ul class="ed-why">' + lines.map(t => '<li>' + K.esc(t) + '</li>').join('') + '</ul>',
+          buttons: [{ label: 'What if', icon: 'swap', run: () => { whatIf(); return false; } }, { label: 'Back', icon: 'prev', go: true, run: () => { afterSheet(); return false; } }] });
+        hud(); return;
+      }
+      const again = B.kind === 'replay';
+      if (again && G.sheetArgs) { F.play(won ? 'win' : 'lose'); F.result(G.sheetArgs); hud(); return; }
       F.play(won ? 'win' : 'lose');
-      D.state.stats.fights++; if (won) D.state.stats.wins++;
+      if (!again) { D.state.stats.fights++; if (won) D.state.stats.wins++; }
       const lines = Game.decided(r, G.names.map(a => cap(a.pos)));
       let title = won ? 'Won' : 'Lost', stars = null, rows = [['Standing', r.left[0] + ' of ' + r.bodies.filter(b => b.home === 0 && b.u !== 'sheep').length], ['Time', K.clock(r.t * 1000)]], buttons = [], extra = '';
       const goal = G.cfg.goal, ok = won && goalMet(goal, r);
@@ -1461,14 +1512,23 @@
       D.save();
       const html = '<ul class="ed-why">' + lines.map(t => '<li>' + K.esc(t) + '</li>').join('') + '</ul>' + extra;
       G.lines = lines;
-      F.result({ title, stars, rows, html, party: won && G.mode !== 'duel' && (stars || 0) >= 2, buttons: [{ label: 'Replay', icon: 'restart', run: () => { replay(); return false; } }, { label: 'What if', icon: 'swap', run: () => { whatIf(); return false; } }].concat(buttons) });
+      G.sheetArgs = { title, stars, rows, html, buttons: [{ label: 'Replay', icon: 'restart', run: () => { replay(); return false; } }, { label: 'What if', icon: 'swap', run: () => { whatIf(); return false; } }].concat(buttons) };
+      F.result(Object.assign({ party: won && G.mode !== 'duel' && (stars || 0) >= 2 }, G.sheetArgs));
       hud(); save();
     }
     const goalMet = Game.goalMet, goalText = Game.goalText;
+    // back from a what-if: the real battle's last moment, and its result
+    function afterSheet() {
+      const r = G.res, dead = {};
+      r.events.forEach(e => { if (e.k === 'die') dead[e.b] = e.t; else if (e.k === 'up') delete dead[e.b]; });
+      B = { r, pt: (r.frames.length - 1) * 0.1, ev: r.events.length, on: false, dead, notes: [], over: true, kind: '', q: G.q };
+      G.phase = 'done'; draw(); hud();
+      if (G.sheetArgs) F.result(G.sheetArgs);
+    }
     function replay() {
       if (!G || !G.res) return;
       const q = G.q;
-      F.unsheet(); fight(q);
+      F.unsheet(); fight(q, 'replay');
     }
     // swap one sent figure for one kept, and fight it again
     function whatIf() {
@@ -1477,14 +1537,18 @@
       let a = -1, b = -1;
       const row = (list, id) => '<div class="ed-pick" data-row="' + id + '">' + list.map(i => '<button class="ed-fig" data-i="' + i + '" aria-pressed="false"><canvas width="44" height="52"></canvas><span>' + K.esc(Game.DEF[d.pool[i]].label) + '</span></button>').join('') + '</div>';
       const sh = F.sheet({ title: 'What if', html: '<p class="ck-p">One you sent</p>' + row(sent, 'a') + '<p class="ck-p">for one you kept</p>' + row(kept, 'b') + '<p class="ed-line" data-out></p>',
-        buttons: [{ label: 'Watch it', icon: 'play', go: true, run: () => { if (a < 0 || b < 0) return false; const q = swapped(a, b); fight(q); } }] });
+        buttons: [{ label: 'Watch it', icon: 'play', go: true, run: () => { if (a < 0 || b < 0) return false; const q = swapped(a, b); fight(q, 'what'); } }] });
       sh.qa('.ed-fig canvas').forEach(cv => { const i = +cv.parentNode.dataset.i, g = cv.getContext('2d'), k = Math.min(3, window.devicePixelRatio || 1); cv.width = 44 * k; cv.height = 52 * k; cv.style.width = '44px'; cv.style.height = '52px'; g.scale(k, k); art(g, d.pool[i], 22, 48, 34, sent.includes(i) ? G.names[1].paint : G.names[0].paint, { square: sent.includes(i), pattern: P.safe }); });
       const out = sh.q('[data-out]');
       const go = () => {
         sh.qa('.ed-fig').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.i === a || +x.dataset.i === b)));
         if (a < 0 || b < 0) { out.textContent = ''; return; }
-        const q = swapped(a, b), r = Game.battle(q, G.cfg.field, Object.assign(battleOpt(), { rec: false })), was = G.res;
-        out.textContent = 'Keeping the ' + Game.DEF[d.pool[a]].label.toLowerCase() + ' and sending the ' + Game.DEF[d.pool[b]].label.toLowerCase() + ': ' + (r.win === 0 ? 'won, ' + r.left[0] + ' standing' : 'lost') + ' (was ' + (was.win === 0 ? 'won, ' + was.left[0] : 'lost') + ').';
+        const q = swapped(a, b), was = G.res, a0 = a, b0 = b;
+        out.textContent = '…';
+        simulate(q, Object.assign(battleOpt(), { rec: false }), r => {
+          if (a !== a0 || b !== b0) return;
+            out.textContent = 'Keeping the ' + Game.DEF[d.pool[a]].label.toLowerCase() + ' and sending the ' + Game.DEF[d.pool[b]].label.toLowerCase() + ': ' + (r.win === 0 ? 'won, ' + r.left[0] + ' standing' : 'lost') + ' (was ' + (was.win === 0 ? 'won, ' + was.left[0] : 'lost') + ').';
+        });
       };
       sh.body.addEventListener('click', e => { const x = e.target.closest('.ed-fig'); if (!x) return; const i = +x.dataset.i; if (x.parentNode.dataset.row === 'a') a = i; else b = i; F.play('tap'); go(); });
     }
@@ -1543,7 +1607,7 @@
       };
       show();
     }
-    function preLetters(id) { const n = node(id); if (n && n.pre && n.pre.some(x => !D.state.camp.read[x])) letters(n.pre); }
+    function preLetters(id) { if (id === S.start) return; const n = node(id); if (n && n.pre && n.pre.some(x => !D.state.camp.read[x])) letters(n.pre); }
     function postLetters(id) {
       const n = node(id);
       const after = () => {
@@ -1609,14 +1673,14 @@
     // settings
     // ---------------------------------------------------------------------
     function settings() {
-      const node0 = K.el('div', { class: 'ck-fields ed-set' });
-      const row = (label, el) => { const f = K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), el]); node0.append(f); };
-      row('Sound', K.toggle({ label: 'Sound effects', value: F.soundOn, onChange: v => { F.setSound(v); if (!v) drums(false); } }));
-      row('Music', K.toggle({ label: 'Drums during battle', value: !!P.music, onChange: v => { P.set('music', v ? 1 : 0); if (!v) drums(false); else if (B && B.on && F.soundOn) drums(true); } }));
-      row('Battle speed', K.seg({ options: [[1, 'Calm'], [2, 'Brisk'], [4, 'Fast']], value: P.speed, onChange: v => P.set('speed', +v) }));
+      const node0 = K.el('div', { class: 'ed-set' });
+      const row = (label, el) => { node0.append(K.el('div', { class: 'ck-field' }, [K.el('span', { class: 'ck-k' }, label), el])); };
+      node0.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); drums(!!(v && B && B.on)); } }));
+      node0.append(K.toggle({ label: 'Drums during battles (with sound)', value: !!P.music, onChange: v => { P.set('music', v ? 1 : 0); drums(!!(v && B && B.on)); } }));
+      row('Battle speed', K.seg({ options: [[1, 'Calm'], [2, 'Brisk'], [4, 'Fast']], value: P.speed, onChange: v => { P.set('speed', +v); hud(); } }));
       row('Difficulty', K.seg({ options: [['easy', 'Relaxed'], ['normal', 'Normal'], ['hard', 'Hard']], value: P.diff, onChange: v => { P.set('diff', v); } }));
-      row('Names on the field', K.toggle({ label: 'Always show names', value: !!P.labels, onChange: v => { P.set('labels', v ? 1 : 0); draw(); } }));
-      row('Sides', K.toggle({ label: 'Color-safe patterns', value: !!P.safe, onChange: v => { P.set('safe', v ? 1 : 0); draw(); } }));
+      node0.append(K.toggle({ label: 'Names on the field, always', value: !!P.labels, onChange: v => { P.set('labels', v ? 1 : 0); draw(); } }));
+      node0.append(K.toggle({ label: 'Color-safe sides: stripes and square bases', value: !!P.safe, onChange: v => { P.set('safe', v ? 1 : 0); draw(); } }));
       const sh = F.sheet({ title: 'Settings', node: node0, buttons: [{ label: 'Start over', icon: 'trash', no: true, run: () => { F.confirm({ title: 'Start over?', text: 'The campaign, letters, run records and dailies are cleared on all your devices.', ok: 'Start over', no: true }).then(y => { if (!y) return; D.state = Game.clean({}); D.save(); P.set('game', null); P.set('run', null); setUp('camp', S.start); }); return false; } }, { label: 'Done', go: true }] });
       return sh;
     }
@@ -1661,6 +1725,13 @@
       else if (G.phase === 'battle') h = '<p class="ed-line ed-tick">' + K.esc(lastNote || 'The figures advance') + '</p>';
       else if (G.phase === 'done') h = '<p class="ed-line">' + K.esc((G.lines && G.lines[0]) || '') + '</p>';
       if (card.innerHTML !== h) card.innerHTML = h;
+      // beside the table on wide screens: the field so far, or the battle's log
+      let sd = '';
+      if (G.phase === 'draft' || G.phase === 'ready') {
+        const f = c.field, rows = [6, 5, 4, 3, 2, 1, 0].filter(i => d.shown.includes(i)).map(i => i === 6 ? '<li><b>' + Game.SKY_NAME[f.sky] + '</b>' + K.esc(SKYF[f.sky]) + '</li>' : '<li><b>' + Game.GROUND_NAME[f.strips[i].g] + (f.strips[i].f ? ' · ' + Game.FEAT_NAME[f.strips[i].f.k] : '') + '</b>' + K.esc(GF[f.strips[i].g] + (f.strips[i].f ? '. ' + FF[f.strips[i].f.k] : '')) + '</li>');
+        sd = '<p class="ck-k">The field, far to near</p><ul>' + rows.join('') + '</ul>' + (c.goal ? '<p class="ed-sub">' + K.esc(goalText(c.goal)) + '</p>' : '');
+      } else if (B) sd = '<p class="ck-k">What happened</p><ul>' + B.notes.slice(-7).map(t => '<li>' + K.esc(t) + '</li>').join('') + '</ul>';
+      if (side.innerHTML !== sd) side.innerHTML = sd;
       // the bar
       let b = '';
       if (G.phase === 'draft') {
@@ -1745,7 +1816,7 @@
           select(i); return;
         }
         const s = stripAt(p.x, p.y);
-        if (s >= 0 && !p.moved) { stripTap = s; sel = -1; F.play('tap'); hud(); draw(); return; }
+        if (s >= 0 && !p.moved) { stripTap = s; sel = -1; F.play('tap'); F.coach.done(); hud(); draw(); return; }
         if (!p.moved && sel >= 0) select(-1);
       },
       move(p) { drag = p.moved && sel >= 0 && G && G.phase === 'draft' ? p : null; if (drag) draw(); },
@@ -1761,36 +1832,41 @@
       const st = F.q('.ck-stage'), w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       C.size(w, h);
-      const n = G.draft.pool.length, wide = w > h * 1.05;
+      const n = G.draft.pool.length, wide = st.parentNode.classList.contains('ck-wide');
       V = { w, h, wide };
       if (wide) {
-        const cols = n > 12 ? 4 : 3, rows = Math.ceil(n / cols);
-        const tw = Math.min(w * 0.36, cols * 92), fw = Math.min(w - tw - 14, (h - 4) * 0.82);
-        V.fx = Math.round((w - tw - fw - 12) / 2); V.fw = fw; V.skyH = Math.round(h * 0.09); V.fy = V.skyH + 2; V.fh = h - V.fy - 2;
-        V.tx = V.fx + fw + 12; V.ty = 2; V.tw = tw; V.th = h - 4; V.cols = cols; V.rows = rows;
+        // the tray beside the table: as many columns as make the figures biggest
+        let best = null;
+        [3, 4].forEach(cols => {
+          const rows = Math.ceil(n / cols), tw = Math.min(w * 0.36, cols * 92), cw = tw / cols, ch = Math.min((h - 8) / rows, cw * 1.35, 112), sz = Math.min(ch - 24, cw * 0.8);
+          if (!best || sz > best.sz + 2) best = { cols, rows, tw, cw, ch, sz };
+        });
+        const fw = Math.min(w - best.tw - 14, (h - 4) * 0.82);
+        V.fx = Math.max(4, Math.round((w - best.tw - fw - 12) / 2)); V.fw = fw; V.skyH = Math.round(h * 0.09); V.fy = V.skyH + 2; V.fh = h - V.fy - 2;
+        V.tx = V.fx + fw + 12; V.ty = 2; V.tw = best.tw; V.th = h - 4; V.cols = best.cols; V.rows = best.rows; V.cw = best.cw; V.ch = best.ch;
       } else {
-        const cols = n > 12 ? 7 : 6, rows = Math.ceil(n / cols), cell = Math.min((w - 8) / cols * 1.12, 92);
-        const th = Math.round(Math.min(rows * cell + 8, h * 0.32)), fh = h - th - 8;
-        V.fw = Math.min(w, fh * 0.98); V.fx = Math.round((w - V.fw) / 2); V.skyH = Math.round(fh * 0.1); V.fy = V.skyH; V.fh = fh - V.skyH;
-        V.tx = 0; V.ty = fh + 8; V.tw = w; V.th = th; V.cols = cols; V.rows = rows;
+        const cols = n > 12 ? 7 : 6, rows = Math.ceil(n / cols), cw = (w - 8) / cols;
+        let ch = K.clamp(cw * 1.2, 60, 96);
+        if (rows * ch + 8 > h * 0.38) ch = Math.max(48, (h * 0.38 - 8) / rows);
+        const th = Math.round(rows * ch + 8), fh = h - th - 6;
+        V.fw = Math.min(w, fh * 1.05); V.fx = Math.round((w - V.fw) / 2); V.skyH = Math.round(fh * 0.09); V.fy = V.skyH; V.fh = fh - V.skyH;
+        V.tx = 4; V.ty = fh + 6; V.tw = w - 8; V.th = th; V.cols = cols; V.rows = rows; V.cw = cw; V.ch = ch;
       }
-      V.cw = V.tw / V.cols; V.ch = Math.min(V.th / V.rows, V.cw * 1.25);
       V.s = Math.max(20, Math.min(V.fh * 0.075, V.fw / 3 * 0.34));         // figure height on the field
-      V.ts = Math.max(22, Math.min(V.ch * 0.56, V.cw * 0.6));               // in the tray
+      V.ts = Math.max(18, Math.min(V.ch - 24, V.cw * 0.8, 64));             // in the tray
       draw();
     }
     const X = x => V.fx + V.fw * (1 / 6 + x / 24);
     const Y = y => V.fy + V.fh * (1 - y / 100);
+    // the base of figure i in the tray (its label sits just under it)
     function trayPos(i) {
-      const fr = Game.free(G.draft), j = Math.max(0, fr.indexOf(i) >= 0 ? fr.indexOf(i) : i % (V.cols * V.rows));
-      const order = G.draft.pool.map((u, k) => k), at = order.indexOf(i);
-      const c = at % V.cols, r = Math.floor(at / V.cols);
-      return [V.tx + V.cw * (c + 0.5), V.ty + 4 + V.ch * r + V.ch * 0.74];
+      const c = i % V.cols, r = Math.floor(i / V.cols);
+      return [V.tx + V.cw * (c + 0.5), V.ty + 4 + V.ch * r + V.ch - 21];
     }
     function trayAt(x, y) {
       if (!V || x < V.tx || x > V.tx + V.tw || y < V.ty || y > V.ty + V.th) return -1;
       const c = Math.floor((x - V.tx) / V.cw), r = Math.floor((y - V.ty - 4) / V.ch), i = r * V.cols + c;
-      return i >= 0 && i < G.draft.pool.length && Game.free(G.draft).includes(i) ? i : -1;
+      return c < V.cols && i >= 0 && i < G.draft.pool.length && Game.free(G.draft).includes(i) ? i : -1;
     }
     function stripAt(x, y) {
       if (!V || x < V.fx || x > V.fx + V.fw) return -1;
@@ -1841,7 +1917,7 @@
       else if (e.k === 'boom' && !quiet) { fx.push({ k: 'boom', x: X(e.x), y: Y(e.y), t: 0, life: 0.6, r: e.r }); F.play('thud'); }
       else if (e.k === 'die') { B.dead[e.b] = e.t; if (!quiet) F.play('pop', { up: -4 }); }
       else if (e.k === 'up') { delete B.dead[e.b]; }
-      else if (e.k === 'note') { const t = Game.noteText({ key: e.key, a: e.a }, G.names.map(a => cap(a.pos))); if (t) { lastNote = t; hud(); if (!quiet && BIG[e.key]) F.flash(t, 1600, 0.12); } }
+      else if (e.k === 'note') { const t = Game.noteText({ key: e.key, a: e.a }, G.names.map(a => cap(a.pos))); if (t) { lastNote = t; if (B.notes[B.notes.length - 1] !== t) B.notes.push(t); hud(); if (!quiet && BIG[e.key]) F.flash(t, 1600, 0.12); } }
       else if (e.k === 'coin' && !quiet) { F.play('coin', { loud: 0.6 }); }
       else if (e.k === 'fire' && !quiet) F.play('pour', { up: -5 });
       else if (e.k === 'bear' && !quiet) F.play('thud', { up: -6, loud: 1.4 });
@@ -2025,7 +2101,7 @@
       // the tray
       g.save();
       g.fillStyle = col.dark ? '#3b2a1c' : '#7a5434'; K.rr(g, V.tx + 2, V.ty, V.tw - 4, V.th, 8); g.fill();
-      g.fillStyle = col.dark ? '#4a3524' : '#8d6440'; for (let r = 0; r < V.rows; r++) { K.rr(g, V.tx + 6, V.ty + 4 + V.ch * (r + 1) - V.ch * 0.2, V.tw - 12, V.ch * 0.16, 3); g.fill(); }
+      g.fillStyle = col.dark ? '#4a3524' : '#8d6440'; for (let r = 0; r < V.rows; r++) { K.rr(g, V.tx + 6, V.ty + 4 + V.ch * (r + 1) - 24, V.tw - 12, 8, 3); g.fill(); }
       g.restore();
       const fr = Game.free(d), w = whoNow();
       d.pool.forEach((u, i) => {
@@ -2034,10 +2110,10 @@
         const lifted = i === sel;
         if (lifted && drag) p = [drag.x, drag.y - V.ts * 0.9];
         if (lifted) { g.fillStyle = K.alpha(col.accent, 0.3); g.beginPath(); g.ellipse(trayPos(i)[0], trayPos(i)[1], V.cw * 0.42, V.ts * 0.2, 0, 0, 7); g.fill(); }
-        if (i === hintAt) { const beat = K.still() ? 1 : 0.6 + 0.4 * Math.sin(performance.now() / 180); g.strokeStyle = K.alpha(col.accent, beat); g.lineWidth = 3; g.beginPath(); g.ellipse(p[0], p[1] - V.ts * 0.45, V.cw * 0.44, V.ts * 0.68, 0, 0, 7); g.stroke(); }
+        if (i === hintAt) { const beat = K.still() ? 1 : 0.6 + 0.4 * Math.sin(performance.now() / 180); g.strokeStyle = K.alpha(col.accent, beat); g.lineWidth = 3; g.beginPath(); g.ellipse(p[0], p[1] - V.ts * 0.4, V.cw * 0.46, V.ts * 0.62, 0, 0, 7); g.stroke(); }
         if (i === cursor && !lifted) { g.strokeStyle = col.accent; g.lineWidth = 2; g.strokeRect(p[0] - V.cw / 2 + 3, p[1] - V.ch * 0.74, V.cw - 6, V.ch - 2); }
         art(g, u, p[0], p[1] - (lifted && !drag ? 8 : 0), V.ts, 'tin', { tilt: 0 });
-        label(g, Game.DEF[u].label, trayPos(i)[0], trayPos(i)[1] + 10, lifted ? col.accent : null, V.cw - 4);
+        label(g, Game.DEF[u].label, trayPos(i)[0], trayPos(i)[1] + 11, lifted ? col.accent : null, V.cw - 4);
       });
       // figures in flight
       flights.forEach(f => {
@@ -2146,7 +2222,9 @@
       S = window.__enemydraftStory;
       const was = P.game;
       if (was && was.mode && setUp(was.mode, was.key, was.log, was.phase)) return;
-      setUp('camp', campAt());
+      const at = campAt();
+      if (!D.state.camp.path.includes(at)) choose(at);
+      else { setUp('camp', at); if (D.state.camp.done[at] && nextOf(at).length > 1) mapSheet(); }
     }, () => { if (F.open) setUp('daily', today); });
   }
 

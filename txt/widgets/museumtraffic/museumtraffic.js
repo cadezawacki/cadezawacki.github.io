@@ -539,7 +539,7 @@
       if (e > peak && !S.nearDoor[c]) { peak = e; at = c; }
     }
     for (let c = 0; c < Wd.N; c++) if (S.cnt[c]) S.heat[c] += S.cnt[c] * DT;
-    if (peak > m.crowd) { m.crowd = peak; m.crowdAt = at; m.crowdT = S.t; }
+    if (peak > m.crowd && S.t < CLOSE) { m.crowd = peak; m.crowdAt = at; m.crowdT = S.t; }   // the rush at closing time does not count
     // noise in each room
     const loud = new Float32Array(S.noise.length), hush = new Uint8Array(S.noise.length);
     Wd.guards.forEach(o => { const rm = Wd.g.room[o.cells[0]]; if (rm >= 0) hush[rm] = 1; });
@@ -775,7 +775,8 @@
     return 'MT1.' + out.map(n => B64[n >> 6 & 63] + B64[n & 63]).join('');
   }
   function decode(code) {
-    const s = String(code || '').trim().replace(/^MT1\./, '');
+    const s0 = String(code || '').trim(); if (s0.slice(0, 4) !== 'MT1.') return null;
+    const s = s0.slice(4);
     if (!/^[A-Za-z0-9_-]+$/.test(s) || s.length % 2) return null;
     const n = []; for (let i = 0; i < s.length; i += 2) n.push(B64.indexOf(s[i]) * 64 + B64.indexOf(s[i + 1]));
     if ((n.length - 1) % 4) return null;
@@ -791,8 +792,8 @@
   function clean(raw) {
     const o = { at: Math.max(1, Math.min(999, Math.floor(raw.at) || 1)), done: {}, read: {}, daily: {}, cat: {}, ends: {} };
     Object.keys(raw.done || {}).forEach(k => { const d = raw.done[k]; if (/^[a-z0-9-]{1,24}$/.test(k) && d && typeof d === 'object') o.done[k] = { m: (d.m | 0) & 7, c: Math.max(0, Math.min(99, d.c | 0)) }; });
-    Object.keys(raw.read || {}).forEach(k => { if (/^[a-z0-9-]{1,32}$/.test(k) && raw.read[k]) o.read[k] = 1; });
-    Object.keys(raw.daily || {}).forEach(k => { if (/^\d{4}-\d\d-\d\d$/.test(k) && raw.daily[k] > 0) o.daily[k] = Math.min(1e7, raw.daily[k] | 0); });
+    Object.keys(raw.read && typeof raw.read === 'object' && !Array.isArray(raw.read) ? raw.read : {}).forEach(k => { if (/^[a-z0-9-]{1,32}$/.test(k) && raw.read[k]) o.read[k] = 1; });
+    Object.keys(raw.daily || {}).forEach(k => { const v = Math.floor(+raw.daily[k]); if (/^\d{4}-\d\d-\d\d$/.test(k) && v > 0) o.daily[k] = Math.min(1e7, v); });
     Object.keys(raw.cat || {}).forEach(k => { if (/^[a-z0-9-]{1,32}$/.test(k) && raw.cat[k]) o.cat[k] = 1; });
     Object.keys(raw.ends || {}).forEach(k => { if (/^[a-z]{1,12}$/.test(k) && raw.ends[k]) o.ends[k] = 1; });
     return o;
@@ -1205,7 +1206,8 @@
       freePlan = d ? K.clamp(d.plan, 0, LV.free.length - 1) : 0;
       const list = d ? d.arr : [];
       const lv = freeLevel(freePlan, list);
-      const a = Game.startArr(lv).map(q => (q.x >= 0 && Game.fits(lv, Game.startArr(lv), lv.pieces.findIndex(p => p.id === q.id), q.x, q.y, q.r) ? Object.assign(q, { x: -1, y: -1 }) : q));
+      const a = Game.startArr(lv);
+      a.forEach((q, i) => { if (q.x >= 0 && Game.fits(lv, a, i, q.x, q.y, q.r)) { q.x = -1; q.y = -1; } });   // a code from elsewhere: what does not fit is left out
       setLevel(lv, a.filter(q => q.x >= 0)); level.pieces = level.pieces.filter(p => arr.some(q => q.id === p.id)); Wd = Game.world(level, arr);
       F.unsheet(); F.coach.done(); savePlan(); buildTray(); hud();
     }
@@ -1289,7 +1291,8 @@
       return parts.join(' ');
     }
     function canTurn(i) { const q = arr[i]; if (!q || q.x < 0) return false; const d = KINDS[q.k]; if (d.on === 'wall') return Game.faces(Game.grid(level), q.x, q.y).length > 1 || turnTo(i) !== q.r; return d.rot === 2 || d.rot === 4; }
-    function turnTo(i) { const q = arr[i], d = KINDS[q.k]; const n = d.on === 'wall' ? 4 : d.rot || 1; for (let k = 1; k < n + (d.on === 'wall' ? 0 : 0); k++) { const r = (q.r + k) % (d.on === 'wall' ? 4 : n); if (!Game.fits(level, arr, i, q.x, q.y, r)) return r; } return q.r; }
+    // the next way the piece can face where it stands (a corner wall piece can face either room)
+    function turnTo(i) { const q = arr[i], d = KINDS[q.k], n = d.on === 'wall' ? 4 : d.rot || 1; for (let k = 1; k < n; k++) { const r = (q.r + k) % n; if (!Game.fits(level, arr, i, q.x, q.y, r)) return r; } return q.r; }
 
     // ---------------------------------------------------------------- changing the plan
     function snapshot() { undoStack.push(JSON.stringify(arr)); if (undoStack.length > 80) undoStack.shift(); }
@@ -1719,8 +1722,7 @@
       if (arr.length >= 48) { F.flash('That is plenty of pieces', 1300, 0.2); return -1; }
       const k = b.dataset.k, id = 'f' + Date.now().toString(36) + arr.length;
       level.pieces.push({ id, k, at: null, art: ART[Game.KLIST.indexOf(k) % ART.length], obj: OBJS[hashN(id) % OBJS.length] }); arr.push({ id, k, x: -1, y: -1, r: 0 });
-      if (drag) drag.added = true;
-      F.later(() => { if (drag) drag.added = true; }, 0);
+      F.later(() => { if (drag) drag.added = true; }, 0);              // the drag starts right after this: an undo then removes the new piece
       return arr.length - 1;
     }
     function placeSomewhere(i) {
@@ -1843,7 +1845,8 @@
     function guestLine(S2, j) {
       const G2 = ST.guest, r = K.rng(level.id + ':' + S2.tick + ':' + Math.round(S2.m.look));
       let key = 'good';
-      if (S2.m.lost) key = 'lost'; else if (S2.m.crowd > 7) key = 'crowd'; else if (S2.m.turned) key = 'wheel'; else if (S2.m.stolen) key = 'thief'; else if (S2.m.look > (level.att || 20) * 1.3) key = 'quiet'; else if (S2.ag.some(v => v.energy <= 0)) key = 'tired';
+      const cg = j && j.goals.find(x => x.t === 'crowd');
+      if (S2.m.lost) key = 'lost'; else if (cg ? !cg.ok : S2.m.crowd > 9) key = 'crowd'; else if (S2.m.turned) key = 'wheel'; else if (S2.m.stolen) key = 'thief'; else if (S2.m.look > (level.att || 20) * 1.3) key = 'quiet'; else if (S2.ag.some(v => v.energy <= 0)) key = 'tired';
       const list = G2[key] || G2.good, e = list[r.int(list.length)];
       return '<div class="mt-guest"><p>' + K.esc(e[0]) + '</p><span>' + K.esc(e[1]) + '</span></div>';
     }
@@ -1944,7 +1947,7 @@
     F.peek = () => ({ level: level && level.id, idx: lvIdx, mode, phase, arr, sel, selV, S, lastJ, at: D.state.at, s, ox, oy,
       cell: (x, y) => { const r = C.el.getBoundingClientRect(); return [r.left + sx(x + 0.5), r.top + sy(y + 0.5)]; },
       wallAt: (x, y) => { const r = C.el.getBoundingClientRect(); return [r.left + sx(x + 0.5), r.top + sy(y + 0.4) - s * HW * 0.5]; },
-      pieceAt: i => { const q = arr[i]; const [w, h] = KINDS[q.k].on === 'wall' ? [1, 1] : Game.dims(q.k, q.r); const r = C.el.getBoundingClientRect(); return KINDS[q.k].on === 'wall' ? [r.left + sx(q.x + 0.5), r.top + sy(q.y + 0.5) - s * HW * 0.6] : [r.left + sx(q.x + w / 2), r.top + sy(q.y + h * 0.6)]; },
+      pieceAt: i => { const q = arr[i]; const [w, h] = KINDS[q.k].on === 'wall' ? [1, 1] : Game.dims(q.k, q.r); const r = C.el.getBoundingClientRect(); const R = KINDS[q.k].on === 'wall' ? wallRect(q) : null; return R ? [r.left + R.x + R.w / 2, r.top + R.y + R.h / 2] : [r.left + sx(q.x + w / 2), r.top + sy(q.y + h * 0.6)]; },
       visitorAt: i => { const v = S.ag[i], r = C.el.getBoundingClientRect(); return [r.left + sx(v.x), r.top + sy(v.y) - s * 0.4]; } });
   }
 

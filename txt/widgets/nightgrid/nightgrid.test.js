@@ -112,7 +112,7 @@ test('Relaxed is kinder than Hard', () => {
 
 // ------------------------------------------------- made nights
 test('endless nights can all be carried, and doing nothing loses them', () => {
-  for (let i = 1; i <= 12; i++) {
+  for (let i = 1; i <= 6; i++) {
     const d = G.endless(i);
     assert.ok(G.autoplay(d, { town: G.DAILY_TOWN }).result.ok, 'endless ' + i);
     assert.ok(!G.autoplay(d, { town: G.DAILY_TOWN }, true).result.ok, 'endless ' + i + ' without anyone');

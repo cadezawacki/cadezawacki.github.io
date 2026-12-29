@@ -35,7 +35,8 @@
   // Why a shovelful may not go: → '' when it may
   function shovelNo(L, g, mat, m) {
     const [dx, dy, px, py] = m;
-    if (!inside(dx, dy) || !inside(px, py)) return 'edge';
+    const rim = (x, y) => x < 1 || y < 1 || x > W - 2 || y > H - 2;
+    if (rim(dx, dy) || rim(px, py)) return 'edge';
     if (L.lock[ix(dx, dy)]) return 'lock';
     if (L.lock[ix(px, py)]) return 'lock';
     if (mat[ix(dx, dy)] === ROCK) return 'rock';
@@ -577,7 +578,7 @@
     const houses = [], want = R.houses || 3;
     const far = i => houses.every(j => Math.abs(i % W - j % W) + Math.abs(((i / W) | 0) - ((j / W) | 0)) >= 3);
     vz.sort((a, b) => B.mx[b] - B.mx[a] || a - b).forEach(i => { if (houses.length < want && far(i)) houses.push(i); });
-    if (G.zones.village && houses.length < Math.min(want, R.minHouses || 1)) return !no(4);
+    if (G.zones.village && houses.length < Math.min(want, R.minHouses || 1)) return !!no(4);
     // and a few that are dry either way, close to the water: careless digging floods them
     const dryNear = []; for (let i = 0; i < N; i++) { if (!free(i) || B.mx[i] > 2 || !dryX(i) || X.mx[i] > 1 || !far(i)) continue; const y = (i / W) | 0, x = i % W; let wetBy = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (inside(x + dx, y + dy) && X.mx[ix(x + dx, y + dy)] > 20) wetBy++; if (wetBy >= 3 && x > 1 && x < W - 2 && y > 1 && y < H - 2) dryNear.push(i); }
     const rr = rnd('fp-h:' + R.seed + ':' + k), extra = R.dryHouses == null ? 2 : R.dryHouses;
@@ -595,7 +596,7 @@
         const v = ok ? sum / c.length * (c.length >= 6 ? 1.15 : 1) : -1;
         if (ok && v > best) { best = v; at = c; }
       }
-      if (!at || best < 2000) return !no(11);
+      if (!at || best < 2000) return !!no(11);
       at.forEach(i => { L.lock[i] = 1; });
       L.objs.push({ t: 'field', c: at, who: fz.who, any: fz.any, alt: fz.alt ? 1 : 0, need: 0, drown: 0 });
     }
@@ -604,9 +605,9 @@
       if (o.t !== 'field' && o.t !== 'pond') continue;
       const XX = o.alt && X2 ? X2 : X;
       const avg = S => Math.floor(o.c.reduce((s, i) => s + S.w[i], 0) / o.c.length), top = S => o.c.reduce((m, i) => Math.max(m, S.mx[i]), 0);
-      if (o.t === 'pond') { const x = Math.min(avg(X), X2 ? avg(X2) : 1e9); if (x < 12) return !no(5); o.need = Math.max(6, Math.floor(x * 0.6)); continue; }
+      if (o.t === 'pond') { const x = Math.min(avg(X), X2 ? avg(X2) : 1e9); if (x < 12) return !!no(5); o.need = Math.max(6, Math.floor(x * 0.6)); continue; }
       const b = soakOf(B, o), x = soakOf(XX, o);
-      if (x < b * 1.5 + 20) return !no(6);
+      if (x < b * 1.5 + 20) return !!no(6);
       o.need = Math.floor(b + (x - b) * 0.5);
       o.drown = Math.max(top(XX) + 25, 60);
       if (XX.salt) { const sx = o.c.reduce((a, i) => a + XX.salt[i], 0); o.salt = Math.max(40, sx * 3); }
@@ -614,10 +615,10 @@
     // a mill where the fix sends more water past it; the village downstream gets what you send
     if (R.mill) {
       let best = -1, bi = -1; for (let i = 0; i < N; i++) { if (!free(i) || L.lock[i]) continue; const g = X.fx[i] - B.fx[i]; if (X.fx[i] > 300 && g > best) { best = g; bi = i; } }
-      if (bi < 0 || best < 150) return !no(7);
+      if (bi < 0 || best < 150) return !!no(7);
       L.objs.push({ t: 'mill', c: [bi], need: Math.floor((B.fx[bi] + X.fx[bi]) / 2) }); L.lock[bi] = 1;
     }
-    if (R.down) { if (X.out - B.out < 150) return !no(8); L.objs.push({ t: 'down', c: [], need: Math.floor((B.out + X.out) / 2) }); }
+    if (R.down) { if (X.out - B.out < 150) return !!no(8); L.objs.push({ t: 'down', c: [], need: Math.floor((B.out + X.out) / 2) }); }
     // a few heights written on the sheet; trees where it stays dry
     const tr = rnd('fp-t:' + R.seed + ':' + k);
     for (let q = 0; q < 80; q++) { const x = 1 + tr.int(W - 2), y = 1 + tr.int(H - 2), i = ix(x, y); if (!L.lock[i] && X.mx[i] <= 2 && B.mx[i] <= 2 && L.mat[i] !== ROCK && !touched.has(i) && !L.trees.includes(i)) L.trees.push(i); }
@@ -966,8 +967,8 @@
       go();
     }
     function theEnd() {
-      const e = STORY.endings, k = ending(D.state.f), all = VAL.list.every(R => D.state.v[R.id]), dry = VAL.list.every(R => D.state.v[R.id] && (D.state.v[R.id] >= 3 || false));
-      const t = e[k].text + (dry ? e.dry : all ? '' : '') + (D.state.f.c6 === 'a' ? e.stade : '');
+      const e = STORY.endings, k = ending(D.state.f), dry = VAL.list.every(R => D.state.v[R.id] >= 3);
+      const t = e[k].text + (dry ? e.dry : e.wet) + (D.state.f.c6 === 'a' ? e.stade : '');
       F.sheet({ title: e[k].title, html: '<p class="ck-p fp-line">' + K.esc(t) + '</p>', buttons: [{ label: 'Field book', icon: 'book', run: () => { F.later(book, 0); } }, { label: 'Daily valley', go: true, run: () => { F.later(startDaily, 0); } }] });
     }
 
@@ -978,7 +979,7 @@
       C.size(w, h);
       const up = Math.min(w / W, h / H), side = Math.min(w / H, h / W), rot = side > up * 1.12;
       const cs = rot ? side : up;
-      M = { cs, rot, x: Math.round((w - (rot ? H : W) * cs) / 2), y: Math.round((h - (rot ? W : H) * cs) / 2), w: (rot ? H : W) * cs, h: (rot ? W : H) * cs };
+      M = { cs, rot, x: Math.round((w - (rot ? H : W) * cs) / 2), y: Math.min(Math.round((h - (rot ? W : H) * cs) / 2), 2), w: (rot ? H : W) * cs, h: (rot ? W : H) * cs };
       base = null; draw();
     }
     // cell space (x across, y down the river) ↔ the canvas
@@ -1003,7 +1004,8 @@
       cv.width = C.el.width; cv.height = C.el.height;
       const g = cv.getContext('2d');
       g.setTransform(k, 0, 0, k, 0, 0);
-      g.fillStyle = T.paper2; g.fillRect(0, 0, C.w, C.h);
+      g.clearRect(0, 0, C.w, C.h);
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(M.x + 3, M.y + 4, M.w, M.h);
       // the sheet
       g.fillStyle = T.paper; g.fillRect(M.x, M.y, M.w, M.h);
       inMap(g);
@@ -1037,6 +1039,7 @@
       }
       g.stroke(); g.globalAlpha = 1;
       contours(g, T);
+      streams(g, T, L);
       symbols(g, T, L);
       // folds of the paper, and its edge
       g.setTransform(k, 0, 0, k, 0, 0);
@@ -1081,6 +1084,27 @@
         g.fillStyle = T.paper; g.fillRect(-tw / 2 - 2, -px / 2, tw + 4, px); g.fillStyle = T.index; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 0, 1); g.restore();
       });
     }
+    // where water would run if it ran: each cell drains to its lowest neighbor; the more above it, the bolder the blue line
+    function streams(g, T, L) {
+      const e = new Float64Array(N), acc = new Float32Array(N).fill(1), to = new Int32Array(N).fill(-1), ord = [];
+      for (let i = 0; i < N; i++) { e[i] = 10 * gr.g[i]; ord.push(i); }
+      if (L.w0) for (let q = 0; q < L.w0.length; q += 2) e[L.w0[q]] += L.w0[q + 1];
+      L.ins.forEach(f => f.c.forEach(i => { acc[i] += 120; }));
+      L.springs.forEach(f => f.c.forEach(i => { acc[i] += 40; }));
+      ord.sort((a, b) => e[b] - e[a] || a - b);
+      ord.forEach(i => { const x = i % W, y = (i / W) | 0; let best = -1, be = e[i]; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if ((!dx && !dy) || !inside(x + dx, y + dy)) continue; const j = ix(x + dx, y + dy); if (e[j] < be) { be = e[j]; best = j; } } if (best >= 0) { to[i] = best; acc[best] += acc[i]; } });
+      const up = new Int32Array(N).fill(-1), TH = 45;
+      for (let i = 0; i < N; i++) { const j = to[i]; if (j >= 0 && acc[i] >= TH && (up[j] < 0 || acc[i] > acc[up[j]])) up[j] = i; }
+      const cx = i => i % W + 0.5, cy = i => ((i / W) | 0) + 0.5;
+      g.strokeStyle = T.wash; g.globalAlpha = 0.75; g.lineCap = 'round';
+      for (let i = 0; i < N; i++) {
+        const j = to[i]; if (acc[i] < TH || j < 0) continue;
+        g.lineWidth = Math.min(0.38, 0.05 + Math.log(acc[i] / TH + 1) * 0.06);
+        const u = up[i], ax = u >= 0 ? (cx(u) + cx(i)) / 2 : cx(i), ay = u >= 0 ? (cy(u) + cy(i)) / 2 : cy(i);
+        g.beginPath(); g.moveTo(ax, ay); g.quadraticCurveTo(cx(i), cy(i), (cx(i) + cx(j)) / 2, (cy(i) + cy(j)) / 2); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
     function text(g, T, x, y, t, px, colr, bold) {
       const [sx, sy] = toS(x, y); g.save(); g.setTransform(C.k, 0, 0, C.k, 0, 0); g.font = (bold ? '700 ' : '600 ') + px + 'px ' + T.font; g.textAlign = 'center'; g.textBaseline = 'middle';
       const tw = g.measureText(t).width; g.fillStyle = K.alpha(T.paper, 0.82); g.fillRect(sx - tw / 2 - 2, sy - px / 2 - 1, tw + 4, px + 2); g.fillStyle = colr || T.ink; g.fillText(t, sx, sy + 0.5); g.restore();
@@ -1105,9 +1129,10 @@
         } else if (o.t === 'culvert') {
           g.fillStyle = T.paper; g.fillRect(x0 + 0.1, y0 + 0.2, 0.8, 0.6); g.strokeStyle = T.ink; g.lineWidth = 0.07; g.beginPath(); g.arc(x0 + 0.5, y0 + 0.75, 0.3, Math.PI, 0); g.stroke(); g.beginPath(); g.moveTo(x0 + 0.1, y0 + 0.75); g.lineTo(x0 + 0.9, y0 + 0.75); g.stroke();
         } else if (o.t === 'house') {
-          g.fillStyle = T.ink; g.strokeStyle = T.paper; g.lineWidth = 0.06;
-          g.beginPath(); g.moveTo(x0 + 0.12, y0 + 0.5); g.lineTo(x0 + 0.5, y0 + 0.08); g.lineTo(x0 + 0.88, y0 + 0.5); g.lineTo(x0 + 0.78, y0 + 0.5); g.lineTo(x0 + 0.78, y0 + 0.9); g.lineTo(x0 + 0.22, y0 + 0.9); g.lineTo(x0 + 0.22, y0 + 0.5); g.closePath(); g.fill(); g.stroke();
-          g.fillStyle = T.paper; g.fillRect(x0 + 0.42, y0 + 0.62, 0.16, 0.28);
+          g.save(); g.translate(x0 + 0.5, y0 + 0.5); if (M.rot) g.rotate(Math.PI / 2); g.scale(1.45, 1.45);
+          g.fillStyle = T.ink; g.strokeStyle = T.paper; g.lineWidth = 0.07;
+          g.beginPath(); g.moveTo(-0.4, 0); g.lineTo(0, -0.42); g.lineTo(0.4, 0); g.lineTo(0.3, 0); g.lineTo(0.3, 0.4); g.lineTo(-0.3, 0.4); g.lineTo(-0.3, 0); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = T.paper; g.fillRect(-0.08, 0.14, 0.16, 0.26); g.restore();
         } else if (o.t === 'mill') {
           g.strokeStyle = T.ink; g.lineWidth = 0.08; g.beginPath(); g.arc(x0 + 0.5, y0 + 0.5, 0.42, 0, 7); g.stroke();
           g.lineWidth = 0.05; g.beginPath(); for (let a = 0; a < 8; a++) { const u = a * Math.PI / 4; g.moveTo(x0 + 0.5, y0 + 0.5); g.lineTo(x0 + 0.5 + Math.cos(u) * 0.42, y0 + 0.5 + Math.sin(u) * 0.42); } g.stroke();
@@ -1147,17 +1172,22 @@
 
     // the water: an ink wash, one pixel a cell, spread smooth
     function drawWater(g, T) {
-      if (!wcan) { wcan = document.createElement('canvas'); wcan.width = W; wcan.height = H; wimg = wcan.getContext('2d').createImageData(W, H); }
+      const Q = 4, WW = W * Q, HH = H * Q;
+      if (!wcan) { wcan = document.createElement('canvas'); wcan.width = WW; wcan.height = HH; wimg = wcan.getContext('2d').createImageData(WW, HH); }
       const L = cur.L, d = wimg.data, [r, gg, b] = T.water, w = S ? S.w : null, mx = phase === 'done' && S ? S.mx : null;
-      for (let i = 0; i < N; i++) {
-        let a = 0;
-        const v = w ? w[i] : (L.w0 ? 0 : 0);
-        if (v > 0) a = Math.min(0.85, 0.18 + Math.sqrt(v) * 0.075);
-        if (mx && mx[i] > 3) a = Math.max(a, 0.14);
-        if (!S && prev && prev[i] > 3) a = Math.max(a, Math.min(0.32, 0.08 + Math.sqrt(prev[i]) * 0.03));
-        d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = Math.round(a * 255);
+      const v = new Float32Array(N), ghost = new Float32Array(N);
+      if (w) for (let i = 0; i < N; i++) v[i] = w[i];
+      else if (L.w0) for (let q = 0; q < L.w0.length; q += 2) v[L.w0[q]] = L.w0[q + 1];
+      if (mx) for (let i = 0; i < N; i++) ghost[i] = mx[i];
+      else if (!S && prev) for (let i = 0; i < N; i++) ghost[i] = prev[i];
+      const at = (A, fx, fy) => { const x0 = Math.max(0, Math.min(W - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(H - 1, Math.floor(fy))), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1), tx = K.clamp(fx - x0, 0, 1), ty = K.clamp(fy - y0, 0, 1); return (A[ix(x0, y0)] * (1 - tx) + A[ix(x1, y0)] * tx) * (1 - ty) + (A[ix(x0, y1)] * (1 - tx) + A[ix(x1, y1)] * tx) * ty; };
+      const gA = mx ? 0.16 : 0.24;
+      for (let py = 0; py < HH; py++) for (let px = 0; px < WW; px++) {
+        const fx = (px + 0.5) / Q - 0.5, fy = (py + 0.5) / Q - 0.5, dv = at(v, fx, fy), o = (py * WW + px) * 4;
+        let a = dv > 1.5 ? Math.min(0.86, 0.22 + Math.sqrt(dv) * 0.07) * K.clamp((dv - 1.5) / 2.5, 0, 1) : 0;
+        const hv = ghost === null ? 0 : at(ghost, fx, fy); if (hv > 3) a = Math.max(a, gA * K.clamp((hv - 3) / 3, 0, 1));
+        d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = a * 255;
       }
-      if (!S && L.w0) for (let q = 0; q < L.w0.length; q += 2) { const i = L.w0[q], v = L.w0[q + 1]; d[i * 4 + 3] = Math.round(Math.min(0.85, 0.18 + Math.sqrt(v) * 0.075) * 255); }
       wcan.getContext('2d').putImageData(wimg, 0, 0);
       inMap(g); g.imageSmoothingEnabled = true; g.drawImage(wcan, 0, 0, W, H);
       // the edge of standing water, in ink
@@ -1368,7 +1398,7 @@
     }
     function settings() {
       const box = document.createElement('div'); box.className = 'fp-set';
-      const row = (label, node) => { const r = document.createElement('div'); r.className = 'ck-row fp-row'; if (label) { const b = document.createElement('span'); b.className = 'ck-k'; b.textContent = label; r.append(b); } r.append(node); box.append(r); };
+      const row = (label, node) => { const r = document.createElement('div'); r.className = 'fp-row'; if (label) { const b = document.createElement('span'); b.className = 'ck-k'; b.textContent = label; r.append(b); } r.append(node); box.append(r); };
       box.append(K.toggle({ label: 'Sound', value: F.soundOn, onChange: on => { F.setSound(on); ambience(); } }));
       box.append(K.toggle({ label: 'Rain and river', value: !!P.amb, onChange: on => { P.set('amb', on ? 1 : 0); ambience(); } }));
       row('Difficulty', K.seg({ label: 'Difficulty', value: P.diff, options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], onChange: v => { P.set('diff', v); base = null; preview(); tools(); draw(); } }));
@@ -1404,7 +1434,7 @@
     }
     F.off(() => { if (sound) try { sound.src.stop(); sound.src.disconnect(); sound.out.disconnect(); } catch (e) {} sound = null; if (making2) making2.stop = true; if (prevJob) prevJob.stop = true; });
     layout();
-    F.peek = () => ({ cur, phase, S, tool, slip: !slip.hidden, making: !!making2, at: (x, y) => { const r = C.el.getBoundingClientRect(), p = toS(x + 0.5, y + 0.5); return [r.left + p[0], r.top + p[1]]; }, fast: () => { if (S) while (S.t < STEPS - 1) step(S); } });   // for tests
+    F.peek = () => ({ cur, phase, S, tool, slip: !slip.hidden, making: !!making2, at: (x, y) => { const r = C.el.getBoundingClientRect(), p = toS(x + 0.5, y + 0.5); return [r.left + p[0], r.top + p[1]]; }, fast: () => { if (S) while (S.t < STEPS - 1) step(S); }, time: () => { const a = performance.now(); base = null; draw(); const b = performance.now(); draw(); const c = performance.now(); regrade(); const d = performance.now(); const it = making(VAL.list[40], 0); const e = performance.now(); it.next(); const f = performance.now(); let mx = 0; for (let q = 0; q < 40; q++) { const t = performance.now(); if (it.next().done) break; mx = Math.max(mx, performance.now() - t); } return { full: b - a, frame: c - b, regrade: d - c, first: f - e, slice: mx }; } });   // for tests
   }
 
   Cade.registerWidget({

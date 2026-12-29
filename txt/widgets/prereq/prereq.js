@@ -308,7 +308,8 @@
     setPos();
     let best = crossOf(ord, down, pos), bestOrd = ord.map(l => l.slice());
     const pairCross = (u, w, nb) => { let c = 0; nb.get(u).forEach(x => nb.get(w).forEach(y => { if (pos.get(x) > pos.get(y)) c++; })); return c; };
-    for (let it = 0; it < 20 && best > 0; it++) {
+    const all = ord.reduce((m, l) => m + l.length, 0), sweeps = all > 160 ? 6 : all > 90 ? 12 : 20;   // big maps: fewer rounds, the phone stays quick
+    for (let it = 0; it < sweeps && best > 0; it++) {
       const goDown = it % 2 === 0, nb = goDown ? up : down;
       for (let k = 1; k < R; k++) {
         const r = goDown ? k : R - 1 - k, l = ord[r], key = new Map();
@@ -328,7 +329,7 @@
     const sep = (u, w) => (breadth(u) + breadth(w)) / 2 + (real.has(u) && real.has(w) ? o.gap : o.gap * 0.6);
     const x = new Map();
     ord.forEach(l => { let at = 0; l.forEach((v, i) => { if (i) at += sep(l[i - 1], v); x.set(v, at); }); const mid = at / 2; l.forEach(v => x.set(v, x.get(v) - mid)); });
-    for (let it = 0; it < 36; it++) {
+    for (let it = 0, its = all > 160 ? 18 : 36; it < its; it++) {
       const mode = it % 3;                                   // 0 from above, 1 from below, 2 both
       for (let k = 0; k < R; k++) {
         const r = mode === 1 ? R - 1 - k : k, l = ord[r]; if (!l.length) continue;
@@ -701,7 +702,7 @@
       }
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       use.forEach(v => { const b = pos.get(v); x0 = Math.min(x0, b.x - 16); y0 = Math.min(y0, b.y - 30); x1 = Math.max(x1, b.x + b.w + 8); y1 = Math.max(y1, b.y + b.h + 8); });
-      const zz = K.clamp(Math.min((W - 24) / (x1 - x0), (H - 24) / (y1 - y0)), Math.max(z, 0.85), 1.05);
+      const zz = K.clamp(Math.min((W - 24) / (x1 - x0), (H - 24) / (y1 - y0)), Math.max(z, 0.85), 0.95);
       // the next ones in sight, low on the screen when the goal is up: the way up shows above them
       const cy = lay.lr ? (y0 + y1) / 2 : Math.min(y1 - 0.35 * H / zz, y0 + 0.45 * H / zz);
       return clampCam({ x: (x0 + x1) / 2, y: cy, z: zz });
@@ -795,11 +796,8 @@
     }
     const AREA = new Map();
     function areaHue(a) { if (!a) return null; const k = tr.id + a; if (!AREA.has(k)) { const used = [...AREA.keys()].filter(x => x.startsWith(tr.id)).length; AREA.set(k, K.hues[[0, 3, 4, 5, 8, 6, 2, 9, 10, 1, 7, 11][used % 12]]); } return AREA.get(k); }
-    let drawQ = 0;
-    function draw() {
-      if (drawQ || !F.open) return;
-      drawQ = requestAnimationFrame(() => { drawQ = 0; render(performance.now()); });
-    }
+    // one frame when something changed; more only while something moves (render stops it)
+    function draw() { if (F.open) loop.start(); }
     function render(t) {
       if (!tr || view !== 'map' || !C.w || !cam) return;
       pal = pal || palette();
@@ -808,9 +806,9 @@
       g.setTransform(k * cam.z, 0, 0, k * cam.z, k * (C.w / 2 - cam.x * cam.z), k * (C.h / 2 - cam.y * cam.z));
       const moving = scene(g, t, cam.z);
       if (drag && drag.kind === 'link') linkLine(g);
-      if (moving) loop.start(); else loop.stop();
+      if (!moving) loop.stop();
     }
-    const loop = F.loop(() => render(performance.now()), false);
+    const loop = F.loop((dt, t) => { if (!tr || view !== 'map' || !C.w || !cam) { loop.stop(); return; } render(t); }, false);
     // everything in world coordinates; → true while something still moves
     function scene(g, t, z, still) {
       let moving = false;
@@ -945,7 +943,8 @@
         if (fingers.size === 2) { const [a, b] = [...fingers.values()]; const m = [(a.x + b.x) / 2, (a.y + b.y) / 2]; drag = { kind: 'pinch', d0: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), z0: cam.z, w0: toWorld(m[0], m[1]) }; return; }
         if (fingers.size > 2) return;
         const w = toWorld(p.x, p.y), b = sel && pos.get(sel);
-        if (b) { const kp = knob(b); if (Math.hypot(w[0] - kp[0], w[1] - kp[1]) < Math.max(22, 20 / cam.z)) { drag = { kind: 'link', from: sel, x: p.x, y: p.y, lift: p.type === 'mouse' ? 0 : 34, target: null, ok: false }; F.play('pick'); draw(); return; } }
+        const on = hit(w[0], w[1]);
+        if (b && !(on && on.part === 'card' && pos.get(on.id) && w[1] <= pos.get(on.id).y + pos.get(on.id).h && w[0] >= pos.get(on.id).x)) { const kp = knob(b); if (Math.hypot(w[0] - kp[0], w[1] - kp[1]) < Math.max(22, 20 / cam.z)) { drag = { kind: 'link', from: sel, x: p.x, y: p.y, lift: p.type === 'mouse' ? 0 : 34, target: null, ok: false }; F.play('pick'); draw(); return; } }
         drag = { kind: 'pan', cx: cam.x, cy: cam.y };
       },
       move(p) {
@@ -971,6 +970,7 @@
         drag = null; stopEdgePan();
         if (d.kind === 'link') {
           if (p.lost) { draw(); return; }
+          if (!p.moved) { tap(p); return; }
           if (d.target) tryLink(d.from, d.target);
           else if (p.moved && Math.hypot(p.dx, p.dy) > 40) addSheet({ under: d.from });
           else draw();
@@ -1451,7 +1451,7 @@
       return false;
     }
 
-    F.peek = () => ({ view, sel, trail: tr && tr.id, ids: ids.slice(), stat: Object.fromEntries(stat), cam: cam && Object.assign({}, cam), state: D.state, past: past.length,
+    F.peek = () => ({ looping: loop.on || glideLoop.on, view, sel, trail: tr && tr.id, ids: ids.slice(), stat: Object.fromEntries(stat), cam: cam && Object.assign({}, cam), state: D.state, past: past.length,
       box: id => { const b = pos.get(id); if (!b || !cam) return null; const r = cv.getBoundingClientRect(), a = toScreen(b.x, b.y), z = toScreen(b.x + b.w, b.y + b.h); return { x: r.left + a[0], y: r.top + a[1], w: z[0] - a[0], h: z[1] - a[1] }; },
       knob: () => { const b = sel && pos.get(sel); if (!b) return null; const r = cv.getBoundingClientRect(), kp = toScreen(...knob(b)); return { x: r.left + kp[0], y: r.top + kp[1] }; }, find: n => (findName(D.state, n) || {}).id });
     ready = true;

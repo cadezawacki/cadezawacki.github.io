@@ -5,7 +5,7 @@
 
 /* who is on the phone: a card over the sky */
 .nightgrid .ng-call { position: absolute; z-index: 6; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--border); box-shadow: 0 6px 22px rgba(0, 0, 0, .28); cursor: pointer; color: var(--text); }
+  background: var(--surface); background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--border); box-shadow: 0 6px 22px rgba(0, 0, 0, .28); cursor: pointer; color: var(--text); }
 .nightgrid .ng-call[hidden] { display: none; }
 .nightgrid .ng-call.in { animation: ng-in .26s cubic-bezier(.2, .8, .3, 1); }
 @keyframes ng-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }

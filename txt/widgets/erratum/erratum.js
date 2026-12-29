@@ -821,6 +821,7 @@
   function dateOf(n) { const m = Math.floor((n - 1) / 10), d = 2 + ((n - 1) % 10) * 3; return DAYS[(n * 3 + m) % 7] + ', ' + d + ' ' + MONTHS[Math.min(5, m)]; }
   const GOAL = { go: 'Must get across', no: 'Must be stopped', calm: 'Must not be bothered' };
   const GLYPH = { go: '→', no: '✕', calm: '◡' };
+  const ORN = '<svg class="er-orn" viewBox="0 0 120 14" aria-hidden="true"><path d="M4 7h44M72 7h44" stroke="currentColor" stroke-width="1"/><path d="M60 2l5 5-5 5-5-5z" fill="currentColor"/><circle cx="50" cy="7" r="1.6" fill="currentColor"/><circle cx="70" cy="7" r="1.6" fill="currentColor"/></svg>';
   const esc = s => K.esc(String(s == null ? '' : s));
   // a few words of story may carry *emphasis* and [Name] in small capitals
   const prose = s => esc(s).replace(/\*([^*]+)\*/g, '<i>$1</i>').replace(/\[([^\]]+)\]/g, '<span class="er-who">$1</span>');
@@ -936,7 +937,7 @@
       const when = G.mode === 'book' ? dateOf(G.n) : G.mode === 'daily' ? new Date(today + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : 'From the archive';
       const label = G.mode === 'book' ? 'Case ' + G.n : G.mode === 'daily' ? 'Daily' : 'Archive';
       let h = `<div class="er-mast"><b>${esc(label)}</b><span class="er-title">${esc(c.title || '')}</span><span class="er-when">${esc(when)}</span></div>`;
-      if (c.intro) h += `<div class="er-dispatch${P.shut ? ' shut' : ''}"><span>${prose(c.intro)}</span><button type="button" data-shut aria-label="${P.shut ? 'Show' : 'Hide'} the dispatch">${K.icon(P.shut ? 'down' : 'up')}</button></div>`;
+      if (c.intro) h += `<div class="er-dispatch${P.shut ? ' shut' : ''}${G.full ? ' full' : ''}"><span>${prose(c.intro)}</span><button type="button" data-shut aria-label="${P.shut ? 'Show' : 'Hide'} the dispatch">${K.icon(P.shut ? 'down' : 'up')}</button></div>`;
       const lit = G.lit || {}, tN = textsNow();
       b.texts.forEach((toks, o) => {
         const id = G.mode === 'book' ? c.ords[o] : null, no = id ? BOOK.ords[id].no : (c.nos || [])[o] || o + 1;
@@ -984,6 +985,7 @@
 
     F.on(paper, 'click', e => {
       if (e.target.closest('[data-shut]')) { P.set('shut', P.shut ? 0 : 1); paint(); layout(); return; }
+      if (e.target.closest('.er-dispatch span') && F.root.classList.contains('er-short') && !P.shut) { G.full = !G.full; paint(); layout(); return; }
       const w = e.target.closest('.er-w'); if (w) { slotTap(+w.dataset.o, +w.dataset.i); return; }
       const wh = e.target.closest('[data-who]'); if (wh) docket(+wh.dataset.who);
     });
@@ -1140,7 +1142,7 @@
     // where things stand: checkpoints and their places, in pixels
     function geo(W, H, n, idle) {
       if (idle) { const s = Math.min(H / 128, W / 230); return { s, gy: H - 18 * s, posts: [{ x: W * 0.84, a: W * 0.885, b: W * 1.4 }] }; }
-      const s = Math.min(H / 150, W / 270), gy = H - 20 * s;
+      const s = Math.min(H / 132, W / 250), gy = H - 20 * s;
       const posts = n === 1 ? [{ x: W * 0.3, a: W * 0.34, b: W * 0.84 }] : [{ x: W * 0.2, a: W * 0.235, b: W * 0.54 }, { x: W * 0.66, a: W * 0.69, b: W * 0.9 }];
       return { s, gy, posts };
     }
@@ -1398,13 +1400,13 @@
       else if (seg2.k === 'back') { const a = wait(seg2.at), z = -wd * 0.9; x = a + (z - a) * ease(k); face = -1; walking = true; }
       else x = wait(seg2.at);
       if (seg2.k === 'trick' && seg2.id === 'backwards' && SC.t > seg2.d * 0.55) face = 1;
-      Art.setNight(night);
+      Art.setNight(night); SC.x = x; SC.gy = gy; SC.wd = wd;
       const tt = performance.now() / 1000;
       Art.draw(g, L, e, x, gy, s, face, tt, walking && !K.still());
       const top = gy + Art.topOf(L, e) * s;
       // the clock over the warden: the hour this one comes
       const px = postX(Math.max(0, seg2.at || 0), W, b.at.length);
-      clock(g, Math.min(W - 26, px + 30 * s), 16 + 4 * s, 9 + 3 * s, e.time);
+      clock(g, W * 0.64, 14 + 3 * s, 8 + 3 * s, e.time);
       if (seg2.k === 'read') stamp(g, seg2.v ? 'PASS' : 'STOP', px, Math.max(20, gy - 70 * s), Math.min(1.2, s * 0.8), seg2.v ? -0.08 : 0.1);
       if (seg2.k === 'trick') {
         bubble(g, seg2.say, x, top - 6, Math.min(240, W * 0.6), W);
@@ -1415,7 +1417,7 @@
       const nm = nameOf(b.who[seg2.i].id);
       g.save(); g.font = 'italic 600 13px Georgia, serif'; g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(nm, 8, 8); g.restore();
       const left = SC.segs.slice(SC.q).filter((x, q, a) => x.i !== seg2.i && a.findIndex(y => y.i === x.i) === q).length;
-      if (left) { g.save(); g.font = '600 12px Georgia, serif'; g.fillStyle = FAINT; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(K.plural(left, 'more') + ' waiting', 8, 26); g.restore(); }
+      if (left) { g.save(); g.font = '600 12px Georgia, serif'; g.fillStyle = FAINT; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(left + ' more waiting', 8, 26); g.restore(); }
     }
     function puff(g, x, y, s, k) {
       g.save(); g.globalAlpha = 1 - k; g.fillStyle = PAPER; g.strokeStyle = INK; g.lineWidth = 1;
@@ -1427,8 +1429,9 @@
     function layout() {
       if (!G) return;
       const st = F.q('.er-scene');
+      F.root.classList.toggle('er-short', F.root.clientHeight < (F.root.classList.contains('ck-wide') ? 480 : 640));
       if (F.root.classList.contains('ck-wide')) st.style.height = '';
-      else { const rw = F.root.clientWidth, rh = F.root.clientHeight; st.style.height = Math.round(K.clamp(Math.min(rw * 0.62, rh * 0.42), 140, 340)) + 'px'; }
+      else { const rw = F.root.clientWidth, rh = F.root.clientHeight; st.style.height = Math.round(rh < 640 ? K.clamp(Math.min(rw * 0.5, rh * 0.32), 120, 200) : K.clamp(Math.min(rw * 0.62, rh * 0.42), 140, 340)) + 'px'; }
       const w = st.clientWidth, h = st.clientHeight;
       if (!w || !h) return;
       C.size(w, h); side(); drawStreet();
@@ -1536,21 +1539,21 @@
     }
     function chapterSheet(c) {
       const ch = BOOK.chapters[c];
-      F.sheet({ title: 'Chapter ' + (c + 1), cls: 'er-sheet', html: `<div class="er-story"><p style="font-size:22px;font-weight:700;margin-bottom:6px">${esc(ch.title)}</p>${paras(ch.open)}</div>`, buttons: [{ label: 'To work', go: true }] });
+      F.sheet({ title: 'Chapter ' + (c + 1), cls: 'er-sheet', html: `<div class="er-story"><div class="er-ch"><small>Chapter ${['one', 'two', 'three', 'four', 'five', 'six'][c] || c + 1}</small><b>${esc(ch.title)}</b></div>${paras(ch.open)}${ORN}</div>`, buttons: [{ label: 'To work', go: true }] });
     }
     function ending(id) {
       const e = (BOOK.endings || {})[id];
       if (!e) { casesSheet(); return; }
-      F.sheet({ title: e.title, cls: 'er-sheet', full: true, html: `<div class="er-story">${paras(e.text)}</div>`, buttons: [{ label: 'The end', go: true }] });
+      F.sheet({ title: 'Epilogue', cls: 'er-sheet', html: `<div class="er-story"><div class="er-ch"><small>Bridge Day</small><b>${esc(e.title)}</b></div>${paras(e.text)}${ORN}</div>`, buttons: [{ label: 'The end', go: true }] });
       F.confetti(); F.play('win');
     }
     function casesSheet() {
       const st = D.state;
       const html = BOOK.chapters.map((ch, c) => {
-        const cs = CASES.filter(x => x.ch === c), stars = cs.filter(x => st.res[x.n] && st.res[x.n].s).length, withStar = cs.filter(x => x.star && x.star.length).length;
+        const cs = CASES.filter(x => x.ch === c), stars = cs.filter(x => x.star && x.star.length && st.res[x.n] && st.res[x.n].s).length, withStar = cs.filter(x => x.star && x.star.length).length;
         return `<div class="er-head" style="margin:10px 0 6px;font:700 12px/1.3 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted)">${c + 1}. ${esc(ch.title)} <span style="float:right">★ ${stars}/${withStar}</span></div><div class="ck-cells er-cells">` + cs.map(x => {
           const r = st.res[x.n], locked = x.n > st.at;
-          return `<button class="ck-cell${r ? ' done' : ''}" data-n="${x.n}"${G.mode === 'book' && x.n === G.n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Case ${x.n}${r ? ', solved' : ''}${r && r.s ? ', with its star' : ''}">${x.n}${r ? `<span class="er-mk">${r.s ? '★' : '✓'}</span>` : locked ? K.icon('lock') : ''}</button>`;
+          return `<button class="ck-cell${r ? ' done' : ''}" data-n="${x.n}"${G.mode === 'book' && x.n === G.n ? ' aria-current="true"' : ''}${locked ? ' disabled' : ''} aria-label="Case ${x.n}${r ? ', solved' : ''}${r && r.s ? ', with its star' : ''}">${x.n}${r ? `<span class="er-mk">${r.s && x.star && x.star.length ? '★' : '✓'}</span>` : locked ? K.icon('lock') : ''}</button>`;
         }).join('') + '</div>';
       }).join('');
       const s = F.sheet({ title: 'Cases', cls: 'er-sheet', html, full: true });

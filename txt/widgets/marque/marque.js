@@ -538,7 +538,7 @@
       html: `
         <div class="ck-stats mq-stats">
           <div class="ck-stat"><span class="ck-k" data-k="what">Week</span><b class="ck-v" data-v="week">–</b></div>
-          <div class="ck-stat"><span class="ck-k">Ledger</span><b class="ck-v" data-v="net">–</b></div>
+          <div class="ck-stat"><span class="ck-k" data-k="net">Ledger</span><b class="ck-v" data-v="net">–</b></div>
           <button class="ck-stat mq-goal" data-act="goals" type="button"><span class="ck-k" data-k="goal">Goal</span><b class="ck-v ck-cut" data-v="goal">–</b></button>
         </div>
         <div class="ck-stage mq-stage"><canvas class="ck-hold mq-board" role="img" aria-label="The admiralty table"></canvas><div class="mq-puz" hidden></div></div>
@@ -793,14 +793,14 @@
     function shipName(i) { const fl = myFleet(), s = fl[i]; const k = fl.slice(0, i).filter(x => x.t === s.t).length, list = NAMES[s.t]; return list[k % list.length] + (k >= list.length ? ' II' : ''); }
 
     F.off(K.drag(C.el, {
-      down(p) { if (busy || !M || !M.draft) return false; p.t = hitToken(p.x, p.y); p.place = hitPlace(p.x, p.y); return true; },
+      down(p) { if (busy || !M || !M.draft) return false; p.tok = hitToken(p.x, p.y); p.pl = hitPlace(p.x, p.y); return true; },
       move(p) {
-        if (!p.t || !p.moved) return;
-        if (p.t.kind === 'spy') return;
-        drag = { key: p.t.key, x: p.x, y: p.y - (F.touch ? geo.th * 0.8 : 0) }; sel = p.t.key; L.start();
+        if (!p.tok || !p.moved) return;
+        if (p.tok.kind === 'spy') return;
+        drag = { key: p.tok.key, x: p.x, y: p.y - (F.touch ? geo.th * 0.8 : 0) }; sel = p.tok.key; L.start();
       },
       up(p) {
-        const t = p.t, wasDrag = drag; drag = null;
+        const t = p.tok, wasDrag = drag; drag = null;
         if (wasDrag && t) {
           const at = hitPlace(wasDrag.x, wasDrag.y);
           if (at) { if (at.dock && t.kind === 'ship' && yardHit(wasDrag.x, wasDrag.y)) at.yard = true; if (!place(t.key, at)) draw(); } else { sel = null; draw(); }
@@ -814,7 +814,7 @@
           if (t.at !== 'dock' && t.at[0] === 'lane') { place(t.key, { dock: true }); return; }
           pick(t); coachFor(); return;
         }
-        const at = p.place;
+        const at = p.pl;
         if (sel && at) { if (!place(sel, at)) draw(); return; }
         if (t) { pick(t); return; }
         if (at && at.L != null && !sel) laneInfo(at.L);
@@ -913,7 +913,8 @@
         g.font = 'italic ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.fillStyle = 'rgba(44,32,22,.8)';
         const sub = lane.m + ' × ' + lane.t + ' t' + (lane.n ? ' · ' + lane.n + ' neutral' : '');
         if (tx + g.measureText(sub).width < ln.x + ln.w - 70) { g.fillText(sub, tx, ln.y + ln.head / 2 + 1); tx += g.measureText(sub).width + 8; }
-        if (wx[L]) { glyph(g, wx[L] === G.GALE ? 'gale' : 'fog', tx + 10, ln.y + ln.head / 2, fs * 1.15); g.font = 'italic 600 ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.fillStyle = W0.red; g.fillText(wx[L] === G.GALE ? 'gale' : 'fog', tx + 22, ln.y + ln.head / 2 + 1); }
+        if (wx[L]) { glyph(g, wx[L] === G.GALE ? 'gale' : 'fog', tx + 10, ln.y + ln.head / 2, fs * 1.15); g.font = 'italic 600 ' + Math.round(12 * geo.big) + 'px ' + SERIF; g.fillStyle = W0.red; const wl = wx[L] === G.GALE ? 'gale' : 'fog'; g.fillText(wl, tx + 22, ln.y + ln.head / 2 + 1); tx += 24 + g.measureText(wl).width; }
+        ln.leftEnd = tx;
         ln.box.forEach((b, rr) => {
           const off = !sc.f.salvage && rr === 2;
           g.fillStyle = off ? 'rgba(80,60,30,.06)' : 'rgba(255,252,240,.34)'; K.rr(g, b.x, b.y, b.w, b.h, 7); g.fill();
@@ -945,8 +946,9 @@
         g.textAlign = 'right'; g.textBaseline = 'middle'; g.font = 'italic ' + fs + 'px ' + SERIF; g.fillStyle = 'rgba(44,32,22,.72)';
         const right = ln.x + ln.w - 10 - (['letter', 'flag', 'bribe'].filter(k => M.draft && M.draft.x[k] === L).length) * 26;
         let x = right;
-        seen.forEach(s => { ironShip(g, x - 14, ln.y + ln.head / 2, 26, nationColor(sc.adm[s.a].nation)); x -= 32; });
-        if (bits.length && x - ln.x > 160) g.fillText(bits.join(' · '), x, ln.y + ln.head / 2 + 1);
+        const room = ln.leftEnd || ln.x + 160;
+        seen.forEach(s => { if (x - 30 < room) return; ironShip(g, x - 14, ln.y + ln.head / 2, 26, nationColor(sc.adm[s.a].nation)); x -= 32; });
+        if (bits.length) { const t = bits.join(' · '); if (x - g.measureText(t).width > room + 4) g.fillText(t, x, ln.y + ln.head / 2 + 1); else if (last && x - g.measureText(t.replace(/^lost /, '')).width > room + 4) g.fillText(t.replace(/^lost /, ''), x, ln.y + ln.head / 2 + 1); }
       });
     }
     const fleetHas = (a, t) => M.st.fleets[a].some(s => s.t === t && !s.gone);
@@ -964,8 +966,8 @@
       g.save(); if (lifted) { g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6; }
       g.fillStyle = t.kind === 'yard' ? '#cfc3a4' : '#efe4c8'; K.rr(g, x - w / 2, y - h / 2, w, h, 5); g.fill(); g.restore();
       g.strokeStyle = picked ? '#fff2b0' : 'rgba(44,32,22,.6)'; g.lineWidth = picked ? 2.5 : 1; K.rr(g, x - w / 2, y - h / 2, w, h, 5); g.stroke();
-      glyph(g, t.kind, x, y - (t.small ? 0 : 4), t.small ? 15 : h * 0.55);
-      if (!t.small) { g.fillStyle = W0.ink; g.font = '600 ' + Math.max(12, Math.round(geo.th * 0.27)) + 'px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText({ letter: 'Letter', flag: 'Flag', bribe: 'Bribe', spy: 'Spy', yard: 'Yard' }[t.kind], x, y + h / 2 - 3); }
+      glyph(g, t.kind, x, y - (t.small || w < 44 ? 0 : 4), t.small ? 15 : h * 0.55);
+      if (!t.small && w >= 44) { g.fillStyle = W0.ink; g.font = '600 ' + Math.max(12, Math.round(geo.th * 0.27)) + 'px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText({ letter: 'Letter', flag: 'Flag', bribe: 'Bribe', spy: 'Spy', yard: 'Yard' }[t.kind], x, y + h / 2 - 3); }
     }
     // a brass plaque with a ship on it
     function plaque(g, x, y, w, h, type, o) {
@@ -1113,7 +1115,7 @@
       if (puz) {
         F.q('[data-k="what"]').textContent = M.meta.kind === 'day' ? 'Daily' : 'Exercise';
         F.q('[data-v="week"]').textContent = M.meta.kind === 'day' ? new Date(M.meta.day + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : M.meta.n + ' / ' + G.PUZZLES;
-        F.q('[data-v="net"]').textContent = M.hints ? K.plural(M.hints, 'hint') : 'no hints';
+        F.q('[data-k="net"]').textContent = 'Hints'; F.q('[data-v="net"]').textContent = M.hints || 'none';
         F.q('[data-k="goal"]').textContent = 'Rival';
         F.q('[data-v="goal"]').textContent = fleetWords(M.pz.counts, M.pz.line >= 0);
         return;
@@ -1121,7 +1123,7 @@
       const st = M.st, sc = M.sc, a = me(), l = st.ledger[a];
       F.q('[data-k="what"]').textContent = M.meta.kind === 'camp' ? engOf(M.meta.key).title : 'Free game';
       F.q('[data-v="week"]').textContent = 'Week ' + Math.min(st.w + 1, sc.weeks) + ' of ' + sc.weeks;
-      F.q('[data-v="net"]').textContent = money(l.net);
+      F.q('[data-k="net"]').textContent = 'Ledger'; F.q('[data-v="net"]').textContent = money(l.net);
       const g0 = (sc.goals || [])[0], ok = g0 ? G.goalMet(sc, st, g0, M.reports) : false;
       F.q('[data-k="goal"]').textContent = 'Goal' + (ok ? ' ✓' : '');
       F.q('[data-v="goal"]').textContent = g0 ? shortGoal(g0) : '';
@@ -1147,7 +1149,7 @@
       if (M.meta.kind === 'puz' || M.meta.kind === 'day') { F.help(); return; }
       const sc = M.sc, rows = (sc.goals || []).map((g, i) => { const ok = G.goalMet(sc, M.st, g, M.reports); return `<div class="ck-row"><span class="mq-tick${ok ? ' on' : ''}">${ok ? K.icon('check') : i + 1}</span><span class="main"><span>${K.esc(G.goalText(sc, g))}</span><span class="sub">${i ? 'for a star' : 'to win'}${ok && g.k !== 'reckon' && g.k !== 'ghost' ? ' · so far, yes' : ''}</span></span></div>`; }).join('');
       const l = M.st.ledger[me()], rv = G.rivalNet(sc, M.st, me());
-      const rivals = sc.adm.map((a, i) => (i === me() ? '' : `<div class="ck-row">${faceHTML(a.id)}<span class="main"><span>${K.esc(a.name)}</span><span class="sub">${K.esc(fleetWords(G.countsOf(M.st.fleets[i]), fleetHas(i, 'line')))}</span></span></div>`)).join('');
+      const rivals = sc.adm.map((a, i) => (i === me() ? '' : `<div class="ck-row">${faceHTML(a.id)}<span class="main"><span>${K.esc(cap(a.name))}</span><span class="sub">${K.esc(fleetWords(G.countsOf(M.st.fleets[i]), fleetHas(i, 'line')))}</span></span></div>`)).join('');
       F.sheet({ title: M.meta.kind === 'camp' ? engOf(M.meta.key).title : 'Free game', html: `<div class="ck-list">${rows}</div><div class="ck-stats mq-led"><div class="ck-stat"><span class="ck-k">Your ledger</span><b class="ck-v">${money(l.net)}</b></div><div class="ck-stat"><span class="ck-k">Prizes</span><b class="ck-v">${K.num(M.st.stats[me()].took, 1).replace(/\.0$/, '')}</b></div><div class="ck-stat"><span class="ck-k">Hulls lost</span><b class="ck-v">${K.num(M.st.stats[me()].lost, 1).replace(/\.0$/, '')}</b></div></div><div class="ck-list">${rivals}</div>` + (rv < 1e9 ? '' : ''), buttons: [{ label: 'Close', go: true }] });
       paintFaces();
     }
@@ -1352,7 +1354,7 @@
       if (!M) return;
       const list = M.letters.slice().reverse();
       if (!list.length) { F.flash('No letters yet'); return; }
-      const html = list.map(l => { const a = M.sc.adm[l.a], A = S.admirals[a.id] || {}, text = (A.letters || ['The {lane}.'])[K.rng(M.sc.seed + ':lt:' + l.w + ':' + l.a).int((A.letters || [1]).length)].replace('{lane}', M.sc.lanes[l.lane].name); return `<div class="mq-letter${l.read ? '' : ' new'}">${faceHTML(a.id)}<div><span class="ck-k">Week ${l.w + 1} · ${K.esc(a.name)}</span><p>${md(text)}</p></div></div>`; }).join('')
+      const html = list.map(l => { const a = M.sc.adm[l.a], A = S.admirals[a.id] || {}, text = (A.letters || ['The {lane}.'])[K.rng(M.sc.seed + ':lt:' + l.w + ':' + l.a).int((A.letters || [1]).length)].replace('{lane}', M.sc.lanes[l.lane].name); return `<div class="mq-letter${l.read ? '' : ' new'}">${faceHTML(a.id)}<div><span class="ck-k">Week ${l.w + 1} · ${K.esc(cap(a.name))}</span><p>${md(text)}</p></div></div>`; }).join('')
         + (M.spy && Object.keys(M.spy).length ? Object.keys(M.spy).map(k => `<div class="mq-letter">${faceHTML('dabney')}<div><span class="ck-k">Week ${+k + 1} · Fenn Dabney</span><p>${K.esc(spyText(M.spy[k]))}</p></div></div>`).join('') : '');
       M.letters.forEach(l => { l.read = 1; }); save(); hud();
       F.sheet({ title: 'Letters', html: '<div class="mq-letters">' + html + '</div>', buttons: [{ label: 'Close', go: true }] });
@@ -1429,6 +1431,7 @@
     // ---------------------------------------------------------------------
     // the story
     // ---------------------------------------------------------------------
+    const cap = t => (t ? t[0].toUpperCase() + t.slice(1) : t);
     const md = t => K.esc(t).replace(/\*([^*]+)\*/g, '<i>$1</i>');
     function story(id, done) {
       const lines = S.scenes[id];
@@ -1447,7 +1450,7 @@
           return;
         }
         const who = S.people[x[0]] || { name: x[0] }, A = S.admirals[x[0]];
-        box.innerHTML = `<div class="mq-line${x[0] === '' ? ' narr' : ''}${x[0] === 'paper' ? ' paper' : ''}${x[0] === 'you' ? ' you' : ''}">${x[0] && x[0] !== 'paper' && x[0] !== '' ? faceHTML(x[0]) : ''}<div><span class="ck-k">${K.esc(A ? A.name : who.name)}</span><p>${md(x[1])}</p></div></div><div class="ck-btns"><button class="ck-b bare" type="button" data-a="skip">Skip</button><button class="ck-b go" type="button" data-a="next">${i < lines.length - 1 ? 'Next' : 'Go on'}</button></div>`;
+        box.innerHTML = `<div class="mq-line${x[0] === '' ? ' narr' : ''}${x[0] === 'paper' ? ' paper' : ''}${x[0] === 'you' ? ' you' : ''}">${x[0] && x[0] !== 'paper' && x[0] !== '' ? faceHTML(x[0]) : ''}<div><span class="ck-k">${K.esc(cap(A ? A.name : who.name))}</span><p>${md(x[1])}</p></div></div><div class="ck-btns"><button class="ck-b bare" type="button" data-a="skip">Skip</button><button class="ck-b go" type="button" data-a="next">${i < lines.length - 1 ? 'Next' : 'Go on'}</button></div>`;
         paintFaces(box);
       };
       box.addEventListener('click', e => {
@@ -1480,7 +1483,8 @@
       if (look.coat === 3) { g.fillStyle = '#e9e1cc'; g.beginPath(); g.moveTo(cx - 6, H * 0.66); g.lineTo(cx, H * 0.84); g.lineTo(cx + 6, H * 0.66); g.fill(); }
       if (look.apron) { g.fillStyle = '#cbbd9a'; g.fillRect(cx - W * 0.2, H * 0.74, W * 0.4, H * 0.3); }
       g.fillStyle = '#efe6d2'; g.beginPath(); g.moveTo(cx - 7, H * 0.65); g.lineTo(cx, H * 0.74); g.lineTo(cx + 7, H * 0.65); g.fill();
-      // neck, head
+      // neck, head (a hood falls behind it)
+      if (look.hat === 'hood') { g.fillStyle = '#4a3b2c'; g.beginPath(); g.moveTo(cx - W * 0.4, H * 0.75); g.quadraticCurveTo(cx - fw * 1.6, fy - fh * 1.5, cx, fy - fh * 1.35); g.quadraticCurveTo(cx + fw * 1.6, fy - fh * 1.5, cx + W * 0.4, H * 0.75); g.fill(); }
       g.fillStyle = '#e4c9a0'; g.fillRect(cx - 5, fy + fh * 0.7, 10, H * 0.66 - fy - fh * 0.7 + 1);
       g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.fill();
       g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.stroke();
@@ -1510,7 +1514,6 @@
       if (look.hat === 'cap') { g.beginPath(); g.ellipse(cx, top + 2, fw * 1.1, fh * 0.42, 0, Math.PI, 0); g.fill(); g.fillRect(cx - fw * 0.2, top, fw * 1.5, 3); }
       if (look.hat === 'circlet') { g.fillRect(cx - fw * 0.95, top + fh * 0.18, fw * 1.9, 3); for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx + k * fw * 0.4 - 2.5, top + fh * 0.2); g.lineTo(cx + k * fw * 0.4, top - 3); g.lineTo(cx + k * fw * 0.4 + 2.5, top + fh * 0.2); g.fill(); } }
       if (look.hat === 'wig') { g.fillStyle = '#e8e2d6'; g.beginPath(); g.ellipse(cx, fy - fh * 0.5, fw * 1.15, fh * 0.65, 0, Math.PI, 0); g.fill(); for (const sgn of [-1, 1]) for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(cx + sgn * fw * 1.05, fy - fh * 0.2 + k * 5, 3.2, 0, 7); g.fill(); } }
-      if (look.hat === 'hood') { g.fillStyle = '#4a3b2c'; g.beginPath(); g.moveTo(cx - W * 0.4, H * 0.75); g.quadraticCurveTo(cx - fw * 1.6, fy - fh * 1.5, cx, fy - fh * 1.35); g.quadraticCurveTo(cx + fw * 1.6, fy - fh * 1.5, cx + W * 0.4, H * 0.75); g.lineTo(cx + fw * 1.05, fy + fh * 0.6); g.quadraticCurveTo(cx + fw * 1.3, fy - fh * 1.1, cx, fy - fh * 1.05); g.quadraticCurveTo(cx - fw * 1.3, fy - fh * 1.1, cx - fw * 1.05, fy + fh * 0.6); g.fill(); }
       if (look.twin) { g.globalAlpha = 0.55; g.translate(W * 0.28, 4); g.scale(0.7, 0.7); g.fillStyle = '#e4c9a0'; g.beginPath(); g.ellipse(cx, fy, fw, fh, 0, 0, 7); g.fill(); g.strokeStyle = ink; g.stroke(); g.globalAlpha = 1; }
       if (look.quill) { g.restore(); g.save(); g.strokeStyle = ink; g.lineWidth = 1.4; g.beginPath(); g.moveTo(W * 0.78, H * 0.96); g.quadraticCurveTo(W * 0.9, H * 0.6, W * 0.98, H * 0.48); g.stroke(); g.fillStyle = 'rgba(42,29,18,.7)'; g.beginPath(); g.moveTo(W * 0.98, H * 0.48); g.quadraticCurveTo(W * 0.78, H * 0.62, W * 0.84, H * 0.8); g.quadraticCurveTo(W * 0.96, H * 0.66, W * 0.98, H * 0.48); g.fill(); }
       g.restore();
@@ -1528,7 +1531,7 @@
       const s = F.sheet({ title: 'The Campaign', full: true, html, cls: 'mq-camp', buttons: [{ label: 'Journal', icon: 'book', run: () => { journal(); return true; } }, { label: 'Play ' + (S.eng[Math.min(at, S.eng.length - 1)] || {}).title, go: true, run: () => { playAt(Math.min(at, S.eng.length - 1)); return true; } }] });
       chart(s.q('canvas'));
       s.body.addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { s.close(); playAt(+b.dataset.e); return; } if (e.target.closest('[data-yard]')) { s.close(); yard(); } });
-      const cur = s.q('[aria-current]'); if (cur) cur.scrollIntoView({ block: 'center' });
+      const cur = s.q('[aria-current]'); if (cur && D.state.at > 6) cur.scrollIntoView({ block: 'nearest' });
     }
     function playAt(i) {
       const e = S.eng[i];
@@ -1581,7 +1584,7 @@
       if (tab === 'story') {
         html = S.wars.map(w => { const ids = [w.intro].concat(...w.eng.map(id => [id, id + 'w', id + 't', id + 'n', id + 'b', id + 'd', id + 'y', id + 'h'])).filter(id => D.state.read[id] && S.scenes[id]); return ids.length ? `<div class="mq-war-h"><b>${K.esc(w.name)}</b></div><div class="ck-list">${ids.map(id => `<button class="ck-row" type="button" data-s="${id}"><span class="main"><span>${K.esc(sceneTitle(id) || id)}</span><span class="sub">${K.esc(firstLine(id))}</span></span></button>`).join('')}</div>` : ''; }).join('') || '<div class="ck-empty"><b>Nothing read yet</b></div>';
       } else if (tab === 'adm') {
-        html = '<div class="mq-adms">' + Object.keys(S.admirals).map(k => { const A = S.admirals[k], met = S.eng.some(e => D.state.st[e.id] && e.rivals.some(r => r[0] === k)); return `<div class="mq-adm">${faceHTML(k)}<div><b>${K.esc(A.name)}</b><span class="ck-dim">${K.esc(S.nations[A.nation].name)}</span><span>${met ? K.esc(A.said) : '—'}</span></div></div>`; }).join('') + '</div>';
+        html = '<div class="mq-adms">' + Object.keys(S.admirals).map(k => { const A = S.admirals[k], met = S.eng.some(e => D.state.st[e.id] && e.rivals.some(r => r[0] === k)); return `<div class="mq-adm">${faceHTML(k)}<div><b>${K.esc(cap(A.name))}</b><span class="ck-dim">${K.esc(S.nations[A.nation].name)}</span><span>${met ? K.esc(A.said) : '—'}</span></div></div>`; }).join('') + '</div>';
       } else {
         html = '<div class="ck-list">' + Object.keys(S.endings).map(k => `<div class="ck-row"><span class="mq-tick${D.state.ends[k] ? ' on' : ''}">${D.state.ends[k] ? K.icon('check') : '?'}</span><span class="main"><span>${D.state.ends[k] ? K.esc(S.endings[k].name) : 'Not yet found'}</span><span class="sub">${D.state.ends[k] ? K.esc(S.endings[k].text) : ''}</span></span></div>`).join('') + '</div>';
       }
@@ -1601,7 +1604,7 @@
         K.toggle({ label: 'Sound', value: F.soundOn, onChange: v => { F.setSound(v); if (!v) ambience(false); else if (P.amb) ambience(true); } }),
         K.toggle({ label: 'Sea and timbers', value: !!P.amb, onChange: v => { P.set('amb', v ? 1 : 0); if (v && !F.soundOn) F.setSound(true); ambience(v); } }),
         row('Strength of the rivals', K.seg({ options: [[0, 'Relaxed'], [1, 'Normal'], [2, 'Hard']], value: P.diff, onChange: v => { P.set('diff', v); M && M.rk && (M.rk = {}); } })),
-        row('The sheet', K.seg({ options: [[-1, 'By strength'], [0, 'Crossed'], [1, 'Check'], [2, 'By hand']], value: P.sheet, onChange: v => { P.set('sheet', v); } })),
+        row('The sheet', K.seg({ options: [[-1, 'Auto'], [0, 'Crossed'], [1, 'Check'], [2, 'By hand']], value: P.sheet, onChange: v => { P.set('sheet', v); } })),
         row('A week at sea', K.seg({ options: [[0, 'Slow'], [1, 'Normal'], [2, 'Fast'], [3, 'At once']], value: P.speed, onChange: v => { P.set('speed', v); } })),
         K.toggle({ label: 'Larger print', value: !!P.big, onChange: v => { P.set('big', v ? 1 : 0); F.root.classList.toggle('mq-big', v); layout(); } }),
         K.el('div', { class: 'ck-btns' }, [K.el('button', { class: 'ck-b', type: 'button', onclick: () => F.help() }, 'How to play'), K.el('button', { class: 'ck-b no', type: 'button', onclick: () => startOver() }, 'Start over')])
@@ -1744,6 +1747,7 @@
       dock: () => { const d = geo.dock, r = C.el.getBoundingClientRect(); return [r.left + d.x + d.w - 40, r.top + d.y + d.h - 8]; },
       ships: () => myFleet().map((s, i) => ({ t: s.t, i, code: M.draft ? M.draft.o[i] : null, gone: s.gone, dmg: s.dmg, pos: s.pos })),
       plan: () => M.plans,
+      journal: () => journal(), free: () => freeSetup(), yard: () => yard(), story: id => story(id),
       auto: n => { const t = G.think(M.sc, M.st, me()); t.orders.forEach((c, i) => { if (n == null || i < n) M.draft.o[i] = c; }); after(); }
     });
     K.load(STORY).then(() => {
