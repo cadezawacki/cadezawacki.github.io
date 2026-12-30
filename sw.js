@@ -35,7 +35,7 @@
 // checked at every use, right away.
 // ============================================
 
-const CACHE_VERSION = 340;
+const CACHE_VERSION = 341;
 const CACHE_NAME = `cade-v${CACHE_VERSION}`;
 // Cade.project's folder, resolved against this worker's own URL so it is right
 // whether the site is served at a domain root or under a sub-path (e.g. a
@@ -52,6 +52,7 @@ const MUSIC_CACHE = 'cade-music-v1';
 // Note: we use absolute paths so the cache keys match navigation requests.
 const PRECACHE = [
   './txt.html',
+  './index.html',
   // Core pieces txt.html loads with itself: the dialog library, the keymap
   // engine (hotkeys + macros) and the Settings dialog (loaded on first open).
   './assets/cade-dialog.js',
@@ -126,7 +127,6 @@ const PRECACHE_CORS = [
 let _installing = false;
 self.addEventListener('install', (e) => {
   _installing = true;
-  straight(e);
   e.waitUntil((async () => {
     // An update is noticed because a page was just opened: let that page start
     // first. (Unless the browser stopped an earlier try, as phones do: then go on
@@ -181,7 +181,7 @@ async function switching() {
 const LOCAL = isLocalHost(self.location.hostname);   // a developer's own server: see the top
 const START_MS = 5000;
 let _lastStart = Date.now();
-const _pages = new Set();   // (a page the browser took out of a cache by itself shows up with its first request: see straight)
+const _pages = new Set();   // (a page the browser took out of a cache by itself shows up with its first request)
 function quiet() { return pause(LOCAL ? 0 : Math.max(0, _lastStart + START_MS - Date.now())); }
 function pause(ms) { return new Promise((done) => setTimeout(done, ms)); }
 // fn for every one of the list, a few at a time; one failure doesn't sink the rest.
@@ -516,7 +516,7 @@ self.addEventListener('fetch', (e) => {
 // ---- Message channel ----
 self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
-  // txt.html was opened a while ago, maybe without this worker (see straight).
+  // txt.html was opened a while ago, maybe without this worker (by an older version's rule).
   if (e.data && e.data.type === 'CADE_OPENED') e.waitUntil(opened());
   // ppc: delayed test notification — the SW timer keeps running after the
   // page is backgrounded, which is the whole point of the test.
@@ -648,8 +648,9 @@ self.addEventListener('notificationclick', (e) => {
 // one copy, under its own key, answers them all. Any other page is cached under
 // the address it was asked for, never under a hard-coded key, so sibling pages
 // at the SW's root scope can't overwrite an app's offline copy.
+// (Hosts hand them out without the ".html", too, and index.html for the folder.)
 const SHELLS = {};
-for (const p of ['./txt.html', './ppc.html', './mine.html']) SHELLS[new URL(p, self.location.href).pathname] = p;
+for (const p of ['./txt.html', './ppc.html', './mine.html', './index.html']) for (const a of [p, p.replace(/(index)?\.html$/, '')]) SHELLS[new URL(a, self.location.href).pathname] = p;
 
 async function navigationHandler(e) {
   const { request } = e;
@@ -658,22 +659,27 @@ async function navigationHandler(e) {
   const shellKey = (url.origin === self.location.origin && SHELLS[url.pathname]) || null;
   const key = shellKey || request;
 
-  const start = key === './txt.html' && await startCopy(url);
-  if (start) {
-    e.waitUntil(caches.open(CACHE_NAME).then(cache => checkPage(cache, key, start, asksAnew(request))));
-    return start;
-  }
-  const cache = await caches.open(CACHE_NAME);
-  const cached = (key === './txt.html' && await splitCopy(cache)) || await cache.match(key);
-  if (cached) {
-    e.waitUntil(checkPage(cache, key, cached, asksAnew(request)));
-    return cached;
-  }
+  let cache = null;
+  try {
+    const start = key === './txt.html' && await startCopy(url);
+    if (start) {
+      e.waitUntil(caches.open(CACHE_NAME).then(cache => checkPage(cache, key, start, asksAnew(request))));
+      return start;
+    }
+    cache = await caches.open(CACHE_NAME);
+    const cached = (key === './txt.html' && await splitCopy(cache)) || await cache.match(key);
+    if (cached) {
+      e.waitUntil(checkPage(cache, key, cached, asksAnew(request)));
+      return cached;
+    }
+  } catch {}   // (the device's storage fails: the network may do)
   try {
     const response = await fetch(request);
-    if (response && response.ok) e.waitUntil(put(cache, key, response.clone()).catch(() => {}));
+    if (response && response.ok && cache) e.waitUntil(put(cache, key, response.clone()).catch(() => {}));
     if (response) return response;
   } catch {}
+  // Another version's copy is better than none.
+  try { const any = await caches.match(shellKey ? new URL(shellKey, self.location.href).href : request); if (any) return any; } catch {}
 
   // Offline, and never opened before.
   return new Response(
@@ -702,8 +708,7 @@ async function navigationHandler(e) {
 // The page in this form is there twice. SPLIT, without a picture, is for any address. The start
 // page is for the plain address, and for that of the room in its picture. It lies, with the two
 // files, in a cache of its own (START), which is opened much faster than the one with everything
-// in it. An update makes it anew, around the picture that was in it. There should always be one:
-// where the browser takes it by itself (straight, below), it asks the network when there is none.
+// in it. An update makes it anew, around the picture that was in it.
 const TXT = new URL('./txt.html', self.location.href).href;
 const SPLIT = './__cade/txt.html', START = 'cade-start';
 const PART_PATH = /\/__cade\/txt-[0-9a-f]{12}\.js$/;
@@ -871,18 +876,12 @@ async function startCopy(url) {
     return !asks.length || (asks.length === 1 && asks[0][0] === 'room' && encodeURIComponent(asks[0][1]) === r.headers.get(ROOM)) ? r : null;
   } catch { return null; }
 }
-// Chrome (since 123) and Safari (since 27) can take a page out of a cache by themselves, and
-// needn't wait until this worker is awake. Only for the plain address: what isn't in the cache
-// they ask of the network.
-function straight(e) {
-  try {
-    if (!e.addRoutes) return;
-    const path = new URL(TXT).pathname.replace(/[\\+*?:(){}]/g, '\\$&');
-    const done = e.addRoutes([{ condition: { urlPattern: { pathname: path, search: '' }, requestMode: 'navigate' }, source: { cacheName: START } }]);
-    if (done && done.catch) done.catch(() => {});
-  } catch {}
-}
-// A page that came that way says so once it has started. Then this worker does what it does for
+// Every page is answered by this worker, never by the browser itself out of a cache (addRoutes, "static
+// routing"; versions 330 to 340 did that for the plain address). What the browser doesn't find there it
+// asks of the network, without waking this worker. And Safari 27 doesn't find it when the app is opened
+// from the Home Screen: it looks in the cache of the empty page before it. Without a connection the
+// iPhone then only said that it had none.
+// The page says so once it has started. Then this worker does what it does for
 // every page it hands out: ask the server for a newer worker, and for a newer page (which a newer
 // worker brings itself). The page of another version may not say it, and would never be replaced
 // then. But every one reads the list of its modules at its start: that counts, too.

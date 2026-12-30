@@ -31362,10 +31362,11 @@ if ('serviceWorker' in navigator) {
     });
   }).catch(() => {});
 
-  // The browser may have taken the page out of the cache by itself ("straight" in sw.js): the
-  // worker hears that it was opened, once nothing else is going on.
+  // The worker hears that the page was opened, once nothing else is going on. And an app on the
+  // Home Screen asks the device not to clear it away when it runs out of room.
   _firstPaint.then(() => setTimeout(() => _whenIdle(() => {
     navigator.serviceWorker.ready.then(reg => { if (reg.active) reg.active.postMessage({ type: 'CADE_OPENED' }); }).catch(() => {});
+    try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) navigator.storage.persist().catch(() => {}); } catch {}
   }, 5000), 5000));
 
   // On reconnect: refresh the cached HTML in the background (do NOT delete the

@@ -752,12 +752,19 @@ test('a file of the start page is broken: whole from then on, still from the cac
   assert.strictEqual(await body(await e.open('cade-start').match(TXT)), page); assert.strictEqual(await body(await e.get('./txt.html', PAGE)), page); assert.ok(!parts(e).length);
   assert.strictEqual((await e.get('./__cade/whole', { mode: 'cors' })).status, 404, 'no endless reloading');
 });
-test('the browser takes the plain address from the cache by itself, where it can', async function () {
-  var e = update({ site: { 'txt.html': appPage('a') } }), rules = null;
-  await e.send('install', { addRoutes: function (r) { rules = r; return Promise.reject(new TypeError('not these')); } });   // (refused: no matter)
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(rules)), [{ condition: { urlPattern: { pathname: '/txt.html', search: '' }, requestMode: 'navigate' }, source: { cacheName: 'cade-start' } }]);
-  await e.send('activate', {});
-  assert.ok((await inOrder(e, await body(await e.open('cade-start').match(TXT)))).page === appPage('a'), 'and there is one');
+test('no page is ever left to the browser alone: without the start page, this worker still has one', async function () {
+  var e = update({ site: { 'txt.html': appPage('a') } }), rules = 0;
+  await e.send('install', { addRoutes: function () { rules++; return Promise.resolve(); } }); await e.send('activate', {});
+  assert.strictEqual(rules, 0, 'a miss would go to the network');
+  await e.caches.delete('cade-start');
+  for (const u of ['./txt.html', './txt', './txt.html?ws=a&room=b']) assert.ok((await body(await e.get(u, PAGE))).indexOf('Open the app once') < 0, u);
+});
+test('the device\'s storage fails: another way, never an error', async function () {
+  var e = update({ site: { 'txt.html': appPage('a') } }), real = e.caches.open;
+  await e.send('install', {}); await e.send('activate', {});
+  e.caches.open = function () { return Promise.reject(new Error('UnknownError')); };
+  assert.ok((await e.get('./txt.html', PAGE)).status > 0);
+  e.caches.open = real;
 });
 test('no room left for the start page: never one of another version', async function () {
   var site = { 'txt.html': appPage('a') }, e = makeEnv(MANIFEST, null, null, { site: site });
