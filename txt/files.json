@@ -1,6 +1,6 @@
 {
- "sw": 340,
- "version": "2026.12.29-11",
+ "sw": 341,
+ "version": "2026.12.30-1",
  "widgetBytes": 77907156,
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
@@ -8,6 +8,7 @@
   "./assets/ppc-icon-32.png": "468919b786e8",
   "./assets/ppc-icon.png": "6572f2391ff5",
   "./gif.html": "b20db930f1cf",
+  "./index.html": "2c2584b88b02",
   "./manifest.webmanifest": "355bc8e11401",
   "./mine.html": "02e5d6156cad",
   "./mine/assets/modern/boom.svg": "8361c713e780",
@@ -24,7 +25,7 @@
   "./photo.html": "7c8e1f892dc2",
   "./ppc.html": "750c35ecb6f7",
   "./ppc.webmanifest": "1c66f8d214e3",
-  "./txt.html": "e5b5e0c35716",
+  "./txt.html": "5b23acfb945d",
   "./txt/core/keymap.js": "28b196039258",
   "./txt/core/settings-ui.js": "da0dd7be3c6d",
   "./txt/core/spell.js": "8ee14f601beb",
