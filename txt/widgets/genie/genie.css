@@ -135,3 +135,6 @@
 .ck-touch .genie .g-qb { padding-right: 10px; }
 .genie.ck-low .g-six .g-qb:nth-child(n+5) { display: none; }
 .genie.ck-low .g-six { min-height: 0; }
+/* the keyboard is open: room for what is typed and what it finds */
+.cade-typing .genie:not(.ck-wide) .g-stage { min-height: 64px; }
+.cade-typing .genie .g-tabs { display: none; }

@@ -649,7 +649,8 @@ node tools/release.js --check
 node txt/core/sw-offline.test.js
 # (…or Storage Insights) in a browser: keep all widgets, take the server away, open them
 node tools/widgets-offline/test.js [all | <id>,<id>…]
-# (a widget with text fields) can what is typed be seen above a phone's keyboard?
+# (a widget with text fields) on an iPhone: can what is typed be seen above the keyboard, does the
+# page stay where it is, can the panel be closed while typing and afterwards?
 node tools/keyboard/test.js <id>,<id>…
 # (if you DID edit the bars, the classes of <body> or the start) the start picture
 node txt/core/startpic.test.js

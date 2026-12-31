@@ -1,10 +1,12 @@
 /* Run with Playwright and Chromium installed: node tools/keyboard/test.js [all | <widget id>,<widget id>…] [walks]
  * Set CHROMIUM to use an existing Chromium binary.
- * An iPhone's keyboard doesn't make the page smaller: it covers the lower part, and the phone moves the picture
- * so far up that the field that was tapped can be seen; when the page then takes less room, it may put the picture
- * back. Here such a keyboard is played, both ways: every text field a widget shows (at the start, and behind its
- * Add, New, Edit, Search … buttons) is tapped where it is hardest, at the lower edge, and a moment later what is
- * typed there (in a long text: its last line) has to be in the part of the screen that is left.
+ * An iPhone's keyboard doesn't make the page smaller: it covers the lower part, and the phone moves the whole page
+ * so far up that the field that was tapped is in the middle of the rest; and when the keyboard goes, it may leave the
+ * page there. Here such a phone is played (see phone below): every text field a widget shows (at the start, and behind
+ * its Add, New, Edit, Search … buttons) is tapped where it is hardest, at the lower edge, once with a finger and once
+ * given the focus by the widget. A moment later what is typed there (in a long text: its last line) has to be in the
+ * part of the screen that is left, the page not moved, and the panel's × in reach; without the keyboard the panel has
+ * to be where and as high as it was, and its × in reach, not under the phone's clock.
  * Without arguments: some widgets of each kind. "all": every widget (some minutes). With a number of walks, that
  * often four buttons are pressed one after the other, any of them, which gets to forms further in. */
 'use strict';
@@ -19,7 +21,8 @@ const widgets = JSON.parse(fs.readFileSync(path.join(root, 'txt/manifest.json'),
 const which = process.argv[2] || 'dnd,groceries,flashcards,scorekeeper,units,reminders,timetracker,adventure,wordwheel,storage,whoknows,trail,library';
 const ids = which === 'all' ? widgets.map(m => m.id) : which.split(',');
 const walks = +process.argv[3] || 0;
-const W = 390, H = 844, KEYBOARD = 380;   // (the keyboard, the bar above it, and Safari's own bar)
+const W = 402, H = 874, KEYBOARD = 380, CLOCK = 62;   // (the keyboard and the bar above it; the clock and the camera)
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
 
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -30,15 +33,21 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// the phone: its visible part, and a keyboard that comes with a text field
-function phone([H, KEYBOARD]) {
-  const vv = new EventTarget(), s = { top: 0, h: H };
+// the phone: its visible part, and a keyboard that comes with a text field (as WebKit's source has it, and as it was
+// seen on an iPhone with iOS 27). The page is moved for every field that gets the focus without preventScroll, with
+// "put back" some time later put back by itself; and when the keyboard goes, that is told before the measures are
+// there, the page stays moved up, and as much of its height is lost as the clock is high.
+function phone([H, KEYBOARD, CLOCK]) {
+  const vv = new EventTarget(), s = window.__phone = { top: 0, h: H, all: H, up: false, moved: 0 };
   Object.defineProperties(vv, { width: { get: () => innerWidth }, height: { get: () => s.h }, offsetTop: { get: () => s.top }, pageTop: { get: () => s.top }, offsetLeft: { value: 0 }, pageLeft: { value: 0 }, scale: { value: 1 } });
   Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => vv });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => s.all });
+  Object.defineProperty(window, 'scrollY', { configurable: true, get: () => s.top });
+  Object.defineProperty(navigator, 'standalone', { value: true });
+  const tell = n => vv.dispatchEvent(new Event(n));
+  window.scrollTo = (x, y) => { const to = typeof x === 'object' ? x.top : y; if (to < s.top) { s.top = to; setTimeout(() => tell('scroll'), 16); } };
   const types = /^(text|search|number|tel|url|email|password|date|time|)$/;
   window.__types = el => !!el && !el.disabled && !el.readOnly && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && types.test(el.getAttribute('type') || '')) || el.isContentEditable) && el.getAttribute('inputmode') !== 'none';
-  let t = 0;
-  const told = () => { vv.dispatchEvent(new Event('scroll')); vv.dispatchEvent(new Event('resize')); };
   // where the typing goes on: the field, or the line of a text (14 short lines, see tapFields)
   window.__line = el => {
     const r = el.getBoundingClientRect();
@@ -47,25 +56,37 @@ function phone([H, KEYBOARD]) {
     const top = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop) - el.scrollTop + h * (el.value.slice(0, el.selectionStart).split('\n').length - 1);
     return { top, bottom: top + h };
   };
+  let t = 0, asked = null, touched = -1e9;
   window.__back = false;
-  document.addEventListener('focusin', () => {
+  document.addEventListener('touchstart', () => { touched = performance.now(); }, true);
+  const come = (el, still) => {
+    if (!s.up && performance.now() - touched > 1000 && !window.__tap) return;   // (a keyboard comes with somebody's tap only)
     clearTimeout(t);
     t = setTimeout(() => {
-      const el = document.activeElement;
-      if (!__types(el)) return;
-      const r = __line(el), left = H - KEYBOARD, up = s.h < H;
-      s.h = left;
-      if (r.bottom > s.top + left - 12 || r.top < s.top) s.top = Math.round(Math.max(0, Math.min(KEYBOARD, (r.top + r.bottom) / 2 - left / 2)));
-      if (!up || s.top) told();
-      if (__back && s.top) t = setTimeout(() => { s.top = 0; vv.dispatchEvent(new Event('scroll')); }, 250);
+      if (document.activeElement !== el || !__types(el)) return;
+      const r = __line(el), left = H - KEYBOARD, was = s.top, up = s.up;
+      s.up = true; s.h = left;
+      if (!still) s.top = Math.round(Math.max(0, Math.min(KEYBOARD, (r.top + r.bottom) / 2 - left / 2)));
+      s.moved += Math.abs(s.top - was);
+      if (s.top !== was) tell('scroll');
+      if (!up) tell('resize');
+      if (__back && s.top) t = setTimeout(() => { s.top = 0; tell('scroll'); }, 250);
     }, 60);
-  });
-  document.addEventListener('focusout', () => setTimeout(() => { if (s.h < H && !__types(document.activeElement)) { s.h = H; s.top = 0; told(); } }, 120));
-  window.__keyboardDown = () => { if (document.activeElement) document.activeElement.blur(); clearTimeout(t); s.h = H; s.top = 0; told(); };
+  };
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (o) { const same = document.activeElement === this; asked = !!(o && o.preventScroll); try { focus.call(this, o); } finally { if (same && __types(this)) come(this, asked); asked = null; } };
+  document.addEventListener('focusin', e => { if (__types(e.target)) come(e.target, asked === true); }, true);
+  document.addEventListener('focusout', () => setTimeout(() => {
+    if (!s.up || __types(document.activeElement)) return;
+    clearTimeout(t); s.up = false;
+    tell('resize');
+    setTimeout(() => { s.h = s.all = H - CLOCK; }, 4);
+  }, 120), true);
+  window.__keyboardDown = () => { if (document.activeElement) document.activeElement.blur(); };
   // the part of an element that is really on the screen: [top, bottom], and whether something lies over it
   window.__seen = el => {
     const r = el.getBoundingClientRect(), l = __line(el);
-    let a = Math.max(l.top, s.top), b = Math.min(l.bottom, s.top + s.h);
+    let a = Math.max(l.top, s.top + CLOCK), b = Math.min(l.bottom, s.top + s.h);
     for (let p = el.tagName === 'TEXTAREA' ? el : el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
       const cs = getComputedStyle(p);
       if (cs.overflowY !== 'visible' && p !== document.body) { const q = p.getBoundingClientRect(); a = Math.max(a, q.top); b = Math.min(b, q.bottom); }
@@ -74,13 +95,20 @@ function phone([H, KEYBOARD]) {
     const x = r.left + Math.min(r.width / 2, 60), at = b > a ? document.elementFromPoint(x, (a + b) / 2) : null;
     return { px: Math.round(Math.max(0, b - a)), of: Math.round(l.bottom - l.top), over: !!at && at !== el && !el.contains(at) && !at.contains(el), top: Math.round(l.top), band: [s.top, s.top + s.h] };
   };
+  // the panel the field is in: where it is on the screen, and whether its × can be tapped
+  window.__panel = el => {
+    const p = el.closest('.cade-panel'), x = p && p.querySelector('.cade-panel-x');
+    if (!x || !x.offsetHeight) return null;
+    const r = p.getBoundingClientRect(), q = x.getBoundingClientRect(), y = (q.top + q.bottom) / 2, at = document.elementFromPoint((q.left + q.right) / 2, y);
+    return { top: Math.round(r.top - s.top), height: Math.round(r.height), x: Math.round(q.top - s.top), close: q.top - s.top >= CLOCK && q.bottom <= s.top + s.h && !!at && (at === x || x.contains(at)) };
+  };
 }
 
 // every text field on the page that belongs to a widget; marked, so that it can be found again
 const fields = page => page.evaluate(() => {
   const inside = el => el.closest('.cade-panel, [data-cade-full], .cade-solo-panel') || (() => { let p = el; while (p && p !== document.body) { if (getComputedStyle(p).position === 'fixed') return !p.closest('#toolbar, .modal, #app'); p = p.parentElement; } return false; })();
   return [...document.querySelectorAll('input, textarea, [contenteditable="true"], [contenteditable=""]')].filter(el => __types(el) && el.offsetWidth > 20 && el.offsetHeight > 10 && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0.05 && !el.closest('.cm-editor') && inside(el))
-    .map(el => { if (!el.__kb) el.__kb = window.__kbn = (window.__kbn || 0) + 1; el.setAttribute('data-kb', el.__kb); return { n: el.__kb, name: (el.getAttribute('aria-label') || el.placeholder || el.name || (el.labels && el.labels[0] && el.labels[0].innerText) || el.className || el.tagName).replace(/\s+/g, ' ').slice(0, 40) }; });
+    .map(el => { if (!el.__kb) el.__kb = window.__kbn = (window.__kbn || 0) + 1; el.setAttribute('data-kb', el.__kb); return { n: el.__kb, type: el.type, name: (el.getAttribute('aria-label') || el.placeholder || el.name || (el.labels && el.labels[0] && el.labels[0].innerText) || el.className || el.tagName).replace(/\s+/g, ' ').slice(0, 40) }; });
 });
 
 async function tapFields(page, id, where, told, bad) {
@@ -88,24 +116,40 @@ async function tapFields(page, id, where, told, bad) {
     const key = (walks ? '' : where) + '|' + f.name + '|' + back;
     if (told.has(key) || told.size > 60 + 10 * walks) continue;
     told.add(key);
-    const r = await page.evaluate(async ([n, back]) => {
+    // once with a finger, once by the widget itself, as after a tap on a button
+    const at = await page.evaluate(async ([n, back]) => {
       const el = document.querySelector('[data-kb="' + n + '"]');
       if (!el) return null;
-      window.__back = back;
+      window.__back = back; window.__tap = back; __phone.moved = 0;
       if (el.tagName === 'TEXTAREA') { el.value = 'one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nend'; el.setSelectionRange(el.value.length, el.value.length); el.scrollTop = el.scrollHeight; }
       el.scrollIntoView({ block: 'end' });
       await new Promise(d => setTimeout(d, 60));
-      const before = __seen(el);
-      if (before.px < 10 || before.over) return null;   // (nobody could tap it)
-      el.focus({ preventScroll: true });
-      await new Promise(d => setTimeout(d, 900));
-      if (document.activeElement !== el) { __keyboardDown(); return null; }
-      const s = __seen(el);
-      __keyboardDown();
-      await new Promise(d => setTimeout(d, 250));
-      return s;
+      const before = __seen(el), r = el.getBoundingClientRect(), l = __line(el);
+      if (before.px < 10 || before.over || document.activeElement === el) return null;   // (nobody could tap it)
+      window.__was = __panel(el);
+      if (back) el.focus();
+      return [r.left + Math.min(r.width - 4, 60), Math.max(l.top + 4, Math.min(l.bottom - 4, (l.top + l.bottom) / 2))];
     }, [f.n, back]).catch(() => null);
-    if (r && (r.px < Math.min(r.of, 34) * 0.8 || r.over)) bad.push(id + ' ' + (where ? '(' + where + ') ' : '') + '"' + f.name + '"' + (back ? ', picture put back' : '') + ': ' + r.px + ' of ' + r.of + ' px to be seen' + (r.over ? ', something lies over it' : '') + ' ' + JSON.stringify([r.top, r.band]));
+    if (!at) continue;
+    if (!back) await page.touchscreen.tap(at[0], at[1]).catch(() => {});
+    const r = await page.evaluate(async n => {
+      const el = document.querySelector('[data-kb="' + n + '"]'), nap = d => new Promise(r => setTimeout(r, d));
+      await nap(900);
+      if (!el || document.activeElement !== el) { __keyboardDown(); await nap(400); return null; }
+      const s = __seen(el), typing = __panel(el), was = window.__was, moved = __phone.moved;
+      __keyboardDown();
+      await nap(620);
+      return { s, typing, was, moved, after: el.isConnected && was ? __panel(el) : null, left: __phone.top };
+    }, f.n).catch(() => null);
+    if (!r) continue;
+    let first = true;
+    const s = r.s, say = x => { if (first) bad.taps = (bad.taps || 0) + 1; first = false; bad.push(id + ' ' + (where ? '(' + where + ') ' : '') + '"' + f.name + '"' + (back ? ', focus given by the widget' : '') + ': ' + x); };
+    if (s.px < Math.min(s.of, 34) * 0.8 || s.over) say(s.px + ' of ' + s.of + ' px to be seen' + (s.over ? ', something lies over it' : '') + ' (at ' + s.top + ', seen ' + s.band.join(' to ') + ')');
+    if (r.moved && f.type !== 'date' && f.type !== 'time') say('the page was moved by ' + r.moved + ' px');
+    if (r.was && r.was.close && !r.typing.close) say('its panel can\u2019t be closed while typing (\u00d7 at ' + r.typing.x + ')');
+    if (r.left) say('the page stays ' + r.left + ' px too high');
+    if (r.after && !r.after.close) say('its panel can\u2019t be closed afterwards (\u00d7 at ' + r.after.x + ')');
+    if (r.after && (r.after.height < r.was.height - CLOCK - 12 || Math.abs(r.after.top - r.was.top) > 4)) say('its panel was ' + r.was.height + ' px high at ' + r.was.top + ', afterwards ' + r.after.height + ' at ' + r.after.top);
   }
 }
 const press = (page, i) => page.evaluate(i => {
@@ -159,7 +203,8 @@ const pressAt = (page, way) => page.evaluate(async way => {
 }, way);
 
 async function widget(context, url, m) {
-  const bad = [], told = new Set(), page = await context.newPage();
+  const bad = [], told = new Set(), page = await context.newPage(), cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: CLOCK, topMax: CLOCK, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } });
   const start = async () => {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(n => !!document.querySelector('.cm-content') && window.Cade && Cade.commands().some(c => c.name === n), m.name, { timeout: 30000 });
@@ -208,18 +253,18 @@ async function widget(context, url, m) {
   const url = 'http://127.0.0.1:' + server.address().port + '/txt.html';
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
   const todo = ids.map(id => widgets.find(m => m.id === id)), bad = [];
-  let n = 0;
+  let n = 0, wrong = 0;
   const lane = async () => {
     for (let m; (m = todo.shift());) {
-      const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-      await context.addInitScript(phone, [H, KEYBOARD]);
+      const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', userAgent: IPHONE });
+      await context.addInitScript(phone, [H, KEYBOARD, CLOCK]);
       const r = await widget(context, url, m);
-      n += r.n;
+      n += r.n; wrong += r.bad.taps || 0;
       r.bad.forEach(b => { bad.push(b); console.error('not ok - ' + b); });
       await context.close();
     }
   };
   try { await Promise.all(Array.from({ length: +process.env.LANES || 6 }, lane)); } finally { await browser.close(); }
-  console.log((bad.length ? 'not ok' : 'ok') + ' - ' + (n - bad.length) + ' of ' + n + ' times a text field in ' + ids.length + ' widgets was tapped, it can be seen above the keyboard');
+  console.log((bad.length ? 'not ok' : 'ok') + ' - ' + (n - wrong) + ' of ' + n + ' times a text field in ' + ids.length + ' widgets was tapped, all stays in sight and in reach');
   if (bad.length) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => server.close());
