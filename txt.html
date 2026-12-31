@@ -26949,7 +26949,7 @@ function _mkPanel(id, title, bodyHtml) {
     vOnly = window.innerWidth < 600;
     const r = p.getBoundingClientRect(); ox = r.left; oy = r.top;
     if (!vOnly) { p.style.right = 'auto'; p.style.left = ox + 'px'; }
-    p.style.top = oy + 'px';
+    p.style.top = oy + 'px'; p.__was = null;               // (moved by hand, it stays there)
     try { head.setPointerCapture(e.pointerId); } catch {}
   });
   head.addEventListener('pointermove', e => {
@@ -27063,12 +27063,30 @@ function _addPanelResize(p) {
 // a drag, a module's mobile CSS — is narrowed, and one pushed past an edge is
 // pulled back. One shared ResizeObserver; removed panels are unobserved.
 let _panelRO = null;
+// How much of the upper edge is the phone's own (its clock, the camera): a tap there never gets to the page.
+let _topEl = null;
+function _safeTop() {
+  if (!_topEl) {
+    _topEl = document.createElement('i');
+    _topEl.setAttribute('aria-hidden', 'true');
+    _topEl.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
+    document.documentElement.appendChild(_topEl);
+  }
+  return _topEl.offsetHeight;
+}
+let _keyboardUp = () => false;   // (see "What is being typed stays in sight" below)
+// Where a panel was before the keyboard came: there it goes back to (_refitPanels).
+function _movePanel(p, top) {
+  if (!p.__was && _keyboardUp()) p.__was = [p.style.top, p.style.bottom];
+  p.style.top = Math.round(top) + 'px'; p.style.bottom = 'auto';
+}
 function _fitPanel(p) {
   if (!p || !p.isConnected) { if (_panelRO && p) _panelRO.unobserve(p); return; }
   if (p.classList.contains('cade-popped')) return;   // popped out: its window is the frame
-  const r = p.getBoundingClientRect();
+  let r = p.getBoundingClientRect();
   if (!r.width || !r.height) return;
   const vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight, m = 4;
+  const vv = window.visualViewport, safe = _safeTop() + (vv && vv.scale < 1.05 ? Math.max(0, vv.offsetTop) : 0);
   if (r.right > vw + 0.5) {
     if (r.width > vw - 2 * m) {
       // Too wide for the screen: cap the width at what's left of the panel's left edge.
@@ -27083,17 +27101,22 @@ function _fitPanel(p) {
   if (r.left < -0.5 && p.style.left) p.style.left = m + 'px';
   if (r.top < 0) p.style.top = m + 'px';
   else if (r.top > vh - 44) p.style.top = Math.max(m, vh - 44) + 'px';
+  // Its × can be reached, always: not under the phone's clock, nor above what is seen of the page.
+  // (Not while it is moved up for the line that is being typed.)
+  const x = safe && !p.style.translate ? p.querySelector('.cade-panel-x') : null, q = x && x.getBoundingClientRect();
+  if (q && q.height && q.top < safe) {
+    _movePanel(p, (parseFloat(getComputedStyle(p).top) || 0) + safe + m - q.top);
+    r = p.getBoundingClientRect();
+  }
   // Bottom: what's actually visible ends above Safari's toolbar / the home
   // indicator / an open keyboard (visualViewport), not at 100vh. Cap the height
   // there so bottom controls (inputs, buttons) stay reachable; bodies scroll.
-  const vv = window.visualViewport;
   const vb = vv ? Math.min(vh, vv.offsetTop + vv.height) : vh;
   if (r.bottom > vb + 0.5) {
-    const minTop = 44; // stay below the app's menu bar
+    const minTop = 44 + safe; // stay below the app's menu bar
     if (r.height <= vb - minTop - m) {
       // It fits: lift it (bottom-anchored players, panels dragged low).
-      p.style.top = Math.max(minTop, vb - r.height - m) + 'px';
-      p.style.bottom = 'auto';
+      _movePanel(p, Math.max(minTop, vb - r.height - m));
     } else {
       // Taller than the visible area: cap it there; its body scrolls.
       p.style.maxHeight = Math.max(160, vb - Math.max(0, r.top) - m) + 'px';
@@ -27115,6 +27138,7 @@ function _refitPanels() {
   document.querySelectorAll('.cade-panel').forEach(el => {
     if (el.__fitMaxW) { el.style.maxWidth = ''; el.__fitMaxW = false; }
     if (el.__fitMaxH) { el.style.maxHeight = ''; el.__fitMaxH = false; }
+    if (el.__was && !_keyboardUp()) { el.style.top = el.__was[0]; el.style.bottom = el.__was[1]; el.__was = null; }
     _fitPanel(el);
   });
 }
@@ -27152,12 +27176,27 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
   const PLAIN = /^(text|search|number|tel|url|email|password|date|time|datetime-local|month|week|)$/;
   const typedIn = (el) => !!el && el.nodeType === 1 && !el.readOnly && !el.disabled && el.getAttribute('inputmode') !== 'none' &&
     (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && PLAIN.test((el.getAttribute('type') || '').toLowerCase())) || el.isContentEditable);
+  const TYPE = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontFeatureSettings', 'fontVariantLigatures', 'letterSpacing', 'wordSpacing', 'textTransform', 'textIndent', 'tabSize', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'whiteSpace', 'wordBreak', 'overflowWrap'];
   let field = null, moved = null, by = 0, pushed = new Map(), until = 0, raf = 0, timers = [], tall = {}, twin = null;
+  const IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   // Is the keyboard there? (The tallest the page was at this width, to what is seen of it now.)
   function open() {
     const w = Math.round(window.innerWidth), h = Math.max(window.innerHeight, vv.height * vv.scale);
     tall[w] = Math.max(tall[w] || 0, h);
     return vv.scale < 1.05 && tall[w] - vv.height > 120;
+  }
+  const focused = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a; };
+  _keyboardUp = () => typedIn(focused()) && open();
+  // The same text laid out once more: a text box says neither where its caret is nor what lies under a finger.
+  function again(el, css) {
+    const cs = getComputedStyle(el);
+    if (!twin) { twin = document.createElement('div'); twin.setAttribute('aria-hidden', 'true'); }
+    twin.style.cssText = 'overflow-wrap:break-word;box-sizing:border-box;border:0;';
+    for (const k of TYPE) twin.style[k] = cs[k];
+    twin.style.cssText += css;
+    twin.style.width = el.clientWidth + 'px';
+    document.documentElement.appendChild(twin);   // (not in the body: a page that shows one widget hides what else is in it)
+    return twin;
   }
   // Where the typing goes on: [top, bottom] of the line with the caret
   function line(el) {
@@ -27171,16 +27210,11 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
     }
     const cs = getComputedStyle(el), h = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.25, top = r.top + parseFloat(cs.borderTopWidth) - el.scrollTop;
     if (el.scrollHeight <= el.clientHeight && r.height < 2 * h + 24) return [r.top, r.bottom];
-    // (a text box doesn't say where its caret is: the same text is laid out once more, out of sight)
-    if (!twin) { twin = document.createElement('div'); twin.setAttribute('aria-hidden', 'true'); }
-    twin.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;top:0;left:-9999px;height:auto;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;border:0;';
-    for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontFeatureSettings', 'fontVariantLigatures', 'letterSpacing', 'wordSpacing', 'textTransform', 'textIndent', 'tabSize', 'lineHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'whiteSpace', 'wordBreak', 'overflowWrap']) twin.style[k] = cs[k];
-    twin.style.width = el.clientWidth + 'px';
+    again(el, 'position:absolute;visibility:hidden;pointer-events:none;top:0;left:-9999px;height:auto;');
     twin.textContent = el.value.slice(0, el.selectionDirection === 'backward' ? el.selectionStart : el.selectionEnd);
     const mark = document.createElement('span');
     mark.textContent = '\u200b';
     twin.appendChild(mark);
-    document.body.appendChild(twin);
     const y = mark.offsetTop, tallMark = Math.max(h, mark.offsetHeight);
     twin.remove();
     return [top + y, top + y + tallMark];
@@ -27194,8 +27228,9 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
     raf = 0;
     const el = field, on = !!el && el.isConnected && typedIn(el) && open();
     html.classList.toggle('cade-typing', on);
+    hold(on);
     if (!on) { back(); return; }
-    let band = [vv.offsetTop, vv.offsetTop + vv.height], fixed = null, outer = [];
+    let band = [vv.offsetTop + _safeTop(), vv.offsetTop + vv.height], fixed = null, outer = [];
     for (let p = el; p && p !== document.body && p !== html; p = over(p)) {
       const cs = getComputedStyle(p);
       if (/(auto|scroll|hidden|clip)/.test(cs.overflowY) && p.clientHeight) outer.push([p, cs.overflowY]);
@@ -27260,6 +27295,111 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
   let typed = 0;
   document.addEventListener('input', () => { if (field && !typed) typed = setTimeout(() => { typed = 0; soon(); }, 90); }, true);
   vv.addEventListener('resize', () => { open(); if (field) watch(); else soon(); });
+
+  // ---- An iPhone, left to itself, moves the whole page for a field that is tapped: always, so that the
+  // field is in the middle of what is left, panels and their title bars with it. It lets that be when the
+  // focus is given with preventScroll (WKContentView _zoomToRevealFocusedElement), and show() does what is needed.
+  let giving = false;
+  if (IOS) {
+    const own = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (o) {
+      if (!typedIn(this) || inEditor(this)) return own.call(this, o);
+      const was = giving; giving = true;
+      try { own.call(this, Object.assign({}, o, { preventScroll: true })); } finally { giving = was; }
+      // (a keyboard of keys, nothing on the screen: then what scrolls around it does so as ever)
+      setTimeout(() => { if (focused() === this && !open()) this.scrollIntoView({ block: 'nearest' }); }, 600);
+    };
+    // A tap: its own focusing would come on top, without the wish. So the field is given the focus here, and
+    // the caret goes to where the finger was.
+    const PICKS = /^(date|time|datetime-local|month|week)$/;
+    window.addEventListener('mousedown', (e) => {
+      const el = e.composedPath()[0], f = el && el.closest && el.closest('input, textarea, [contenteditable]');
+      if (!f || e.defaultPrevented || !typedIn(f) || PICKS.test(f.type) || inEditor(f) || focused() === f) return;
+      e.preventDefault();
+      const at = under(f, e.clientX, e.clientY);
+      f.focus();
+      try { if (f.isContentEditable) { if (at) getSelection().collapse(at.startContainer, at.startOffset); } else f.setSelectionRange(at, at); } catch {}
+    }, true);
+    // (and its label)
+    window.addEventListener('click', (e) => {
+      const el = e.composedPath()[0], l = el && el.closest && el.closest('label'), f = l && l.control;
+      if (!f || e.defaultPrevented || f.contains(el) || !typedIn(f) || PICKS.test(f.type) || el.closest('button, a, select, input')) return;
+      e.preventDefault(); f.focus();
+    }, true);
+    // the keyboard's own arrows, from field to field
+    document.addEventListener('blur', (e) => {
+      const to = e.relatedTarget;
+      if (!giving && to && typedIn(to) && !inEditor(to) && typedIn(e.target)) to.focus();
+    }, true);
+  }
+  // What lies under a finger: a place in the text of a field, or a range in a text that is edited in the page
+  function under(f, x, y) {
+    if (f.isContentEditable) return document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+    const t = f.value, one = f.tagName === 'INPUT', r = f.getBoundingClientRect();
+    if (!t || f.type === 'password' || !document.caretRangeFromPoint) return t.length;
+    again(f, 'position:fixed;z-index:2147483647;opacity:0;overflow:hidden;-webkit-user-select:text;user-select:text;top:' + (r.top + f.clientTop) + 'px;left:' + (r.left + f.clientLeft) + 'px;height:' + f.clientHeight + 'px;' + (one ? 'white-space:pre;' : '') + 'text-align:' + getComputedStyle(f).textAlign + ';');
+    if (one) { twin.style.paddingTop = twin.style.paddingBottom = '0'; twin.style.lineHeight = f.clientHeight + 'px'; }
+    twin.textContent = t + (one ? '' : '\u200b');
+    twin.scrollLeft = f.scrollLeft; twin.scrollTop = f.scrollTop;
+    const c = document.caretRangeFromPoint(Math.max(r.left + f.clientLeft + 1, Math.min(r.right - f.clientLeft - 1, x)), one ? r.top + r.height / 2 : y);
+    const at = c && twin.contains(c.startContainer) && c.startContainer.nodeType === 3 ? c.startOffset : t.length;
+    twin.remove();
+    return Math.min(at, t.length);
+  }
+  // With the keyboard there, the page can be pushed about under it by a finger on anything that doesn't scroll.
+  let holding = false, from = null, free = null;
+  const start = (e) => { from = e.touches[0]; free = null; };
+  const push = (e) => {
+    if (e.touches.length !== 1 || !from || !e.cancelable) return;
+    if (free === null) {
+      const t = e.touches[0], dx = t.clientX - from.clientX, dy = t.clientY - from.clientY, side = Math.abs(dx) > Math.abs(dy);
+      const el = e.target, sel = el === field && el.selectionStart !== el.selectionEnd;
+      free = sel || (el.tagName === 'INPUT' && el.type === 'range') || inEditor(el);
+      for (let p = el; !free && p && p !== document.body && p !== html; p = over(p)) {
+        const cs = getComputedStyle(p);
+        free = side ? /auto|scroll/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 1
+          : (/auto|scroll/.test(cs.overflowY) || p.tagName === 'TEXTAREA') && p.scrollHeight > p.clientHeight + 1 && (dy > 0 ? p.scrollTop > 0 : p.scrollTop + p.clientHeight < p.scrollHeight - 1);
+      }
+    }
+    if (!free) e.preventDefault();
+  };
+  function hold(on) {
+    if (!IOS || on === holding) return;
+    holding = on; from = null;
+    const f = on ? 'addEventListener' : 'removeEventListener';
+    window[f]('touchstart', start, { passive: true, capture: true });
+    window[f]('touchmove', push, { passive: false, capture: true });
+  }
+
+  // ---- After the keyboard. iOS tells of a change before the new measures are there, tells it once, and may
+  // leave the page moved up when the keyboard is long gone. So it is looked at again for a while: what was
+  // told too early is told once more, and a page that is still moved up is put back.
+  const measures = () => [window.innerWidth, window.innerHeight, Math.round(vv.height), Math.round(vv.offsetTop), Math.round(vv.scale * 100)].join();
+  let told = measures(), looks = [], tries = 0, nudged = false;
+  function look() {
+    const typing = typedIn(focused()), note = typing && inEditor(focused());
+    if (!typing) tries = 0;
+    if (vv.scale < 1.05 && !note && (vv.offsetTop > 0.5 || window.scrollY > 0.5) && (!typing || (IOS && tries++ < 4))) window.scrollTo(0, 0);
+    if (measures() !== told) vv.dispatchEvent(new Event('resize'));
+    // (On the Home Screen the page may stay as much too low as the clock is high, once a keyboard was there.
+    // Another height of the document makes iOS measure anew; nothing of it is seen: all there is is fixed.)
+    const lost = IOS && navigator.standalone && !typing ? (tall[Math.round(window.innerWidth)] || 0) - window.innerHeight : 0;
+    if (lost > 15 && lost <= 120 && !nudged) {
+      nudged = true;
+      html.style.position = 'relative'; html.style.height = 'calc(100% + 1px)';
+      requestAnimationFrame(() => requestAnimationFrame(() => { html.style.position = html.style.height = ''; watchPage(); }));
+    }
+  }
+  function watchPage() {
+    looks.forEach(clearTimeout);
+    looks = [0, 60, 160, 350, 700, 1200, 2000].map(ms => setTimeout(look, ms));
+  }
+  const heard = () => { const m = measures(); if (m !== told) { told = m; watchPage(); } };
+  if (navigator.maxTouchPoints > 0) {
+    vv.addEventListener('resize', heard); vv.addEventListener('scroll', heard); window.addEventListener('resize', heard);
+    document.addEventListener('focusin', () => { nudged = false; watchPage(); });
+    document.addEventListener('focusout', watchPage);
+  }
   // (moved by hand, it stays where it was moved to)
   vv.addEventListener('scroll', () => { if (field && performance.now() < until) soon(); });
   window.addEventListener('touchmove', () => { until = 0; timers.forEach(clearTimeout); }, { passive: true, capture: true });

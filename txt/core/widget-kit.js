@@ -542,7 +542,7 @@
       if (vv && vv.scale < 1.02) vh = Math.min(vh, Math.round(vv.offsetTop + vv.height));   // above an open keyboard
       const cs = getComputedStyle(p), up = head.offsetHeight, foot = probe.offsetWidth, bar = probe.offsetHeight;
       if (p.classList.contains('cade-solo-panel')) return [vw, vh - up - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)];
-      if (vw < 600 || (finger && win.innerHeight < 520)) return [vw - 14, vh - bar - 6 - up - 2 - Math.max(6, foot)];
+      if (vw < 600 || (finger && win.innerHeight < 520)) return [vw - 14, vh - bar - 6 - up - 2 - (vh < win.innerHeight - 120 ? 6 : Math.max(6, foot))];   // (above a keyboard there is no lower edge to keep off)
       return [Math.min(size[0], vw - 26), Math.min(size[1], vh - bar - 12 - up - 14)];
     }
     function relayout(ifNew) {
