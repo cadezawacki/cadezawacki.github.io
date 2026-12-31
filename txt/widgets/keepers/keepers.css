@@ -253,6 +253,13 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-kbd .kpk-k.is-down { background: rgba(255, 255, 255, .32); }
 .kp-kbd .kpk-k.is-fn.is-down, .kp-kbd .kpk-k.is-enter.is-down { filter: brightness(1.15); }
 .kp-kbd .kpk-k svg { pointer-events: none; }
+/* an iPhone's keys: the switch that ticks (keepers-keys.js), over the key and half of the gap around it */
+.kp-kbd .kpk-k { position: relative; }
+.kpk-tick { position: absolute; left: -2.5px; top: -3.5px; width: calc(100% + 5px); height: calc(100% + 7px); margin: 0; padding: 0; border: 0; opacity: 0; appearance: none; -webkit-appearance: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.kpk:not(.is-felt) .kpk-tick { display: none; }
+/* the layer a key has just switched away from still ticks as the finger lets go: it is unseen, not gone */
+.kpk { position: relative; }
+.kp .kpk-layer[hidden] { display: flex !important; visibility: hidden; position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 .kpk-pop {
   position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 4px)); padding: 6px 0 8px; border-radius: 8px; pointer-events: none;
   background: var(--kp-surface); color: var(--kp-ink); box-shadow: var(--kp-shadow); font: 600 26px/1 var(--kp-font); text-align: center;
