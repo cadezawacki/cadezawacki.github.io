@@ -36,7 +36,7 @@
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', compass: 'on', full: 'on', narr: 'big', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', feel: 'on', compass: 'on', full: 'on', narr: 'big', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -518,6 +518,7 @@
     if (!/^#[0-9a-f]{6}$/i.test(o.cA)) o.cA = DEF.cA;
     if (!/^#[0-9a-f]{6}$/i.test(o.cB)) o.cB = DEF.cB;
     if (o.keys !== 'phone') o.keys = 'built';
+    if (o.feel !== 'off') o.feel = 'on';   // the built-in keys: felt, or not
     if (o.compass !== 'off') o.compass = 'on';
     if (o.full !== 'off') o.full = 'on';
     if (o.narr !== 'on' && o.narr !== 'off') o.narr = 'big';   // the narrator reads everything, nothing, or the big scenes (keepers-voice.js: scene)
@@ -1376,6 +1377,7 @@
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
       '</div>' +
+      (window.__KeepersKeys && window.__KeepersKeys.feel() ? '<div class="kp-field"><span class="kp-micro">Key haptics</span>' + seg('feel', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
       (fsCan() ? '<div class="kp-field"><span class="kp-micro">Full screen on a phone</span>' + seg('full', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
       '<div class="kp-field"><span class="kp-micro">The room, in a picture</span><div class="kp-seg" data-k="stage">' + [['normal', 'Show'], ['off', 'Hide']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + ((p.stage === 'off') === (o[0] === 'off') ? ' class="is-on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="kp-field"><span class="kp-micro">Compass, without the picture</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
@@ -2828,7 +2830,7 @@
         el.classList.remove('has-kbd');
         return;
       }
-      if (!kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys });
+      if (!kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys, haptics: prefs().feel !== 'off' });
       kb.k.target(t, o);
       kb.k.show(!kb.tucked);
       el.classList.toggle('has-kbd', !kb.tucked);
@@ -4955,6 +4957,7 @@
         el.classList.toggle('is-own', prefs().own === 'on');
         if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
         kb.pref = prefs().keys; kb.tucked = true; syncKeys();
+        if (kb.k) kb.k.haptics(prefs().feel !== 'off');
         ui.compass._sig = null; renderCompass();
       },
       unpick: function () { return !!stage && !!stage.clear(); },

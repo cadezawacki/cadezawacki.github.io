@@ -637,6 +637,38 @@ testLater('the device voice never says two lines at once, whatever its ends say'
   });
 });
 
+// The HD voices: a pretend engine that makes a sentence every few milliseconds, faster than it is
+// said, and sounds that last as long as they are. Each sentence once, one after another.
+testLater('the HD voice says each sentence once, never two at the same time', function () {
+  var win = pretend({}), t0 = Date.now(), sounds = [], now = function () { return (Date.now() - t0) / 1000; };
+  win.WebAssembly = {}; win.BigInt64Array = function () {};
+  win.caches = { has: function () { return Promise.resolve(true); }, open: function () { return Promise.resolve({ match: function () { return Promise.resolve({}); }, keys: function () { return Promise.resolve([]); } }); } };
+  win.AudioContext = function () {
+    Object.defineProperty(this, 'currentTime', { get: now }); this.state = 'running'; this.destination = {}; this.close = function () {};
+    this.createGain = function () { return { gain: { value: 1 }, connect: function () {} }; };
+    this.createBuffer = function (c, n, rate) { return { duration: n / rate, n: n, getChannelData: function () { return new Float32Array(n); } }; };
+    this.createBufferSource = function () {
+      var s = { connect: function () {}, start: function (t) { s.t = t; sounds.push(s); setTimeout(function () { if (s.onended) s.onended(); }, (t + s.buffer.duration - now()) * 1000); }, stop: function () {} };
+      return s;
+    };
+  };
+  win.Worker = function () {
+    var me = this, n = 0;
+    this.terminate = function () {};
+    this.postMessage = function (m) {
+      if (m.type === 'init') setTimeout(function () { me.onmessage({ data: { type: 'ready' } }); }, 2);
+      if (m.type === 'synth') setTimeout(function () { me.onmessage({ data: { type: 'audio', id: m.id, pcm: new Float32Array(m.text.length * 40).fill(0.1), sampleRate: 22050 } }); }, 6 * ++n);
+    };
+  };
+  var W = voiceIn(win), v = W.create({ workerUrl: 'w' }), lines = ['The rain had only just begun, and the lamp was still lit.', 'Somebody had left the door ajar.', 'You listen for a while.', 'Nothing moves in the house.'];
+  v.set({ narr: true, engine: 'hd' });
+  return later(30).then(function () { v.say(null, lines.join(' ')); return later(1500); }).then(function () {
+    assert.deepStrictEqual(sounds.map(function (s) { return s.buffer.n; }), lines.map(function (l) { return l.length * 40; }));
+    for (var i = 1; i < sounds.length; i++) assert.ok(sounds[i].t >= sounds[i - 1].t + sounds[i - 1].buffer.duration, 'sentence ' + (i + 1) + ' starts over the one before it');
+    v.destroy();
+  });
+});
+
 Promise.all(waiting).then(function () {
   console.log((failed ? 'FAILED ' : 'ok ') + passed + ' passed' + (failed ? ', ' + failed + ' failed' : ''));
 });

@@ -692,7 +692,8 @@
     }
 
     // ---- the line of things to say
-    // u: { id, gen, who, text, hd, sid, ls, dp, g, buf, sent, done }
+    // u: { id, gen, who, text, hd, sid, ls, dp, g, buf, asked, playing }; a snippet: { rec, base, join, gap, sent }
+    // asked: the worker has been given it. sent: the sentence a snippet belongs to, { text, begun }
     function got(id, pcm, rate) {
       for (var i = 0; i < queue.length; i++) {
         var u = queue[i];
@@ -708,8 +709,8 @@
       // hand HD lines to the worker as they come (it works through them in order)
       if (hd.state === 'ready') {
         queue.forEach(function (u) {
-          if (!u.hd || u.sent) return;
-          u.sent = true;
+          if (!u.hd || u.asked) return;
+          u.asked = true;
           hd.worker.postMessage({ type: 'synth', id: u.id, text: u.text, lengthScale: u.ls || 1, sid: u.sid });
         });
       }
@@ -777,14 +778,14 @@
       } catch (e) { return false; }
       var t = Math.max(a.currentTime + 0.03, nextT + (lastWho === u.who ? same : other));
       try { src.start(t); } catch (e) { return false; }
-      cuesFor(u, t - a.currentTime, buf.duration);
-      clearTimeout(u.wait);
-      lastWho = u.who;
-      if (u.sent) u.sent.begun = true;
-      nextT = t + buf.duration;
-      u.playing = true; tagged(u);
+      // it sounds: noted before anything else is done, or it would be started again over itself
+      u.playing = true; nextT = t + buf.duration; lastWho = u.who;
       src.onended = function () { var i = live.indexOf(src); if (i >= 0) live.splice(i, 1); done(u); };
       live.push(src);
+      clearTimeout(u.wait);
+      if (u.sent) u.sent.begun = true;
+      cuesFor(u, t - a.currentTime, buf.duration);
+      tagged(u);
       return true;
     }
     // The device's own voices: the best English one for the narrator, and for

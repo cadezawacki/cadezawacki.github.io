@@ -5,10 +5,11 @@
  * part of the page: it stays put under the story and the chat, it is about
  * two thirds of the height, and it never moves anything.
  *
- *   var k = __KeepersKeys.mount(container, { onHide(), haptics })
+ *   var k = __KeepersKeys.mount(container, { onHide(), haptics })   haptics: false for keys that aren't felt
  *   k.target(input, { enter(), label, autoCap })   the input the keys type into (null: none);
  *                                         autoCap: a capital to start each sentence (chat)
  *   k.show(bool)                          show or hide the keys
+ *   k.haptics(bool)                       keys that are felt, or not
  *   k.isTarget(input) → bool
  *   k.destroy()
  *
@@ -76,8 +77,21 @@
     return best;
   }
 
+  // How a key can be felt here. 'buzz': the browser vibrates (Android), as the key goes down.
+  // 'tick': an iPhone's has no such call. It ticks when a finger lets go of a switch, and only
+  // for the finger itself, never for a click made by a script (WebKit: CheckboxSwitch.cpp,
+  // CheckboxInputType::willDispatchClick). So each key has a switch lying over it, unseen.
+  function feel(win) {
+    win = win || root;
+    var n = win && win.navigator, I = win && win.HTMLInputElement;
+    if (!n) return '';
+    if (typeof n.vibrate === 'function') return 'buzz';
+    return I && 'switch' in I.prototype && n.maxTouchPoints > 0 ? 'tick' : '';
+  }
+
   function mount(box, opts) {
     opts = opts || {};
+    var how = feel(), felt = opts.haptics !== false, touched = 0;
     var doc = box.ownerDocument, layer = 'abc', shift = 0, T = { el: null, enter: null, label: 'Go', cap: false }, rep = null, held = {};
     var wrap = doc.createElement('div');
     wrap.className = 'kpk';
@@ -98,9 +112,10 @@
       else if (k === 'num') { lab = '123'; cls += ' is-fn is-word'; }
       else if (k === 'abc') { lab = 'ABC'; cls += ' is-fn is-word'; }
       else if (k === 'space') { lab = 'space'; cls += ' is-space is-word'; }
-      else if (k === 'enter') { lab = T.label || 'Go'; cls += ' is-enter is-word'; }
+      else if (k === 'enter') { lab = '<span class="kpk-go"></span>'; cls += ' is-enter is-word'; }
       else { lab = k; cls += ' is-char'; }
-      return '<button type="button" tabindex="-1" class="' + cls + '" data-k="' + (k === '"' ? '&quot;' : k) + '" style="flex:' + flex + '" aria-label="' + (LABEL[k] || k).replace(/"/g, '&quot;') + '">' + lab + '</button>';
+      return '<button type="button" tabindex="-1" class="' + cls + '" data-k="' + (k === '"' ? '&quot;' : k) + '" style="flex:' + flex + '" aria-label="' + (LABEL[k] || k).replace(/"/g, '&quot;') + '">' + lab +
+        (how === 'tick' ? '<input type="checkbox" switch class="kpk-tick" tabindex="-1" aria-hidden="true">' : '') + '</button>';
     }
     function layerHtml(name, rows) {
       return '<div class="kpk-layer" data-layer="' + name + '">' + rows.map(function (r, i) {
@@ -110,7 +125,8 @@
     // Both layers are built once; shift, the layer and the Enter label only flip classes and text.
     wrap.innerHTML = layerHtml('abc', LETTERS) + layerHtml('num', NUMBERS);
     var layers = { abc: wrap.children[0], num: wrap.children[1] };
-    var enters = wrap.querySelectorAll('.is-enter');
+    var enters = wrap.querySelectorAll('.kpk-go');
+    setLabel(); setFelt();
     // Where each key sits, relative to the strip: measured once per layer and
     // size, so a key press never has to ask the page for its layout (which,
     // between two quick taps, would make it lay the whole page out again).
@@ -123,6 +139,8 @@
       if (rectsOf !== layer) invalidate();
     }
     function setLabel() { for (var i = 0; i < enters.length; i++) enters[i].textContent = T.label || 'Go'; }
+    function setFelt() { wrap.classList.toggle('is-felt', felt); }
+    function isTick(t) { return !!(t && t.classList && t.classList.contains('kpk-tick')); }
     function measure() {
       measureRaf = 0;
       if (box.hidden) return;
@@ -233,8 +251,10 @@
       var k = btn.getAttribute('data-k');
       held[e.pointerId] = btn;
       btn.classList.add('is-down');
-      if (opts.haptics !== false && navigator.vibrate) { try { navigator.vibrate(4); } catch (x) { /* ignore */ } }
+      touched = Date.now();
+      if (felt && how === 'buzz') { try { navigator.vibrate(10); } catch (x) { /* ignore */ } }
       showPop(btn);
+      if (k === 'hide') return;   // on letting go: the rest of the tap would land on what is under the keys, and a switch that is gone doesn't tick
       press(k);
       if (k === 'bksp') {
         stopRep();
@@ -244,7 +264,11 @@
     function up(e) {
       var btn = held[e.pointerId];
       delete held[e.pointerId];
-      if (btn) btn.classList.remove('is-down');
+      if (btn) {
+        btn.classList.remove('is-down');
+        touched = Date.now();
+        if (btn.getAttribute('data-k') === 'hide') setTimeout(function () { press('hide'); }, 0);   // (the touch's own end comes after this)
+      }
       stopRep();
       if (!Object.keys(held).length) pop.hidden = true;
     }
@@ -257,10 +281,14 @@
     // A key must never take the focus from the input (that would bring up the
     // phone's own keyboard, or drop the caret): no mouse default, no touch default.
     box.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    box.addEventListener('touchstart', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    // (a switch does that by itself, and would not tick if it were done for it)
+    box.addEventListener('touchstart', function (e) { if (e.cancelable && !isTick(e.target)) e.preventDefault(); }, { passive: false });
+    // what becomes of the switches is nobody's business
+    ['input', 'change'].forEach(function (n) { wrap.addEventListener(n, function (e) { if (isTick(e.target)) e.stopPropagation(); }); });
     // a stray click (keyboard users, assistive tech) still types
     wrap.addEventListener('click', function (e) {
-      if (e.detail !== 0) return;   // pointer clicks were handled on pointerdown
+      if (isTick(e.target)) e.stopPropagation();
+      if (e.detail !== 0 || Date.now() - touched < 700) return;   // pointer clicks, and a switch's own, were handled on pointerdown
       var btn = e.target.closest && e.target.closest('[data-k]');
       if (btn) press(btn.getAttribute('data-k'));
     });
@@ -278,6 +306,7 @@
         if (changed) { if (shift === 1) shift = 0; setLabel(); draw(); autoShift(); }
       },
       isTarget: function (el) { return !!el && T.el === el && !box.hidden; },
+      haptics: function (on) { felt = !!on; setFelt(); },
       show: function (on) { var was = !box.hidden; box.hidden = !on; if (on && !was) invalidate(); if (!on) { pop.hidden = true; stopRep(); } },
       destroy: function () {
         stopRep(); if (root && root.removeEventListener) root.removeEventListener('resize', onResize);
@@ -287,7 +316,7 @@
     };
   }
 
-  var api = { mount: mount, edit: edit, nearest: nearest, LETTERS: LETTERS, NUMBERS: NUMBERS };
+  var api = { mount: mount, feel: feel, edit: edit, nearest: nearest, LETTERS: LETTERS, NUMBERS: NUMBERS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersKeys = api;
 })(typeof window !== 'undefined' ? window : null);
