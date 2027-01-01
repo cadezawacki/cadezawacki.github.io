@@ -9,12 +9,10 @@
 knell/scenes/a_room = vigil/scenes/room-lamp
 knell/scenes/a_inn = vigil/scenes/inn-night
 knell/scenes/a_inn-morning = vigil/scenes/inn when ch=5
-knell/scenes/a_causeway = vigil/scenes/causeway-night
 knell/scenes/a_weir = vigil/scenes/weir-night
 knell/scenes/a_weir-open = vigil/scenes/weir-open when solved:weir
 knell/scenes/a_reeds = vigil/scenes/reeds-night
 knell/scenes/a_mere-back = vigil/scenes/mere-low when ch>=4
-knell/scenes/a_nave = vigil/scenes/nave
 knell/scenes/a_tower = vigil/scenes/tower-lamp
 knell/scenes/b_kitchen = beacon/scenes/kitchen
 knell/scenes/b_engine = beacon/scenes/engine
@@ -24,9 +22,7 @@ knell/scenes/b_watch = beacon/scenes/watchroom
 knell/scenes/b_landing = beacon/scenes/landing-night
 knell/scenes/b_landing-morning = beacon/scenes/landing-dawn when ch=5
 knell/scenes/b_boathouse = beacon/scenes/boathouse-boat
-knell/scenes/b_gully = beacon/scenes/ledges
 knell/scenes/c_cottage = numbers/scenes/cottage-night
-knell/scenes/c_village-lit = numbers/scenes/village-night when ch>=3
 knell/scenes/c_halvard = numbers/scenes/halvard-night
 knell/scenes/c_light = numbers/scenes/light-night
 knell/scenes/c_chapel-dark = numbers/scenes/chapel-night when ch>=3
