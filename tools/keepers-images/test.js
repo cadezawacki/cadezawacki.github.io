@@ -283,6 +283,16 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   var again = got.changed.split('\n').filter(function (l) { return /\.png — /.test(l); });
   ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png(?: \(open \S+\.png\))?, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
   ok(ask(B.block(['nutshell'], all)).every(function (k) { return k.indexOf('nutshell/') === 0; }) && ask(B.block(['nutshell'], all)).length === due.filter(function (k) { return k.indexOf('nutshell/') === 0; }).length, 'block.js: one story alone');
+  // what a story shows of another comes along with it, as long as nobody has painted it; and a sentence is said where a line needs it
+  var of = function (s) { return Object.keys(LENT.all).filter(function (k) { return k.split('/')[0] === s; }).map(function (k) { return LENT.all[k]; }).filter(function (k) { return k.split('/')[0] !== s && due.indexOf(k) >= 0; }); };
+  ['knell', 'quartet'].forEach(function (s) {
+    var want = due.filter(function (k) { return k.split('/')[0] === s; }).concat(of(s));
+    ok(ask(B.block([s], all)).sort().join() === want.filter(function (k, i) { return want.indexOf(k) === i; }).sort().join(), 'block.js ' + s + ': the story, and what it shows of others');
+  });
+  all.forEach(function (g) {
+    var x = got[g], lines = x.split('\n').filter(function (l) { return /^[a-z]+\/\S+\.png/.test(l) || /^-- /.test(l); }).join('\n');
+    [['Before each group', /^-- /m], ['“Same thing as”', / — Same thing as /], ['(again)', / \(again\) — /]].forEach(function (y) { ok((x.replace(lines, '').split('\n== ')[0].indexOf(y[0]) >= 0) <= y[1].test(lines), 'block.js --' + g + ' says nothing of ' + y[0] + ' where no line needs it'); });
+  });
   // SKETCH.txt: the changed rooms the game draws itself until then
   var sk = fs.readFileSync(path.join(HERE, 'SKETCH.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; });
   ok(sk.every(function (k) { return names.indexOf(k) >= 0 && /\/scenes\/[a-z0-9_]+-[a-z]+$/.test(k); }), 'SKETCH.txt: changed rooms on the list');

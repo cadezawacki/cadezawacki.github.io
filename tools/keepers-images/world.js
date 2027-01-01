@@ -58,6 +58,9 @@ function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 // where the game’s own words tell more of the story than of what is to be seen: what to paint, in so many words
 var SAY = {
+  'knell/w_c_light_photographs': 'Four black and white photographs in small wooden frames, standing close together on a dresser and filling the picture: a big man in a jersey laughing on the gallery of a lighthouse; the same man, younger, in a suit that he wears like somebody else’s joke; a wedding party on bare rocks in a wind, the veil flying; and the lighthouse itself, freshly painted, with two small figures at the foot of it waving.',
+  'quartet/w_foyer_poster': 'A theater poster printed in three colors: on deep red a black silk top hat hangs in the middle of the air, and under it, where a man ought to be, a bunch of orange marigolds. Over it “GRAND OPENING, BOXING NIGHT 1890”, under it “THE MARIGOLD THEATER OF VARIETIES”, and along the foot “TWICE NIGHTLY”.',
+  'quartet/w_box_office_seating_plan': 'The printed seating plan of a small theater on yellowed card, tacks in its corners: the stage a plain bar along the foot, over it the curved rows of the stalls, the circle and the gallery, two boxes on either side, every seat a tiny empty square without a number. One square in the stalls has been crossed out in red ink so often that the card has worn through.',
   'quartet/w_apron_rosin': 'A cake of amber rosin in a twist of blue paper, a groove worn across the middle of it by a bow.',
   'quartet/w_apron_sequins': 'A palmful of gold sequins, each with its little hole, scattered off somebody’s costume.',
   'quartet/w_band_room_iou': 'A folded scrap of music paper with a few words in pencil on the back of it, too small to read.',
