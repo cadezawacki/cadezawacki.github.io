@@ -133,6 +133,10 @@ const TESTS = {
       ok(await inStory(), 'two quick taps on the way out: still in the story'); ok(await asked(), 'and asked');
       const keep = () => p.page.evaluate(() => { const b = [...document.querySelectorAll('.kp-sheet button')].find(x => /Keep playing/.test(x.textContent)); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
       await p.tap(await keep()); await p.page.waitForTimeout(400); ok(await inStory() && !await asked(), 'keep playing');
+      // the same on a slow phone, which gets to the second tap long after the finger has gone
+      await p.page.evaluate(() => document.querySelector('.kp-top [data-a="lobby"]').addEventListener('click', () => { const t = performance.now(); setTimeout(() => { while (performance.now() - t < 700); }); }, { once: true }));
+      const out = await p.at('.kp-top [data-a="lobby"]'); await p.T('touchStart', [out]); await p.T('touchEnd', []); p.T('touchStart', [out]).catch(() => {}); await p.T('touchEnd', []); await p.page.waitForTimeout(900);
+      ok(await inStory() && await asked(), 'two quick taps on a slow phone: still asked'); await p.tap(await keep()); await p.page.waitForTimeout(400); ok(await inStory() && !await asked(), 'and on with the story');
       // the phone's own way back
       if (!home) for (let i = 0; i < 3; i++) { await p.page.evaluate(() => window.history.back()); await p.page.waitForTimeout(450); ok(await inStory(), 'back, ' + (i + 1) + ' times: still in the story'); }
       if (!home && await asked()) { await p.tap(await keep()); await p.page.waitForTimeout(400); }

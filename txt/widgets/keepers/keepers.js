@@ -906,7 +906,7 @@
     var body = h('div', 'kp-ask', '<button type="button" class="kp-btn is-primary" data-a="stay">Keep playing</button><button type="button" class="kp-btn" data-a="go">Leave</button>'), t0 = Date.now();
     var sh = openSheet({ title: 'Leave the story?', kicker: G.title, body: body, cls: 'is-ask' });
     body.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button'); if (!b || (ev.detail && Date.now() - t0 < 350)) return;   // (the second half of a double tap)
+      var b = ev.target.closest('button'); if (!b || (ev.detail && touchedAt(ev) - t0 < 350)) return;   // (the second half of a double tap)
       sh.close('user');
       if (b.getAttribute('data-a') === 'go') openLobby();
     });
@@ -975,6 +975,8 @@
 
   // ---------------------------------------------------------------- sheets (bottom sheet on phones, dialog on desktop)
   var SH = null;
+  // when a finger really came down: a page that is busy gets to it later
+  function touchedAt(e) { var late = performance.now() - e.timeStamp; return Date.now() - (late > 0 && late < 5000 ? late : 0); }
   function openSheet(o) {
     closeSheet();
     var root = L && L.el; if (!root) return null;
@@ -992,7 +994,7 @@
     var me = { wrap: wrap, body: body, foot: foot, o: o, close: function (how) { if (SH === me) closeSheet(how); } };
     head.querySelector('[data-a="x"]').onclick = function () { me.close('user'); };
     var t0 = Date.now();   // (the second half of a double tap on what opened it is no tap outside it)
-    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal && Date.now() - t0 > 350) me.close('user'); });
+    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal && touchedAt(e) - t0 > 350) me.close('user'); });
     SH = me;
     return me;
   }

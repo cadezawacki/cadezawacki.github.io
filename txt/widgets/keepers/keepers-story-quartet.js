@@ -858,7 +858,7 @@
   // The five taps: one to a feature, so that each can be turned by name.
   [1, 2, 3, 4, 5].forEach(function (n) {
     var W = ['one', 'two', 'three', 'four', 'five'][n - 1], O = ['first', 'second', 'third', 'fourth', 'fifth'][n - 1];
-    F['tap' + n] = { room: 'prompt', name: 'tap ' + n, nouns: 'tap ' + n + ', tap ' + W + ', ' + O + ' tap, number ' + n + ', number ' + W, article: '', chip: false, desc: 'A brass tap, with a ' + n + ' over it. (*Turn tap ' + n + '*.)', verbs: { turn: [{ do: 'run:tap' + n }], use: [{ do: 'run:tap' + n }], open: [{ do: 'run:tap' + n }], close: [{ do: 'run:tap' + n }], push: [{ do: 'run:tap' + n }], pull: [{ do: 'run:tap' + n }], switchoff: [{ do: 'run:tap' + n }], switchon: [{ do: 'run:tap' + n }], hold: 'Warm, and worn smooth.' } };
+    F['tap' + n] = { room: 'prompt', name: 'tap ' + n, nouns: 'tap ' + n + ', tap ' + W + ', ' + O + ' tap, number ' + n + ', number ' + W, article: '', chip: false, desc: 'A brass tap, with a ' + n + ' under it. (*Turn tap ' + n + '*.)', verbs: { turn: [{ do: 'run:tap' + n }], use: [{ do: 'run:tap' + n }], open: [{ do: 'run:tap' + n }], close: [{ do: 'run:tap' + n }], push: [{ do: 'run:tap' + n }], pull: [{ do: 'run:tap' + n }], switchoff: [{ do: 'run:tap' + n }], switchon: [{ do: 'run:tap' + n }], hold: 'Warm, and worn smooth.' } };
   });
 
   // ================================================================ PEOPLE
