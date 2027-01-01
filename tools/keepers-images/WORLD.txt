@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-1184 images: 1139 things, 45 pictures (practice 57, ambry 129, linden 123, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111, knell 50)
+1185 images: 1140 things, 45 pictures (practice 57, ambry 129, linden 123, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111, knell 51)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -1203,6 +1203,7 @@ knell/things/w_b_watch_western.png — sixpenny Western: A paperback Western wit
 knell/things/w_b_yard_ship_bottle.png — ship in a bottle: A ship in a bottle, not finished: the hull glued down on a sea of blue putty, and the masts lying flat on deck with their threads coming out of the neck, waiting for somebody to pull them up. Somebody never did. It has a pencil date on the cork: 1913.
 knell/things/w_c_chapel_cassock_button.png — cassock button: A small black cloth-covered button, the kind that goes down the front of a priest’s cassock in a long row. Father Eskil’s cassock has thirty-nine now, and he hasn’t noticed, and won’t, and nobody on Skarth will tell him.
 knell/things/w_c_cottage_christmas_card.png — Christmas card: A Christmas card propped on the shelf above the stove, a robin on a spade in a country with trees in it, which came out on the supply boat two weeks late and is glad to be here.
+knell/things/w_c_cottage_enamel_pot.png — enamel pot: A blue enamel pot at the back of the stove, with a chip out of the lid. It came with the cottage, and so did some of what’s in it.
 knell/things/w_c_cottage_headphones.png — headphones: A heavy pair of headphones with black bakelite cups and a cord the length of the room, so that you can keep them on and still reach the kettle.
 knell/things/w_c_cottage_motto.png — cracker motto: The motto out of a Christmas cracker, a tiny slip of paper printed in red, that the supply boat brought in a box of six and that the village pulled at Dagny’s on Christmas Day. Father Eskil read them all out. This one must have got away.
 knell/things/w_c_cottage_pencils.png — pencils: Three pencils in a jam jar on the desk, sharpened at both ends, because when something comes on the set at four in the morning there is no time to find out which end is blunt.

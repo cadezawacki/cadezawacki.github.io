@@ -74,8 +74,8 @@
     K.localGames().concat(K.games()).forEach(function (g) { if (g.ended && KEEPS[g.s] && !bag.kept(g.s)) bag.keep(g.s); });
   }
 
-  // bare shelf, up to a whole row of three or of four
-  function fill(n) { var o = ''; for (; n % 12; n++) o += '<span class="kp-keep is-none"></span>'; return o; }
+  // bare shelf to the end of the last row, which is one of three or of four
+  function fill(n) { var o = '', a = (3 - n % 3) % 3, b = (4 - n % 4) % 4; for (var i = 0; i < Math.max(a, b); i++) o += '<span class="kp-keep is-none' + (i < a ? '' : ' is-of4') + (i < b ? '' : ' is-of3') + '"></span>'; return o; }
 
   // ------------------------------------------------------------------ the cabinet itself
   var on = {}, tune = -1;

@@ -52,8 +52,8 @@ ok(STORY.accuse.suspects.every(function (id) { return STORY.npcs[id]; }) && STOR
 })();
 
 // ------------------------------------------------------------------ 1. wording
-var LC = SRC.toLowerCase();
-['colour', 'grey', 'centre', 'travelled', 'travelling', 'favour', 'honour', 'neighbour', 'realise', 'organise', 'theatre', 'metre', 'jewellery', 'mould', 'harbour', 'lorry', 'jumper', 'fortnight', 'paraffin', 'moustache', 'plough', 'axe', 'towards', 'afterwards', 'whilst', 'storey', 'grey-'].forEach(function (w) { ok(!new RegExp('\\b' + w + '\\b').test(LC.replace(/nouns: '[^']*'/g, '')), 'American spelling: no "' + w + '"'); });
+var LC = (SRC + fs.readFileSync(path.join(__dirname, 'keepers-world-knell.js'), 'utf8')).toLowerCase();
+['colour', 'grey', 'centre', 'travelled', 'travelling', 'favour', 'honour', 'neighbour', 'realise', 'organise', 'theatre', 'metre', 'jewellery', 'mould', 'harbour', 'lorry', 'jumper', 'fortnight', 'paraffin', 'moustache', 'plough', 'axe', 'towards', 'afterwards', 'whilst', 'storey', 'grey-', 'queue', 'spanner', 'programme', 'cosy', 'parlour', 'rumour', 'burnt', 'learnt', 'dreamt', 'pyjamas', 'licence', 'defence', 'tyre', 'kerb'].forEach(function (w) { ok(!new RegExp('\\b' + w + '\\b').test(LC.replace(/nouns: '[^']*'/g, '')), 'American spelling: no "' + w + '"'); });
 (function () {   // one word in stars, and it's an order: then it is a button. So no way to go may be written like that for the sound of it
   (function go(v, p) {
     if (typeof v === 'string') { if (/^\.help$|\.noexit\b|\.nouns$/.test(p)) return; v.replace(/(^|[^*])\*([a-z]+)\*/g, function (x, y, w) { ok(!(/^(in|out|up|down|off|on|north|south|east|west|[nsewud])$/.test(w) && E.isOrder(w)), p + ': “*' + w + '*” would become a way to go'); return x; }); }

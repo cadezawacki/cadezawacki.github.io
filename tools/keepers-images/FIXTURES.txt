@@ -2142,7 +2142,7 @@ knell/things/w_a_room_stair_rail.png — stair rail: The rail at the stair head,
 knell/things/tansybox.png — Tansy’s box: An old wooden orange crate with a label half soaked off, lined with a folded gray shawl, a few small treasures in it: a feather, a candle end, a penny exercise book.
 -- knell/scenes/a_inn.png shows these:
 knell/things/crocks.png — salt crocks: Six gray stone crocks with wooden lids standing in a row, and a big glass jar of coarse salt beside them.
-knell/things/clock_a.png — long clock: A tall oak long-case clock with a painted face of sun and moon, its hands at nine, leaning back a little as if it were cold.
+knell/things/clock_a.png — long clock: A tall oak long-case clock with a painted face of sun and moon, leaning back a little as if it were cold. Its dial has no hands.
 -- the same room (a_inn.png), but not to be seen in that painting:
 knell/things/stool.png — stool: A low three-legged milking stool, much too small for anybody but a child, its seat worn to a shine.
 knell/things/w_a_inn_jezebel.png — gray tabby (animal): Jezebel, Dorcas’s tabby, asleep on the warm stones at the end of the hearth with her paws folded under. She has seen the Court before.
@@ -2257,7 +2257,7 @@ knell/things/chess.png — chessboard: A folding chessboard on the corner of a d
 knell/things/w_c_cottage_bunk.png — bunk: A pine bunk against the inside wall, the warm one, with a sleeping bag on it, two blankets on that, and your coat on those, because Skarth in December doesn’t believe in just the one of anything.
 knell/things/w_c_cottage_iron_stove.png — iron stove: A squat iron stove on four feet, burning peat with a low red grumble, its pipe going up through the roof with a collar of tin round it that ticks as it warms. It eats a creel of turf a day and asks for more.
 knell/things/w_c_cottage_desk.png — desk: A pine desk under the window, with the set at one end, the chessboard at the other, and in between a ring from every mug of coffee ever drunk at it, overlapping, like a map of a great many small islands.
-knell/things/w_c_cottage_wall_clock.png — wall clock: A plain station clock on the wall over the desk, with a second hand that goes round in little jerks, as if it were thinking about every second separately. It is always right.
+knell/things/w_c_cottage_wall_clock.png — wall clock: A plain round station clock in a wooden rim, screwed to a plank wall, its white dial with plain black numbers and no hands.
 knell/things/w_c_cottage_window.png — window (place): A small deep window over the desk, with frost growing across it from the corners in ferns, and the stars behind the ferns.
 -- the same room (c_cottage.png), but not to be seen in that painting:
 knell/things/almanac.png — tide almanac: A thick little tide almanac hanging by a string from a hook, open at a page of very small figures with a pencil ring around one of them.
@@ -2319,7 +2319,7 @@ knell/things/sill_c.png — window sill: A deep little window sill with a blue j
 knell/things/letterbox.png — box with letters: A long wooden box made of an old orange crate, oiled and hinged, with a brass lock of little turning letter wheels.
 knell/things/w_c_house_low_bed.png — low bed: A low bed pulled right up to the stove, with a patchwork quilt of every color that was ever going and a pile of pillows, and the oldest woman you have ever seen sitting up in them as if she were a clerk at a desk.
 knell/things/w_c_house_iron_stove.png — iron stove: A small iron stove roaring away with its door open, as hot as a baker’s, with a kettle on it and a rail round it where a pair of woolen stockings hang like two flags.
-knell/things/w_c_house_clock.png — clock: A little clock on the shelf over the stove, facing the bed, ticking fast, as clocks do near a stove.
+knell/things/w_c_house_clock.png — clock: A little wooden clock on a shelf over an iron stove, with a round white dial. The dial has no hands.
 -- painted already:
 knell/things/w_a_room_candle.png — tallow candle: One tallow candle in a tin stick on the washstand, doing its best for the whole room and leaning a little toward the window, as if it wanted to see out.
 knell/things/w_a_room_jug.png — cracked jug: A white ironstone jug with a hair crack from lip to foot.
@@ -2357,7 +2357,7 @@ knell/things/w_b_kitchen_kettle.png — kettle: A big tin kettle at the back of 
 knell/things/w_b_kitchen_china_dog.png — china dog: A china spaniel on the end of the dresser, white, with a gold chain and a look of great disappointment. The gold has been rubbed off its head by generations of keepers, for luck, or for something to do.
 knell/things/w_b_engine_thermos.png — thermos flask: Mr. Strake’s thermos flask, tartan, with the cup for a lid. He brought it from Saltby full of beef tea and has been making it last like a miser.
 knell/things/w_b_engine_fog_engines.png — two green engines: Two oil engines painted Board green, shoulder to shoulder, with brass oilers and flywheels as high as your chest. They drive the compressors for the fog signal, and they have had nothing to do since October but be polished.
-knell/things/w_b_engine_spares_chest.png — spares chest: A pine chest by the door, stenciled SPARES — FOG, with the lid propped on a spanner. Inside: washers, gaskets, a spare flywheel key, cotton waste, and the particular mess of a box that every keeper has meant to sort.
+knell/things/w_b_engine_spares_chest.png — spares chest: A pine chest by the door, stenciled SPARES — FOG, with the lid propped on a wrench. Inside: washers, gaskets, a spare flywheel key, cotton waste, and the particular mess of a box that every keeper has meant to sort.
 knell/things/w_b_engine_magnifying_glass.png — magnifying glass: Mr. Strake’s magnifying glass, in a horn handle, with a thumbprint of black wax on the lens that he looks through quite happily.
 knell/things/w_b_stair_sand_bucket.png — sand bucket: A red fire bucket of dry sand by the tanks, with FIRE on it in white in case anybody mistook it for something else in an emergency. There’s a cigarette end in the sand, standing up like a flag.
 knell/things/w_b_stair_sea_boots.png — sea boots: A row of sea boots under the hooks, in pairs, upside down on pegs so the wet runs out. One pair is a good deal bigger than the rest and has been patched with a bicycle repair kit.

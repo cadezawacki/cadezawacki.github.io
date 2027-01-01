@@ -4124,10 +4124,14 @@
       svg += '</svg>';
       var sl = box.scrollLeft, stp = box.scrollTop;
       box.innerHTML = svg;
-      if (first) {
-        var me = by[md.me];
-        if (me) { var q = P(me.pos); box.scrollLeft = q[0] * z - box.clientWidth / 2; box.scrollTop = q[1] * z - box.clientHeight / 2; }
-      } else { box.scrollLeft = sl; box.scrollTop = stp; }
+      // it stays where it was, also when a new place makes it wider to the left; but the place you go to always comes into view
+      var me = by[md.me], q = me && P(me.pos), was = p._at || [x0, y0];
+      box.scrollLeft = sl + (was[0] - x0) * Ux * z; box.scrollTop = stp + (was[1] - y0) * U * z;
+      if (q && (first || p._me !== md.me)) {
+        var mx = q[0] * z - box.scrollLeft, my = q[1] * z - box.scrollTop;
+        if (first || mx < 56 || mx > box.clientWidth - 56 || my < 32 || my > box.clientHeight - 32) { box.scrollLeft = q[0] * z - box.clientWidth / 2; box.scrollTop = q[1] * z - box.clientHeight / 2; }
+      }
+      p._at = [x0, y0]; p._me = md.me;
       // the selected room
       var sel = st.selRoom && by[st.selRoom];
       card.hidden = !sel;

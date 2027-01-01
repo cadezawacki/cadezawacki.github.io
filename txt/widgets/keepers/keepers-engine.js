@@ -102,7 +102,7 @@
     dip: ['dip', 'dunk', 'dip into', 'steep', 'immerse', 'refill'],
     write: ['write', 'sign', 'note'],
     carve: ['carve', 'engrave'],
-    call: ['call', 'shout', 'yell', 'scream', 'holler', 'call out'],
+    call: ['call', 'shout', 'yell', 'scream', 'holler', 'call out', 'call for help', 'shout for help', 'yell for help', 'scream for help', 'cry for help'],
     jump: ['jump', 'hop', 'leap', 'jump up and down'],
     dance: ['dance', 'twirl', 'waltz'],
     clap: ['clap', 'applaud'],
@@ -247,6 +247,7 @@
   function listText(xs, or) { return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + (or ? ' or ' : ' and ') + xs[xs.length - 1]; }
   function aName(it) { var n = it.name; return it.proper || it.bare ? n : ((it.article || (/^[aeiou]/i.test(n) ? 'an' : 'a')) + ' ' + n); }
   function theName(it) { return it.proper ? it.name : 'the ' + it.name; }
+  function theOf(o, e) { return o && o.t === 'npc' && /^(the |[^a-z])/.test(e.name) ? e.name : theName(e); }   // nobody is “the Tansy”
 
   // Event order: time, then lane, then the lane's sequence number.
   function order(a, b) { return (a.t - b.t) || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0) || (a.n - b.n); }
@@ -1932,7 +1933,7 @@
     if (v === 'turn' && o && o.t === 'item' && S.items[o.id] === me && !(st.items[o.id] || {}).part) { say(ctx, 'You turn ' + theName(e1) + ' over. Nothing on the back worth the turning.'); return; }
     ctx.ok = false;
     if (!o) { sys(ctx, defaultNoObj(v)); return; }
-    sys(ctx, defaultFail(v, e1 ? theName(e1) : 'that'));
+    sys(ctx, defaultFail(v, e1 ? theOf(o, e1) : 'that'));
   }
   // Things people try just to see what happens. Stories can override any of them.
   var PLAY_SOLO = {
@@ -1955,7 +1956,7 @@
   function playful(ctx, v, o, e1, text) {
     var S = ctx.S, st = ctx.story, P = S.p[ctx.me], Q = S.p[mate(ctx, o)];
     var w0 = words(text || '')[0] || '';
-    var nm = e1 ? theName(e1) : o && o.t === 'partner' ? Q.name : 'it';
+    var nm = e1 ? theOf(o, e1) : o && o.t === 'partner' ? Q.name : 'it';
     if (o && o.t === 'partner') {
       var pair = {
         hug: ['You give {them} a hug.', '{me} gives you a hug.'], kiss: ['You blow {them} a kiss.', '{me} blows you a kiss.'],
@@ -3190,6 +3191,7 @@
   function lint(story) {
     var errs = [];
     var R = story.rooms, I = story.items, F = story.features || {}, N = story.npcs || {}, C = story.clues || {}, Pz = story.puzzles || {};
+    if (story.ui && story.ui.partnerWords && !Array.isArray(story.ui.partnerWords)) errs.push('ui.partnerWords: a list of words');
     var condTok = function (where, c) {
       if (!c || typeof c !== 'string') return;
       c.trim().split(/\s+/).forEach(function (t) {

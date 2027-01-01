@@ -35,8 +35,16 @@ def label(d, x, y, text, ink, size=13):
     d.text((x, y), text, font=f, fill=ink)
 
 
+def painting(story, room):
+    """The file of a picture, also of one that is borrowed from another story (img/index.json knows)."""
+    key = story + "/" + ("" if "/" in room else "scenes/") + room
+    with open(os.path.join(IMG, "index.json"), encoding="utf-8") as f:
+        got = json.load(f)["files"].get(key)
+    return os.path.join(IMG, *(got.split("?")[0] if got else key + ".webp").split("/"))
+
+
 def picture(story, room, marks):
-    im = Image.open(os.path.join(IMG, story, "" if "/" in room else "scenes", room + ".webp")).convert("RGB").resize((W, H), Image.LANCZOS)
+    im = Image.open(painting(story, room)).convert("RGB").resize((W, H), Image.LANCZOS)
     d = ImageDraw.Draw(im, "RGBA")
     if marks is None:
         for i in range(1, 20):

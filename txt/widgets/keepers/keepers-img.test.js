@@ -47,6 +47,8 @@ ok(I.cover('ambry') === 'ambry/cover' && I.person('ambry', 'ida') === 'ambry/peo
   s = I.hands(Object.assign({}, d, { marks: 'roman' }), 0);
   var num = (s.match(/<path d="[^"]*" stroke-width="\.034" transform="translate\([^)]*\)"/g) || []).map(function (x) { return { strokes: (x.match(/M/g) || []).length, at: /translate\(([^)]*)\)/.exec(x)[1] }; });
   ok(num.map(function (x) { return x.strokes; }).join() === '4,1,2,3,2,1,2,3,4,3,2,3' && num[0].at === '0,-0.9' && num[3].at === '0.9,0' && num[6].at === '0,0.9' && num[9].at === '-0.9,0', 'the numbers from XII to XI, each in its place: ' + JSON.stringify(num.map(function (x) { return x.strokes; })));
+  s = I.hands(Object.assign({}, d, { marks: 'strokes', face: ['#aa8866', '#886644'] }), 0);
+  ok(s.indexOf('kp-dial-f') > 0 && s.indexOf('kp-dial-f') < s.indexOf('rotate(30)') && s.indexOf('rotate(330)') < s.indexOf('kp-dial-h') && /fill="url\(#(kpd\d+f)\)"/.test(s) && s.indexOf('<radialGradient id="' + /fill="url\(#(kpd\d+f)\)"/.exec(s)[1] + '"') > 0, 'painted hands are covered first, then come the marks and the hands');
   ok(!/<path[^>]*rotate/.test(I.hands(Object.assign({ marks: 'strokes' }, n), 0)), 'painted numbers need none');
   // on they go
   var g = { h: { style: {} }, m: { style: { display: 'none' } } }, svg = { querySelector: function (q) { return g[q.slice(-1)]; } };

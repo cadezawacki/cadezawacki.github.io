@@ -81,7 +81,10 @@ var SAY = {
   'knell/tansybox': 'An old wooden orange crate with a label half soaked off, lined with a folded gray shawl, a few small treasures in it: a feather, a candle end, a penny exercise book.',
   'knell/stool': 'A low three-legged milking stool, much too small for anybody but a child, its seat worn to a shine.',
   'knell/crocks': 'Six gray stone crocks with wooden lids standing in a row, and a big glass jar of coarse salt beside them.',
-  'knell/clock_a': 'A tall oak long-case clock with a painted face of sun and moon, its hands at nine, leaning back a little as if it were cold.',
+  // (the clocks of Ring for No One Living too: the game puts the hands on)
+  'knell/clock_a': 'A tall oak long-case clock with a painted face of sun and moon, leaning back a little as if it were cold. Its dial has no hands.',
+  'knell/w_c_cottage_wall_clock': 'A plain round station clock in a wooden rim, screwed to a plank wall, its white dial with plain black numbers and no hands.',
+  'knell/w_c_house_clock': 'A little wooden clock on a shelf over an iron stove, with a round white dial. The dial has no hands.',
   'knell/cart': 'A two-wheeled dealer’s cart with a tilt of patched canvas, GARROW, OLD METALS, FAIR PRICES in white letters along the side, and under the seat a heap of sacks with the handles of two sledgehammers sticking out.',
   'knell/wheels': 'Five iron hand wheels in a row on a long wooden beam over five sluice gates, each on its own screwed iron spindle, all furred with frost; where there were name plates there are only pale oblongs and empty screw holes.',
   'knell/weirboard': 'A tarred notice board on two posts, its lower half scrubbed down to the bare wood, with a few big chalk letters left at the top too smudged to read.',

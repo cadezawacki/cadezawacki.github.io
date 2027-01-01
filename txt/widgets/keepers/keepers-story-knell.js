@@ -513,7 +513,7 @@
     hagstone: {
       name: 'stone with a hole in it', nouns: 'hagstone, hag-stone, hag stone, stone, flint, stone with a hole, charm', art: 'hagstone',
       desc: 'A flint with a hole worn through it, on a loop of string. She gave it to you a week ago, for coming back at all. If you look through it you’re supposed to see what’s there. You’ve tried it on a number of people. It works on children and dogs.',
-      verbs: { use: [{ if: 'in:a_inn here:garrow', say: 'You look at Mr. Garrow through the hole in the stone. He has nothing behind him at all, the way some people have nobody behind them in a queue.' }, { if: 'in:a_tower !saved_a', say: 'You look at her through it. She looks back at you through the other side.\n@tansy: You kept it.' }, { say: 'You look through the hole. It’s all still there, only rounder.' }] }
+      verbs: { use: [{ if: 'in:a_inn here:garrow', say: 'You look at Mr. Garrow through the hole in the stone. He has nothing behind him at all, the way some people have nobody behind them in line.' }, { if: 'in:a_tower !saved_a', say: 'You look at her through it. She looks back at you through the other side.\n@tansy: You kept it.' }, { say: 'You look through the hole. It’s all still there, only rounder.' }] }
     },
     weirbook: {
       name: 'weir book', nouns: 'weir book, weirbook, book, exercise book, book of the weir, penny book', at: 'room:a_inn', art: 'kn_weirbook', doc: true, keep: KEEP_IT,
@@ -663,6 +663,7 @@
   };
 
   // ================================================================ FEATURES
+  var CHESS = [{ if: 'ch>=3', say: 'You put a finger on the knight; and you take it off again. It can wait until next year. He’ll be so pleased.' }, { say: 'It isn’t your move. It hasn’t been since Sunday.' }];
   S.features = {
     // ---------------------------------------------------------------- HASK
     window_a: { room: 'a_room', name: 'window', nouns: 'window, sill, salt, line of salt, fen, dark',
@@ -755,7 +756,9 @@
       desc: [{ if: 'solved:crab', say: 'It’s wound up six hundredweight with three odd wheels off the floor of the engine room, and it’s ticking to itself, and has a right to.' }, { if: 'ch>=3', do: 'puzzle:crab', say: 'The ax missed the rope the first time, and took the crab. There’s a wheel gone, and two more with no teeth to speak of. But there’s a tray of old ones underneath the bed plate, from some better day.' }, { say: 'The old stores crab: a winch on an iron bed, worked by air from the engine room, with a jib that swings out over the gully. It’s been here for fifty years and has had a good deal more oil than thanks.' }],
       verbs: { use: [{ if: 'ch>=3 !solved:crab', do: 'puzzle:crab' }, { say: 'It’s holding. Leave it be.' }], turn: [{ if: 'ch>=3 !solved:crab', do: 'puzzle:crab' }, { say: 'It’s holding. Leave it be.' }] } },
     // ---------------------------------------------------------------- SKARTH
-    chess: { room: 'c_cottage', name: 'chessboard', nouns: 'chess, chessboard, board, game, pieces', desc: [{ if: 'ch>=3', say: 'Father Eskil’s about to beat you. You look at it again. He’s been about to beat you since Sunday; and if you moved the knight, he wouldn’t be.' }, { say: 'Father Eskil’s about to beat you. It’s his move. It has been since Sunday. You think that he’s enjoying it too much to finish.' }] },
+    chess: { room: 'c_cottage', name: 'chessboard', nouns: 'chess, chessboard, board, game, pieces, chessmen, knight, bishop, rook, pawn, king, queen',
+      verbs: { play: CHESS, move: CHESS, go: CHESS, use: CHESS, push: CHESS, take: CHESS, hold: CHESS },
+      desc: [{ if: 'ch>=3', say: 'Father Eskil’s about to beat you. You look at it again. He’s been about to beat you since Sunday; and if you moved the knight, he wouldn’t be.' }, { say: 'Father Eskil’s about to beat you. It’s his move. It has been since Sunday. You think that he’s enjoying it too much to finish.' }] },
     almanac: { room: 'c_cottage', name: 'tide almanac', nouns: 'almanac, tide almanac, tide table, calendar, date', chipLabel: 'Almanac', chipCmd: 'read the almanac', desc: [{ do: 'pset:read_alm', say: 'A tide almanac, on a hook by the door, printed in very small type:\n1974. DECEMBER. 31, Tuesday. High 16.48. LOW 23.02, 0.0.\nSomebody’s put a pencil ring around the last figure. You turn back through the year. There isn’t another nought in it.' }] },
     manual: { room: 'c_cottage', name: 'station manual', nouns: 'manual, manuals, station manual, book of manuals, shelf, cold, exposure', chipLabel: 'Station manual', chipCmd: 'read the station manual',
       desc: [{ do: 'pset:read_man', say: 'Volume six, SAFETY AND HEALTH, 1974. It’s the only one with a cracked spine. Under EXPOSURE, printed in a box:\nREMOVE WET CLOTHING. DRY INSULATION, SHARED WITH A SECOND PERSON.\nWARM THE TRUNK, NOT THE LIMBS. WARM SWEET DRINKS, IN SIPS, IF CONSCIOUS.\nKEEP THE CASUALTY TALKING.\nNEVER: ALCOHOL. (Opens the vessels. They feel better, and die.) NEVER: RUBBING, SNOW, OR HEAT TO HANDS AND FEET. (Sends the cold blood to the heart.) NEVER: “LET THEM REST.”' }] },
@@ -799,6 +802,7 @@
   };
 
   // ================================================================ PEOPLE
+  var WARM = [{ if: '!saved_a !solved:warm', do: 'puzzle:warm' }, { say: 'She says she’s boiling.' }];
   S.npcs = {
     // ---------------------------------------------------------------- HASK, 1893
     dorcas: {
@@ -936,7 +940,7 @@
         can: [{ if: '!saved_a', do: 'puzzle:warm' }]
       },
       shows: { medal: [{ say: '@tansy: That’s his. He’ll want that.\nShe holds out her hand for it. (You could *give the medal to Tansy*.)' }], shawl: [{ say: '@tansy: That’s mine.' }], faculty: [{ say: 'She reads it, all the way through, with her finger.\n@tansy: “Forfeit” isn’t in it. They usually like a forfeit.' }], '*': [{ say: '@tansy: What’s that for?' }] },
-      verbs: { warm: [{ if: '!saved_a !solved:warm', do: 'puzzle:warm' }, { say: 'She says she’s boiling.' }], help: [{ if: '!saved_a !solved:warm', do: 'puzzle:warm' }, { say: '@tansy: I can do it.' }], hug: [{ if: '!saved_a', do: 'puzzle:warm' }, { say: 'She puts up with it, with her arms at her sides, for about as long as it takes to count to four. Then she puts her head down on your shoulder; only the weight of it, only for a moment.' }], take: [{ if: 'saved_a', say: 'You already have.' }, { say: 'Not like that. Not down that stair; she’d go out like a candle. Get her warm first.', do: 'puzzle:warm' }], wake: [{ if: '!saved_a', do: 'puzzle:warm' }, { say: 'She’s awake.' }] },
+      verbs: { warm: WARM, wrap: WARM, cover: WARM, carry: [{ if: '!saved_a !solved:warm', do: 'puzzle:warm' }, { say: 'She says that she can walk.' }], help: [{ if: '!saved_a !solved:warm', do: 'puzzle:warm' }, { say: '@tansy: I can do it.' }], hug: [{ if: '!saved_a', do: 'puzzle:warm' }, { say: 'She puts up with it, with her arms at her sides, for about as long as it takes to count to four. Then she puts her head down on your shoulder; only the weight of it, only for a moment.' }], take: [{ if: 'saved_a', say: 'You already have.' }, { say: 'Not like that. Not down that stair; she’d go out like a candle. Get her warm first.', do: 'puzzle:warm' }], wake: [{ if: '!saved_a', do: 'puzzle:warm' }, { say: 'She’s awake.' }] },
       unknown: [{ say: '@tansy: I don’t know. I’ll put it down, and find out.' }],
       bye: [{ if: 'ch>=2', say: '@tansy: Mind the boards. They’re wet.' }, { say: '@tansy: Four hundred and thirteen.' }]
     },
@@ -1965,7 +1969,7 @@
   // ================================================================ MORNING
   S.scripts.morning = [{ then: function (ctx) {
     var F = ctx.S.flags;
-    ctx.act('ch:5 bsfx:bells2');
+    ctx.act('ch:5 bsfx:bells2 move:A:a_inn move:B:b_landing move:C:c_harbor');   // where the morning finds them
     ctx.to('A', 'HASK. JANUARY 1, 1894.\nThe mere’s back where it belongs, with ice on it. You walked in over the last of the mud at a quarter past twelve, with your socks full, and two hundred people wanted to shake hands.\nShe’s at the window when you come down, with a slate. She’s thirteen. *Exactly*, she says; and she’d like that written down by somebody from the Court.\nYou’ve got your report to finish. You account for one lantern, one can, and a pair of boots. She reads it through, with her finger, and stops.\n@tansy: Forty-one.\nYou put forty-one.');
     ctx.to('B', 'FENNICK ROCK. JANUARY 1, 1937.\nThe tender’s alongside at ten past eight, with the sea as flat as a plate, as if it had never heard of last night. Mr. Hale goes down to see to the lifting. He’s whistling. Nobody has ever heard him do it before, and it isn’t good.\nThere’s a passenger. Somebody has come twenty hours, by three trains and that boat, with a stick, and a good coat that has seen better days; and is being handed up the steps by two seamen, and telling them how.\nMiss Loam’s standing at the top, without her hat. She’s holding out both her hands.');
     ctx.to('C', 'SKARTH. JANUARY 1, 1975.\nThe bell’s under green water again, with its mouth to the sky. You could see it from the harbor wall, if you knew where to look; and there isn’t anybody on Skarth this morning who doesn’t.\nThey’re all down at the stone. Halvard has his chisel. Father Eskil has written it out for him, twice, to be certain. It goes underneath the others, where the wind hasn’t been: SUNNIVA AUNE. And over the top, somebody has made the 1 into a 2.\n@tova: It’s a better number.\nOld Kristoffer puts something into your hand. It’s small, and black, and wooden.\n@krist: That’s to go back to Hask. It’s down as *borrowed*.');
@@ -2091,12 +2095,14 @@
   function byWord(table, dflt) { return function (ctx) { var w = String((ctx.ev && ctx.ev.text) || '').toLowerCase().split(/\s+/)[0]; (table[w] || dflt)(ctx); }; }
   var SHOUT = fun({ A: 'You shout. It goes out over the ice, and something a long way off gets up and flaps.', B: 'You shout. The wind takes it out of your mouth, and brings you back a different one.', C: 'You shout. Somebody’s dog answers. It’s been waiting all night for that.' }, 'You shout at {it}. It makes you feel better. It doesn’t do a thing for {it}.');
   var SING = byWord({
-    whistle: fun({ A: 'You whistle, and stop. Nobody in Hask whistles after dark.', B: 'You don’t whistle on a rock. It knows perfectly well that you’re there.', C: 'You whistle a bar of what’s on the Light Programme. It’s not a tune that anybody’s ever whistled twice.' }, 'You whistle at {it}. Nothing whistles back.'),
+    whistle: fun({ A: 'You whistle, and stop. Nobody in Hask whistles after dark.', B: 'You don’t whistle on a rock. It knows perfectly well that you’re there.', C: 'You whistle a bar of what was on the radio at supper. It’s not a tune that anybody’s ever whistled twice.' }, 'You whistle at {it}. Nothing whistles back.'),
     hum: fun('You hum. It hums back; the bronze does. It’s a little bit flat.', 'You hum at {it}.')
   }, fun('You sing a line of a hymn. Somebody in your hand knows the second line.', 'You can’t play {it}.'));
   S.verbs = {
     call: SHOUT, shout: SHOUT, yell: SHOUT, scream: SHOUT,
     play: SING, sing: SING, whistle: SING, hum: SING,
+    boil: [{ if: 'in:a_inn here:dorcas', say: '@dorcas: Leave that. It knows me.' }, { if: 'in:b_kitchen|in:c_cottage', say: 'It takes its time. You look out of the window until it’s finished thinking.' }, { say: 'There’s nothing here to do it on.' }],
+    order: [{ if: 'in:a_inn here:dorcas', say: '@dorcas: When you’ve found her.' }, { say: 'There’s nobody here to take it.' }],
     stop: [{ if: 'in:a_inn', do: 'run:chapel_door' }, { say: 'You’d like to. It doesn’t stop.' }],
     hang: [
       { if: 'in:b_gully has:handlamp', do: 'run:hang_lamp' }, { if: 'in:b_gully ch=2 has:shackle', do: 'run:fit_shackle' }, { if: 'in:b_gully ch>=3', do: 'run:hang_clapper' },
@@ -2133,6 +2139,12 @@
     count: fun('One. Two. Three. It’s surprising how much it helps.', 'You count {it}. There’s one.')
   };
 
+  // the clocks in the paintings were painted at another hour: the game paints them over, and puts the night's own time on
+  S.dials = { at: {
+    'scenes/a_inn': { w: 960, h: 640, c: [701.2, 206.4], up: [0, -17.5], side: [17.3, 0], look: 'iron', marks: 'roman', face: ['#64412d', '#53362a'], fat: 1.5 },
+    'scenes/a_inn-morning': { w: 960, h: 640, c: [701.2, 206.4], up: [0, -17.5], side: [17.3, 0], look: 'iron', marks: 'roman', face: ['#9c8168', '#897259'], fat: 1.5 },
+    'scenes/c_cottage': { w: 960, h: 640, c: [716, 147.4], up: [0, -35], side: [33.5, 0], look: 'iron', marks: 'strokes', face: ['#875d46', '#74513a'] }
+  } };
   S.ui = {
     loading: 'Winding the clocks…',
     finding: 'Listening…',
@@ -2144,7 +2156,7 @@
     soloChat: 'You say it out loud, and listen; and there’s only the room.',
     sendHint: 'Nothing goes across but what you say.',
     sendZone: 'Nothing goes across but what you say',
-    partnerWords: 'In your hand',
+    partnerWords: ['voice', 'other voice'],
     inviteKicker: 'Nine o’clock',
     inviteBody: 'Somebody’s holding a piece of a bell, in another year, and it’s about to ring. There are two more pieces. One of them could be yours.',
     offline: 'The line has gone quiet. What you do is kept, and it’ll go across when it comes back.',

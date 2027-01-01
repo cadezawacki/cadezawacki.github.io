@@ -1523,7 +1523,8 @@
       this._add('w__me', { t: 'feat', cls: 'Body', name: 'yourself', proper: true, nouns: 'me, myself, self, yourself, you, hands, hand, pockets, pocket, coat, clothes, body', of: 'flesh', size: [50, 30, 170], kg: 70, room: all });
       this._add('w__sky', { t: 'feat', cls: 'Sky', name: 'sky', nouns: 'sky, weather, clouds, cloud, rain, wind, sun, moon, stars, snow, fog, mist, storm, heavens, outside', of: 'air', size: [9999, 9999, 9999], kg: 0, room: all });
       Object.keys(st.npcs).forEach((nid) => { this._people[nid] = new Person(this, nid, st.npcs[nid], (data.people || {})[nid], (data.traits || {})[nid]); this._topics(nid); });
-      this.eggs = EGGS.concat((data.eggs || []).map((e, i) => ['s' + i, e.re ? new RegExp('^(?:' + e.re + ')$') : new RegExp('^(?:' + arr(e.say).map((x) => words(x).join(' ')).join('|') + ')$'), e.text, e]));
+      // what a story has to say to it comes before what everybody says
+      this.eggs = (data.eggs || []).map((e, i) => ['s' + i, e.re ? new RegExp('^(?:' + e.re + ')$') : new RegExp('^(?:' + arr(e.say).map((x) => words(x).join(' ')).join('|') + ')$'), e.text, e]).concat(EGGS);
     }
 
     // --- building

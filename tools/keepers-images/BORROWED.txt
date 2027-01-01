@@ -6,6 +6,7 @@
 # == knell: Hask from "The Vigil at Hask Mere", Fennick Rock from "The Light on Fennick Rock", Skarth from "The Three O’Clock Voice"
 knell/scenes/a_room = vigil/scenes/room-lamp
 knell/scenes/a_inn = vigil/scenes/inn-night
+knell/scenes/a_inn-morning = vigil/scenes/inn when ch=5
 knell/scenes/a_causeway = vigil/scenes/causeway-night
 knell/scenes/a_weir = vigil/scenes/weir-night
 knell/scenes/a_weir-open = vigil/scenes/weir-open when solved:weir
@@ -19,6 +20,7 @@ knell/scenes/b_yard = beacon/scenes/yard
 knell/scenes/b_stair = beacon/scenes/stair-lamp
 knell/scenes/b_watch = beacon/scenes/watchroom
 knell/scenes/b_landing = beacon/scenes/landing-night
+knell/scenes/b_landing-morning = beacon/scenes/landing-dawn when ch=5
 knell/scenes/b_boathouse = beacon/scenes/boathouse-boat
 knell/scenes/b_gully = beacon/scenes/ledges
 knell/scenes/c_cottage = numbers/scenes/cottage-night
@@ -27,6 +29,7 @@ knell/scenes/c_halvard = numbers/scenes/halvard-night
 knell/scenes/c_light = numbers/scenes/light-night
 knell/scenes/c_chapel-dark = numbers/scenes/chapel-night when ch>=3
 knell/scenes/c_harbor = numbers/scenes/harbor-night
+knell/scenes/c_harbor-morning = numbers/scenes/harbor when ch=5
 knell/people/dorcas = vigil/people/dorcas
 knell/people/tansy = vigil/people/tansy
 knell/people/tobit = vigil/people/tobit

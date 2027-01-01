@@ -132,7 +132,7 @@ var ART_SRC = fs.readFileSync(path.join(__dirname, 'keepers-art-vigil.js'), 'utf
   ok(!/[^\\]'[A-Za-z ]*\b(don|isn|won|can|it|you|he|she|that)'[a-z]/.test(SRC.replace(/'[a-z_:>=!|. 0-9*-]*'/g, '')), 'curly apostrophes in text');
   // no names borrowed from the other stories
   var mine = npcs.map(function (id) { return STORY.npcs[id].name; }).join(' ').toLowerCase().split(/\s+/);
-  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-story-.*\.js$/.test(f) && !/\.test\.js$/.test(f) && f !== 'keepers-story-vigil.js'; }).forEach(function (f) {
+  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-story-.*\.js$/.test(f) && !/\.test\.js$/.test(f) && f !== 'keepers-story-vigil.js' && !/-knell\.js$/.test(f); }).forEach(function (f) {   // in Ring for No One Living the people of this story come back
     var other;
     try { other = require('./' + f); } catch (e) { return; }
     if (!other || !other.npcs) return;
@@ -650,7 +650,7 @@ ok(JSON.stringify(g3.state) === JSON.stringify(s.g.state), 'replaying in batches
   fs.readdirSync(__dirname).filter(function (f) { return /^keepers-art-.*\.js$/.test(f) && !/\.test\.js$/.test(f); }).forEach(function (f) {
     try { require('./' + f); } catch (e) { /* another story's art, still being written */ }
   });
-  Art.sets().filter(function (x) { return x !== 'vigil'; }).forEach(function (set) {
+  Art.sets().filter(function (x) { return x !== 'vigil' && x !== 'knell'; }).forEach(function (set) {
     var o = Art.setKeys(set) || { portraits: [], items: [] };
     Art.setKeys('vigil').portraits.forEach(function (k) { ok(o.portraits.indexOf(k) < 0, 'portrait id ' + k + ' unique (also in ' + set + ')'); });
     Art.setKeys('vigil').items.forEach(function (k) { ok(o.items.indexOf(k) < 0, 'item art id ' + k + ' unique (also in ' + set + ')'); });
