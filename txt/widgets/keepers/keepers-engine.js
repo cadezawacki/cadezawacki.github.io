@@ -1376,6 +1376,9 @@
         if (ev.to) {
           if (ev.to === P.room) { sys(ctx, 'You’re already here.'); ctx.ok = false; return; }
           var path = pathTo(S, st, me, ev.to, ctx);
+          // (three or four players: of a door right here, the story says itself why it doesn’t open)
+          var shut = !path && S.lanes ? exitsOf(S, st, P.room, ctx).filter(function (x) { return x.to === ev.to && !x.open; })[0] : null;
+          if (shut) { tryGo(ctx, shut.dir); return; }
           if (!path) { sys(ctx, 'You can’t get there from here right now — the way is closed.'); ctx.ok = false; return; }
           // Straight there: the rooms in between aren't entered.
           if (path.length === 1) tryGo(ctx, path[0]);
@@ -2781,19 +2784,23 @@
     if (!ws0.length) return null;
     var best = null, bs = 0;
     // the places you can see the way to from here count as known, though you haven't been in
-    var next = {};
-    exitsOf(S, st, S.p[pl].room, { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) }).forEach(function (x) { next[x.to] = 1; });
+    var next = {}, far = {}, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) };
+    exitsOf(S, st, S.p[pl].room, ctx).forEach(function (x) { next[x.to] = 1; });
+    // (and for three or four, who have a whole house between them, those you have passed the door of)
+    if (S.lanes) Object.keys(S.p[pl].seen).forEach(function (r) { if (st.rooms[r]) exitsOf(S, st, r, ctx).forEach(function (x) { far[x.to] = 1; }); });
     for (var rid in st.rooms) {
       if (!ofMine(S, st, pl, rid)) continue;
       var rm = st.rooms[rid], seenRm = known(S, st, rid, pl);
       var full = words(rm.name).filter(function (w) { return !ARTICLES[w]; });
-      var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
+      var nm = words(rm.name + ' ' + (rm.nouns || '') + (S.lanes && rm.short ? ' ' + rm.short : '')).filter(function (w) { return !ARTICLES[w]; });
       var ws = spread(spread(ws0, full), nm);
-      if (loose) { if (!seenRm && !next[rid]) continue; ws = ws.map(function (w) { return nm.indexOf(w) >= 0 ? w : nearest(w, nm) || w; }); }
+      if (loose) { if (!seenRm && !next[rid] && !far[rid]) continue; ws = ws.map(function (w) { return nm.indexOf(w) >= 0 ? w : nearest(w, nm) || w; }); }
       var s = 0;
       if (full.join(' ') === ws.join(' ') || full.join('') === ws0.join('')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
-      if (s && seenRm) s += 20;
+      // (of two offices: the one that is called just that, then the one you have been in, then the one next door)
+      if (S.lanes && s) s = (s < 90 && rm.short && words(rm.short).join(' ') === ws.join(' ') ? 90 : s) + (S.p[pl].seen[rid] ? 20 : next[rid] ? 15 : seenRm ? 10 : far[rid] ? 5 : s < 100 ? -s : 0);
+      else if (s && seenRm) s += 20;
       else if (s && next[rid]) s += 10;
       else if (s && s < 100) s = 0;   // an unseen place farther off only by its full name
       if (s > bs) { bs = s; best = rid; }
