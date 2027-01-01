@@ -875,7 +875,7 @@
       var t = now();
       if (t - P.tickT > 350) {
         P.tickT = t;
-        if (prefs.haptic) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
+        if (prefs.haptic) { try { Cade.haptic(12); } catch (e) {} }
         if (prefs.sound) beep();
       }
     }
@@ -913,7 +913,7 @@
       if (!rd) { toast(sensorMode() ? 'Nothing to hold yet' : 'Nothing to hold', 'info', 1400); return; }
       P.held = rd;
       if (prefs.sub === 'cam' && armsMode()) { try { P.video.pause(); } catch (e) {} }
-      try { if (prefs.haptic && navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+      try { if (prefs.haptic) Cade.haptic(8); } catch (e) {}
     }
     P.badge.hidden = !P.held;
     P.root.classList.toggle('lv-held', !!P.held);
@@ -1241,7 +1241,7 @@
       prefs[k] = !!t.checked;
       savePrefs();
       if (k === 'sound' && prefs.sound) { audioCtx(); beep(); }
-      if (k === 'haptic' && prefs.haptic) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {} }
+      if (k === 'haptic' && prefs.haptic) { try { Cade.haptic(12); } catch (x) {} }
     }
   }
   function onKey(e) {

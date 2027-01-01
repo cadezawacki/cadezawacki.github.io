@@ -128,7 +128,7 @@
   var canVibrate = typeof navigator.vibrate === 'function';
   function buzz(st, kind) {
     if (!st.prefs.haptics || !canVibrate) return;
-    try { navigator.vibrate(kind === 'out' ? [25, 70, 25] : kind === 'hold' || kind === 'rest' ? 12 : 30); } catch (e) {}
+    try { Cade.haptic(kind === 'out' ? [25, 70, 25] : kind === 'hold' || kind === 'rest' ? 12 : 30); } catch (e) {}
   }
   function lockScreen(st) {
     if (!navigator.wakeLock || !navigator.wakeLock.request || st.lock || document.visibilityState !== 'visible') return;

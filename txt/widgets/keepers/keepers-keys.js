@@ -15,12 +15,12 @@
  *   input.value can be set as ever: the line shows it.
  *
  *   var k = __KeepersKeys.mount(container, { onHide(), haptics, next(text, at) })
- *        haptics: false for keys that aren't felt
+ *        haptics: false for keys that aren't felt; else how long a key's pulse is, in ms (Android; 40 if it isn't said)
  *        next: { letter: 0…1 }, how likely each is to come next: a touch between two keys goes to the likelier one
  *   k.target(line, { enter(), label, autoCap })   the line the keys type into (null: none);
  *                                         autoCap: a capital to start each sentence (chat)
  *   k.show(bool)                          show or hide the keys
- *   k.haptics(bool)                       keys that are felt, or not
+ *   k.haptics(false | ms)                 the same, later
  *   k.isTarget(input) → bool              the keys are there, and type into this
  *   k.destroy()
  *
@@ -141,7 +141,8 @@
     return { kb: false, h: 0, top: 0, low: m.app && short > 4 && short <= 120 ? Math.round(short) : 0 };
   }
 
-  // How a key can be felt here. 'buzz': the browser vibrates (Android), as the key goes down.
+  // How a key can be felt here. 'buzz': the browser vibrates (Android), as the key goes down. (So can a browser on a
+  // computer, as far as it knows: without a touch screen there is nothing to feel it with.)
   // 'tick': an iPhone's has no such call. It ticks when a finger lets go of a switch, and only
   // for the finger itself, never for a click made by a script (WebKit: CheckboxSwitch.cpp,
   // CheckboxInputType::willDispatchClick). So each key has a switch lying over it, unseen.
@@ -149,8 +150,9 @@
     win = win || root;
     var n = win && win.navigator, I = win && win.HTMLInputElement;
     if (!n) return '';
+    if (!(n.maxTouchPoints > 0)) return '';
     if (typeof n.vibrate === 'function') return 'buzz';
-    return I && 'switch' in I.prototype && n.maxTouchPoints > 0 ? 'tick' : '';
+    return I && 'switch' in I.prototype ? 'tick' : '';
   }
 
   // once what was just written is on the screen
@@ -247,7 +249,7 @@
   // ---------------------------------------------------------------- the keys
   function mount(box, opts) {
     opts = opts || {};
-    var how = feel(), felt = opts.haptics !== false, touched = 0;
+    var how = feel(), felt = opts.haptics !== false, ms = +opts.haptics || 40, owed = false, touched = 0;
     var doc = box.ownerDocument, layer = 'abc', shift = 0, T = { line: null, enter: null, label: 'Go', cap: false }, rep = null, held = {}, order = [];
     var wrap = doc.createElement('div');
     wrap.className = 'kpk';
@@ -294,6 +296,8 @@
     }
     function setLabel() { for (var i = 0; i < enters.length; i++) enters[i].textContent = T.label || 'Go'; }
     function setFelt() { wrap.classList.toggle('is-felt', felt); }
+    // false: not yet. A page may not vibrate before the first tap on it has ended.
+    function buzz() { try { return navigator.vibrate(ms) !== false; } catch (x) { return true; } }
     function isTick(t) { return !!(t && t.classList && t.classList.contains('kpk-tick')); }
     function measure() {
       measureRaf = 0;
@@ -398,7 +402,7 @@
       var h = held[e.pointerId] = { q: q, x: e.clientX, y: e.clientY, done: false, lead: null };
       order.push(h);
       touched = Date.now();
-      if (felt && how === 'buzz') { try { navigator.vibrate(10); } catch (x) { /* ignore */ } }
+      owed = felt && how === 'buzz' && !buzz();
       if (isChar(q)) showPop(q); else { lit(h, true); hidePop(true); }
       if (AT_ONCE[q.n]) { h.done = true; press(q.n); }
       if (q.n === 'bksp') {
@@ -429,6 +433,7 @@
       order.splice(order.indexOf(h), 1);
       clearTimeout(h.t);
       touched = Date.now();
+      if (owed && e.type === 'pointerup') { owed = false; buzz(); }
       lit(h, false);
       if (h.lead) wrap.classList.remove('is-lead');
       else if (h.q.n === 'hide') { if (e.type === 'pointerup') setTimeout(function () { press('hide'); }, 0); }   // the rest of the tap would land on what is under the keys, and a switch that is gone doesn't tick
@@ -468,7 +473,7 @@
       },
       line: function () { return T.line; },
       isTarget: function (input) { return !!input && !!T.line && T.line.input === input && !box.hidden; },
-      haptics: function (on) { felt = !!on; setFelt(); },
+      haptics: function (on) { felt = !!on; if (+on > 1) ms = +on; setFelt(); },
       // a keyboard of keys, beside the phone: what it types goes into the same line
       type: function (t) { insert(t); },
       show: function (on) {

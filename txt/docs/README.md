@@ -504,7 +504,7 @@ Full reference in `txt/docs/cade-api.md`. The essentials:
 - `Cade.mkPanel(id, title, innerHTML)` → draggable/closeable panel element (set
   `panel._onClose` for cleanup)
 - `Cade.showToast(message, type, durationMs)` — `type` ∈ `'info'|'success'|'error'`
-- `Cade.haptic(ms)` — vibrate on supported devices
+- `Cade.haptic(ms)` — vibrate on supported devices (never shorter than 20 ms: shorter isn't felt on many phones)
 - `Cade.escapeHtml(str)` — HTML-escape for safe innerHTML
 - `Cade.closeAllMenus()` — close any open header menus/dropdowns
 

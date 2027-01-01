@@ -2,13 +2,14 @@
  * Run with Playwright and Chromium installed:
  *
  *   node tools/keepers-stage/play.js              all of it
- *   node tools/keepers-stage/play.js page keys    only these: page, keys, leave, frame, again, desk
+ *   node tools/keepers-stage/play.js page keys    only these: page, keys, feel, leave, frame, again, desk
  *
  * Set CHROMIUM to use an existing Chromium binary.
  *   page   what comes of a command is in sight, from its first line on; "read on" turns whole pages; what one has
  *          scrolled to stays, whatever arrives meanwhile, and one's own next command goes on from the end
  *   keys   every letter of quick and of overlapping touches, in order; a wrong one put right by sliding; delete, by
  *          letters and by words; the caret, by a tap and by the space bar; and no key moves anything on the page
+ *   feel   on Android every key gives a pulse long enough to be felt, as strong as chosen in the settings, or none
  *   leave  no single touch leaves a story, nor two quick ones; the phone's own "back" asks as well
  *   frame  a window that an iPhone has left too low is filled all the same
  *   again  a story that was open when the phone put the app away is open again
@@ -22,6 +23,7 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '../..'), only = process.argv.slice(2);
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
+const ANDROID = 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1';
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -33,7 +35,7 @@ const ok = (c, m) => { n++; assert.ok(c, m); }, eq = (a, b, m) => { n++; assert.
 
 async function phone(browser, o) {
   o = o || {};
-  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: IPHONE });
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: o.android ? ANDROID : IPHONE });
   const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(15000);
   await page.addInitScript(([speed, home]) => {
@@ -124,6 +126,38 @@ const TESTS = {
     // a tap on the story with nothing more to read puts the keys away
     await p.tap(await p.key('hide')); await p.page.waitForTimeout(200); ok(!await p.at('.kpk-layer [data-k="q"]') && await p.at('.kp-line') && await p.at('.kp-nav [data-tab="map"]'), 'put away, the line stays as long as something is in it');
     await p.end('keys');
+  },
+  async feel(browser) {
+    const p = await phone(browser, { android: true, speed: 'instant' });
+    // what the phone is asked for; as in Chrome, nothing before the first touch has ended
+    await p.page.addInitScript(() => {
+      let may = false; window.__felt = []; addEventListener('pointerup', () => { may = true; }, true);
+      navigator.vibrate = n => { if (may) window.__felt.push(n); return may; };
+    });
+    const felt = async () => { await p.page.waitForTimeout(60); return p.page.evaluate(() => window.__felt.splice(0)); };
+    await p.go(); await p.story('meridian');
+    await p.page.evaluate(() => document.querySelector('.kp-dk-type').click()); await p.page.waitForTimeout(300);
+    const l = await p.key('l'); await p.T('touchStart', [l]); eq(await felt(), [], 'the very first touch: not yet'); await p.T('touchEnd', []); eq(await felt(), [40], 'but as it ends');
+    await p.T('touchStart', [await p.key('o')]); eq(await felt(), [40], 'from then on as the finger comes down'); await p.T('touchEnd', []); eq(await felt(), [], 'and only once');
+    await p.type('ok', 16); eq(await felt(), [40, 40], 'every key'); eq(await p.line(), 'look', 'and every letter is there');
+    const [a, b] = [await p.key('a'), await p.key('p')]; await p.T('touchStart', [[...a, 1]]); await p.T('touchStart', [[...a, 1], [...b, 2]]); await p.T('touchEnd', []); eq(await felt(), [40, 40], 'two thumbs at once: both');
+    await p.tap(await p.key('bksp')); await p.tap(await p.key('space')); eq(await felt(), [40, 40], 'and the other keys');
+    const set = async v => {
+      await p.page.evaluate(() => document.querySelector('.kp-top [data-a="menu"], .kp-top [data-a="more"]').click()); await p.page.waitForTimeout(250);
+      await p.page.evaluate(() => [...document.querySelectorAll('.kp-sheet button, .kp-menu button, .kp-pop button')].find(x => /^Settings/.test(x.textContent.trim())).click()); await p.page.waitForSelector('.kp-settings [data-k="feel"]');
+      const all = await p.page.evaluate(() => [...document.querySelectorAll('.kp-settings [data-k="feel"] button')].map(x => x.textContent + (x.className === 'is-on' ? '*' : ''))); await felt();
+      await p.page.evaluate(x => document.querySelector('.kp-settings [data-k="feel"] [data-v="' + x + '"]').click(), v); const now = await felt();
+      await p.page.evaluate(() => __cadeKeepers._closeSheet()); await p.page.waitForTimeout(300);
+      if (!await p.at('.kpk-layer [data-k="a"]')) { await p.page.evaluate(() => document.querySelector('.kp-dk-type').click()); await p.page.waitForTimeout(300); } await felt();
+      await p.tap(await p.key('a')); return [all.join(' '), now, await felt()];
+    };
+    eq(await set('light'), ['Off Light Medium* Strong', [20], [20]], 'light: felt as it is chosen, and at every key');
+    eq(await set('strong'), ['Off Light* Medium Strong', [65], [65]], 'strong');
+    eq(await set('off'), ['Off Light Medium Strong*', [], []], 'off');
+    eq(await set('on'), ['Off* Light Medium Strong', [40], [40]], 'and on again');
+    // the whole app's pulse: none too short to be felt, and the ticks of a dial apart
+    eq(await p.page.evaluate(() => { Cade.haptic(8); Cade.haptic(4); Cade.haptic(4); Cade.haptic(30); Cade.haptic([10, 40, 14]); Cade.haptic(); return window.__felt.splice(0); }), [22, 44, [24, 40, 28], 26], 'in every widget');
+    await p.end('feel');
   },
   async leave(browser) {
     for (const home of [false, true]) {
