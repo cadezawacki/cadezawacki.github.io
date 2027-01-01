@@ -665,7 +665,7 @@ ok(JSON.stringify(g3.state) === JSON.stringify(s.g.state), 'replaying in two bat
 (function () {
   var mine = {};
   npcs.forEach(function (id) { mine[id] = 1; String(STORY.npcs[id].name).toLowerCase().split(/\s+/).forEach(function (w) { if (w.length > 2 && w !== 'father') mine[w] = 1; }); });
-  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-(story|art)-[a-z]+\.js$/.test(f) && !/numbers/.test(f); }).forEach(function (f) {
+  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-(story|art)-[a-z]+\.js$/.test(f) && !/numbers|knell/.test(f); }).forEach(function (f) {   // in Ring for No One Living the people of this story come back
     var txt = fs.readFileSync(path.join(__dirname, f), 'utf8').toLowerCase();
     Object.keys(mine).forEach(function (n) { ok(!new RegExp('\\b' + n + '\\b').test(txt), 'name "' + n + '" is not used in ' + f); });
   });

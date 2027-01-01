@@ -5,6 +5,7 @@
  * host = {
  *   story, set,                 the story and its art set id
  *   me: 'A'|'B', them,          roles
+ *   lanes,                      everybody's, when there are more than two (['A', 'B', 'C'])
  *   art,                        window.__KeepersArt
  *   img,                        window.__KeepersImg (the pictures made for the stories; optional)
  *   state(),                    the engine state S (read only)
@@ -154,6 +155,12 @@
   // ------------------------------------------------------------------ mount
   function mount(container, host) {
     var story = host.story, set = host.set || story.id, me = host.me, them = host.them || (me === 'A' ? 'B' : 'A');
+    // of three or four: everybody but you is "them"
+    var LN = host.lanes || ['A', 'B'], MANY = LN.length > 2;
+    function theirs(by) { return MANY ? by !== me && LN.indexOf(by) >= 0 : by === them; }
+    function cls(by) { return LN.indexOf(by) > 0 ? by : 'A'; }
+    // who else plays: their names, for what is asked of them
+    function company(s) { var l = MANY ? (host.alone ? [] : LN.filter(function (x) { return x !== me && s.p && s.p[x] && s.p[x].joined; })) : !host.alone && s.p && s.p[them] && s.p[them].joined ? [them] : []; return !l.length ? '' : l.length > 1 ? 'the others' : nameOf(l[0]); }
     var A = host.art || root.__KeepersArt, I = host.img || (root && root.__KeepersImg) || null;
     var vkey = story.id + ':' + me;
     var view = VIEWS[vkey] || (VIEWS[vkey] = { z: 0, sx: 0, sy: 0, seen: null, sseen: null });
@@ -193,7 +200,7 @@
           '<div class="kpb-pins"></div>' +
           '<div class="kpb-tf" hidden aria-hidden="true">' + HANDLES.map(function (k) { return '<span class="kpb-h is-' + k + (k.length === 1 ? ' is-edge' : '') + '" data-h="' + k + '"></span>'; }).join('') + '</div>' +
           '<svg class="kpb-band" aria-hidden="true"></svg><div class="kpb-pad" hidden></div>' +
-          '<div class="kpb-empty" hidden>The clues you find are pinned here. Add your own notes and questions, tie strings between things that belong together, and draw on the board' + (host.shared === false ? '' : ' — your partner sees it all') + '.</div>' +
+          '<div class="kpb-empty" hidden>The clues you find are pinned here. Add your own notes and questions, tie strings between things that belong together, and draw on the board' + (host.shared === false ? '' : MANY ? ' — the others see it all' : ' — your partner sees it all') + '.</div>' +
         '</div></div>' +
         '<div class="kpb-banner" hidden role="status"></div>' +
         '<div class="kpb-penbar" hidden></div>' +
@@ -502,11 +509,11 @@
         keep[x.id] = 1;
         var g = V.strs[x.id];
         if (!g) {
-          g = V.strs[x.id] = { g: sv('g', { class: 'kpb-s is-' + (x.by === 'B' ? 'B' : 'A'), 'data-sid': x.id }), a: x.a, b: x.b, by: x.by };
+          g = V.strs[x.id] = { g: sv('g', { class: 'kpb-s is-' + cls(x.by), 'data-sid': x.id }), a: x.a, b: x.b, by: x.by };
           g.hit = g.g.appendChild(sv('path', { class: 'kpb-str-hit', 'data-sid': x.id }));
           g.vis = g.g.appendChild(sv('path', { class: 'kpb-str' }));
           ui.strs.appendChild(g.g);
-          if (x.by === them && !view.sseen[x.id]) g.g.classList.add('is-new');
+          if (theirs(x.by) && !view.sseen[x.id]) g.g.classList.add('is-new');
         }
         drawStr(g);
       });
@@ -544,12 +551,17 @@
     function chrome(s) {
       var col = colors(), nm = names(), ca = hexOk(col.A) ? col.A : '#2a9d8f', cb = hexOk(col.B) ? col.B : '#e05d5d';
       var duo = !!(s && s.p && s.p[them] && s.p[them].joined);
-      var sig = [ca, cb, nm.A, nm.B, V.tie ? 1 : 0, V.pen ? 1 : 0, touchUI, duo].join('\u0001');
+      var all = MANY ? LN.filter(function (x) { return s && s.p && s.p[x] && s.p[x].joined; }) : [];
+      var sig = [ca, cb, MANY ? all.map(function (x) { return x + nm[x]; }).join() : nm.A, nm.B, V.tie ? 1 : 0, V.pen ? 1 : 0, touchUI, duo].join('\u0001');
       if (sig !== V.asig) {
         V.asig = sig;
         el.style.setProperty('--kpb-cA', ca); el.style.setProperty('--kpb-cB', cb);
         el.style.setProperty('--kpb-me', me === 'A' ? ca : cb); el.style.setProperty('--kpb-them', me === 'A' ? cb : ca);
-        ui.legend.innerHTML = '<i class="is-' + me + '"></i>' + esc(nm[me] || '') + ' <span>(you)</span>' + (duo ? '<i class="is-' + them + '"></i>' + esc(nm[them] || '') : '');
+        if (MANY) {
+          LN.forEach(function (x) { if (hexOk(col[x])) el.style.setProperty('--kpb-c' + x, col[x]); });
+          el.style.setProperty('--kpb-me', 'var(--kpb-c' + me + ')'); el.style.setProperty('--kpb-them', 'var(--kp-accent)');
+        }
+        ui.legend.innerHTML = MANY ? all.map(function (x) { return '<i class="is-' + x + '"></i>' + esc(nm[x] || '') + '<span>' + (x === me ? ' (you)' : '') + '</span>'; }).join('') : '<i class="is-' + me + '"></i>' + esc(nm[me] || '') + ' <span>(you)</span>' + (duo ? '<i class="is-' + them + '"></i>' + esc(nm[them] || '') : '');
         ui.tip.textContent = V.pen ? 'Draw on the board. Two fingers scroll.' : V.tie ? 'Tap the card to tie the string to.' :
           touchUI ? 'Drag a pin onto a card to tie a string · hold a card to move it, resize it or for more · pinch to zoom' : 'Drag a pin onto a card to tie a string · right-click a card for more · hold one to resize it';
       }
@@ -557,15 +569,15 @@
       if (acc !== V.acc) {
         V.acc = acc;
         ui.accuse.hidden = !acc;
-        ui.accuse.innerHTML = acc ? '<button type="button" class="kp-btn is-commit" data-b="accuse">Make your accusation</button>' : '';
+        ui.accuse.innerHTML = acc ? '<button type="button" class="kp-btn is-commit" data-b="accuse">' + String((host.story.ui && host.story.ui.accuseButton) || 'Make your accusation').replace(/[<&]/g, '') + '</button>' : '';
       }
     }
 
     // ---------------------------------------------------------------- the partner's changes
     function partnerT(s, id) {
       var B = s.board, t = 0;
-      if (B.ed && B.ed[id] && B.ed[id][0] === them) t = +B.ed[id][1] || 0;
-      if (s.clues[id] && s.clues[id].by === them) t = Math.max(t, +s.clues[id].t || 0);
+      if (B.ed && B.ed[id] && theirs(B.ed[id][0])) t = +B.ed[id][1] || 0;
+      if (s.clues[id] && theirs(s.clues[id].by)) t = Math.max(t, +s.clues[id].t || 0);
       return t;
     }
     function shown() { return el.isConnected && el.offsetWidth > 0 && (typeof document.visibilityState !== 'string' || document.visibilityState !== 'hidden'); }
@@ -651,7 +663,7 @@
       if (kind === 'question') items.push(['ans', own('answer', 16), B.q[id].a ? 'Edit the answer' : 'Answer it']);
       if (isClue(kind) || kind === 'sketch') items.push(['open', own('open', 16), kind === 'person' ? 'About ' + titleOf(s, id) : 'Details']);
       if (isClue(kind) && tk && story.npcs[tk]) items.push(['show', icon('hand', 16), 'Show it to ' + story.npcs[tk].name]);
-      if (isClue(kind) && !host.alone && s.p && s.p[them] && s.p[them].joined) items.push(['look', icon('eye', 16), 'Ask ' + nameOf(them) + ' to look']);
+      if (isClue(kind) && company(s)) items.push(['look', icon('eye', 16), 'Ask ' + company(s) + ' to look']);
       items.push(['x', own(x ? 'restore' : 'cross', 16), x ? 'Restore' : kind === 'person' ? 'Cross out (ruled out)' : 'Cross out']);
       items.push(['tie', icon('string', 16), 'Tie string from here']);
       items.push(['size']);
@@ -900,7 +912,7 @@
       if (!kind) { closeDrawer(); return; }
       var tk = call(host.talkingTo), links = (B.strings || []).filter(function (x) { return x.a === id || x.b === id; });
       var pf = kind === 'person' && npcOf(id) ? call(host.profile, npcOf(id)) : null;
-      var sig = [id, host.faces ? host.faces() : '', B.x && B.x[id], tk, pf ? JSON.stringify(pf) : '', links.map(function (x) { return x.id; }).join(','), s.p && s.p[them] && s.p[them].joined, names()[me], names()[them], Object.keys(s.clues).length].join('\u0001');
+      var sig = [id, host.faces ? host.faces() : '', B.x && B.x[id], tk, pf ? JSON.stringify(pf) : '', links.map(function (x) { return x.id; }).join(','), company(s), names()[me], names()[them], Object.keys(s.clues).length].join('\u0001');
       if (!force && sig === V.dsig) return;
       V.dsig = sig;
       var body = ui.drawer.querySelector('.kpb-dr-body'), keep = body ? body.scrollTop : 0;
@@ -931,10 +943,10 @@
       if (x) html += '<p class="kpb-dr-x">' + own('cross', 14) + ' Crossed out by ' + esc(nameOf(x)) + '</p>';
       if (links.length) html += '<div class="kp-micro">Tied to</div><ul class="kpb-dr-list">' + links.map(function (l) {
         var o = l.a === id ? l.b : l.a;
-        return '<li><button type="button" data-go="' + esc(o) + '"><i class="kpb-dot is-str is-' + (l.by === 'B' ? 'B' : 'A') + '"></i>' + esc(short(titleOf(s, o), 44)) + '</button><button type="button" class="kpb-untie" data-untie="' + esc(l.id) + '" aria-label="Untie">' + own('cross', 14) + '</button></li>';
+        return '<li><button type="button" data-go="' + esc(o) + '"><i class="kpb-dot is-str is-' + cls(l.by) + '"></i>' + esc(short(titleOf(s, o), 44)) + '</button><button type="button" class="kpb-untie" data-untie="' + esc(l.id) + '" aria-label="Untie">' + own('cross', 14) + '</button></li>';
       }).join('') + '</ul>';
       if (isClue(kind) && tk && story.npcs[tk]) acts.push('<button type="button" class="kp-btn is-sm is-primary" data-d="show">' + icon('hand', 15) + ' Show it to ' + esc(story.npcs[tk].name) + '</button>');
-      if (isClue(kind) && !host.alone && s.p && s.p[them] && s.p[them].joined) acts.push('<button type="button" class="kp-btn is-sm" data-d="look">' + icon('eye', 15) + ' Ask ' + esc(nameOf(them)) + ' to look</button>');
+      if (isClue(kind) && company(s)) acts.push('<button type="button" class="kp-btn is-sm" data-d="look">' + icon('eye', 15) + ' Ask ' + esc(company(s)) + ' to look</button>');
       acts.push('<button type="button" class="kp-btn is-sm" data-d="tie">' + icon('string', 15) + ' Tie a string</button>');
       acts.push('<button type="button" class="kp-btn is-sm" data-d="x">' + own(x ? 'restore' : 'cross', 15) + (x ? ' Restore' : ' Cross out') + '</button>');
       if (kind === 'sketch') acts.push('<button type="button" class="kp-btn is-sm is-danger" data-d="del">' + icon('trash', 15) + ' Remove</button>');

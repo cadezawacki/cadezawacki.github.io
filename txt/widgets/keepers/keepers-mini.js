@@ -706,9 +706,9 @@
     ctx.done.hidden = true;
     ctx.done.setAttribute('role', 'status');
 
-    function call(name, a, b) {
+    function call(name, a, b, c) {
       if (typeof api[name] !== 'function') return undefined;
-      try { return api[name](a, b); } catch (e) { if (typeof console !== 'undefined') console.warn('[keepers-mini] api.' + name, e); }
+      try { return api[name](a, b, c); } catch (e) { if (typeof console !== 'undefined') console.warn('[keepers-mini] api.' + name, e); }
       return undefined;
     }
     ctx.call = call;
@@ -719,7 +719,7 @@
       return typeof api.note === 'function' || typeof api.tune === 'function';
     };
     ctx.note = function (n, d) {
-      if (ctx.soundOn() && typeof api.note === 'function') { call('note', n, d || 0.4); return true; }
+      if (ctx.soundOn() && typeof api.note === 'function') { call('note', n, d || 0.4, spec && spec.voice); return true; }
       return false;
     };
     ctx.tune = function (notes) {

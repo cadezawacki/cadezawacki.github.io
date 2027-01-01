@@ -27,6 +27,7 @@
   // ------------------------------------------------------------------ helpers
   const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
   const arr = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
+  const LANES = ['A', 'B', 'C', 'D'];          // the players a story can have (most have two)
   const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
   const words = (s) => String(s || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\- ]+/g, ' ').split(/\s+/).filter(Boolean);
   const listText = (xs) => (xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + (xs.length > 2 ? ',' : '') + ' and ' + xs[xs.length - 1]);
@@ -823,7 +824,7 @@
     v_wave(c) { return 'You wave. Your reflection waves back, a fraction late, you would swear.'; }
   }
   class Window extends Fixture {
-    inside(c) { if (this.txt(c, 'view')) return String(this.txt(c, 'view')); const t = c.W.weather(c.S).outside(c.W.daypart(c.S)); return 'Through ' + this.the + ': ' + t.charAt(0).toLowerCase() + t.slice(1); }
+    inside(c) { if (this.txt(c, 'view')) return String(this.txt(c, 'view')); const t = c.W.weather(c.S, c.me).outside(c.W.daypart(c.S)); return 'Through ' + this.the + ': ' + t.charAt(0).toLowerCase() + t.slice(1); }
     v_examine(c) { return /\b(under|behind)\b/.test(c.raw) ? super.v_examine(c) : this.describe(c) + ' ' + this.inside(c); }
     v_open(c) { return this.txt(c, 'opens') ? String(this.txt(c, 'opens')) : 'You try ' + this.the + '. Painted shut, a long time ago, by someone thorough.'; }
     v_close(c) { return cap(this.the) + ' ' + this.is + ' shut already.'; }
@@ -896,7 +897,7 @@
     v_dig(c) { return c.W.place(c.P.room).dig(c); }
     v_listen(c) { return c.W.place(c.P.room).ambient(c, 'listen'); }
     v_smell(c) { return this.o.role === 'air' ? c.W.place(c.P.room).ambient(c, 'smell') : super.v_smell(c); }
-    v_taste(c) { if (this.o.role !== 'air') return super.v_taste(c); const pl = c.W.place(c.P.room); return pl.open ? 'You open your mouth to the air. It tastes the way it smells: ' + c.W.weather(c.S).smell + '.' : 'You open your mouth to the air of the place. Dust, mostly, and whatever was last cooked here.'; }
+    v_taste(c) { if (this.o.role !== 'air') return super.v_taste(c); const pl = c.W.place(c.P.room); return pl.open ? 'You open your mouth to the air. It tastes the way it smells: ' + c.W.weather(c.S, c.me).smell + '.' : 'You open your mouth to the air of the place. Dust, mostly, and whatever was last cooked here.'; }
     v_sit(c) { return this.o.role === 'floor' ? 'You sit down on ' + this.the + ' for a moment. The case looks no different from down here.' : super.v_sit(c); }
     v_climb(c) { return this.o.role === 'wall' ? 'You look for a handhold on ' + this.the + ', and for a reason. You find neither.' : super.v_climb(c); }
     v_weigh(c) { return 'It bears your weight. Beyond that you would need an engineer.'; }
@@ -915,12 +916,12 @@
   }
   class Sky extends Part {
     describe(c) { return c.W.weatherText(c); }
-    v_feel(c) { return c.W.place(c.P.room).open ? 'You hold out a hand to the weather. ' + cap(c.W.weather(c.S).air) + '.' : 'There is a roof in the way.'; }
-    v_smell(c) { return c.W.place(c.P.room).open ? 'The air smells of ' + c.W.weather(c.S).smell + '.' : c.W.place(c.P.room).ambient(c, 'smell'); }
+    v_feel(c) { return c.W.place(c.P.room).open ? 'You hold out a hand to the weather. ' + cap(c.W.weather(c.S, c.me).air) + '.' : 'There is a roof in the way.'; }
+    v_smell(c) { return c.W.place(c.P.room).open ? 'The air smells of ' + c.W.weather(c.S, c.me).smell + '.' : c.W.place(c.P.room).ambient(c, 'smell'); }
     v_listen(c) { return c.W.place(c.P.room).ambient(c, 'listen'); }
-    v_taste(c) { const w = c.W.weather(c.S); return c.W.place(c.P.room).open && w.wet ? 'You put out your tongue. ' + (w.id === 'snow' || w.id === 'blizzard' ? 'A snowflake lands on it, and is gone.' : 'Rain. It tastes of sky.') : 'Nothing to taste.'; }
+    v_taste(c) { const w = c.W.weather(c.S, c.me); return c.W.place(c.P.room).open && w.wet ? 'You put out your tongue. ' + (w.id === 'snow' || w.id === 'blizzard' ? 'A snowflake lands on it, and is gone.' : 'Rain. It tastes of sky.') : 'Nothing to taste.'; }
     v_weigh(c) { return 'The sky weighs, they say, about a ton on every square foot of you. You have never noticed.'; }
-    v_count(c) { return c.W.daypart(c.S) === 'night' && c.W.weather(c.S).id === 'clear' ? 'You begin to count the stars, and reach forty before you lose your place.' : 'Nothing up there to count.'; }
+    v_count(c) { return c.W.daypart(c.S) === 'night' && c.W.weather(c.S, c.me).id === 'clear' ? 'You begin to count the stars, and reach forty before you lose your place.' : 'Nothing up there to count.'; }
     fixedWhy(c) { return 'People have tried.'; }
   }
   // The player's own hand (a story's `part: true` item): carried, never set down, and not a thing
@@ -1073,14 +1074,14 @@
       return out;
     }
     describePart(role, c) {
-      const w = this.W.weather(c.S);
+      const w = this.W.weather(c.S, c.me);
       if (role === 'floor') return this.open ? cap(this.groundWord) + ' underfoot' + (w.wet ? ', dark with wet.' : w.temp === 'freezing' ? ', hard with frost.' : '.') + ' It has been walked on by a great many people who are not here now.' : 'The floor: ' + this.groundWord + ', worn in a path from the door, the way every floor is.';
       if (role === 'wall') return 'The walls: ' + this.walls.name + ', and whatever the years have hung on it or knocked off it.';
       if (role === 'over') return this.under ? 'The roof is close overhead: ' + this.over.name + ', and the weight of whatever is above it.' : 'The ceiling: ' + this.over.name + ', with one long crack you find yourself following to the corner.';
       return this.open ? 'The air out here is ' + w.air + '. It smells of ' + w.smell + '.' : 'The air in here is still. It smells of ' + this.sml(c) + '.';
     }
     ambient(c, sense) {
-      const w = this.W.weather(c.S);
+      const w = this.W.weather(c.S, c.me);
       if (sense === 'smell') return this.open ? 'You breathe in: ' + this.sml(c) + ', and under that, ' + w.smell + '.' : 'You breathe in: ' + this.sml(c) + '.';
       if (this.open) return 'You stand still and listen: ' + this.snd(c) + '. Over it all, ' + w.sound + '.';
       return 'You stand still and listen: ' + this.snd(c) + '.' + (this.windows && (w.wet > 1 || w.wind > 1) ? ' From outside, ' + w.sound + '.' : '');
@@ -1522,7 +1523,8 @@
       this._add('w__me', { t: 'feat', cls: 'Body', name: 'yourself', proper: true, nouns: 'me, myself, self, yourself, you, hands, hand, pockets, pocket, coat, clothes, body', of: 'flesh', size: [50, 30, 170], kg: 70, room: all });
       this._add('w__sky', { t: 'feat', cls: 'Sky', name: 'sky', nouns: 'sky, weather, clouds, cloud, rain, wind, sun, moon, stars, snow, fog, mist, storm, heavens, outside', of: 'air', size: [9999, 9999, 9999], kg: 0, room: all });
       Object.keys(st.npcs).forEach((nid) => { this._people[nid] = new Person(this, nid, st.npcs[nid], (data.people || {})[nid], (data.traits || {})[nid]); this._topics(nid); });
-      this.eggs = EGGS.concat((data.eggs || []).map((e, i) => ['s' + i, e.re ? new RegExp('^(?:' + e.re + ')$') : new RegExp('^(?:' + arr(e.say).map((x) => words(x).join(' ')).join('|') + ')$'), e.text, e]));
+      // what a story has to say to it comes before what everybody says
+      this.eggs = (data.eggs || []).map((e, i) => ['s' + i, e.re ? new RegExp('^(?:' + e.re + ')$') : new RegExp('^(?:' + arr(e.say).map((x) => words(x).join(' ')).join('|') + ')$'), e.text, e]).concat(EGGS);
     }
 
     // --- building
@@ -1590,8 +1592,8 @@
       const st = this.story, out = new Set(), put = (e) => { words(e.name + ' ' + String(e.nouns || '').replace(/,/g, ' ')).forEach((w) => { out.add(w); out.add(singular(w)); }); };
       Object.keys(st.features).forEach((id) => { if (arr(st.features[id].room).indexOf(rid) >= 0) put(st.features[id]); });
       // a story's own item answers for its name here, and wherever you go if you set out with it
-      const start = this.src.startItems || {}, mine = arr(start.A).concat(arr(start.B));
-      Object.keys(st.items).forEach((id) => { const it = st.items[id]; if (it.at === 'room:' + rid || arr(this.src.rooms[rid].items).indexOf(id) >= 0 || (!it.w && (mine.indexOf(id) >= 0 || it.at === 'A' || it.at === 'B'))) put(it); });
+      const start = this.src.startItems || {}, mine = LANES.reduce((a, pl) => a.concat(arr(start[pl])), []);
+      Object.keys(st.items).forEach((id) => { const it = st.items[id]; if (it.at === 'room:' + rid || arr(this.src.rooms[rid].items).indexOf(id) >= 0 || (!it.w && (mine.indexOf(id) >= 0 || LANES.indexOf(it.at) >= 0))) put(it); });
       Object.keys(st.npcs).forEach((id) => put(st.npcs[id]));
       return out;
     }
@@ -1601,7 +1603,7 @@
         if (x == null || typeof x === 'function') return;
         if (typeof x === 'string') out.push(unmarked(x));
         else if (Array.isArray(x)) x.forEach(take);
-        else if (typeof x === 'object') { ['say', 'text', 'A', 'B', 'any'].forEach((k) => { if (x[k] != null) take(x[k]); }); }
+        else if (typeof x === 'object') { ['say', 'text'].concat(LANES, 'any').forEach((k) => { if (x[k] != null) take(x[k]); }); }
       };
       take(rm.desc); take(rm.extra);
       Object.keys(st.features || {}).forEach((id) => { const f = st.features[id]; if (arr(f.room).indexOf(rid) >= 0) take(f.desc); });
@@ -1883,6 +1885,7 @@
     mark(c, th) { const S = c.S; if (!th || th.plot) return; S.w.cur[c.me] = S.w.cur[c.me] || {}; if (!S.w.cur[c.me][th.id]) { S.w.cur[c.me][th.id] = 1; S.w.curN[c.me] = (S.w.curN[c.me] || 0) + 1; } }
     init(S) {
       S.w = { open: {}, worn: {}, lit: {}, moved: {}, stolen: {}, att: {}, attK: {}, attN: {}, deed: {}, owed: {}, left: {}, cur: { A: {}, B: {} }, curN: { A: 0, B: 0 }, eggs: { A: {}, B: {} }, kit: { A: {}, B: {} }, rev: {} };
+      (S.lanes || []).slice(2).forEach((pl) => { S.w.cur[pl] = {}; S.w.curN[pl] = 0; S.w.eggs[pl] = {}; S.w.kit[pl] = {}; });
     }
 
     // --- what the engine asks
@@ -2277,7 +2280,7 @@
           : v === 'weigh' ? 'Weigh what?' : v === 'measure' ? 'Measure what?' : v === 'taste' ? 'Taste what?' : v === 'count' ? 'Count what?'
           : v === 'throw' ? 'Throw what?' : v === 'cut' ? 'Cut what?' : v === 'burn' ? 'Burn what? On second thoughts, don’t.' : v === 'clean' ? 'You tidy yourself up a little. It will do.'
           : v === 'hide' ? 'You stand very still. It does not make you invisible, but it is restful.'
-          : v === 'point' ? 'You point at nothing in particular, with authority.' : v === 'blow' ? 'You blow out a long breath. ' + (this.weather(c.S).temp === 'freezing' ? 'It hangs in the air like a small ghost.' : 'It goes where breath goes.')
+          : v === 'point' ? 'You point at nothing in particular, with authority.' : v === 'blow' ? 'You blow out a long breath. ' + (this.weather(c.S, c.me).temp === 'freezing' ? 'It hangs in the air like a small ghost.' : 'It goes where breath goes.')
           : v === 'feed' ? 'Feed whom?' : v === 'pet' ? 'There is nothing here to pet. You feel this keenly.' : v === 'empty' ? 'Empty what?' : v === 'fill' ? 'Fill what?'
           : v === 'tie' ? 'Tie what?' : v === 'tear' ? 'Tear what?' : v === 'fold' ? 'You fold your arms. It makes you look as if you know something.' : v === 'squeeze' ? 'Squeeze what?'
           : v === 'lean' ? 'You lean on the nearest solid thing, and think.' : v === 'fix' ? 'Fix what?' : v === 'buy' ? 'Nothing here is for sale, or nothing you can afford.' : v === 'extinguish' ? 'Put out what?'
@@ -2307,7 +2310,7 @@
       const take = (x) => {
         if (typeof x === 'string') out.push(x);
         else if (Array.isArray(x)) x.forEach(take);
-        else if (x && typeof x === 'object' && ok(x.if)) ['say', 'text', 'A', 'B', 'any'].forEach((k) => { if (x[k] != null) take(x[k]); });
+        else if (x && typeof x === 'object' && ok(x.if)) ['say', 'text'].concat(S.lanes ? [pl] : ['A', 'B'], 'any').forEach((k) => { if (x[k] != null) take(x[k]); });
       };
       Object.keys(st.features).forEach((id) => { const f = st.features[id]; if (!f.w && arr(f.room).indexOf(rid) >= 0 && ok(f.if)) take(f.desc); });
       const now = (x) => (this.E.here ? this.E.here(S, st, rid, x) : unmarked(x));
@@ -2403,7 +2406,7 @@
       if (other) { c.tell(p.about(c, other)); return true; }
       if (/^(me|myself|us|you think of me|what you think of me)$/.test(q) || q === words(c.P.name).join(' ')) { p.learn(c.S, c.me); p.tell(c, 0); c.tell(p.name + ' looks you over. ' + LOOKED[p.level(c.S, c.me) + 2]); return true; }
       if (/^(you|yourself|him|himself|her|herself|them|themselves|your life|your work|your job)$/.test(q) && pick(c, p.d.self)) { c.tell(pick(c, p.d.self)); return true; }
-      if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S); c.tell(then(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '.', (pick(c, p.d.weather) || choose(p.id + w.id, ['@' + p.id + ': ' + w.label + '. It will do what it does.', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', '@' + p.id + ': There’s a lot of it about. There always is, here.'])))); return true; }
+      if (/^(weather|rain|wind|snow|storm|fog|sky|cold|heat)$/.test(q)) { const w = this.weather(c.S, c.me); c.tell(then(p.name + ' glances ' + (this.place(c.P.room).open ? 'up' : 'toward the outside') + '.', (pick(c, p.d.weather) || choose(p.id + w.id, ['@' + p.id + ': ' + w.label + '. It will do what it does.', 'On the subject of the weather ' + p.name + ' has the opinions everyone has, and gives them in full.', '@' + p.id + ': There’s a lot of it about. There always is, here.'])))); return true; }
       if (/^(time|hour|clock)$/.test(q)) { c.tell(p.name + ' tells you the time, near enough. ' + this.timeText(c, null)); return true; }
       // the places, people and doings of the story that everybody here knows of (the world file's lore)
       const lo = this.loreOf(ws);
@@ -2544,15 +2547,16 @@
       const h = +t.slice(0, 2);
       return h < 5 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : h < 20 ? 'dusk' : 'night';
     }
-    weather(S) {
-      const rules = arr(this.data.weather);
+    // (pl: whose sky; the players of a story may be far apart: weather: [{ is: 'snow', if: 'isA' }, …])
+    weather(S, pl) {
+      const rules = arr(this.data.weather), who = S.lanes ? { S: S, story: this.story, W: this, me: pl || 'A' } : null;
       let r = null;
-      for (let i = 0; i < rules.length; i++) { const x = typeof rules[i] === 'string' ? { is: rules[i] } : rules[i]; if (!x.if || this.E.cond(S, this.story, null, x.if)) { r = x; break; } }
+      for (let i = 0; i < rules.length; i++) { const x = typeof rules[i] === 'string' ? { is: rules[i] } : rules[i]; if (!x.if || this.E.cond(S, this.story, who, x.if)) { r = x; break; } }
       const id = (r && r.is) || 'overcast', k = id + ':' + rules.indexOf(r);
       return this._wx[k] || (this._wx[k] = new Weather(id, (this.cat.weathers || {})[id], r));
     }
     weatherText(c, asked) {
-      const w = this.weather(c.S), pl = this.place(c.P.room), part = this.daypart(c.S);
+      const w = this.weather(c.S, c.me), pl = this.place(c.P.room), part = this.daypart(c.S);
       let t = w.from(pl, part);
       if (pl.open) {
         t += ' The air is ' + w.air + '.';
@@ -2564,7 +2568,7 @@
       return t;
     }
     timeText(c, clock) {
-      const k = this.clock(c.S), part = this.daypart(c.S);
+      const k = this.clock(c.S, c.me), part = this.daypart(c.S);
       if (clock && clock.o.stopped) return cap(clock.the) + ' has stopped at ' + clock.o.stopped + '.';
       const watch = clock || c.tool('time') || this.clockHere(c);
       if (k.time && watch) return 'By ' + (watch.o.article === 'your' ? 'your ' + watch.name : watch.the) + ' it is ' + this.hourOn(c.S, watch, k.time) + (k.dateText ? ', ' + k.dateText : '') + '.';
@@ -2578,8 +2582,8 @@
       return (this.data.hours === 12 ? h % 12 || 12 : ('0' + h).slice(-2)) + ':' + mm;
     }
     // the hour: the story's own clock, or the world file's (`clock: '21:40'`, '21:40-21:58' to stop there, or one a chapter: { 1: '21:40' }), a minute a move
-    clock(S) {
-      const k = this.E.clock ? this.E.clock(S, this.story) : {};
+    clock(S, pl) {
+      const k = this.E.clock ? this.E.clock(S, this.story, pl) : {};
       if (k.time || !this.data.clock) return k;
       const d = this.data.clock, at = typeof d === 'string' ? d : d[S.ch] || d['*'], m = /^(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?$/.exec(at || '');
       if (!m) return k;
@@ -2618,14 +2622,15 @@
       const S = c.S, st = c.st, ws = words(phrase).filter((w) => !{ the: 1, a: 1, an: 1, my: 1 }[w]); if (!ws.length) return 'Find what?';
       const hit = (e) => [e.name].concat(csv(e.nouns)).some((nm) => { const n = words(nm); return ws.every((w) => n.indexOf(w) >= 0); });
       if (/^(me|myself|i)$/.test(ws.join(' '))) return 'You are in ' + st.rooms[c.P.room].name + '.';
-      if (S.p[c.them].joined && (ws.join(' ') === 'partner' || words(S.p[c.them].name).join(' ') === ws.join(' '))) return S.p[c.them].name + ' is ' + (S.p[c.them].room === c.P.room ? 'right here.' : 'in ' + st.rooms[S.p[c.them].room].name + '.');
+      const mates = (S.lanes || [c.them]).filter((x) => x !== c.me && S.p[x].joined), mate = mates.filter((x) => words(S.p[x].name).join(' ') === ws.join(' ') || (mates.length === 1 && ws.join(' ') === 'partner'))[0];
+      if (mate) return S.p[mate].name + ' is ' + (S.p[mate].room === c.P.room ? 'right here.' : 'in ' + st.rooms[S.p[mate].room].name + '.');
       const nid = Object.keys(st.npcs).filter((id) => hit(st.npcs[id]))[0];
       if (nid) { const r = this.E.npcRoom(S, st, nid), n = st.npcs[nid].name; return r === c.P.room ? n + ' is right here.' : r && c.P.seen[r] ? 'As far as you know, ' + n + ' is at ' + st.rooms[r].name + '.' : 'You don’t know where ' + n + ' is just now.'; }
-      const iid = Object.keys(st.items).filter((id) => S.items[id] != null && hit(st.items[id]) && (S.items[id] === c.me || S.items[id] === c.them || !st.items[id].w || S.w.moved[id] || S.items[id] === 'room:' + c.P.room))[0];
+      const iid = Object.keys(st.items).filter((id) => S.items[id] != null && hit(st.items[id]) && (!!S.p[S.items[id]] || !st.items[id].w || S.w.moved[id] || S.items[id] === 'room:' + c.P.room))[0];
       if (iid) {
         const at = String(S.items[iid]), nm = cap(this.thing(iid).the);
         if (at === c.me) return nm + ': you have it.';
-        if (at === c.them) return nm + ': ' + S.p[c.them].name + ' has it.';
+        if (S.p[at]) return nm + ': ' + S.p[at].name + ' has it.';
         if (at.indexOf('npc:') === 0) return nm + ': ' + st.npcs[at.slice(4)].name + ' has it.';
         if (at.indexOf('in:') === 0) return nm + ': in ' + this.thing(at.slice(3)).the + ', when last seen.';
         const r = at.slice(5); return r === c.P.room ? nm + ': right here.' : c.P.seen[r] ? nm + ': in ' + st.rooms[r].name + ', when last seen.' : 'You don’t know where that is.';
@@ -2728,10 +2733,11 @@
           ? [cap(list) + ' are where you left ' + (gp.xs.length > 1 ? 'them' : one.it) + where + '.', 'You left ' + list + ' here' + where + ', and here they still are.']
           : [cap(list) + ' ' + pose(one, false, one.id).replace('has been left', 'lies') + ' where you left ' + one.it + where + '.', cap(list) + ' is still where you put ' + one.it + ' down' + where + '.', 'You left ' + list + ' here' + where + ', and here ' + one.it + ' still is.']));
       });
-      if (theirsL.length) {
-        const list = listText(theirsL.map((t) => t.the)), many = plural(theirsL);
-        out.push(choose(theirsL[0].id + rid, [(partner || 'Your partner') + ' left ' + list + ' here.', cap(list) + ' ' + (many ? 'are' : 'is') + ' where ' + (partner || 'your partner') + ' put ' + (theirsL.length > 1 ? 'them' : theirsL[0].it) + ' down.']));
-      }
+      // (`partner`: their name; with several others, who it was by the seat: (lane) => name)
+      (typeof partner === 'function' ? groupBy(theirsL, (t) => left[t.id].pl) : theirsL.length ? [{ xs: theirsL }] : []).forEach((gp) => {
+        const xs = gp.xs, list = listText(xs.map((t) => t.the)), many = plural(xs), who = gp.k ? partner(gp.k) : partner;
+        out.push(choose(xs[0].id + rid, [(who || (gp.k ? 'Somebody' : 'Your partner')) + ' left ' + list + ' here.', cap(list) + ' ' + (many ? 'are' : 'is') + ' where ' + (who || (gp.k ? 'somebody' : 'your partner')) + ' put ' + (xs.length > 1 ? 'them' : xs[0].it) + ' down.']));
+      });
       // the rest, each by where it is; what the scene's own words already mention is left to them,
       // and what is out of the window or underfoot (a view, a puddle) to the window and the floor
       const rest = things.filter((t) => !left[t.id] && pt[t.id]);
@@ -2785,7 +2791,7 @@
     }
     // what the page shows
     view(S, pl) {
-      const st = this.story, P = S.p[pl], w = this.weather(S), place = this.place(P.room), people = {};
+      const st = this.story, P = S.p[pl], w = this.weather(S, pl), place = this.place(P.room), people = {};
       Object.keys(st.npcs).forEach((nid) => { if (this.E.npcRoom(S, st, nid) === P.room) { const p = this.person(nid), known = p.known(S, pl); people[nid] = { known: known, lvl: known ? p.level(S, pl) : null, word: known ? LEVELS[p.level(S, pl) + 2] : null }; } });
       return {
         weather: { id: w.id, label: w.label, temp: w.temp, wet: w.wet, wind: w.wind, part: this.daypart(S), open: place.open, under: place.under, text: w.from(place, this.daypart(S)) },

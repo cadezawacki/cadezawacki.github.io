@@ -1,0 +1,110 @@
+# Pictures that a story shows of another's, because it is set in the same rooms, among the same people:
+#   <story>/<kind>/<name> = <the other story>/<kind>/<name>            the same file, under a second name
+#   <story>/scenes/<room>-<variant> = <…> when <condition>             shown while the condition holds (see SCENES.txt)
+# A picture of its own, once there is one, takes the borrowed one's place by itself.
+
+# == knell: Hask from "The Vigil at Hask Mere", Fennick Rock from "The Light on Fennick Rock", Skarth from "The Three O’Clock Voice"
+knell/scenes/a_room = vigil/scenes/room-lamp
+knell/scenes/a_inn = vigil/scenes/inn-night
+knell/scenes/a_inn-morning = vigil/scenes/inn when ch=5
+knell/scenes/a_causeway = vigil/scenes/causeway-night
+knell/scenes/a_weir = vigil/scenes/weir-night
+knell/scenes/a_weir-open = vigil/scenes/weir-open when solved:weir
+knell/scenes/a_reeds = vigil/scenes/reeds-night
+knell/scenes/a_mere-back = vigil/scenes/mere-low when ch>=4
+knell/scenes/a_nave = vigil/scenes/nave
+knell/scenes/a_tower = vigil/scenes/tower-lamp
+knell/scenes/b_kitchen = beacon/scenes/kitchen
+knell/scenes/b_engine = beacon/scenes/engine
+knell/scenes/b_yard = beacon/scenes/yard
+knell/scenes/b_stair = beacon/scenes/stair-lamp
+knell/scenes/b_watch = beacon/scenes/watchroom
+knell/scenes/b_landing = beacon/scenes/landing-night
+knell/scenes/b_landing-morning = beacon/scenes/landing-dawn when ch=5
+knell/scenes/b_boathouse = beacon/scenes/boathouse-boat
+knell/scenes/b_gully = beacon/scenes/ledges
+knell/scenes/c_cottage = numbers/scenes/cottage-night
+knell/scenes/c_village-lit = numbers/scenes/village-night when ch>=3
+knell/scenes/c_halvard = numbers/scenes/halvard-night
+knell/scenes/c_light = numbers/scenes/light-night
+knell/scenes/c_chapel-dark = numbers/scenes/chapel-night when ch>=3
+knell/scenes/c_harbor = numbers/scenes/harbor-night
+knell/scenes/c_harbor-morning = numbers/scenes/harbor when ch=5
+knell/people/dorcas = vigil/people/dorcas
+knell/people/tansy = vigil/people/tansy
+knell/people/tobit = vigil/people/tobit
+knell/people/amos = beacon/people/amos
+knell/people/tova = numbers/people/tova
+knell/people/halvard = numbers/people/halvard
+knell/people/dagny = numbers/people/dagny
+knell/people/eskil = numbers/people/eskil
+knell/avatars/dorcas-graphic = vigil/avatars/dorcas-graphic
+knell/avatars/tansy-graphic = vigil/avatars/tansy-graphic
+knell/avatars/tobit-graphic = vigil/avatars/tobit-graphic
+knell/avatars/amos-graphic = beacon/avatars/amos-graphic
+knell/avatars/tova-graphic = numbers/avatars/tova-graphic
+knell/avatars/halvard-graphic = numbers/avatars/halvard-graphic
+knell/avatars/dagny-graphic = numbers/avatars/dagny-graphic
+knell/avatars/eskil-graphic = numbers/avatars/eskil-graphic
+knell/things/lantern = vigil/things/lantern
+knell/things/hagstone = vigil/things/tansy_charm
+knell/things/faculty = vigil/things/writ
+knell/things/pocketbook = beacon/things/amos_notebook
+knell/things/handlamp = beacon/things/hand_lamp
+knell/things/shed = vigil/things/shed
+knell/things/treble = vigil/things/underbell
+knell/things/pewheap = vigil/things/pews
+knell/things/eagle = vigil/things/w_nave_brass_eagle
+knell/things/countboard = vigil/things/ringboard
+knell/things/milestone = vigil/things/w_causeway_milestone
+knell/things/stationlog = beacon/things/logbook
+knell/things/tidetable = numbers/things/tidetable
+knell/things/manual = numbers/things/w_cottage_manuals
+knell/things/w_a_room_candle = vigil/things/w_hut_tallow_candle
+knell/things/w_a_room_washstand = vigil/things/w_room_washstand
+knell/things/w_a_room_jug = vigil/things/w_room_jug
+knell/things/w_a_room_basin = vigil/things/w_room_basin
+knell/things/w_a_room_bed = vigil/things/bed
+knell/things/w_a_room_painted_chest = vigil/things/w_room_blanket_chest
+knell/things/w_a_room_rush_chair = vigil/things/w_room_chair
+knell/things/w_a_inn_peat_fire = vigil/things/fire
+knell/things/w_a_inn_black_kettle = vigil/things/w_inn_kettle
+knell/things/w_a_inn_settles = vigil/things/w_inn_settles
+knell/things/w_a_inn_scrubbed_table = vigil/things/w_inn_scrubbed_table
+knell/things/w_a_inn_casks = vigil/things/w_inn_casks
+knell/things/w_a_inn_tally_slate = vigil/things/w_inn_tally_slate
+knell/things/w_a_inn_stair = vigil/things/w_inn_stair
+knell/things/w_a_causeway_reeds = vigil/things/w_causeway_reeds
+knell/things/w_a_causeway_posts = vigil/things/posts
+knell/things/w_a_weir_glaive = vigil/things/w_weir_eel_glaive
+knell/things/w_a_weir_tea_bottle = vigil/things/w_weir_stone_bottle
+knell/things/w_a_reeds_mooring_post = vigil/things/w_reeds_mooring_post
+knell/things/w_a_reeds_withy = vigil/things/withies
+knell/things/w_a_nave_candle_stand = vigil/things/w_nave_candle_stand
+knell/things/w_a_nave_fallen_slates = vigil/things/w_nave_fallen_slates
+knell/things/w_a_tower_bell_frame = vigil/things/w_tower_bell_cage
+knell/things/w_a_tower_jackdaws = vigil/things/w_tower_jackdaws
+knell/things/w_b_kitchen_kettle = numbers/things/w_light_kettle
+knell/things/w_b_kitchen_china_dog = beacon/things/w_kitchen_china_dog
+knell/things/w_b_engine_fog_engines = beacon/things/engine
+knell/things/w_b_engine_spares_chest = beacon/things/w_engine_spares_chest
+knell/things/w_b_engine_card = beacon/things/w_watchroom_cigarette_card
+knell/things/w_b_engine_cotton_waste = beacon/things/w_engine_cotton_waste
+knell/things/w_b_engine_magnifying_glass = beacon/things/w_watchroom_reading_glass
+knell/things/w_b_engine_thermos = numbers/things/w_dome_thermos
+knell/things/w_b_stair_sand_bucket = beacon/things/w_stair_fire_bucket
+knell/things/w_b_stair_sea_boots = beacon/things/w_stair_sea_boots
+knell/things/w_b_watch_stool = numbers/things/w_dome_stool
+knell/things/w_b_watch_station_pen = beacon/things/w_watchroom_board_pen
+knell/things/w_b_boathouse_glass_float = numbers/things/w_village_float
+knell/things/w_b_boathouse_whetstone = beacon/things/w_boathouse_whetstone
+knell/things/w_c_halvard_coffee_pot = numbers/things/w_weather_coffee_pot
+knell/things/w_c_halvard_crayon_tin = numbers/things/w_halvard_crayons
+knell/things/w_c_halvard_souwester = numbers/things/w_halvard_souwester
+knell/things/w_c_light_leifs_pipe = numbers/things/w_light_pipe
+knell/things/w_c_light_barometer = vigil/things/w_study_barometer
+knell/things/w_c_chapel_kitchen_chair = numbers/things/w_cottage_chair
+knell/things/w_c_street_clay_marble = numbers/things/w_harbor_marble
+knell/things/w_c_house_lamp = numbers/things/w_cottage_oil_lamp
+knell/things/w_c_house_rag_rug = vigil/things/w_room_rag_rug
+knell/pictures/w_a_room_sampler = vigil/pictures/w_room_sampler

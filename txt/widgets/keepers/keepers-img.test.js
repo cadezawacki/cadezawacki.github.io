@@ -47,6 +47,8 @@ ok(I.cover('ambry') === 'ambry/cover' && I.person('ambry', 'ida') === 'ambry/peo
   s = I.hands(Object.assign({}, d, { marks: 'roman' }), 0);
   var num = (s.match(/<path d="[^"]*" stroke-width="\.034" transform="translate\([^)]*\)"/g) || []).map(function (x) { return { strokes: (x.match(/M/g) || []).length, at: /translate\(([^)]*)\)/.exec(x)[1] }; });
   ok(num.map(function (x) { return x.strokes; }).join() === '4,1,2,3,2,1,2,3,4,3,2,3' && num[0].at === '0,-0.9' && num[3].at === '0.9,0' && num[6].at === '0,0.9' && num[9].at === '-0.9,0', 'the numbers from XII to XI, each in its place: ' + JSON.stringify(num.map(function (x) { return x.strokes; })));
+  s = I.hands(Object.assign({}, d, { marks: 'strokes', face: ['#aa8866', '#886644'] }), 0);
+  ok(s.indexOf('kp-dial-f') > 0 && s.indexOf('kp-dial-f') < s.indexOf('rotate(30)') && s.indexOf('rotate(330)') < s.indexOf('kp-dial-h') && /fill="url\(#(kpd\d+f)\)"/.test(s) && s.indexOf('<radialGradient id="' + /fill="url\(#(kpd\d+f)\)"/.exec(s)[1] + '"') > 0, 'painted hands are covered first, then come the marks and the hands');
   ok(!/<path[^>]*rotate/.test(I.hands(Object.assign({ marks: 'strokes' }, n), 0)), 'painted numbers need none');
   // on they go
   var g = { h: { style: {} }, m: { style: { display: 'none' } } }, svg = { querySelector: function (q) { return g[q.slice(-1)]; } };
@@ -330,6 +332,22 @@ chain.then(function () {
     I._reset({ files: { 'ambry/cover': 'ambry/cover.webp?aaaaaa01', 'ambry/people/ida': 'ambry/people/ida.webp?aaaaaa02' }, bytes: { 'ambry/cover': 'big', 'ambry/people/ida': -4 } }, '');
     G.caches = { open: function () { return Promise.resolve(cache); } };
     return I2.status('ambry').then(function (st) { ok(st.mb === 0, 'sizes that aren’t numbers count for nothing'); });
+  }).then(function () {
+    // two stories that show one picture, because the one is set in the other's rooms
+    var nave = 'https://h/X/img/vigil/scenes/nave.webp?dddddd01', anna = 'https://h/X/img/vigil/people/anna.webp?dddddd02', bell = 'https://h/X/img/knell/things/bell.webp?eeeeee01';
+    I._reset({ files: { 'vigil/scenes/nave': 'vigil/scenes/nave.webp?dddddd01', 'vigil/people/anna': 'vigil/people/anna.webp?dddddd02', 'knell/scenes/a_nave': 'vigil/scenes/nave.webp?dddddd01', 'knell/things/bell': 'knell/things/bell.webp?eeeeee01' },
+      bytes: { 'vigil/scenes/nave': 300000, 'vigil/people/anna': 100000, 'knell/scenes/a_nave': 300000, 'knell/things/bell': 100000 } }, 'X/');
+    box.clear(); G.fetch = function () { return Promise.resolve(Res('img')); };
+    return I2.get('knell').then(function (r) {
+      ok(r.total === 2 && r.have === 2 && box.has(nave) && box.has(bell) && !box.has(anna), 'a story fetches what it borrows as well: ' + JSON.stringify(r));
+      return I2.remove('knell');
+    }).then(function () {
+      ok(!box.has(nave) && !box.has(bell), 'taken off the device, it takes the borrowed picture along when nobody else needs it');
+      return I2.get('vigil').then(function () { return I2.get('knell'); }).then(function () { return I2.remove('knell'); });
+    }).then(function () {
+      ok(box.has(nave) && box.has(anna) && !box.has(bell), 'but leaves it to a story that is kept here itself');
+      return I2.status('vigil');
+    }).then(function (st) { ok(st.have === 2 && st.total === 2, 'which is still whole: ' + JSON.stringify(st)); return I2.remove('vigil'); }).then(function () { ok(!box.size, 'and nothing is left behind in the end'); });
   }).then(function () {
     // a network that takes its time: the copy kept here is used meanwhile, the list from the network when it comes
     var late = null, newer = JSON.parse(JSON.stringify(list));

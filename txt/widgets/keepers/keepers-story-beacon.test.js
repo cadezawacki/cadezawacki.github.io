@@ -118,7 +118,7 @@ ok(!/\b(blood|dead|corpse|murder|kill)/.test(SRC_LC), 'no gore');
 (function () {
   var mine = npcs.map(function (id) { return STORY.npcs[id].name; }).concat(['Merryn']).join(' ').toLowerCase().split(/\s+/)
     .filter(function (w) { return w.length > 2 && !/^(the|miss|mrs|mr|superintendent|coxswain)$/.test(w); });
-  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-story.*\.js$/.test(f) && !/\.test\.js$/.test(f) && f !== 'keepers-story-beacon.js'; }).forEach(function (f) {
+  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-story.*\.js$/.test(f) && !/\.test\.js$/.test(f) && f !== 'keepers-story-beacon.js' && !/-knell\.js$/.test(f); }).forEach(function (f) {   // in Ring for No One Living the people of this story come back
     var other, osrc = fs.readFileSync(path.join(__dirname, f), 'utf8').toLowerCase();
     mine.forEach(function (w) { ok(!new RegExp('\\b' + w + '\\b').test(osrc), 'name ' + w + ' not used in ' + f); });
     try { other = require('./' + f); } catch (e) { return; }
@@ -718,7 +718,7 @@ ok(JSON.stringify(w5.s.g.state) === JSON.stringify(s.g.state), 'the same command
   fs.readdirSync(__dirname).filter(function (f) { return /^keepers-art-.*\.js$/.test(f) && !/\.test\.js$/.test(f); }).forEach(function (f) {
     try { require('./' + f); } catch (e) { /* another story's art, still being written */ }
   });
-  Art.sets().filter(function (q) { return q !== 'beacon'; }).forEach(function (set) {
+  Art.sets().filter(function (q) { return q !== 'beacon' && q !== 'knell'; }).forEach(function (set) {
     var o = Art.setKeys(set) || { portraits: [], items: [] };
     Art.setKeys('beacon').portraits.forEach(function (k) { ok(o.portraits.indexOf(k) < 0, 'portrait id ' + k + ' unique (also in ' + set + ')'); });
     Art.setKeys('beacon').items.forEach(function (k) { ok(o.items.indexOf(k) < 0, 'item art id ' + k + ' unique (also in ' + set + ')'); });

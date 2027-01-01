@@ -4,7 +4,7 @@
  * Every person in every story must be here (it stops if one is missing or unknown).
  * The accent of each is the one the game already gives them (keepers-art*.js). */
 'use strict';
-var path = require('path'), fs = require('fs');
+var path = require('path'), fs = require('fs'), LENT = require('./borrowed.js');
 global.window = global;
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + '/';
 
@@ -137,6 +137,20 @@ var PEOPLE = [
     marguerite: ['#D9C3E2', 'her spangled bodice', 'A slight young woman of twenty-two, dark hair (solid ink) in a low knot with one curl loose at the temple, a plain shawl slipping off a spangled bodice (a few dots). Large, careful eyes.'],
     ignatius: ['#C7A98B', 'his apron', 'A lean, stooping man of sixty-one, cropped hair, round spectacles pushed up on his forehead, a stub of chalk behind his right ear, a collarless shirt under a long bibbed apron.'],
     plum: ['#B8C9BF', 'his vest', 'A small, round man of seventy in a flat cap (solid ink), bushy side whiskers, a buttoned vest, a pencil on a string round his neck, the two ears and closed eyes of a big sleeping cat at the bottom of the frame.']
+  }],
+  ['knell', {
+    garrow: ['#E9C77A', 'the brass scale hanging at his waistcoat', 'A round, comfortable man of fifty-five with a round, smooth face and short side whiskers (a few lines), a bowler hat, a buttoned waistcoat under a wide coat, a small hanging scale with a hook where a watch chain would be. A kind, measuring smile.'],
+    kit: ['#EC8E8E', 'his wound muffler', 'A boy of fourteen with a long face and ears that stick out, a flat cap askew on hair in wet points, a coat collar far too big for him, a muffler, one short cut drawn straight through his left eyebrow (on the right of the picture). Frightened eyes, looking to one side.'],
+    hale: ['#F0D67A', 'his sou’wester', 'A boatswain of fifty-seven with a long, clean-shaven, weathered face under a sou’wester tied under the chin, the collar of an oilskin coat, a scar drawn as one straight line through his left eyebrow (on the right of the picture). He looks past the viewer.'],
+    strake: ['#B9CFA6', 'his wound scarf', 'A thin man of forty-eight, wisps of hair round a bald crown, round spectacles pushed up on his forehead, a scarf wound twice over a cardigan, a round magnifying glass held up at the bottom of the frame. Eager and cold.'],
+    loam: ['#F3CF6B', 'the little account book in her breast pocket', 'A very neat, straight-backed woman of fifty-five, short hair cropped like a boy’s (a few strokes of gray), a plain coat buttoned to the neck with one breast pocket, a thin dark cord round her neck. Bright, exact eyes and the beginning of a smile. The same face as tansy-graphic.png of the vigil story, grown up.'],
+    krist: ['#B8C8DC', 'his thick knitted collar', 'A very old man of ninety-five, bald, with a long face full of lines and big ears that stick out, a thick knitted collar up to his chin, a scar drawn as one straight line through his left eyebrow (on the right of the picture). Eyes lowered, watching a flame. The same face as kit-graphic.png and hale-graphic.png, old.'],
+    oldtansy: ['#F3CF6B', 'the pencil behind her ear', 'A tiny old woman of ninety-three, white hair cropped short as a boy’s (a few loose strokes), wrinkles as a few short lines, a man’s jacket too big for her over the round neck of a nightgown, a pencil behind one ear. Very bright eyes. The same face as tansy-graphic.png of the vigil story, old.'],
+    r_thirteen: ['#E6A3A3', 'the striped grip of the bell rope', 'An emblem in place of a portrait: four plain round heads and shoulders in a row, seen from behind, under one bell rope that comes down in the middle with a thick striped grip on it.'],
+    r_kit: ['#EC8E8E', 'the muffler of the first', 'An emblem in place of a portrait: the same long face three times, overlapping like fanned cards: a boy in a flat cap and muffler, a man in a sou’wester, a bald old man; one short line through the left eyebrow of each.'],
+    r_her: ['#F3CF6B', 'the slate on her knees', 'An emblem in place of a portrait: a girl with chopped-off hair and a jacket too big for her, seen from the side, sitting with her knees drawn up and a slate on them, one wrist held up by a loop of rope from above.'],
+    r_bell: ['#A9CDB0', 'the bell', 'An emblem in place of a portrait: one church bell swung over to the side, its clapper showing, three short curved lines of sound on either side of it. No face, no rope, no hand.'],
+    r_us: ['#F5D98A', 'the three window panes', 'An emblem in place of a portrait: three small windows side by side, one with a pointed top, one round, one square, in each the plain outline of a head with one hand held to the ear, and one thin dashed line joining the three.']
   }]
 ];
 
@@ -171,7 +185,7 @@ out.push('- Draw the whole set at the same scale and line weight, so the portrai
 
 PEOPLE.forEach(function (st) {
   var id = st[0], S = require(D + (id === 'ambry' ? 'keepers-story.js' : 'keepers-story-' + id + '.js'));
-  var have = Object.keys(st[1]), want = Object.keys(S.npcs || {});
+  var have = Object.keys(st[1]), want = Object.keys(S.npcs || {}).filter(function (k) { return !LENT.paid(id + '/avatars/' + k + SUFFIX); });
   var missing = want.filter(function (k) { return have.indexOf(k) < 0; }), extra = have.filter(function (k) { return want.indexOf(k) < 0; });
   if (missing.length || extra.length) { console.error(id + ': missing ' + missing.join(', ') + '; not in the story ' + extra.join(', ')); process.exit(1); }
   out.push('');

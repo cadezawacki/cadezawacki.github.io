@@ -416,7 +416,7 @@ ok(E.lint(SOLO).length === 0, 'the solo story lints: ' + E.lint(SOLO).join('; ')
 ok(E.players(SOLO) === 1 && E.isSolo(SOLO), 'players 1 with no bot is solo');
 ok(!E.isSolo({ players: 1, bot: { rules: [{ cmd: 'look' }] } }), 'players 1 with a bot is not solo');
 ok(E.players({}) === 2 && !E.isSolo({}), 'stories are for two unless they say otherwise');
-ok(E.lint(Object.assign({}, SOLO, { players: 3 })).some(function (x) { return /players/.test(x); }), 'players must be 1 or 2');
+ok(E.lint(Object.assign({}, SOLO, { players: 5 })).some(function (x) { return /players/.test(x); }), 'players must be 1 to 4');
 ok(E.lint(Object.assign({}, SOLO, { holds: { door: { a: 'hall', b: 'study' } } })).some(function (x) { return /holds/.test(x); }), 'a solo story may not need two pairs of hands');
 var so = { g: new E.Game(SOLO, { mode: 'turns' }), n: 0 };
 so.ev = function (body) { var e = Object.assign({ by: 'A', n: ++this.n, t: 1000 + this.n }, body); this.g.add([e]); return this.g.results['A:' + e.n]; };

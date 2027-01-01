@@ -193,6 +193,7 @@
   //      between two that are not there (beyond the edge of the picture) is left out
   //   look: 'iron', 'cherry' (cut out of red wood), or 'shadow' (seen through the glass);  fat, long: how many times as wide and as long they are;
   //   marks: what to put on a dial that was painted bare: 'strokes', twelve of them, or 'roman', the numbers
+  //   face: [color in the middle, color at the edge] of a dial that was painted with hands, at another hour: it is painted over first
   var HAND = {
     h: 'M-.03 .16L-.036-.33Q-.12-.39-.09-.47Q-.06-.53 0-.66Q.06-.53 .09-.47Q.12-.39 .036-.33L.03 .16Z',
     m: 'M-.02 .2L-.032 0L-.024-.62Q-.054-.72 0-.97Q.054-.72 .024-.62L.032 0L.02 .2Q0 .23-.02 .2Z'
@@ -231,6 +232,7 @@
       for (var i = 0; i < 12; i++) marks += d.marks === 'roman' ? number(i) : '<path d="M0-1V-' + (i % 3 ? '.9' : '.82') + '" stroke-width="' + (i % 3 ? '.026' : '.05') + '" transform="rotate(' + i * 30 + ')"/>';
       marks = '<g fill="none" stroke="' + lk[0] + '" opacity=".78" transform="' + lay(d, 0, 1) + '">' + marks + '</g>';
     }
+    if (d.face && !d.n) marks = '<radialGradient id="' + id + 'f"><stop offset=".4" stop-color="' + d.face[0] + '"/><stop offset="1" stop-color="' + d.face[1] + '"/></radialGradient><circle class="kp-dial-f" r=".98" fill="url(#' + id + 'f)" transform="' + lay(d, 0, 1) + '"/>' + marks;
     return '<svg class="kp-dial" viewBox="' + b.map(n3).join(' ') + '" preserveAspectRatio="xMidYMid ' + (d.w === d.h || box ? 'meet' : 'slice') + '" aria-hidden="true" focusable="false">' +
       (lk[2] ? '<filter id="' + id + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.7"/></filter>' : '') + marks +
       '<g fill="' + lk[0] + '" opacity="' + lk[1] + '"' + (lk[2] ? ' filter="url(#' + id + ')"' : '') + '>' + one('h') + one('m') +
@@ -369,11 +371,19 @@
     return at.done;
   }
   function stop(story) { var at = jobs[story]; if (at) { delete jobs[story]; at.job.stop(); } }
-  // its own pictures go (not the covers, nor what the stories share)
+  // its own pictures go (not the covers, nor what the stories share; and one that two stories show, because
+  // the one is set in the other's rooms, stays while the other has more of its own here than that)
   function remove(story) {
     stop(story);
-    var dir = abs(base + 'img/'), keys = ownOf(story);
-    return store().then(function (c) { return Promise.all(keys.map(function (k) { return c['delete'](dir + files[k]); })); }).then(function () { /* done */ });
+    var dir = abs(base + 'img/'), mine = {}, other = {};
+    ownOf(story).forEach(function (k) { mine[files[k]] = 1; });
+    Object.keys(files).forEach(function (k) { var s = k.slice(0, k.indexOf('/')); if (s !== story && mine[files[k]]) (other[s] = other[s] || []).push(files[k]); });
+    return Promise.all([store(), names()]).then(function (r) {
+      Object.keys(other).forEach(function (s) {
+        if (ownOf(s).some(function (k) { return r[1][files[k]] && !mine[files[k]]; })) other[s].forEach(function (f) { delete mine[f]; });
+      });
+      return Promise.all(Object.keys(mine).map(function (f) { return r[0]['delete'](dir + f); }));
+    }).then(function () { /* done */ });
   }
   // the rest of a story's pictures, quietly, when it is opened with a connection to spare
   var soonDone = {};

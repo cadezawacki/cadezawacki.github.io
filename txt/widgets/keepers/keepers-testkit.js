@@ -4,11 +4,14 @@
  *   var s = new K.Session(STORY, t, { mode: 'free' });
  *   s.cmd('A', 'look'); s.walk('B', 'room_id'); s.go('A', 'room_id'); s.solve('A', 'puzzle_id');
  *   s.has('A', 'item'), s.flag('f'), s.clue('c'), s.room('A'), s.saw('A', /re/), s.last('A')
+ *   s.seat('A', 'B', 'C')                      // three or four players: these seats are taken (a join event each)
+ *   s.all('look')  s.each(function (pl) { … }) // … and something every one of them does
  *   K.dump(s, file)                           // the playthrough as event bodies, for the browser test
  * Set VERBOSE (-v on the command line) to print every exchange. */
 'use strict';
 var E = require('./keepers-engine.js');
 var VERBOSE = process.argv.indexOf('-v') >= 0;
+var NAMES = { A: 'Ann', B: 'Ben', C: 'Cleo', D: 'Dan' };
 
 function tester() {
   var t = { failures: 0, checks: 0 };
@@ -23,10 +26,16 @@ function tester() {
 function Session(story, t, opts) {
   this.story = story; this.t0 = t;
   this.g = new E.Game(story, Object.assign({ debug: true }, opts || {}));
-  this.n = { A: 0, B: 0 };
+  this.n = {}; this.lanes = {};
   this.t = 1000;
-  this.lanes = { A: [], B: [] };
+  var self = this; this.seats = E.lanes(story);
+  this.seats.forEach(function (pl) { self.n[pl] = 0; self.lanes[pl] = []; });
 }
+Session.prototype.seat = function () {
+  var self = this, list = arguments.length ? [].slice.call(arguments) : this.seats;
+  list.forEach(function (pl) { self.t0.ok(self.ev(pl, { type: 'join', name: NAMES[pl] }), pl + ' could not sit down'); });
+};
+Session.prototype.each = function (fn) { this.seats.forEach(fn); };
 Session.prototype.ev = function (pl, body, at) {
   var e = Object.assign({ by: pl, n: ++this.n[pl], t: at != null ? at : (this.t += 10) }, body);
   this.lanes[pl].push(e);
@@ -75,7 +84,12 @@ Session.prototype.go = function (pl, roomId) {
 Session.prototype.has = function (pl, item) { return this.g.state.items[item] === pl; };
 Session.prototype.flag = function (f) { return !!this.g.state.flags[f]; };
 Session.prototype.clue = function (c) { return !!this.g.state.clues[c]; };
-Session.prototype.all = function () { return this.lanes.A.concat(this.lanes.B); };
+// every event so far; with a command, everyone who is in the game types it
+Session.prototype.all = function (text) {
+  var self = this;
+  if (text != null) { this.seats.forEach(function (pl) { if (self.g.state.p[pl].joined) self.cmd(pl, text); }); return; }
+  return Object.keys(this.lanes).reduce(function (a, pl) { return a.concat(self.lanes[pl]); }, []);
+};
 
 
 function dump(s, file) {

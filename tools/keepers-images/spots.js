@@ -21,7 +21,7 @@ var fs = require('fs'), path = require('path');
 var ROOT = path.join(__dirname, '..', '..'), K = path.join(ROOT, 'txt', 'widgets', 'keepers'), DIR = path.join(__dirname, 'spots');
 var E = require(path.join(K, 'keepers-engine.js'));
 var INDEX = Object.keys(require(path.join(K, 'img', 'index.json')).files);
-var STORIES = ['practice', 'ambry', 'linden', 'aurelia', 'vigil', 'deadair', 'beacon', 'numbers', 'likeness', 'longquiet', 'meridian', 'nutshell', 'vanishing'];
+var STORIES = ['practice', 'ambry', 'linden', 'aurelia', 'vigil', 'deadair', 'beacon', 'numbers', 'likeness', 'longquiet', 'meridian', 'nutshell', 'vanishing', 'knell'];
 
 // the text a thing has before anything about the story's progress
 function text(v) {

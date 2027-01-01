@@ -128,6 +128,48 @@ function until(fn, ms, what) {
   await until(function () { return A.gone && B.gone; }, 3000, 'tomb');
   ok(A.gone.why === 'cancelled', 'cancel reaches both');
   A.s.close(); B.s.close();
+
+  // ---- three seats, one link: who sits where, two seats on one device, a seat whose player has gone
+  var tri = { id: 'tri', title: 'Tri', players: 3, start: { A: 'r', B: 'r', C: 'r' }, rooms: { r: { name: 'R', desc: 'R.', exits: {} } }, items: {}, features: {}, npcs: {}, clues: {}, puzzles: {}, chapters: [{ title: 'One' }],
+    seats: { A: { name: 'One', role: 'a', line: 'a' }, B: { name: 'Two', role: 'b', line: 'b' }, C: { name: 'Three', role: 'c', line: 'c' } } };
+  var tg = N.newGame({ db: 'local', mode: 'free', story: 'tri' });
+  await N.createNode(tg);
+  function guest(who, mine, st2) {
+    var game = new E.Game(tri, { debug: true }), P = { game: game, pres: {}, seats: null };
+    P.s = N.connect({ db: 'local', id: tg.id, key: tg.key, lanes: E.lanes(tri), mine: mine, who: who, store: st2 || N.memStore(null),
+      onEvents: function (evs) { game.add(evs); }, onPresence: function (p, lane) { P.pres[lane] = p; }, onSeats: function (v) { P.seats = v; } });
+    return P;
+  }
+  var g1 = guest('w1', []), g2 = guest('w2', []), g3 = guest('w3', []);
+  await g1.s.start(); await g2.s.start(); await g3.s.start();
+  ok(g1.s.push({ type: 'chat', text: 'x' }) === null, 'without a seat nothing is said');
+  ok(await g1.s.claim('A') === true && await g2.s.claim('A') === false && await g2.s.claim('B') === true, 'a seat is taken once');
+  ok(await g1.s.claim('A') === true && await g1.s.claim('E') === null, 'claiming one’s own again is fine, and no other lane exists');
+  g1.s.sit(['A']); g2.s.sit(['B']);
+  await until(function () { return g3.seats && g3.seats.A && g3.seats.B && g3.pres.A && g3.pres.A.on && g3.pres.B && g3.pres.B.on; }, 4000, 'the third sees who sits where');
+  ok(!g3.seats.C, 'and which seat is free');
+  g1.s.push({ type: 'join', name: 'Ann' }); g2.s.push({ type: 'join', name: 'Ben' });
+  ok(await g3.s.claim('C') && (g3.s.sit(['C']), g3.s.push({ type: 'join', name: 'Cleo' })), 'the third sits down');
+  await until(function () { return g1.game.g, g1.game.state.p.C.joined && g2.game.state.p.C.joined && g3.game.state.p.A.joined; }, 3000, 'all three are in');
+  ok(JSON.stringify(g1.game.state) === JSON.stringify(g3.game.state), 'three devices, one game');
+  await until(function () { return g1.pres.C && g1.pres.C.on && g2.pres.C && g2.pres.C.on; }, 4000, 'presence of the third');
+  g3.s.close();
+  await until(function () { return g1.pres.C && !g1.pres.C.on; }, 4000, 'the third has gone');
+  ok(await g1.s.claim('C') === false && await g1.s.claim('C', true) === true, 'their seat can be taken over, if one means to');
+  g1.s.sit(['A', 'C']);
+  ok(g1.s.mine.join('') === 'AC' && g1.s.push({ type: 'join', name: 'Cleo', co: 'A' }, 'C').by === 'C' && g1.s.push({ type: 'chat', text: 'from the first' }).by === 'A' && g1.s.push({ type: 'chat', text: 'no' }, 'B') === null, 'one device with two seats writes in both, and in no other');
+  await until(function () { return g2.game.state.p.C.co === 'A' && g2.pres.C && g2.pres.C.on; }, 4000, 'the other sees it');
+  ok(g2.seats.C.w === 'w1', 'and whose seat it is now');
+  // a fourth device of somebody who lost theirs: the cache of all three lanes
+  var st4 = N.memStore(null), g4 = guest('w2', ['B'], st4);
+  await g4.s.start();
+  await until(function () { return g4.game.events.length === g1.game.events.length; }, 4000, 'another device of the second catches up');
+  ok(await g4.s.claim('B') === true, 'the same word opens the same seat'); await g4.s.flush(); g4.s.close();
+  mem['cade-keepers-local-offline'] = '1';
+  var g5 = guest('w2', ['B'], st4); await g5.s.start();
+  ok(g5.game.events.length === g1.game.events.length && await g5.s.claim('B') === null, 'the cache holds all lanes; without a connection no seat is claimed');
+  delete mem['cade-keepers-local-offline'];
+  g5.s.close(); g1.s.close(); g2.s.close();
   console.log('keepers-net: ok — ' + checks + ' checks');
   process.exit(0);
 })().catch(function (e) { console.error('FAIL:', e && e.stack || e); process.exit(1); });

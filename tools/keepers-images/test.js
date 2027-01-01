@@ -3,6 +3,7 @@
  *   - IMAGES.txt, AVATARS.txt, WORLD.txt and FIXTURES.txt are what list.js, avatars.js, world.js and fixtures.js write today
  *   - no two pictures share a file name, even in different folders
  *   - SCENES.txt: a picture for every room of every story, and every variant’s condition is real
+ *   - BORROWED.txt: what a story shows of another's is there, and nobody is asked to paint it again
  *   - STATES.txt: every thing that looks different later is one of the lists’, and every condition is real
  *   - MOMENTS.txt: a picture for every chapter and every ending of every story, under its title
  *   - the clocks whose hands the game puts on (story.dials): every dial is in a picture there is, and measured in it
@@ -10,6 +11,7 @@
  *     view of one (<name>_single, _inside, _empty …), and every view the world asks for is one build.py takes */
 'use strict';
 var fs = require('fs'), path = require('path'), cp = require('child_process');
+var LENT = require('./borrowed.js');
 var HERE = __dirname, IMG = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'img');
 var n = 0, bad = 0;
 function ok(c, m) { n++; if (!c) { bad++; console.log('FAIL: ' + m); } }
@@ -26,18 +28,22 @@ var names = [], listed = {};
   listed[f].forEach(function (k) { names.push(k); });
 });
 ok(names.length === new Set(names).size, 'every name is listed once');
+// (what a story borrows is on no list to be painted: it goes by its second name all the same)
+var lent = Object.keys(LENT.all).filter(function (k) { return LENT.paid(k) && !/\/scenes\//.test(k); }), second = lent.filter(function (k) { return names.indexOf(k) < 0; });
+ok(lent.every(function (k) { return ['IMAGES.txt', 'AVATARS.txt', 'WORLD.txt'].every(function (f) { return listed[f].indexOf(k) < 0; }); }), 'what is borrowed is not asked for');
 // everybody in every story twice (painted, and in the game's own line), and every story's things and cover
 var IDS = listed['IMAGES.txt'].filter(function (k) { return /^[a-z]+\/cover$/.test(k); }).map(function (k) { return k.split('/')[0]; });
 var per = IDS.map(function (id) { var S = require(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-story' + (id === 'ambry' ? '' : '-' + id) + '.js')); return { id: id, people: Object.keys(S.npcs || {}).map(function (k) { return id + '/people/' + k; }), things: Object.keys(S.items || {}).map(function (k) { return id + '/things/' + k; }) }; });
-var want = [].concat.apply([], per.map(function (x) { return x.people.concat(x.things); })), lost = want.filter(function (k) { return listed['IMAGES.txt'].indexOf(k) < 0; });
+var want = [].concat.apply([], per.map(function (x) { return x.people.concat(x.things); })), lost = want.filter(function (k) { return listed['IMAGES.txt'].indexOf(k) < 0 && !LENT.paid(k); });
 ok(IDS.length >= 9 && !lost.length, 'IMAGES.txt has every person and thing of its ' + IDS.length + ' stories: ' + lost.join(', '));
-ok(listed['AVATARS.txt'].length === per.reduce(function (n, x) { return n + x.people.length; }, 1), 'AVATARS.txt has everybody, and the stranger: ' + listed['AVATARS.txt'].length);
+ok(listed['AVATARS.txt'].length === per.reduce(function (n, x) { return n + x.people.filter(function (k) { return !LENT.paid(k.replace('/people/', '/avatars/') + '-graphic'); }).length; }, 1), 'AVATARS.txt has everybody, and the stranger: ' + listed['AVATARS.txt'].length);
 // the partner a story plays for you is drawn or painted under the name the story gives (S.bot.face)
 per.forEach(function (x) { var S = require(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-story' + (x.id === 'ambry' ? '' : '-' + x.id) + '.js')); if (S.bot && S.bot.face) ok(listed['IMAGES.txt'].indexOf(x.id + '/people/' + S.bot.face) >= 0, x.id + '/people/' + S.bot.face + ' is listed'); });
 ok(listed['WORLD.txt'].length > 600 && listed['WORLD.txt'].every(function (k) { return /^[a-z]+\/(things|pictures)\/w_[a-z0-9_]+$/.test(k); }), 'and every thing the open world adds: ' + listed['WORLD.txt'].length);
 var avatarBase = names.filter(function (k) { return /\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
 var others = names.filter(function (k) { return !/\/avatars\//.test(k); }).map(function (k) { return k.split('/').pop(); });
 ok(avatarBase.every(function (b) { return /-graphic$/.test(b) && others.indexOf(b) < 0; }), 'graphic portraits never share a file name with a painted picture');
+second.forEach(function (k) { names.push(k); });
 
 // every word of a condition is one the game knows, about something the story has (src: its code)
 function realCond(st, src, when, at) {
@@ -169,7 +175,7 @@ ok(names.length === new Set(names).size, 'no room picture shares a name with ano
       ok(names.indexOf(id + '/' + k) >= 0 && !!have[id + '/' + k], at + ' is in a picture there is');
       if (typeof d === 'string') { ok(d !== k && !!D.at[d] && typeof D.at[d] === 'object' && k.indexOf(d + '-') === 0, at + ' is as in ' + d + ', which is measured, and is the same place'); return; }
       ok(d.w === (big ? 960 : 480) && d.h === (big ? 640 : 480), at + ': the picture’s own size');
-      ok(pt(d.c) && Object.keys(d).every(function (x) { return ['w', 'h', 'c', 'up', 'side', 'n', 'look', 'fat', 'long', 'marks'].indexOf(x) >= 0; }) && /^(iron|cherry|shadow)$/.test(d.look) && [undefined, 'strokes', 'roman'].indexOf(d.marks) >= 0, at + ' says what it may');
+      ok(pt(d.c) && Object.keys(d).every(function (x) { return ['w', 'h', 'c', 'up', 'side', 'n', 'look', 'fat', 'long', 'marks', 'face'].indexOf(x) >= 0; }) && (!d.face || (d.face.length === 2 && d.face.every(function (x) { return /^#[0-9a-f]{6}$/.test(x); }) && !!d.marks && !d.n)) && /^(iron|cherry|shadow)$/.test(d.look) && [undefined, 'strokes', 'roman'].indexOf(d.marks) >= 0, at + ' says what it may');
       if (d.n) {
         ok(!d.up && !d.side && !d.marks && Object.keys(d.n).length > 1 && Object.keys(d.n).every(function (x) { return +x >= 1 && +x <= 12 && pt(d.n[x]) && d.n[x][0] > 0 && d.n[x][0] < d.w && d.n[x][1] > 0 && d.n[x][1] < d.h; }), at + ': its numbers are in the picture');
         // round they go, one way
@@ -217,7 +223,7 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
 // a thing that came only in other views stands in one of them: its own view, never a look into or
 // out of it, and its bytes are counted once (under the view)
 (function () {
-  var stood = Object.keys(idx.files || {}).filter(function (k) { return idx.files[k].indexOf(k + '.') !== 0; });
+  var stood = Object.keys(idx.files || {}).filter(function (k) { return idx.files[k].indexOf(k + '.') !== 0 && !(LENT.all[k] && idx.files[k] === idx.files[LENT.all[k]]); });
   stood.forEach(function (k) {
     var f = idx.files[k].split('?')[0].replace(/\.webp$/, ''), v = f.slice(k.length + 1);
     ok(f.indexOf(k + '_') === 0 && /\/things\//.test(k) && /^(full|closed|free|folded|capped|upright|open|unfolded|partial|blank|single)$/.test(v) && idx.files[f] === idx.files[k] && !(k in (idx.bytes || {})),
@@ -225,6 +231,23 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   });
   ok(stood.length > 40, 'the things with only other views stand in one: ' + stood.length);
 })();
+// BORROWED.txt: the other story has the picture, both names lead to one file, and a scene keeps its condition
+(function () {
+  var src = fs.readFileSync(path.join(HERE, 'BORROWED.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }), seen = {};
+  src.forEach(function (l) {
+    var m = /^(([a-z]+)\/([a-z]+)\/[a-z0-9_-]+) = (([a-z]+)\/([a-z]+)\/[a-z0-9_-]+)(?: when (.+))?$/.exec(l);
+    ok(!!m && m[2] !== m[5] && m[3] === m[6], 'BORROWED.txt: a line is "<story>/<kind>/<name> = <another story>/<the same kind>/<name> [when <condition>]": ' + l);
+    if (!m) return;
+    ok(!seen[m[1]], m[1] + ': borrowed once'); seen[m[1]] = 1;
+    ok(!!idx.files[m[4]] && !LENT.all[m[4]], m[1] + ': ' + m[4] + ' is a picture there is, and that story’s own');
+    ok(!!idx.files[m[1]], m[1] + ' is in the game’s list (python3 tools/keepers-images/build.py --index)');
+    var own = idx.files[m[1]] && idx.files[m[1]].indexOf(m[1] + '.') === 0;
+    ok(own || idx.files[m[1]] === idx.files[m[4]], m[1] + ' is the same file as ' + m[4]);
+    if (m[7] && !own) ok((idx.when || {})[m[1]] === m[7], m[1] + ' has its condition: ' + m[7]);
+  });
+  ok(src.length > 30, 'pictures shown in two stories: ' + src.length);
+})();
+
 // the world gives a picture its states by these words (keepers-world.js looks and show, Light, Portions, forms)
 (function () {
   var src = fs.readFileSync(path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'keepers-world.js'), 'utf8'), used = {};
@@ -255,7 +278,7 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   t = B.block([], all);
   ok(ask(t).sort().join() === due.slice().sort().join(), 'block.js --all asks for the same');
   var again = got.changed.split('\n').filter(function (l) { return /\.png — /.test(l); });
-  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
+  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png(?: \(open \S+\.png\))?, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
   ok(ask(B.block(['nutshell'], all)).every(function (k) { return k.indexOf('nutshell/') === 0; }) && ask(B.block(['nutshell'], all)).length === due.filter(function (k) { return k.indexOf('nutshell/') === 0; }).length, 'block.js: one story alone');
   // SKETCH.txt: the changed rooms the game draws itself until then
   var sk = fs.readFileSync(path.join(HERE, 'SKETCH.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; });

@@ -7,9 +7,13 @@ function eq(a, b, m) { ok(JSON.stringify(a) === JSON.stringify(b), (m || '') + '
 // ---------------------------------------------------------------- the shelf
 eq(Lb.short('About 4–6 hours'), '4–6 h'); eq(Lb.short('About 10 minutes'), '10 min'); eq(Lb.short('A whole night'), 'A whole night');
 eq(Lb.fits({ players: 1 }), 'one'); eq(Lb.fits({ players: 2 }), 'two'); eq(Lb.fits({ players: 1, cpu: true }), 'one'); ok(/one/.test(Lb.fits({ players: 2, cpu: true })), 'a CPU partner will do for one');
+eq(Lb.fits({ players: 3 }), 'more'); eq(Lb.fits({ players: 4, both: true }), 'more', 'three or four have a part of the shelf');
 var shelf = [{ id: 'practice', players: 2, cpu: true }, { id: 'pair', players: 2 }, { id: 'old', players: 1 }, { id: 'pair2', players: 2, isNew: true }, { id: 'fresh', players: 1, isNew: true }, { id: 'old2', players: 1 }];
 eq(Lb.order(shelf).map(function (x) { return x.id; }), ['fresh', 'old', 'old2', 'pair2', 'pair', 'practice'], 'one-player stories first, new ones before the rest, practice last');
 eq(shelf[0].id, 'practice', 'the list itself stays as it was');
+var crowd = shelf.concat([{ id: 'three', players: 3 }, { id: 'four', players: 4, isNew: true }]);
+eq(Lb.order(crowd).map(function (x) { return x.id; }), ['four', 'fresh', 'old', 'old2', 'pair2', 'pair', 'three', 'practice'], 'a new one for three or four comes first, an old one after those for two');
+ok(Lb.first([], Lb.order(crowd), false).story.id === 'fresh', 'but is never proposed to somebody alone');
 eq(Lb.first([], shelf, true), { practice: true }, 'somebody new starts with the practice case');
 eq(Lb.first([], Lb.order(shelf), false).story.id, 'fresh', 'who has put that aside gets the first story');
 eq(Lb.first([{ s: 'old', ended: true }, { s: 'fresh' }, { s: 'old2' }], shelf, false).game.s, 'fresh', 'the latest game that isn’t over');
@@ -41,7 +45,8 @@ eq(years.map(function (id) { return K[id].year; }), years.map(function (id) { re
 var k = 0; left.forEach(function (c) { if (word[k] === c) k++; });
 ok(k === word.length, 'the letters run the way the word does: ' + word.join(''));
 if (ids.length >= Cb.WORD.length) eq(word.join(''), Cb.WORD, 'and spell it');
-ok(Cb.right('the forgotten') && Cb.right('THE-FORGOTTEN!') && !Cb.right('forgotten') && !Cb.right(''), 'the word on the drawer');
+ok(Cb.right('to the forgotten') && Cb.right('TO-THE-FORGOTTEN!') && !Cb.right('to the forgot') && !Cb.right(''), 'the word on the drawer');
+ok(Cb.right('the forgotten') && !Cb.right('forgotten'), 'and the one it was');
 eq(Cb.treats(0), []); eq(Cb.treats(299).map(function (t) { return t.id; }), ['lamp']); eq(Cb.nextTreat(0).id, 'lamp'); eq(Cb.nextTreat(1e6), null);
 eq(Cb.heap(0), []); ok(Cb.heap(50).length < Cb.heap(800).length && Cb.heap(1e9).length <= 78, 'the jar fills up, and doesn’t run over');
 ok(Cb.heap(1e9).every(function (b) { return b[0] > 8 && b[0] < 54 && b[1] > 16 && b[1] < 88; }), 'every button is inside the glass');
