@@ -335,7 +335,7 @@
       desc: [
         { if: 'ch>=4', say: 'The band room, with the gas turned down. The music’s been put out for Monday. On the row of hooks there are thirteen bowlers’ worth of nothing; and on number four there isn’t a straw hat.' },
         { if: 'ch=3', say: 'The band room. Mr. Dovey’s where he was, at the long table, with his music in front of him: he hasn’t put any of it away. Over at the sink a charwoman’s filling a bucket, with her back to the room. There’s the row of hooks, and the shelf of cases; there’s the bust in the corner, looking as if nobody had ever had his hat off. The trap room’s *east*, through the bead curtain. The pit’s *south*.' },
-        { if: 'ch=0', say: 'It’s a long low room with a vaulted ceiling, like a wine cellar that’s been left to musicians: a table, a stove, a sink; a row of numbered hooks; and a shelf the length of one wall, crammed with black cases in every shape there is. In the corner there’s a big plaster bust with a bowler hat on. A thin man in his shirtsleeves is laying out band parts, and has stopped with one in his hand. The area door’s behind you. Your chair’s on the stage: that’s *east*, through the bead curtain, and then *up*.' },
+        { if: 'ch=0', say: 'It’s a long low room with a vaulted ceiling, like a wine cellar that’s been left to musicians: a table, a stove, a sink; a row of numbered hooks; and a shelf the length of one wall, crammed with black cases in every shape there is. In the corner there’s a big plaster bust with a bowler hat on. A thin man in his shirtsleeves is laying out band parts, and has stopped with one in his hand. The area door’s behind you. Your chair’s on the stage: that’s *east*, through the bead curtain, and then up the steps.' },
         { say: 'It’s a long low room with a vaulted ceiling, like a wine cellar that’s been left to musicians: a table, a stove, a sink; a row of fourteen numbered hooks; and a shelf the length of one wall, crammed with black cases in every shape there is. In the corner there’s a big plaster bust with a bowler hat on. Mr. Dovey’s at the table, laying out the parts for Monday. He’s been laying out the same one for some time. The trap room’s *east*, through a bead curtain. An iron door to the *south* goes into the pit.' }
       ],
       exits: { e: { to: 'trap_room', label: 'the bead curtain' }, s: { to: 'pit', label: 'the iron door to the pit' } },
@@ -932,7 +932,7 @@
         part_a: [{ if: '!solved:tune', do: 'puzzle:tune', say: '@felix: Never mind the paper. How does it go?' }, { say: '@felix: They’ve printed it very nicely. There’s a wrong note in the third bar.\nHe shuts his mouth.' }],
         title_page: [{ say: 'He reads it. He wipes the rain off it with his sleeve, and reads it again.\n@felix: *Hers.* She sat there next to me for ten months. And she let me tell her how to bow it.' }], ticket: [{ say: '@felix: She’d not have left that. She used to walk home, to save it.' }]
       },
-      shrug: [{ say: '@felix: I couldn’t tell you. I only ever had the top line.' }],
+      shrug: 'It’s very nice. I don’t know it. Hum me a bit of it.',
       unknown: [{ say: '@felix: I couldn’t tell you. I only ever had the top line.' }],
       bye: [{ if: 'ch=0', say: '@felix: Break a string.' }, { if: 'ch>=3', say: 'He nods. He’s listening to something; there isn’t anything.' }, { say: 'He tucks the fiddle under his chin, and goes back to the beginning.' }]
     },
@@ -994,6 +994,7 @@
       },
       gives: { '*': [{ say: '@barnaby: For me? No. What would I have to sign?' }] },
       shows: { title_page: [{ say: 'He holds it a long way off, and then he holds it close.\n@barnaby: *Leipzig.* She told me that she’d been to *Lewisham*.' }], ticket: [{ say: '@barnaby: A return. Well, that’s no way to elope.' }] },
+      shrug: 'If that’s out of my theater, put it back. If it isn’t, how much do they want for it?',
       unknown: [{ say: '@barnaby: I’ve been paid not to know. It’s the easiest ten pounds I ever earned.' }],
       bye: [{ if: 'ch>=4', say: 'He bows. He’s never looked so small, or so much like somebody you’d lend money to.' }, { say: '@barnaby: Shut the door, would you? I’m not in.' }]
     },
@@ -1046,6 +1047,7 @@
         ticket: [{ do: 'pset:saw_dovey_ticket', say: 'He reads it, and turns it over, and reads the back, where there isn’t anything.\n@dovey: The return. She had it, and she didn’t… Then where’s she *been*?' }], cagecard: [{ say: '@dovey: I had it done at the shop. They asked me what I wanted to say. There were people waiting. I said the first thing that I’d ever thought of.' }],
         title_page: [{ say: '@dovey: I *knew* it was her writing. In the parts. I said to her, “Who’s copied these? It’s beautifully done”; and she said, “Nobody.”' }], adacase: [{ say: '@dovey: I never opened it. It didn’t seem to be mine to open.' }]
       },
+      shrug: 'I don’t think that’s one of ours. There’d be a number on it, in pencil, in the top right-hand corner.',
       unknown: [{ say: '@dovey: I’m sure I couldn’t say. Would you like a lozenge?' }],
       bye: [{ if: 'ch>=4', say: '@dovey: Yes. Yes. I’ll just stand here.' }, { say: '@dovey: Mind the beads. They catch.' }]
     },
@@ -1086,7 +1088,7 @@
           ] },
         back: { label: 'Who comes back', nouns: 'come back, back, returns, they come back, coming back', say: '@plum: They all do. I’ve had them go off to America. I’ve had them go off to be *married*. They say, “That’s the last you’ll see of me, Mr. Plum.” And I leave them a bit of room, on the line, on the IN side. You’d be surprised.' },
         cole: { label: 'The man up the ladder', nouns: 'ignatius, cole, ladder, man up the ladder, flyman, iron, who let it down, mr cole, flies', say: '@plum: Ignatius. He came at half past five that day; he was on from five-thirty till gone half past eleven, and there was only one of him. He’s a good lad. He’s sixty-one. He’ll not tell you anything. He tells it to the wall.' },
-        char: { label: 'The charwoman', nouns: 'charwoman, cleaner, woman, the woman with the bucket, mrs reeve, old woman, bucket',
+        char: { label: 'The charwoman', nouns: 'charwoman, cleaner, woman, the woman with the bucket, old woman, bucket',
           rules: [{ if: 'thumb', say: '@plum: She’s got the wettest feet in London, that one. I do her a cup of tea at ten. She’s never once said thank you; she squeezes your hand.' }, { if: 'ch=3', say: '@plum: What about her?\nHe’s gone very wooden.\n@plum: I don’t discuss who’s in.' }, { say: '@plum: She comes by the area steps. So she isn’t in my *book*, is she? I can’t be expected to know about it, if it’s not in the book.\nIt’s the longest speech that he’s made. He goes and looks at the kettle.' }] },
         bolts: { label: 'The bolts on the door', nouns: 'bolts, door, out, way out, way round, front, pump court, key', say: '@plum: Eight o’clock, Sundays. They go out; and then they come back; and then they want to go out *again*. And it’ll not get you round to the front. They don’t come round. There isn’t any round.' },
         cat: { label: 'The cat', nouns: 'cat, bellows, puss', hidden: true, say: '@plum: Bellows. He’s the fourth. They’ve all been Bellows. He’ll sit on anything that hums.' }
@@ -1096,6 +1098,7 @@
         confession: [{ if: 'isA ch=3', do: 'run:plum_thumb' }, { say: '@plum: I don’t read other people’s letters. I only carry them.' }],
         ticket: [{ say: '@plum: Peckham Rye. She used to run for the 11.20. I’d have her bag ready.' }], gloves: [{ say: '@plum: I said to him, “She’s left her gloves.” He hadn’t a hand to take them with.' }]
       },
+      shrug: 'That’s never been through my hatch, duck. I’d have it in the book.',
       unknown: [{ say: '@plum: I couldn’t tell you, duck. I’ve only got the one door.' }],
       bye: [{ if: 'ch>=4', say: '@plum: I’ve left the kettle on.' }, { say: '@plum: In, or out?' }]
     },
@@ -1139,8 +1142,9 @@
       gives: { '*': [{ say: '@ignatius: Nothing loose up here. If it’s loose, it’s on somebody’s head.' }] },
       shows: {
         confession: [{ if: 'isA ch=3', do: 'run:cole_five' }, { say: '@ignatius: I’ve not got my glasses.' }], plan: [{ say: '@ignatius: That’s mine.' }],
-        lightcard: [{ say: 'He reads it with his lips, twice.\n@ignatius: “A tap to a bar.” That isn’t a failure. That’s a *cue*.\nHe gives it back to you as if it were hot.' }]
+        lightcard: [{ say: 'He reads it with his lips, twice.\n@ignatius: A tap to a bar. That isn’t a failure. That’s a *cue*.\nHe gives it back to you as if it were hot.' }]
       },
+      shrug: 'Doesn’t go on a rope. Not mine.',
       unknown: [{ say: '@ignatius: Couldn’t say. I look after what’s up.' }],
       bye: [{ if: 'ch>=4', say: 'He nods, and looks up.' }, { say: '@ignatius: Eleventh rung.' }]
     },
@@ -1173,7 +1177,7 @@
         hallett: { label: 'Mr. Hallett', nouns: 'hallett, publisher, mr hallett, samuel hallett, clapped, applause, opposite box',
           rules: [{ if: 'ch>=3', say: '@fairfax: He wanted so much for it to be mine. It seemed unkind to go on saying nothing; so I said thank you.' }, { say: '@fairfax: Sam Hallett. He was in the box across the way. He clapped, all by himself, in the dark, till his hands must have hurt. And he came round; he was crying; he took hold of me by both arms, and he said, “I shall print it as it stands. Not a note more.” What would *you* have said?', do: 'pset:fx_hallett', then: function (ctx) { hands(ctx, 'he’s put the cigar down. Both of his hands have come up, and they’re holding on to somebody who isn’t there, by the arms. Then he sees them, and lowers them, and picks up the cigar.'); } }] },
         letter: { label: 'Tonight’s letter', nouns: 'letter, tonight, tonights letter, invitation, why are you here, who asked you, subscriber',
-          rules: [{ if: 'ch>=3', say: '@fairfax: “The *end* of your quartet.” I’ve thought of very little else, for nine days. I’ve never heard it, you know. I’ve only ever *read* it.' }, { say: '@fairfax: I’ve got it here. “The end of your quartet will be played, Sunday the 3rd. The stage box, as before.” There’s no name to it. I took it for a joke in rather poor taste. Then I ordered a cab for half past seven.', do: 'pset:fx_letter', then: function (ctx) { hands(ctx, 'there’s a letter on his knee. He’s smoothing it out flat, with the side of his hand, over and over, like somebody stroking a cat.'); } }] },
+          rules: [{ if: 'ch>=3', say: '@fairfax: The *end* of your quartet, it says. I’ve thought of very little else, for nine days. I’ve never heard it, you know. I’ve only ever *read* it.' }, { say: '@fairfax: I’ve got it here. “The end of your quartet will be played, Sunday the 3rd. The stage box, as before.” There’s no name to it. I took it for a joke in rather poor taste. Then I ordered a cab for half past seven.', do: 'pset:fx_letter', then: function (ctx) { hands(ctx, 'there’s a letter on his knee. He’s smoothing it out flat, with the side of his hand, over and over, like somebody stroking a cat.'); } }] },
         watch: { label: 'The watch', nouns: 'watch, gold watch, pocket watch, watch chain, time, twenty to eleven', if: 'solved:tells',
           rules: [{ if: 'ch>=4', say: '@fairfax: It’s never kept time since. I have it mended every year.' }, { do: 'clue:c_watch', say: 'You ask him if he’d mind telling you the time.\nHe has the watch out, and open, before he’s thought. And then he sits there, and looks at it, and shuts it up, very gently, in his hand.\n@fairfax: You’ve a friend across the way. I ought to have remembered that one can see in. Yes, I looked at it that night. At twenty minutes to eleven. One likes a thing to be punctual.\nHe smiles at you. It goes on a little too long.' }] },
         stairs: { label: 'What she said on the stairs', nouns: 'stairs, on the stairs, interval, what she said, her name, last chord, chord', if: 'ch>=3|held:agreement', rules: [{ if: 'ch>=4', say: '@fairfax: I never knew that she’d *fallen*. I thought that she was angry with me. I thought that it was only that.' }, { say: '@fairfax: She’d a pencil in her hair. She was eating an apple. She said… No. I think that I’ll keep that one.' }] }
@@ -1183,13 +1187,14 @@
         agreement: [{ say: '@fairfax: Yes. That’s my hand.\nHe reads down to where the other writing begins, and stops.\n@fairfax: She *wrote it down*. Well. She would.' }], title_page: [{ say: '@fairfax: I remember that. Would you take it away, please? No: I beg your pardon. Would you let me look at it a little longer?' }],
         lightcard: [{ say: 'He looks at the back of it, and turns it over, and looks at the front, where the name’s been scratched out.\n@fairfax: How thorough of somebody.' }], confession: [{ say: '@fairfax: I’d rather not read it. I’ll tell you what’s in it, if you like. Five pounds.' }]
       },
+      shrug: 'How charming. Ought I to recognize it?',
       unknown: [{ say: '@fairfax: I’m afraid that I don’t know. One would so like to be useful.' }],
       bye: [{ if: 'ch>=4', say: 'He bows, to nobody quite in particular.' }, { say: '@fairfax: Do come again. One at a time.' }]
     },
 
     // ---------------------------------------------------------------- THE CHARWOMAN
     char: {
-      name: 'the charwoman', title: 'who does the floors', art: 'char', nouns: 'charwoman, cleaner, woman, old woman, cleaning woman, woman with the bucket, her, bucket, sacking apron, miss cade, ada, ada cade, mrs reeve, scrubwoman', article: '', bare: true,
+      name: 'the charwoman', title: 'who does the floors', art: 'char', nouns: 'charwoman, cleaner, woman, old woman, cleaning woman, woman with the bucket, her, bucket, sacking apron, scrubwoman', aka: { if: 'solved:who', nouns: 'miss cade, ada, ada cade, cade, mrs reeve, second violin' }, article: '', bare: true,
       about: { age: '45 or so', role: 'does the floors', where: 'wherever it’s wet' },
       desc: [
         { if: 'ch>=4', say: 'Forty-five. You’d have said sixty: it’s the apron, and the kneeling. There’s gray in her hair, and a pencil stuck through it. She’s got both of her hands wrapped up in the cloth. She’s looking from one pair of shoes to the next, along the row; and then she looks up.' },
@@ -1212,7 +1217,8 @@
         thank: [{ say: 'You thank her. You don’t suppose that anybody does. She doesn’t seem to have heard.' }], follow: [{ say: 'You’d follow her; but she isn’t going anywhere. She’s doing the one place, over and over.' }], watch: [{ say: 'You watch her hands. She’s got a way of wringing out the cloth: three fingers, and then the fourth. You do the same thing with a bow.' }]
       },
       gives: { gloves: [{ if: 'ch>=4', do: 'remove:gloves', say: 'She takes them. She looks for a long time at the darns, as if they’d been done by somebody she used to know. Then she dries her hands, and puts them on, one finger at a time.\nShe takes them off again. You can’t play in gloves.' }, { say: 'She looks at them. She looks at you. Something goes across her face, very quickly, like somebody crossing a lit doorway; and she shakes her head, and points at the floor.' }], sixpence: [{ say: 'She looks at it, and smiles, and folds your fingers up over it again.' }], '*': [{ if: 'ch>=4', say: 'She shakes her head. That isn’t what she wants.' }, { say: 'She shakes her head, and shows you her wet hands.' }] },
-      shows: { gloves: [{ if: 'ch>=4', say: 'She nods. She holds out her hand for them.' }, { say: 'Something goes across her face, very quickly, like somebody crossing a lit doorway. Then it’s only a charwoman, with a cloth.' }] },
+      shows: { gloves: [{ if: 'ch>=4', say: 'She nods. She holds out her hand for them.' }, { say: 'Something goes across her face, very quickly, like somebody crossing a lit doorway. Then it’s only a charwoman, with a cloth.' }],
+        '*': [{ if: 'ch>=4', say: 'She doesn’t look at it. She’s looking at the violin.' }, { say: 'She dries one finger on her apron, so as to point at it, and then she points at the floor. It’s the floor that she’s here for.' }] },
       unknown: [{ say: 'She doesn’t answer.' }], bye: [{ say: 'She doesn’t look up.' }]
     },
 
@@ -1241,6 +1247,7 @@
       },
       gives: { gloves: [{ do: 'remove:gloves', say: 'She looks for a long time at the darns. She puts them on, one finger at a time; and takes them off again.\n@ada: You can’t play in gloves.' }], hairpin: [{ do: 'remove:hairpin', say: '@ada: *There* you are.\nShe puts it in her hair, with the pencil.' }], ticket: [{ do: 'remove:ticket', say: '@ada: Oh, now. That’s four pence, they owe me.' }], bloom: [{ do: 'remove:bloom', say: 'She reads it to the end, where it leaves off. She reads the sum. She looks up, and along the row; and he’s looking at his hat.\n@ada: You’ve carried the two *wrong*, Arthur.' }], confession: [{ say: '@ada: I’ve read it. You hang on to it. It wants to be with the cello.' }], sixpence: [{ say: '@ada: That’s for the last tram. Put it back in the glove.' }], '*': [{ say: '@ada: No, you keep that.' }] },
       shows: {},
+      shrug: 'NO. I’d have remembered. I’ve had very little else to do.',
       unknown: [{ say: '@ada: SAY THAT AGAIN. To my face, there’s a good soul.' }],
       bye: [{ say: 'She nods. She goes on feeling for the A, with her teeth.' }]
     }
@@ -1538,7 +1545,7 @@
         rows: ['....hh', '.ccce.', 'VVd.eb', 'g.dajb', 'giiajb', '...aff'], goal: { id: 'V', x: 4, y: 2 }, door: 'e',
         looks: { V: { label: 'The case marked A.C.', c: '#3f6b57', svg: caseArt(2, 'A.C.', '#ffe9b8') }, h: laid(2, 'G.M.', '#7a4a33'), c: laid(3, 'R. F. & SONS', '#5b4636'), i: laid(2, 'E.W.', '#84603c'), f: laid(2, 'J.T.', '#6b4038'),
           e: stood(2, 'H.S.', '#8a6a45'), d: stood(2, 'L.K.', '#5f4a5a'), b: stood(3, 'DOUBLE B.', '#4d4038'), g: stood(2, 'N.B.', '#77533a'), a: stood(3, 'TROMBONE', '#6e5a3a'), j: stood(2, 'P.D.', '#5a4f3c') } },
-      hints: ['It can only slide along its own row. So it isn’t that case that wants moving, to begin with; it’s whatever’s standing up in its way.', 'Start at the bottom: get the case on the bottom shelf all the way to the left. Then there’s somewhere for the tall ones to come down to.', 'When the tall ones are down, push the long one on the second shelf to the right. That lets the first tall one go *up*, and A.C. can come along a square while you get that first corner empty. Then put it all back the other way.'],
+      hints: ['It can only slide along its own row. So it isn’t that case that wants moving, to begin with; it’s whatever’s standing up in its way.', 'Start at the bottom: get the case on the bottom shelf all the way to the left. Then there’s somewhere for the tall ones to come down to.', 'When the tall ones are down, push the long one on the second shelf to the right. That lets the first tall one go up, and A.C. can come along a square while you get that first corner empty. Then put it all back the other way.'],
       solve: { do: 'give:adacase sfx:creak', say: 'It comes out with a noise like a long breath, and twenty-one years of dust come out after it. It’s a violin case, quite a small one. It weighs next to nothing.\nMr. Dovey’s stopped pretending to look for something in the other drawer. He’s watching you hold it.\n*Open* it.' } },
     book: { title: 'The book on the chain', can: 'isD', worth: 20, spec: { kind: 'answer', type: 'number', title: 'The book on the chain', w: 340, h: 308, svg: bookSvg(), prompt: 'In, and out. He writes it down when they go past the hatch, and he’s never once been wrong. And he’s got his thumb on something.', ask: 'How many people were in the house at 10.43?', unit: 'people', max: 99, answer: 8, doneText: 'Eight',
         near: { 7: 'Mr. Plum looks at you over his glasses, and waits. “I was here,” he says.', 9: 'You’ve let somebody in twice, or not let them out. Mr. Pask lasted a minute.', 10: 'Mr. Crisp had gone home by then; and the man with the stout only brought the stout.', 6: 'One more. Does it say that Miss Cade had gone?' } },
@@ -1564,7 +1571,7 @@
     word1: { title: 'Four letters, from the top', can: 'isB', worth: 35, spec: { kind: 'keys', title: 'Four letters, from the top', min: 4, max: 4, answer: 'head', checkLabel: 'That’s what it says', prompt: 'One letter from each of you: first violin, second violin, viola, cello. Somebody put four mistakes into four different parts, so that not one of you would ever see more than a quarter of it.', ask: 'What does it say?', doneText: 'HEAD', failText: 'That isn’t a word, in any language. Ask for them again, from the top.',
         near: { bead: 'BEAD. Well, that’s a word. There’s a whole curtain of them, downstairs; it would take a person a month. Unless one of the notes isn’t called that, where the person who wrote it learned their notes.' } },
       hints: ['First violin, B. Second violin, E. Viola, A. Cello, D. That’s a word already. Is it the right one?', 'There’s a piano in the pit that came from Leipzig, and somebody in the band room who’s always been able to sign his name in music. Ask the viola to go and look at them.', 'In Germany, what we call B is called H. So, from the top: H, E, A, D.'],
-      solve: { do: 'sfx:reveal', say: 'In Leipzig the first violin’s note isn’t a B at all. It’s an H.\n“*Head*,” you say.\nThere are more heads in this house than you’d think. There’s the gilt one over the arch, for a start, fast asleep. Whose are the others? And which of them’s got anything *in* it?',
+      solve: { do: 'sfx:reveal', say: 'In Leipzig the first violin’s note isn’t a B at all. It’s an H.\n“*Head*,” you say.\nThere are more heads in this house than you’d think. There’s the gilt one over the arch, for a start, fast asleep. Whose are the others? And which of them’s got something inside?',
         them: { A: '“Head,” says {B}, with the pencil in the air. “It says *head*.”\nThere’s one on every stamp in the box office. There must be something better than that.', C: '“Head,” says {B}, with the pencil in the air. “It says *head*.”\nYou’ve been sitting opposite one, downstairs. Somebody’s put a bowler hat on him.', D: '“Head,” says {B}, with the pencil in the air. “It says *head*.”\nThere’s a giant’s, in the scene dock, in two halves. You can’t help feeling that it’d be a smaller one.' } } },
 
     // ---------------------------------------------------------------- ten past nine: what stopped it
@@ -1842,7 +1849,7 @@
     // ---------------------------------------------------------------- the third
     cole_five: [
       { if: 'cole_told', say: '@ignatius: I’ve read it. I’ll not need to read it again.' },
-      { do: 'set:cole_told clue:c_five', say: 'He holds it out at the end of his arm, under the lamp. His lips go. One. Two. Three. Four. Five.\n@ignatius: I counted them. I counted them *out*. I thought: that’s the main, that is; that’s the main gone. I thought that it was the gas that had gone. It was a feller with his hand on a tap.\nHe gives it back. He’s looking over the rail, straight down.\n@ignatius: But that’s only the lights. I didn’t let go for the lights. They’d candles, down there. I could see the four of them, like the bottom of a well. I thought, if they go on playing, then it’s nothing. So I waited. And they *stopped*. They’d never stopped for anything.\n@ignatius: Then I let her go. She touched, and out went the candles, every one: that’s the wind off her. And then there was that other knock. Up through the ladder.\nHe takes a piece of blue chalk out of his waistcoat, and looks at it, and puts it away.\n@ignatius: I never knew it was *meant*.' }
+      { do: 'set:cole_told clue:c_five', say: 'He holds it out at the end of his arm, under the lamp. His lips go. One. Two. Three. Four. Five.\n@ignatius: I counted them. I counted them going out. I thought: that’s the main, that is; that’s the main gone. I thought that it was the gas that had gone. It was a feller with his hand on a tap.\nHe gives it back. He’s looking over the rail, straight down.\n@ignatius: But that’s only the lights. I didn’t let go for the lights. They’d candles, down there. I could see the four of them, like the bottom of a well. I thought, if they go on playing, then it’s nothing. So I waited. And they *stopped*. They’d never stopped for anything.\n@ignatius: Then I let her go. She touched, and out went the candles, every one: that’s the wind off her. And then there was that other knock. Up through the ladder.\nHe takes a piece of blue chalk out of his waistcoat, and looks at it, and puts it away.\n@ignatius: I never knew it was *meant*.' }
     ],
     plum_thumb: [
       { if: 'thumb', say: '@plum: You’ve seen it. I don’t tell people who’s in. I only write it down.' },
@@ -1850,7 +1857,7 @@
     ],
     dovey_letter: [
       { if: 'dovey_told', say: '@dovey: You keep it. Or she can have it. It isn’t finished.' },
-      { do: 'puzzle:sum set:dovey_asked', say: 'You put it down on the table in front of him, with the flower on top.\nHe looks at it for so long that the lozenge must have gone.\n@dovey: I’ve killed somebody, you see. I ought to have said. One gets into the way of *not* saying.\n@dovey: There was a cage. It goes up through the floor; they have it for ghosts. I’d had it filled. I’d had it pushed in underneath her chair. And when it was over, and they were all clapping, I was going to ask if she’d mind standing a little to one side; and I’d have given them the sign, and it would have come *up*.\nHe makes it come up, with both his hands, about six inches, over the blotting paper.\n@dovey: So I’d drawn the bolts. They’re stiff, you can’t do it in a hurry. I drew them at five to ten, in the interval, when everybody was on the stairs; and I knocked in a wedge, to hold it. And I’d *tried* it. I’m a careful man. I’d had twelve stone of lead on it, that afternoon, for an hour, and it never stirred.\nHe turns the letter over. There’s a sum on the back of it.\n@dovey: I’ve done it again every night since. I think that I must have left something out. But it always holds. That’s what I can’t… It always *holds*.' }
+      { do: 'puzzle:sum set:dovey_asked', say: 'You put it down on the table in front of him, with the flower on top.\nHe looks at it for so long that the lozenge must have gone.\n@dovey: I’ve killed somebody, you see. I ought to have said. One gets into the way of *not* saying.\n@dovey: There was a cage. It goes up through the floor; they have it for ghosts. I’d had it filled. I’d had it pushed in underneath her chair. And when it was over, and they were all clapping, I was going to ask if she’d mind standing a little to one side; and I’d have given them the sign, and it would have come up.\nHe makes it come up, with both his hands, about six inches, over the blotting paper.\n@dovey: So I’d drawn the bolts. They’re stiff, you can’t do it in a hurry. I drew them at five to ten, in the interval, when everybody was on the stairs; and I knocked in a wedge, to hold it. And I’d *tried* it. I’m a careful man. I’d had twelve stone of lead on it, that afternoon, for an hour, and it never stirred.\nHe turns the letter over. There’s a sum on the back of it.\n@dovey: I’ve done it again every night since. I think that I must have left something out. But it always holds. That’s what I can’t… It always *holds*.' }
     ],
     sum_done: [{ then: function (ctx) {
       var F = ctx.S.flags;
@@ -1949,7 +1956,7 @@
 
     { id: 'hers', if: 'ch=1 C.read_title C.read_agree', then: function (ctx) {
       here4(ctx).forEach(function (x) {
-        if (x !== 'C') ctx.to(x, '“There’s something *in* him,” says {C}, from underneath. And then, in quite another voice: “No. Wait. Listen to this.”\n{C} reads it out. *Quartet, on seven notes, for two violins, viola and violoncello. Ada Cade. Leipzig, 1886 – London, 1891.* And under that there’s a list of the eleven people who’d said no.\nThen there’s half a sheet of a club’s notepaper. “I, Julian Fairfax, will lend my name to Miss Cade’s quartet *for the time being*. On the night, after the last chord, I shall stand up in my box and say whose it is.”\n“And then it’s her writing,” says {C}. “*If he forgets, it will tell them itself. I have put my name in the last chord.*”\nYou look at your part. It’s got his name on it. It’s had his name on it for nineteen years.\nThe last chord. That’d be bar 124. Nobody has ever heard it.');
+        if (x !== 'C') ctx.to(x, '“There’s something inside him,” says {C}, from underneath. And then, in quite another voice: “No. Wait. Listen to this.”\n{C} reads it out. *Quartet, on seven notes, for two violins, viola and violoncello. Ada Cade. Leipzig, 1886 – London, 1891.* And under that there’s a list of the eleven people who’d said no.\nThen there’s half a sheet of a club’s notepaper. “I, Julian Fairfax, will lend my name to Miss Cade’s quartet *for the time being*. On the night, after the last chord, I shall stand up in my box and say whose it is.”\n“And then it’s her writing,” says {C}. “*If he forgets, it will tell them itself. I have put my name in the last chord.*”\nYou look at your part. It’s got his name on it. It’s had his name on it for nineteen years.\nThe last chord. That’d be bar 124. Nobody has ever heard it.');
       });
       ctx.act('clue:c_hers ch:2');
     } },
@@ -2083,8 +2090,8 @@
     { id: 'b_sit2', for: 'B', ch: 2, if: 'me.read_prog solved:tells held:lightcard', done: 'me.sat2', text: 'Go back, and sit in your chair', hints: ['You’ve seen what you wanted to.', 'South to the circle; down to the foyer; north to the stalls; and up the steps.', '*Sit on the chair*.'] },
 
     { id: 'c_lid', for: 'C', ch: 2, done: 'me.saw_lid|solved:chalk', not: '!me.saw_lid !solved:chalk', text: 'Look at the stage from underneath', hints: ['It’s a great many lids, when you think about it. You can’t tell one from another from on top.', 'Down the trap steps.', 'In the trap room: *examine the square lid*.'] },
-    { id: 'c_six', for: 'C', ch: 2, if: 'want_six', done: 'held:glasses', text: 'Send {B} your sixpence', hints: ['{B} is in front of a machine that only takes one sort of coin.', 'There was one in the thumb of a glove.', '*Send the sixpence to the second violin*.'] },
     { id: 'c_plan', for: 'C', ch: 2, if: 'me.saw_lid', done: 'solved:chalk', text: 'Find out whose chair stood on it', hints: ['There are four crosses up there, in blue chalk. Who uses blue chalk?', 'The flyman does. {D} can go up and ask him how the chairs were set; and send you the plan.', 'In the trap room, with the plan: *examine the square lid*. Turn it until its crosses lie on the crosses.'] },
+    { id: 'c_six', for: 'C', ch: 2, if: 'want_six', done: 'held:glasses', text: 'Send {B} your sixpence', hints: ['{B} is in front of a machine that only takes one sort of coin.', 'There was one in the thumb of a glove.', '*Send the sixpence to the second violin*.'] },
     { id: 'c_sit2', for: 'C', ch: 2, if: 'solved:chalk', done: 'me.sat2', text: 'Go back, and sit in your chair', hints: ['It’s your own chair that you’re going to sit on. It’s on good boards.', 'Up the steps.', '*Sit on the chair*.'] },
 
     { id: 'd_desk', for: 'D', ch: 2, done: 'want_key|held:lightcard', not: '!want_key !held:lightcard', text: 'See how somebody could have put out the light', hints: ['There’s one place in the whole house where you can do that.', 'It’s the prompt corner, west of the stage. There are five taps, with no names to them; and there’s a desk.', '*Open the drawer*.'] },
@@ -2174,7 +2181,8 @@
   S.steps = STEPS.map(function (o) { return o.id; });
   function when(o, more) { return 'ch=' + o.ch + (o.for ? ' is' + o.for : '') + (o.if ? ' ' + o.if : '') + (more ? ' ' + more : ''); }
   S.goals = STEPS.filter(function (o) { return !o.quiet; }).map(function (o) { return { id: 'g_' + o.id, if: when(o), text: o.text, done: o.done }; });
-  S.hints = STEPS.map(function (o) { return { id: o.id, if: when(o, /^ch>=/.test(o.done) ? '' : o.not || '!' + o.done), tiers: o.hints }; }).concat([
+  // (two small things can be open at once: what's shown is the later of the two, so that's the one a hint is about)
+  S.hints = STEPS.slice().reverse().map(function (o) { return { id: o.id, if: when(o, /^ch>=/.test(o.done) ? '' : o.not || '!' + o.done), tiers: o.hints }; }).concat([
     { id: 'help_others', if: '!done', tiers: ['You’ve done your part, for now. Ask the other three what they’re stuck on.', 'One of them needs something that only you can see. Look at what you’ve got, and read it to them.', 'If nobody knows, have them ask for a hint as well: each of you gets a different one.'] },
     { id: 'any', tiers: ['There’s nothing left to find. Say good night to one another properly.'] }
   ]);
@@ -2354,7 +2362,7 @@
           near: { '422': 'That’s from the bottom up; and she’d have to walk on all the wet ones. She’d sooner not.', '688': 'She doesn’t have to go all the way to the top every time.', '602': 'She doesn’t have to go all the way to the top every time.', '86': 'And that’s only the first bucket.', '266': 'You’ve left out the first time up.', '350': 'And the last two? Somebody’s got to do those.' } },
         hints: ['The first time, she goes all the way up: eighty-six. Then she washes twelve, and goes down for more water.', 'The second time she only has to go up seventy-four. How many buckets does she need?', 'Eight. 86, and 74, and 62, and 50, and 38, and 26, and 14, and 2.'],
         done: 'You write it underneath, with the chalk. When you look around again there’s a tick beside it; and there’s nobody there.',
-        why: 'She needs eight buckets: seven of them do twelve steps, and the last does two. Each time she climbs as far as the lowest dry step but eleven; that’s twelve fewer than the time before. 86 + 74 + 62 + 50 + 38 + 26 + 14 + 2.' }
+        why: 'She needs eight buckets: seven of them do twelve steps, and the last does two. Each time she climbs as far as the highest dry step, and that’s twelve fewer than the time before. 86 + 74 + 62 + 50 + 38 + 26 + 14 + 2.' }
     ];
   })();
 

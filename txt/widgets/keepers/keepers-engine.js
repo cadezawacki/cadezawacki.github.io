@@ -2197,7 +2197,8 @@
       else if (W && typeof at === 'string' && (at.indexOf('in:') === 0 || at.indexOf('npc:') === 0) && W.reach(S, pl, id)) addE('item', id, it);
     }
     roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
-    npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
+    // aka: {if, nouns} are names that somebody answers to only once they are known by them
+    npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') + (n.aka && condS(S, st, ctx, n.aka.if) ? ',' + n.aka.nouns : '') }); });
     var mates = others(S, pl);
     mates.forEach(function (x) {
       // one partner is "partner" too; one of several goes by their name, and by what they are (the Viola)
@@ -2664,6 +2665,9 @@
       var who = mm ? mm[1] : '', what = mm ? mm[2] : rest;
       var o = null;
       if (who) { var r1 = resolveP(who); if (r1.o && r1.o.t === 'npc') o = strip(r1.o); else what = rest; }
+      // "ask Ignatius who let down the iron": whom, and then the question itself
+      var mq = mm ? null : rest.match(/^(.+?)[,:]?\s+((?:who|whom|whose|what|when|where|why|how|which|if|whether|did|does|is|was|were|are|can|could)\b.+)$/);
+      if (mq) { var rq = resolve(S, st, pl, mq[1], ctx, null, false, true); if (rq.o && rq.o.t === 'npc') return { ev: { type: 'act', v: 'ask', o: strip(rq.o), x: mq[2], text: raw } }; }
       if (!o && !mm) { var r2 = resolve(S, st, pl, rest, ctx); if (r2.o && r2.o.t === 'npc') return { ev: { type: 'act', v: 'talk', o: strip(r2.o), text: raw } }; }
       return { ev: { type: 'act', v: 'ask', o: o, x: what, text: raw } };
     }

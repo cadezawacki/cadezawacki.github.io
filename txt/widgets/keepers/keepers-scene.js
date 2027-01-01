@@ -404,7 +404,9 @@
     get: function (story, room) { return ALL[story] && ALL[story][room] || null; },
     person: function (story, id) { return FOLK[story] && FOLK[story][id] || null; },
     all: function (story) { return ALL[story] || null; },
-    people: function (story) { return FOLK[story] || null; }
+    people: function (story) { return FOLK[story] || null; },
+    // the small brushes that the pieces are made with, for the art files that draw their rooms with them
+    kit: { r1: r1, esc: esc, sh: sh, R: R, P: P, L: L, C: C, E: E, T: T, each: each, rnd: rnd, clip: clip, colors: { WOOD: WOOD, DARK: DARK, BRASS: BRASS, CLOTH: CLOTH, STEEL: STEEL, PAPER: PAPER, GREEN: GREEN, GLASS: GLASS } }
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersScene = api;
