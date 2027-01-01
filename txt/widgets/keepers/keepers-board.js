@@ -569,7 +569,7 @@
       if (acc !== V.acc) {
         V.acc = acc;
         ui.accuse.hidden = !acc;
-        ui.accuse.innerHTML = acc ? '<button type="button" class="kp-btn is-commit" data-b="accuse">Make your accusation</button>' : '';
+        ui.accuse.innerHTML = acc ? '<button type="button" class="kp-btn is-commit" data-b="accuse">' + String((host.story.ui && host.story.ui.accuseButton) || 'Make your accusation').replace(/[<&]/g, '') + '</button>' : '';
       }
     }
 

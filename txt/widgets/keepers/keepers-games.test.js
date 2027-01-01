@@ -40,7 +40,10 @@ var SAMPLES = {
   blocks: { kind: 'blocks', title: 'The cart in the yard', rows: ['.gg.ce', '...hce', '.CChd.', '.a.hd.', '.a..bb', '..fff.'], looks: { C: { label: 'Cart' } }, goal: { id: 'C', x: 4, y: 2 } },
   trace: { kind: 'trace', title: 'The open letter', w: 340, h: 230, pts: [[90, 200], [250, 200], [250, 90], [90, 90], [170, 30]], lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3], [3, 4], [4, 2]] },
   weigh: { kind: 'weigh', title: 'One false coin', n: 9, odd: 'light', tries: 2, name: 'coin' },
-  divide: { kind: 'divide', title: 'Four heirs', rows: ['..CA.C', 'AC....', 'B..C.B', 'AB.A.B'], parts: 4, each: 'ABC', marks: { A: { label: 'an oak' }, B: { label: 'a well' }, C: { label: 'a cottage' } } }
+  divide: { kind: 'divide', title: 'Four heirs', rows: ['..CA.C', 'AC....', 'B..C.B', 'AB.A.B'], parts: 4, each: 'ABC', marks: { A: { label: 'an oak' }, B: { label: 'a well' }, C: { label: 'a cottage' } } },
+  // where somebody else has the other half
+  keys: { kind: 'keys', title: 'The password', ask: 'What did you say at the gate?', answer: ['swordfish', 'a swordfish'], near: { haddock: 'Wrong fish.' } },
+  walk: { kind: 'walk', title: 'Over the ice', cols: 5, rows: 5, start: 'A5', goal: 'E1', closed: ['D1'], walls: ['B4', 'C5', 'E3'], deep: ['B2', 'B3', 'D3', 'D4', 'D5'], look: 'ice' }
 };
 module.exports = SAMPLES;
 if (require.main !== module) return;
@@ -50,9 +53,9 @@ function ok(c, m) { n++; if (!c) { bad++; console.log('FAIL ' + m); } else if (V
 function eq(a, b, m) { ok(JSON.stringify(a) === JSON.stringify(b), m + (JSON.stringify(a) === JSON.stringify(b) ? '' : ' — got ' + JSON.stringify(a) + ', wanted ' + JSON.stringify(b))); }
 
 // every kind is there, beside the first eighteen, and has a sample
-eq(M.kinds.length, 38, 'thirty-eight kinds');
+eq(M.kinds.length, 40, 'forty kinds');
 Object.keys(SAMPLES).forEach(function (k) { ok(M.kinds.indexOf(k) >= 18, k + ' is one of the new kinds'); eq(SAMPLES[k].kind, k, k + '’s sample says so'); });
-eq(Object.keys(SAMPLES).length, 20, 'twenty samples');
+eq(Object.keys(SAMPLES).length, 22, 'twenty-two samples');
 
 // ---------------------------------------------------------------- deduce
 var D = SAMPLES.deduce, da = P.deduceAnswer(D);
@@ -248,6 +251,17 @@ eq(P.divShape([[0, 0], [1, 0], [2, 0], [2, 1]]), P.divShape([[5, 5], [5, 6], [5,
 eq(P.divShape([[0, 0], [1, 0], [2, 0], [2, 1]]), P.divShape([[0, 0], [1, 0], [2, 0], [0, 1]]), 'and so is its mirror image');
 ok(P.divShape([[0, 0], [1, 0], [2, 0], [2, 1]]) !== P.divShape([[0, 0], [1, 0], [2, 0], [1, 1]]), 'but not another shape');
 eq(P.divSolve({ rows: ['...', '...'], parts: 4 }, 2), [], 'six squares can’t be shared by four');
+
+// ---------------------------------------------------------------- keys, walk
+var Ky = SAMPLES.keys;
+ok(P.keysRight(Ky, 'swordfish') && P.keysRight(Ky, 'Sword fish') && P.keysRight(Ky, 'a swordfish') && !P.keysRight(Ky, 'swordfis') && !P.keysRight(Ky, ''), 'the word, and nothing but the word');
+ok(!P.keysRight({ kind: 'keys' }, 'anything'), 'where no word is wanted, none is right');
+var Wk = SAMPLES.walk, wks = P.walkSolve(Wk, 9);
+eq(wks.length, 1, 'there is one way over the ice');
+eq([wks[0][0], wks[0][wks[0].length - 1]], ['A5', 'E1'], 'from this side to that');
+ok(wks[0].every(function (k) { return Wk.walls.concat(Wk.deep, Wk.closed).indexOf(k) < 0; }), 'and it is dry all the way');
+ok(P.walkSolve(Object.assign({}, Wk, { deep: [] }), 9).length > 1 && P.walkSolve(Object.assign({}, Wk, { walls: [] }), 9).length > 1, 'half of what there is to know is not enough');
+eq(P.walkSolve(Object.assign({}, Wk, { deep: ['A4', 'B5'], walls: [] }), 9).length, 0, 'a road that is cut is cut');
 
 console.log((bad ? bad + ' of ' : 'all ') + n + ' checks ' + (bad ? 'failed' : 'passed') + ' (keepers-games)');
 process.exit(bad ? 1 : 0);

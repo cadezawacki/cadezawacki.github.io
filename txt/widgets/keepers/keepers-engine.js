@@ -606,11 +606,49 @@
   }
   function fmt(ctx, s, forWho) {
     var S = ctx.S, me = S.p[ctx.me], them = S.p[ctx.them];
-    return String(s).replace(/\{(me|them|A|B|C|D|Me|Them)\}/g, function (_, k) {
+    return String(s).replace(/\{(me|them|A|B|C|D|Me|Them|[kK]ept:[a-z0-9_]+)\}/g, function (_, k) {
+      if (k.charAt(4) === ':') { var w = (S.kept && S.kept[k.slice(5)]) || '…'; return k.charAt(0) === 'K' ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
       if (k === 'me' || k === 'Me') return me.name;
       if (k === 'them' || k === 'Them') return S.lanes ? themAll(S, ctx.me, forWho) : them.name;
       return S.p[k] ? S.p[k].name : _;
     });
+  }
+  // Words of a player's own that the story holds on to (story.keeps: { key: { verbs: ['whisper'], if, no,
+  // letters: true (one word, letters only), min, max, short, and a rule or rules for what comes of it } }):
+  // {kept:key} in any text, kept:key in a condition, and in a puzzle's spec that says kept: true.
+  // Two that share a verb: the first that may be said now, or else the first that says why not.
+  function keepFor(S, st, ctx, low) {
+    var ks = st.keeps, spare = null;
+    for (var k in ks) {
+      if (!arr(ks[k].verbs).some(function (v) { return low === v || low.indexOf(v + ' ') === 0; })) continue;
+      if (!ks[k].if || condS(S, st, ctx, ks[k].if)) return k;
+      if (ks[k].no && !spare) spare = k;
+    }
+    return spare;
+  }
+  function keptClean(k, text) {
+    var low = text.toLowerCase(), v = arr(k.verbs).filter(function (w) { return low === w || low.indexOf(w + ' ') === 0; })[0] || '';
+    var t = text.slice(v.length).replace(/^[\s:,]+|\s+$/g, '').replace(/^["“”'‘]+|["“”]+$/g, '').replace(/[{}\[\]*|<>@_~`\\\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!k.letters) return t.slice(0, k.max || 160).trim();
+    if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    t = t.toLowerCase().replace(/[.!?'’-]+/g, '');
+    return /^[a-z]+$/.test(t) && t.length <= (k.max || 14) ? t : '';
+  }
+  function keepText(ctx, ev) {
+    var S = ctx.S, k = has(ctx.story.keeps || {}, ev.x) ? ctx.story.keeps[ev.x] : null;
+    if (!k || (k.if && !cond(ctx, k.if))) { if (!k || !k.no || !runRules(ctx, k.no)) sys(ctx, 'Not now.'); ctx.ok = false; return; }
+    var t = keptClean(k, String(ev.text || ''));
+    if (t.length < (k.min || 1)) { if (!k.short || !runRules(ctx, k.short)) sys(ctx, 'Say what?'); ctx.ok = false; return; }
+    S.kept = S.kept || {}; S.kept[ev.x] = t;
+    marked(ctx, SCENE, function () { runRules(ctx, k.rules || { do: k.do, say: k.say, see: k.see, them: k.them, all: k.all }); });
+  }
+  // a puzzle's spec with what was kept written into it
+  function keptIn(S, x) {
+    if (typeof x === 'string') return x.replace(/\{kept:([a-z0-9_]+)\}/g, function (_, k) { return (S.kept && S.kept[k]) || ''; });
+    if (Array.isArray(x)) return x.map(function (y) { return keptIn(S, y); });
+    if (!x || typeof x !== 'object') return x;
+    var o = {}; for (var k in x) o[k] = keptIn(S, x[k]);
+    return o;
   }
   // "{them}" among several: to one of them, their own name; to whoever acts, all who are there ("Ann and Ben")
   function themAll(S, pl, forWho) {
@@ -698,6 +736,7 @@
   //   clock>=21:00 (any of = != < <= > >=, by the chapter's clock)  theory:p (you know enough to work p out)
   //   worn:thing (a world thing the actor has on)
   //   said:word (the command as typed has the word in it: "x crossword" of the Gazette)
+  //   kept:key (a player has given the story those words: story.keeps)
   // and, in a story for three or four, tokMany's.
   function tok(S, st, ctx, t) {
     if (!t) return true;
@@ -759,6 +798,7 @@
       case 'fired': return !!S.fired[v];
       case 'theory': return !!(S.theory && S.theory[v]);
       case 'flag': return !!S.flags[v];
+      case 'kept': return !!(S.kept && S.kept[v]);
       // a world thing the actor has on (keepers-world.js: worn)
       case 'worn': return !!(S.w && S.w.worn && S.w.worn[v] === me);
       case 'said': return !!ctx && !!ctx.ev && new RegExp('\\b' + v.replace(/_/g, ' ') + '\\b', 'i').test(String(ctx.ev.text || ''));
@@ -1303,7 +1343,9 @@
         if (S.solo) { sys(ctx, uiText(st, 'soloChat', 'You say it out loud. There’s no one to hear it.')); ctx.ok = false; return; }
         if (st.chat && st.chat.if && !cond(ctx, st.chat.if)) { runRules(ctx, st.chat.no || uiText(st, 'soloChat', 'You say it out loud. There’s no one to hear it.')); ctx.ok = false; return; }
         P.st.chats++;
-        msgTo(ctx, 'both', 'chat', tx, { by: me });
+        // (chat.hear: who can hear it, asked of each of them; whoever speaks always hears themselves)
+        if (S.lanes && st.chat && st.chat.hear) here4(S).forEach(function (x) { if (x === me || condS(S, st, Object.assign({}, ctx, { me: x }), st.chat.hear)) pushMsg(ctx, x, 'chat', tx, { by: me }); });
+        else msgTo(ctx, 'both', 'chat', tx, { by: me });
         return;
       }
       case 'ping': {
@@ -1342,8 +1384,8 @@
           S.pf[me].accused = 1;
           if (S.solo) { sys(ctx, uiText(st, 'accuseSolo', 'Your accusation is written down.')); if (acc.reveal) runRules(ctx, acc.reveal); return; }
           var still = S.lanes ? voters(S).filter(function (x) { return !S.accuse[x]; }) : S.accuse[OTHER[me]] ? [] : [OTHER[me]];
-          (S.lanes ? others(S, me) : [OTHER[me]]).forEach(function (x) { msgTo(ctx, x, 'sys', P.name + ' has made an accusation.', { duo: 1 }); });
-          sys(ctx, 'Your accusation is written down. ' + (!still.length ? '' : S.lanes ? 'It needs ' + listText(still.map(function (x) { return S.p[x].name + '’s'; })) + ' too.' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
+          (S.lanes ? others(S, me) : [OTHER[me]]).forEach(function (x) { msgTo(ctx, x, 'sys', P.name + ' ' + uiText(st, 'accuseThey', 'has made an accusation.'), { duo: 1 }); });
+          sys(ctx, uiText(st, 'accuseWritten', 'Your accusation is written down.') + ' ' + (!still.length ? '' : S.lanes ? 'It needs ' + listText(still.map(function (x) { return S.p[x].name + '’s'; })) + ' too.' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
           if (!still.length && acc.reveal) runRules(ctx, acc.reveal);
         } else { sys(ctx, acc.notYet || 'Not yet.'); ctx.ok = false; }
         return;
@@ -1743,6 +1785,7 @@
     }
     if (o2 && !inScope(ctx, o2, v)) { sys(ctx, 'You don’t see that here.'); ctx.ok = false; return; }
     if (v !== 'release' && v !== 'hold' && !FREE[v] && P.hold && v !== 'wait') P.hold = null;
+    if (v === 'keep') { keepText(ctx, ev); return; }
     var W = ctx.W;
     // What only the world knows how to do: a word of the scenery, the weather, what a hand can carry.
     if (W && W.pre(ctx, ev, o, o2)) return;
@@ -2374,6 +2417,10 @@
     if (/^["“']/.test(raw)) return { ev: { type: 'chat', text: raw.replace(/^["“']|["”']$/g, '').trim() } };
     var low = raw.toLowerCase().replace(/[’]/g, "'");
     if (/^(say|chat|tell partner)\s+/.test(low)) return parse1(game, pl, raw, 0);
+    if (game.story.keeps) {
+      var kw = keepFor(game.state, game.story, { g: game, W: game.world, S: game.state, story: game.story, me: pl, them: otherOf(game.state, pl) }, low.replace(/\s+/g, ' '));
+      if (kw) return { ev: { type: 'act', v: 'keep', x: kw, text: raw } };
+    }
     // "can I have the mug?" is asking for it (dealText), not taking it
     if (game.world) low = low.replace(/^(?:please\s+)?(?:can|could|may|might)\s+i\s+(?:please\s+)?(?:have|borrow|take)\s+/, 'ask for ');
     depth = depth || 0;
@@ -3105,6 +3152,7 @@
     }
     sp = sp || pz.spec;
     if (!sp) return sp;
+    if (sp.kept) sp = keptIn(this.state, sp);
     ['words', 'pieces', 'notes'].forEach(function (k) {
       var list = sp[k];
       if (!Array.isArray(list) || !list.some(function (x) { return x && x.if; })) return;
@@ -3151,6 +3199,7 @@
           if (/^clock\b/.test(x) && !/^clock(>=|<=|!=|=|<|>)\d{1,2}:\d{2}$/.test(x)) errs.push(where + ': bad clock ' + x);
           m = x.match(/^[A-D]\.((?:in|has|meseen|talking|watching|here):.+)$/); if (m) condTok(where, m[1]);
           m = x.match(/^clue:(.+)$/); if (m && !C[m[1]]) errs.push(where + ': unknown clue ' + m[1]);
+          m = x.match(/^kept:(.+)$/); if (m && !(story.keeps && story.keeps[m[1]])) errs.push(where + ': nothing keeps ' + m[1]);
           m = x.match(/^at:([^:]+):(.+)$/); if (m && (!I[m[1]] || !R[m[2]])) errs.push(where + ': bad at ' + x);
           m = x.match(/^npc:([^:]+):(.+)$/); if (m && (!N[m[1]] || (m[2] !== 'none' && !R[m[2]]))) errs.push(where + ': bad npc ' + x);
         });
@@ -3235,6 +3284,8 @@
     walk('onStart', story.onStart); walk('onJoin', story.onJoin);
     if (story.accuse) { condTok('accuse.if', story.accuse.if); arr(story.accuse.suspects).forEach(function (sid) { if (!N[sid]) errs.push('accuse: unknown suspect ' + sid); }); }
     if (story.choices) condTok('choices.if', story.choices.if);
+    if (story.chat) { condTok('chat.if', story.chat.if); condTok('chat.hear', story.chat.hear); walk('chat.no', story.chat.no); }
+    Object.keys(story.keeps || {}).forEach(function (k) { var q = story.keeps[k]; condTok('keeps.' + k, q.if); ['no', 'short', 'rules'].forEach(function (x) { walk('keeps.' + k + '.' + x, q[x]); }); walk('keeps.' + k, [q]); if (!arr(q.verbs).length) errs.push('keeps.' + k + ': no verbs'); });
     (story.chapters || []).forEach(function (c, i) { walk('chapter ' + i + '.intro', [{ say: c.intro }]); });
     (story.triggers || []).forEach(function (t) { condTok('trigger ' + t.id, t.if); actTok('trigger ' + t.id, t.do); walk('trigger ' + t.id, [{ say: t.say, all: t.all, them: t.them }]); });
     Object.keys(story.holds || {}).forEach(function (h) { var g = story.holds[h]; actTok('hold ' + h, g.do); condTok('hold ' + h, g.if); walk('hold ' + h, [{ all: g.all, say: g.say, them: g.them }]); walk('hold ' + h + '.no', g.no); if (g.actor && g.parts && g.parts.indexOf(g.actor) < 0) errs.push('hold ' + h + ': actor not a part'); });

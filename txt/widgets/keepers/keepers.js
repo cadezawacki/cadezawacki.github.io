@@ -3435,7 +3435,7 @@
             : '<div class="kp-ban">' + esc(themName()) + '’s turn — you can still look, examine and talk.</div>');
         }
         var acc = story.accuse;
-        if (acc && !s.accuse[myVoice()] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">' + esc(U('accuseBanner', 'Time to name who did it.')) + ' <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">Make your accusation</button></div>');
+        if (acc && !s.accuse[myVoice()] && (!acc.if || game.cond(pl, acc.if))) out.push('<div class="kp-ban is-accent">' + esc(U('accuseBanner', 'Time to name who did it.')) + ' <button type="button" class="kp-btn is-sm is-commit" data-b="accuse">' + esc(U('accuseButton', 'Make your accusation')) + '</button></div>');
         var ch = story.choices;
         if (ch && MANY && !s.ended && (!ch.if || game.cond(pl, ch.if))) out.push('<div class="kp-ban is-accent">' + esc(ch.title || 'Decide') + (s.choice[myVoice()] ? ' <span class="kp-small">' + esc(unsaid4()) + '</span>' : '') + ' <button type="button" class="kp-btn is-sm is-commit" data-b="choose">' + (s.choice[myVoice()] ? 'Change' : 'Decide') + '</button></div>');
         else if (ch && !s.ended && (!ch.if || game.cond(pl, ch.if))) {
@@ -4908,7 +4908,8 @@
         wrong: function () { layer.wrong(); },
         change: function (val) {
           if (!spec.cmd) return;
-          commit.hidden = false;
+          commit.hidden = val == null;   // (nothing that could be sent yet)
+          if (val == null) return;
           commit.innerHTML = '<button type="button" class="kp-btn is-primary">' + esc(spec.commitLabel || 'Set it to ' + val) + '</button>';
           commit.firstChild.onclick = function () {
             var cmd = spec.cmd.replace('{time}', val).replace('{value}', val);
@@ -5045,12 +5046,12 @@
       var acc = story.accuse; if (!acc) return;
       var s = S();
       if (acc.if && !game.cond(pl, acc.if)) {
-        openSheet({ title: 'Not yet', kicker: 'Accusation', body: h('div', '', '<p>' + rich(acc.notYet || 'Not yet.') + '</p>') });
+        openSheet({ title: 'Not yet', kicker: U('accuseRow', 'Accusation'), body: h('div', '', '<p>' + rich(acc.notYet || 'Not yet.') + '</p>') });
         return;
       }
       if (s.accuse[myVoice()]) {
         var a0 = s.accuse[myVoice()], left4 = MANY ? LANES.filter(function (x) { return s.p[x].joined && !s.p[x].co && !s.accuse[x]; }) : [];
-        openSheet({ title: 'Your accusation', kicker: 'Written down', body: h('div', '', '<p>You named <b>' + esc(story.npcs[a0.who] ? story.npcs[a0.who].name : a0.who) + '</b>.</p><p class="kp-muted">' + (solo ? 'It’s written down.' : MANY ? (left4.length ? 'Waiting for ' + esc(SE.names(left4.map(nameOf))) + '.' : 'Everybody has written theirs.') : s.accuse[them] ? 'Both accusations are made.' : 'It needs two witnesses — waiting for ' + esc(themName()) + '.') + '</p>') });
+        openSheet({ title: U('accuseMine', 'Your accusation'), kicker: 'Written down', body: h('div', '', '<p>You named <b>' + esc(story.npcs[a0.who] ? story.npcs[a0.who].name : a0.who) + '</b>.</p><p class="kp-muted">' + (solo ? 'It’s written down.' : MANY ? (left4.length ? 'Waiting for ' + esc(SE.names(left4.map(nameOf))) + '.' : 'Everybody has written theirs.') : s.accuse[them] ? 'Both accusations are made.' : 'It needs two witnesses — waiting for ' + esc(themName()) + '.') + '</p>') });
         return;
       }
       var pick = { who: null, how: null, why: null };
@@ -5058,12 +5059,13 @@
       var foot = h('div', 'kp-row-btns', '<span class="kp-muted kp-small">You can’t change it once it’s written.</span><button type="button" class="kp-btn is-commit" disabled>Write it down</button>');
       var go = foot.querySelector('button');
       function draw() {
-        body.innerHTML = '<div class="kp-micro">Who</div><div class="kp-suspects">' + acc.suspects.map(function (id) {
+        var lab = acc.labels || {};   // what the three lists are called, where the question is another one
+        body.innerHTML = '<div class="kp-micro">' + esc(lab.who || 'Who') + '</div><div class="kp-suspects">' + acc.suspects.map(function (id) {
           var n = story.npcs[id];
           return '<button type="button" class="kp-suspect' + (pick.who === id ? ' is-on' : '') + '" data-who="' + id + '">' + face(id, 48) + '<span>' + esc(n.name) + '</span></button>';
         }).join('') + '</div>' +
-          (!acc.hows ? '' : '<div class="kp-micro">How</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>') +
-          (!acc.whys ? '' : '<div class="kp-micro">Why</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>') +
+          (!acc.hows ? '' : '<div class="kp-micro">' + esc(lab.how || 'How') + '</div><div class="kp-opts-col">' + acc.hows.map(function (o) { return '<button type="button" class="kp-opt' + (pick.how === o.id ? ' is-on' : '') + '" data-how="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>') +
+          (!acc.whys ? '' : '<div class="kp-micro">' + esc(lab.why || 'Why') + '</div><div class="kp-opts-col">' + acc.whys.map(function (o) { return '<button type="button" class="kp-opt' + (pick.why === o.id ? ' is-on' : '') + '" data-why="' + o.id + '">' + esc(o.label) + '</button>'; }).join('') + '</div>') +
           ((MANY ? lone() : both) || (solo && !U('accuseNote', '')) ? '' : '<p class="kp-muted kp-small">' + (solo ? '' : MANY ? 'Everybody makes their own. ' : esc(themName()) + ' makes their own. ') + esc(U('accuseNote', 'You don’t have to agree.')) + '</p>');
         go.disabled = !(pick.who && (pick.how || !acc.hows) && (pick.why || !acc.whys));
       }
@@ -5074,7 +5076,7 @@
         draw();
       });
       draw();
-      var sh = openSheet({ title: 'Make your accusation', kicker: U('accuseKicker', 'Accusation'), body: body, foot: foot, cls: 'is-wide' });
+      var sh = openSheet({ title: U('accuseButton', 'Make your accusation'), kicker: U('accuseKicker', 'Accusation'), body: body, foot: foot, cls: 'is-wide' });
       go.onclick = function () { turnPage(); if (stage) stage.clear(); sendBoth({ type: 'accuse', who: pick.who, how: pick.how, why: pick.why }); sfx('stamp'); sh.close(); showStory(); };
     }
     function openChoice() {
@@ -5120,7 +5122,7 @@
         '<div class="kp-readouts' + (bag ? ' is-4' : '') + '"><div><span class="kp-micro">' + (one ? 'Played for' : 'Together for') + '</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div>' + (bag ? '<div><span class="kp-micro">Buttons</span><b>' + bag.buttons(SET) + '</b></div>' : '') + '</div>' + (keep ? CB.offer(KIT, story.id) : '') +
         '<table class="kp-stats"><thead><tr><th></th>' + (MANY ? in4.map(function (x) { return '<th style="color:' + colorVar(x) + '">' + esc(nameOf(x)) + '</th>'; }).join('') : '<th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th>' + (solo ? '' : '<th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th>')) + '</tr></thead><tbody>' +
         rows.filter(function (r) { return !one || (r[0] !== 'chats' && r[0] !== 'pings'); }).map(function (r) { return '<tr><td>' + r[1] + '</td>' + (MANY ? in4.map(function (x) { return '<td>' + (stx[x][r[0]] || 0) + '</td>'; }).join('') : '<td>' + (stx.A[r[0]] || 0) + '</td>' + (solo ? '' : '<td>' + (stx.B[r[0]] || 0) + '</td>')) + '</tr>'; }).join('') +
-        (story.accuse ? '<tr><td>Accusation</td>' + (MANY ? (one ? accLine(myVoice()).replace('<td', '<td colspan="' + in4.length + '"') : in4.map(function (x) { return accLine(s.p[x].co || x); }).join('')) : both ? accLine('A').replace('<td', '<td colspan="2"') : accLine('A') + (solo ? '' : accLine('B'))) + '</tr>' : '') + '</tbody></table>' +
+        (story.accuse ? '<tr><td>' + esc(U('accuseRow', 'Accusation')) + '</td>' + (MANY ? (one ? accLine(myVoice()).replace('<td', '<td colspan="' + in4.length + '"') : in4.map(function (x) { return accLine(s.p[x].co || x); }).join('')) : both ? accLine('A').replace('<td', '<td colspan="2"') : accLine('A') + (solo ? '' : accLine('B'))) + '</tr>' : '') + '</tbody></table>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">' + esc(U('stay', 'Stay a while')) + '</button><button type="button" class="kp-btn' + (keep ? '' : ' is-primary') + '" data-a="lobby">Your stories</button>' + (keep ? '<button type="button" class="kp-btn is-primary" data-a="keep">Put it in the cabinet</button>' : '') + '</div>';
       var sh = openSheet({ title: 'The end', kicker: 'Epilogue', body: body, cls: 'is-wide' });
       body.addEventListener('click', function (ev) {

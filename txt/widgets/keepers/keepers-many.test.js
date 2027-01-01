@@ -195,4 +195,44 @@ ok(E.lint(YEARS).length === 0, 'the years have no errors: ' + E.lint(YEARS).join
   s.ev('A', { type: 'chat', text: 'hello' });
   ok(s.saw('B', /hello/) && s.saw('C', /hello/), 'then everyone is');
 })();
+
+// ---------------------------------------------------------------- a player's own words, and voices that stop
+var WORDS = Object.assign({}, YEARS, {
+  id: 'words3', triggers: [{ id: 'hear', if: 'A.has:coin', do: 'set:heard' }, { id: 'hush', if: 'at:coin:a2', do: 'lset:A:still' }],
+  chat: { if: 'heard !me.still', no: 'It lies still.', hear: '!me.still' },
+  keeps: {
+    word: { verbs: ['whisper', 'breathe'], if: 'isA heard', no: 'Nobody is near enough.', letters: true, min: 3, max: 14, short: 'One word. She will hold on to one.', say: 'You say it: {kept:word}.', all: { B: 'Far off, a whisper.' }, do: 'set:told' },
+    line: { verbs: ['write'], if: 'isB heard', min: 2, max: 40, rules: [{ if: 'kept:word', say: 'You write: “{kept:line}”.' }, { say: 'You write. Nobody has said {kept:word} yet.' }] }
+  },
+  puzzles: {
+    gate: { title: 'The gate', spec: { kind: 'keys', kept: true, ask: 'The word?', answer: '{kept:word}', near: { x: 'not {kept:word}' } } },
+    plain: { title: 'Plain', spec: { kind: 'keys', answer: '{kept:word}' } }
+  }
+});
+ok(E.lint(WORDS).length === 0, 'the words have no errors: ' + E.lint(WORDS).join('; '));
+ok(E.lint(Object.assign({}, WORDS, { triggers: [{ id: 'x', if: 'kept:nothing', say: 'x' }] })).some(function (x) { return /nothing keeps nothing/.test(x); }), 'a word nobody keeps is an error');
+(function () {
+  var s = new K.Session(WORDS, t); s.seat();
+  ok(s.cmd('A', 'whisper lantern', true) === false && s.saw('A', /Nobody is near enough/) && !s.g.cond('A', 'kept:word'), 'not before its time');
+  s.cmd('A', 'take coin');
+  s.cmd('B', 'write hello');
+  ok(s.saw('B', /Nobody has said … yet/), 'what is not kept yet is left open');
+  ok(s.g.parse('C', 'write hello').ev == null || s.g.parse('C', 'write hello').ev.v !== 'keep', 'and nobody else has the verb');
+  ok(s.cmd('A', 'whisper', true) === false && s.saw('A', /One word\. She will/), 'nothing is no word');
+  ok(s.cmd('A', 'whisper the old bell', true) === false && s.cmd('A', 'whisper ab', true) === false && s.cmd('A', 'whisper supercalifragilistic', true) === false && !s.g.state.kept.word, 'nor are three, nor two letters, nor twenty');
+  s.cmd('A', 'whisper “Crème!”');
+  ok(s.g.state.kept.word === 'creme' && s.saw('A', /You say it: creme\./) && s.saw('B', /Far off, a whisper/) && s.g.state.flags.told, 'a word is kept in plain letters: ' + s.g.state.kept.word);
+  ok(s.g.puzzleSpec('B', 'gate').answer === 'creme' && s.g.puzzleSpec('B', 'gate').near.x === 'not creme' && WORDS.puzzles.gate.spec.answer === '{kept:word}', 'a puzzle can ask for it');
+  ok(s.g.puzzleSpec('B', 'plain').answer === '{kept:word}', 'only one that says so');
+  s.cmd('B', 'write @dorcas: [[a|b]] {me} *go* <b>It is a long line and it goes on</b>');
+  ok(!/[\[\]{}*<>|@]/.test(s.g.state.kept.line) && s.g.state.kept.line.length <= 40, 'what is written is words and nothing else: ' + s.g.state.kept.line);
+  s.ev('A', { type: 'chat', text: 'one' });
+  s.cmd('A', 'east'); s.cmd('A', 'drop coin');
+  ok(s.ev('A', { type: 'chat', text: 'two' }) === false && s.saw('A', /It lies still/), 'a voice can stop');
+  s.ev('B', { type: 'chat', text: 'three' });
+  ok(s.saw('B', /one/) && !s.saw('B', /^two$/) && s.saw('C', /three/) && !s.saw('A', /three/), 'and then hears nobody, while the others go on');
+  // it all comes back from the moves alone
+  var g2 = new E.Game(WORDS, { debug: true }); g2.add([].concat(s.lanes.C, s.lanes.B, s.lanes.A));
+  ok(g2.state.kept.word === 'creme' && g2.state.kept.line === s.g.state.kept.line && g2.msgsFor('B').length === s.g.msgsFor('B').length, 'and the moves alone bring it all back');
+})();
 t.done('keepers-many');

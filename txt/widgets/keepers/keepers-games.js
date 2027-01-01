@@ -21,6 +21,9 @@
  *   trace     every line once, without lifting the pen
  *   weigh     the odd one out, on a balance that never helps more than it must
  *   divide    a piece of land cut into equal pieces
+ * and for stories where somebody else has half of the answer:
+ *   keys      a word, letter by letter: one of your own, or the one that is wanted
+ *   walk      the one safe way over, square by square, in the dark
  *
  * Every spec takes the common fields (title, prompt, doneText, seed). What each kind needs is over
  * its builder. The logic is pure and in Mini._pure, so a story's test can prove its puzzle has an
@@ -813,6 +816,7 @@
     var U = { arr: arr, r1: r1, has: has, still: still, num: num, at: at, svgIn: svgIn, keys: keys };
     GAMES2(Mini, K, U);
     GAMES3(Mini, K, U);
+    GAMES4(Mini, K, U);
   }
 
   // ------------------------------------------------------------------ the other half
@@ -1869,6 +1873,145 @@
       ctx.status(spec.startText || 'Pick a color and paint a piece.');
       return { reset: function () { map = {}; back = []; cur = 0; draw(); }, reveal: function () { map = divSolve(spec, 1)[0] || {}; back = []; draw(); }, _t: { set: function (m) { map = m; draw(); check(); }, map: function () { return map; } } };
     }, { divCheck: divCheck, divSolve: divSolve, divShape: divShape });
+  }
+
+  // ------------------------------------------------------------------ what one knows and another does
+  function GAMES4(Mini, K, U) {
+    var h = K.h, esc = K.esc, arr = U.arr, still = U.still, at = U.at, svgIn = U.svgIn, keys = U.keys;
+
+    /* ---------------------------------------------------------------- */
+    /* keys: a word, letter by letter                                    */
+    /*   ask: the question over it; min: 3, max: 14 letters              */
+    /*   answer: 'marigold' (or several): it is checked (near: as in answer) */
+    /*   no answer: it is any word you like, and the game hands it on (cmd: 'whisper {value}', commitLabel) */
+    /* ---------------------------------------------------------------- */
+    var ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+    var bare = function (x) { return String(x == null ? '' : x).toLowerCase().replace(/[^a-z]/g, ''); };
+    function keysRight(spec, v) { return !!bare(v) && arr(spec.answer).some(function (a) { return bare(a) === bare(v); }); }
+    Mini.add('keys', function (ctx, spec) {
+      var val = '', min = spec.min || 3, max = spec.max || 14, asks = spec.answer != null, check = null;
+      var wrap = ctx.body.appendChild(h('div', 'kpm-ky' + (spec.look ? ' is-' + spec.look : '')));
+      if (spec.ask) wrap.appendChild(h('div', 'kpm-ans-q', spec.ask));
+      var out = wrap.appendChild(h('div', 'kpm-ky-out')); out.setAttribute('role', 'status'); out.setAttribute('aria-live', 'polite');
+      var pad = wrap.appendChild(h('div', 'kpm-ky-pad'));
+      function show() {
+        out.innerHTML = val.split('').map(function (c) { return '<span>' + c.toUpperCase() + '</span>'; }).join('') + (val.length < max && !ctx.solved ? '<i></i>' : '');
+        out.setAttribute('aria-label', val || 'Nothing yet');
+        if (check) check.disabled = val.length < min;
+        else ctx.call('change', val.length >= min ? val : null);
+      }
+      function type(k) {
+        if (ctx.locked || ctx.solved) return;
+        if (k === '⌫') { if (!val) return; val = val.slice(0, -1); } else if (val.length >= max) { ctx.status('That’s as long as it can be.'); return; } else val += k;
+        ctx.sfx('tick'); ctx.haptic(4); ctx.status(''); show();
+      }
+      ROWS.forEach(function (r, i) {
+        var row = pad.appendChild(h('div', 'kpm-ky-row'));
+        r.split('').forEach(function (c) { ctx.btn(c.toUpperCase(), function () { type(c); }, 'kpm-ky-k', row); });
+        if (i === 2) ctx.btn('⌫', function () { type('⌫'); }, 'kpm-ky-k is-back', row).setAttribute('aria-label', 'Rub out');
+      });
+      if (asks) check = ctx.checkBtn(spec.checkLabel || 'That’s the word', function () {
+        if (val.length < min) return;
+        if (keysRight(spec, val)) { ctx.win({ answer: val }, spec.winSfx || 'solve'); return; }
+        var near = spec.near && spec.near[val];
+        ctx.fail(near || spec.failText || 'That isn’t it.', out); val = ''; show();
+      });
+      ctx.on(document, 'keydown', function (e) {
+        if (ctx.locked || e.ctrlKey || e.metaKey || e.altKey || !ctx.root.offsetParent) return;
+        if (/^(input|textarea|select)$/i.test(e.target.tagName || '') || e.target.isContentEditable) return;
+        if (/^[a-z]$/i.test(e.key)) type(e.key.toLowerCase());
+        else if (e.key === 'Backspace') type('⌫');
+        else if (e.key === 'Enter' && check && !check.disabled && !(e.target.closest && e.target.closest('button'))) check.click();
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      }, true);
+      show();
+      if (spec.startText) ctx.status(spec.startText);
+      return {
+        reset: function () { val = ''; show(); },
+        reveal: function () { if (asks) val = bare(arr(spec.answer)[0]); show(); },
+        _t: { type: type, set: function (v) { val = bare(v); show(); }, val: function () { return val; }, check: function () { if (check) check.click(); } }
+      };
+    }, { keysRight: keysRight });
+
+    /* ---------------------------------------------------------------- */
+    /* walk: the one safe way over, square by square                     */
+    /*   cols: 7, rows: 8; a square is a letter and a number, 'A1' the top left */
+    /*   start, goal: 'A8', 'F1'; walls: ['C3', …] stop you; deep: ['B1', …] let you in, and you begin again */
+    /*   closed: squares that are seen to be shut (the tower's own wall)  */
+    /*   svg: the picture under it (cols × 44 by rows × 44); look: 'ice'  */
+    /*   deepText, wallText, goalLabel, startText                        */
+    /* ---------------------------------------------------------------- */
+    var AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', STEP = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    function sq(name) { return [AZ.indexOf(String(name).charAt(0)), +String(name).slice(1) - 1]; }
+    function sqName(x, y) { return AZ.charAt(x) + (y + 1); }
+    function walkBad(spec) { var o = {}; [['walls', 'wall'], ['deep', 'deep'], ['closed', 'shut']].forEach(function (k) { arr(spec[k[0]]).forEach(function (s) { o[s] = k[1]; }); }); return o; }
+    // every way over that never steps on a square twice, up to `most` of them (the shortest first is not promised)
+    function walkSolve(spec, most) {
+      var bad = walkBad(spec), W = spec.cols, H = spec.rows, out = [], seen = {}, s = sq(spec.start);
+      (function rec(x, y, p) {
+        if (out.length >= (most || 2)) return;
+        if (sqName(x, y) === spec.goal) { out.push(p); return; }
+        STEP.forEach(function (d) { var X = x + d[0], Y = y + d[1], k = sqName(X, Y); if (X < 0 || Y < 0 || X >= W || Y >= H || bad[k] || seen[k]) return; seen[k] = 1; rec(X, Y, p.concat(k)); delete seen[k]; });
+      })(s[0], s[1], (seen[spec.start] = 1, [spec.start]));
+      return out;
+    }
+    Mini.add('walk', function (ctx, spec) {
+      var C = 44, M = 16, W = spec.cols, H = spec.rows, bad = walkBad(spec), me = spec.start, known = {}, trail = [me], falls = 0, ids = [];
+      for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) ids.push(sqName(x, y));
+      ctx.noCool = true;
+      var pos = function (k) { var p = sq(k); return [M + p[0] * C, M + p[1] * C]; }, mid = function (k) { var p = pos(k); return [p[0] + C / 2, p[1] + C / 2]; };
+      var svg = svgIn(ctx, 'kpm-wk' + (spec.look ? ' is-' + spec.look : ''), W * C + M + 4, H * C + M + 4,
+        '<g transform="translate(' + M + ' ' + M + ')" class="kpm-wk-pic">' + (spec.svg || '') + '</g>' +
+        ids.slice(0, W).map(function (k) { return '<text class="kpm-wk-ax" x="' + mid(k)[0] + '" y="11">' + k.charAt(0) + '</text>'; }).join('') +
+        ids.filter(function (k) { return k.charAt(0) === 'A'; }).map(function (k) { return '<text class="kpm-wk-ax" x="7" y="' + (mid(k)[1] + 3.5) + '">' + k.slice(1) + '</text>'; }).join('') +
+        ids.map(function (k) { var p = pos(k); return '<g class="kpm-wk-c" data-k="' + k + '" transform="translate(' + p[0] + ' ' + p[1] + ')" tabindex="-1" role="button" aria-label="' + k + '"><rect x="1" y="1" width="' + (C - 2) + '" height="' + (C - 2) + '" rx="5"/><g class="kpm-wk-m"></g></g>'; }).join('') +
+        '<path class="kpm-wk-trail"/><g class="kpm-wk-me"><circle class="kpm-wk-glow" r="70"/><circle class="kpm-wk-lamp" r="8"/></g>', spec.title);
+      var cell = {}, path = svg.querySelector('.kpm-wk-trail'), lamp = svg.querySelector('.kpm-wk-me');
+      Array.prototype.forEach.call(svg.querySelectorAll('.kpm-wk-c'), function (g) { cell[g.getAttribute('data-k')] = g; });
+      var MARK = { deep: '<path d="M10 25q4-4 8 0t8 0 8 0M10 32q4-4 8 0t8 0 8 0M10 18q4-4 8 0t8 0 8 0"/>', wall: '<path d="M8 14h28v7H8zM8 21h28v7H8zM8 28h28v7H8zM18 14v7M28 14v7M13 21v7M23 21v7M32 21v7M18 28v7M28 28v7"/>' };
+      var beside = function (k) { var a = sq(k), b = sq(me); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1; };
+      function draw() {
+        ids.forEach(function (k) {
+          var g = cell[k], open = beside(k) && bad[k] !== 'shut' && !ctx.solved, c = 'kpm-wk-c' + (k === me ? ' is-me' : '') + (open ? ' is-by' : '') + (known[k] ? ' is-' + known[k] : '') + (bad[k] === 'shut' ? ' is-shut' : '') + (k === spec.goal ? ' is-goal' : '') + (trail.indexOf(k) >= 0 ? ' is-trod' : '');
+          g.setAttribute('class', c); g.setAttribute('tabindex', open || k === me ? '0' : '-1');
+          g.lastChild.innerHTML = known[k] ? MARK[known[k]] : '';
+          g.setAttribute('aria-label', k + (k === me ? ', where you stand' : known[k] === 'deep' ? ', deep' : known[k] === 'wall' ? ', stone' : k === spec.goal ? ', ' + (spec.goalLabel || 'the other side') : ''));
+        });
+        path.setAttribute('d', trail.length > 1 ? 'M' + trail.map(function (k) { return mid(k).join(' '); }).join('L') : '');
+        lamp.setAttribute('transform', 'translate(' + mid(me).join(' ') + ')');
+      }
+      function step(k) {
+        if (ctx.locked || ctx.solved || k === me) return;
+        if (!beside(k)) { ctx.status('One step at a time.'); ctx.sfx('tick'); return; }
+        if (bad[k] === 'shut') return;
+        if (bad[k] === 'wall') { known[k] = 'wall'; draw(); ctx.sfx('drop'); ctx.haptic(14); ctx.status(spec.wallText || 'Stone, under the surface. Not that way.', 'warn'); return; }
+        if (bad[k] === 'deep') {
+          known[k] = 'deep'; falls++; me = k; draw(); ctx.sfx('water'); ctx.haptic(30); ctx.locked = true;
+          ctx.shake(svg.parentNode); ctx.status(arr(spec.deepText)[(falls - 1) % (arr(spec.deepText).length || 1)] || 'In to the waist. You get yourself out, and begin again.', 'neg');
+          ctx.later(function () { ctx.locked = false; me = spec.start; trail = [me]; draw(); }, still() ? 0 : 900);
+          return;
+        }
+        var i = trail.indexOf(k); if (i >= 0) trail = trail.slice(0, i + 1); else trail.push(k);
+        me = k; ctx.sfx('tick'); ctx.haptic(5); draw(); ctx.status('');
+        if (k === spec.goal) { ctx.locked = true; ctx.later(function () { ctx.locked = false; ctx.win({ path: trail }, spec.winSfx || 'solve'); }, still() ? 0 : 500); }
+      }
+      ctx.on(svg, 'click', function (e) { if (ctx.locked) return; var q = at(svg, e), X = Math.floor((q[0] - M) / C), Y = Math.floor((q[1] - M) / C); if (X < 0 || Y < 0 || X >= W || Y >= H) return; step(sqName(X, Y)); });
+      ctx.on(ctx.root, 'keydown', function (e) {
+        var a = K.arrowKey(e); if (!a || ctx.locked || /^(input|textarea|select)$/i.test(e.target.tagName || '')) return;
+        var p = sq(me), d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[a], X = p[0] + d[0], Y = p[1] + d[1];
+        e.preventDefault(); if (X < 0 || Y < 0 || X >= W || Y >= H) return;
+        step(sqName(X, Y)); if (cell[me]) try { cell[me].focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+      });
+      keys(ctx, svg, '.kpm-wk-c', function (g) { step(g.getAttribute('data-k')); });
+      draw();
+      ctx.status(spec.startText || 'Tap the next square.');
+      return {
+        reset: function () { me = spec.start; trail = [me]; known = {}; falls = 0; draw(); },
+        reveal: function () { trail = walkSolve(spec, 1)[0] || [spec.start]; me = trail[trail.length - 1]; draw(); },
+        _t: { step: step, me: function () { return me; }, known: function () { return known; }, falls: function () { return falls; } }
+      };
+    }, { walkSolve: walkSolve });
   }
 
   if (typeof module !== 'undefined' && module.exports) { var M0 = require('./keepers-mini.js'); install(M0); module.exports = M0; }
