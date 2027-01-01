@@ -89,7 +89,8 @@
     nutshell: { pike: 'ma', grieve: 'mo', nora: 'fo', ezekiel: 'mo', everett: 'ma', philippa: 'fa', jude: 'my' },
     vanishing: { dot: 'fc', cosmo: 'ma', barnaby: 'ma', brill: 'ma', harriet: 'fa', marguerite: 'fy', ignatius: 'mo', plum: 'mo' },
     practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' },
-    knell: { dorcas: 'fa', garrow: 'ma', kit: 'my', tansy: 'fc', tobit: 'mo', amos: 'mo', hale: 'ma', strake: 'ma', loam: 'fo', tova: 'fc', halvard: 'ma', dagny: 'fo', eskil: 'mo', krist: '=hale mo', oldtansy: '=loam fo', r_thirteen: 'x', r_kit: 'x', r_her: 'x', r_bell: 'x', r_us: 'x' }
+    knell: { dorcas: 'fa', garrow: 'ma', kit: 'my', tansy: 'fc', tobit: 'mo', amos: 'mo', hale: 'ma', strake: 'ma', loam: 'fo', tova: 'fc', halvard: 'ma', dagny: 'fo', eskil: 'mo', krist: '=hale mo', oldtansy: '=loam fo', r_thirteen: 'x', r_kit: 'x', r_her: 'x', r_bell: 'x', r_us: 'x' },
+    quartet: { felix: 'ma', dovey: 'ma', plum: 'mo', ignatius: 'mo', barnaby: 'ma', fairfax: 'ma', ada: 'fa', char: 'x' }
   };
   // What each kind sounds like: the pitch to look for among the speakers, and
   // the device voice's pitch. (A child is the highest voice there is: raising

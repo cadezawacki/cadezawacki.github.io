@@ -108,3 +108,19 @@ knell/things/w_c_street_clay_marble = numbers/things/w_harbor_marble
 knell/things/w_c_house_lamp = numbers/things/w_cottage_oil_lamp
 knell/things/w_c_house_rag_rug = vigil/things/w_room_rag_rug
 knell/pictures/w_a_room_sampler = vigil/pictures/w_room_sampler
+
+# == quartet: the Marigold from "The Vanishing Act", six days earlier
+quartet/scenes/foyer = vanishing/scenes/foyer-nocoat
+quartet/scenes/box_office = vanishing/scenes/box_office
+quartet/scenes/bar = vanishing/scenes/stalls_bar
+quartet/scenes/stalls-iron = vanishing/scenes/stalls when iron
+quartet/scenes/circle-iron = vanishing/scenes/circle when iron
+quartet/scenes/office = vanishing/scenes/office
+quartet/scenes/prompt = vanishing/scenes/prompt
+quartet/scenes/stage_door = vanishing/scenes/stage_door
+quartet/scenes/dock = vanishing/scenes/dock
+quartet/scenes/fly_floor = vanishing/scenes/fly_floor
+quartet/scenes/trap_room = vanishing/scenes/trap_room-open
+quartet/people/barnaby = vanishing/people/barnaby
+quartet/people/ignatius = vanishing/people/ignatius
+quartet/people/plum = vanishing/people/plum

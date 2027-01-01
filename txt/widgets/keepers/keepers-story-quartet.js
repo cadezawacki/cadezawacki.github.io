@@ -32,6 +32,7 @@
   var BODY = '<path d="M12 2.5v4"/><path d="M9.2 7.2c-1.9.5-2.6 2.3-2 4 .3 1 .3 1.7-.5 2.7-2 2.7-.6 7.1 5.3 7.1s7.3-4.4 5.3-7.1c-.8-1-.8-1.7-.5-2.7.6-1.7-.1-3.5-2-4-1.7-.5-3.9-.5-5.6 0z"/>';
   var S = {
     id: 'quartet', v: 1, players: 4,
+    goalNow: 'last',   // of several open goals, the last in the list is the one you are on
     title: 'Quartet for an Empty House',
     kicker: 'Four chairs, and nobody in the seats',
     blurb: 'A Sunday night in a shut theater. Four strangers have been hired to play a famous quartet, once, to nobody. It stops in the dark before the end. It always has.',
@@ -333,7 +334,7 @@
       nouns: 'band room, music room, bandroom',
       desc: [
         { if: 'ch>=4', say: 'The band room, with the gas turned down. The music’s been put out for Monday. On the row of hooks there are thirteen bowlers’ worth of nothing; and on number four there isn’t a straw hat.' },
-        { if: 'ch=3', say: 'The band room. Mr. Dovey’s where he was, at the long table, with his music in front of him: he hasn’t put any of it away. Over at the sink a charwoman’s filling a bucket, with her back to the room. There’s the row of hooks, and the shelf of cases; there’s the bust in the corner, without its hat. The trap room’s *east*, through the bead curtain. The pit’s *south*.' },
+        { if: 'ch=3', say: 'The band room. Mr. Dovey’s where he was, at the long table, with his music in front of him: he hasn’t put any of it away. Over at the sink a charwoman’s filling a bucket, with her back to the room. There’s the row of hooks, and the shelf of cases; there’s the bust in the corner, looking as if nobody had ever had his hat off. The trap room’s *east*, through the bead curtain. The pit’s *south*.' },
         { if: 'ch=0', say: 'It’s a long low room with a vaulted ceiling, like a wine cellar that’s been left to musicians: a table, a stove, a sink; a row of numbered hooks; and a shelf the length of one wall, crammed with black cases in every shape there is. In the corner there’s a big plaster bust with a bowler hat on. A thin man in his shirtsleeves is laying out band parts, and has stopped with one in his hand. The area door’s behind you. Your chair’s on the stage: that’s *east*, through the bead curtain, and then *up*.' },
         { say: 'It’s a long low room with a vaulted ceiling, like a wine cellar that’s been left to musicians: a table, a stove, a sink; a row of fourteen numbered hooks; and a shelf the length of one wall, crammed with black cases in every shape there is. In the corner there’s a big plaster bust with a bowler hat on. Mr. Dovey’s at the table, laying out the parts for Monday. He’s been laying out the same one for some time. The trap room’s *east*, through a bead curtain. An iron door to the *south* goes into the pit.' }
       ],
@@ -373,7 +374,7 @@
           { if: 'case_open', say: 'Blue plush, with a violin-shaped hole in it.' },
           { do: 'set:case_open give:gloves give:sixpence give:ticket clue:c_case sfx:unlock', say: 'The catches go up together. There isn’t a violin in it. She’d have had that in her hand.\nThere’s a pair of gray gloves, darned at both thumbs. In the right-hand glove, in the thumb of it, where you’d put it so as to be able to find it in the dark, there’s a sixpence. And tucked in the lid there’s the return half of a third-class ticket to Peckham Rye, for November 1, 1891.\nYou look at it for a while. It was raining that night, too; Mr. Dovey said so.\nYou’d run off without your hat, perhaps. You might run off without your gloves. But you’d take your *fare*.' }
         ],
-        shut: 'You press the catches down. They go together, like a pair of heels.'
+        close: 'You press the catches down. They go together, like a pair of heels.'
       }
     },
     gloves: { name: 'gray gloves', nouns: 'gloves, gray gloves, grey gloves, pair of gloves, glove', at: 'offstage', art: 'qt_gloves', article: 'the', desc: 'Gray wool, darned at both of the thumbs in very small stitches. You’d have thought that she’d have come back for them. It was November.',
@@ -1919,7 +1920,7 @@
       }[x];
       F['n_' + low(x)] = 1;
       here4(ctx).forEach(function (y) { ctx.to(y, y === x ? T.me : T.any); });
-      ctx.act('bsfx:bow_' + k);
+      ctx.act({ c: 'bsfx:bow_c', a: 'bsfx:bow_a', d: 'bsfx:bow_d', e: 'bsfx:bow_e' }[k]);
       if (x === 'D') ctx.act('run:the_end');
     } }]
   };
