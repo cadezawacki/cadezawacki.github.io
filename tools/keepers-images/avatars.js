@@ -151,6 +151,13 @@ var PEOPLE = [
     r_her: ['#F3CF6B', 'the slate on her knees', 'An emblem in place of a portrait: a girl with chopped-off hair and a jacket too big for her, seen from the side, sitting with her knees drawn up and a slate on them, one wrist held up by a loop of rope from above.'],
     r_bell: ['#A9CDB0', 'the bell', 'An emblem in place of a portrait: one church bell swung over to the side, its clapper showing, three short curved lines of sound on either side of it. No face, no rope, no hand.'],
     r_us: ['#F5D98A', 'the three window panes', 'An emblem in place of a portrait: three small windows side by side, one with a pointed top, one round, one square, in each the plain outline of a head with one hand held to the ear, and one thin dashed line joining the three.']
+  }],
+  ['quartet', {
+    felix: ['#E6A9A0', 'his fingerless gloves', 'A thin, straight man of fifty-four with a long face and gray hair to his collar in wet strands, a wide velvet coat collar (solid ink). The neck and scroll of a violin stand up before one shoulder, a gloved hand with bare fingertips around it. One eyebrow up, about to say something funny.'],
+    dovey: ['#B7D3C2', 'the lozenge tin in his hand', 'A thin, soft man of fifty-two, hair combed flat over a high forehead, a pencil behind each ear, a buttoned vest over shirtsleeves, a small flat tin held up at the bottom of the frame. Worried eyebrows.'],
+    fairfax: ['#C9B3E0', 'the ribbon at his neck', 'A handsome man of fifty-two, hair swept back with a pale streak at each temple, a white wing collar and shirt front between dark lapels (solid ink), a small medal on a ribbon. Heavy-lidded, very tired eyes.'],
+    char: ['#AFC3D6', 'the bib of her apron', 'A woman of forty-five who looks older: gray hair pinned up anyhow with a pencil stuck through it, sleeves rolled up, a coarse apron with a bib and two straps. Closed mouth, watchful eyes.'],
+    ada: ['#F0C27A', 'her violin', 'The same woman as char-graphic.png: the same gray hair with the same pencil through it, sitting very straight, no apron, a violin under her chin with its edge against her teeth. Her eyes closed.']
   }]
 ];
 

@@ -34,6 +34,14 @@ ids.concat(['practice']).forEach(function (id) {
   if (id !== 'practice') ok(k.year > 1800 && /^[A-Z]$/.test(k.letter), id + ': a year and a letter');
   ok(!/colour|\bgrey\b|harbour|theatre/.test(k.name + k.label + k.keeper), id + ': American spelling');
 });
+// every story can be opened without a connection: its files, and all the game's others, are in the list of what is kept on the device
+var kept = {}, mod = (function (m) { return (m.modules || m.widgets || m).filter(function (x) { return x.id === 'keepers'; })[0]; })(JSON.parse(fs.readFileSync(__dirname + '/../../manifest.json', 'utf8')));
+[mod.entry].concat(mod.css || [], mod.precache).forEach(function (f) { kept[f.replace(/\?.*$/, '').replace('widgets/keepers/', '')] = 1; });
+ids.concat(['practice']).forEach(function (id) {
+  var own = id === 'ambry' ? ['keepers-story.js', 'keepers-world-ambry.js'] : ['story', 'art', 'world'].map(function (k) { return 'keepers-' + k + '-' + id + '.js'; });
+  ok(own.every(function (f) { return kept[f] && fs.existsSync(__dirname + '/' + f); }), id + ' is kept on the device: ' + own.filter(function (f) { return !kept[f]; }).join(', '));
+});
+fs.readdirSync(__dirname).forEach(function (f) { if (/^keepers[a-z-]*\.(js|css)$/.test(f) && f !== 'keepers-testkit.js') ok(kept[f], f + ' is in the manifest’s precache'); });
 // a story's big card and page show a painting of it
 ids.forEach(function (id) {
   var h = new RegExp("\\{ id: '" + id + "', [^\\n]*?hero: '([a-z0-9_-]+)'(?:, heroAt: (\\d+))?").exec(list);

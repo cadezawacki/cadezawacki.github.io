@@ -21,7 +21,7 @@ var fs = require('fs'), path = require('path');
 var ROOT = path.join(__dirname, '..', '..'), K = path.join(ROOT, 'txt', 'widgets', 'keepers'), DIR = path.join(__dirname, 'spots');
 var E = require(path.join(K, 'keepers-engine.js'));
 var INDEX = Object.keys(require(path.join(K, 'img', 'index.json')).files);
-var STORIES = ['practice', 'ambry', 'linden', 'aurelia', 'vigil', 'deadair', 'beacon', 'numbers', 'likeness', 'longquiet', 'meridian', 'nutshell', 'vanishing', 'knell'];
+var STORIES = ['practice', 'ambry', 'linden', 'aurelia', 'vigil', 'deadair', 'beacon', 'numbers', 'likeness', 'longquiet', 'meridian', 'nutshell', 'vanishing', 'knell', 'quartet'];
 
 // the text a thing has before anything about the story's progress
 function text(v) {
@@ -50,7 +50,8 @@ function rooms(id) {
   var d = load(id), st = d.story, P = prompts(), out = {};
   var g = new E.Game(st, { mode: 'free', world: d.world || undefined });
   Object.keys(st.rooms).forEach(function (r) {
-    if (INDEX.indexOf(id + '/scenes/' + r) < 0) return;
+    // (also one that is painted only as it is at another time: 'stalls-iron', and no 'stalls')
+    if (!INDEX.some(function (k) { return k === id + '/scenes/' + r || k.indexOf(id + '/scenes/' + r + '-') === 0; })) return;
     g.state.p.A.room = r; g.state.p.A.joined = true;
     var things = [], seen = {}, add = function (t) { if (!seen[t.id]) { seen[t.id] = 1; things.push(t); } };
     Object.keys(st.features || {}).forEach(function (f) {
@@ -86,7 +87,7 @@ function check() {
     var R = rooms(id), S = spotsOf(id);
     Object.keys(S).forEach(function (k) {
       var close = /^closeups\/(\w+)(-[a-z]+)?$/.exec(k), r = close ? Object.keys(R).filter(function (x) { return R[x].things.some(function (t) { return t.id === close[1]; }); })[0] : k.split('-')[0];
-      if (close ? !r || INDEX.indexOf(id + '/' + k) < 0 : !R[r] || (k !== r && INDEX.indexOf(id + '/scenes/' + k) < 0)) { bad.push(id + '/' + k + (close ? ': no such picture, or no such thing in a painted room' : ': no such painted room')); return; }
+      if (close ? !r || INDEX.indexOf(id + '/' + k) < 0 : !R[r] || INDEX.indexOf(id + '/scenes/' + k) < 0) { bad.push(id + '/' + k + (close ? ': no such picture, or no such thing in a painted room' : ': no such painted room')); return; }
       Object.keys(S[k]).forEach(function (x) { if (x !== 'things' && x !== (close ? 'at' : 'ways')) bad.push(id + '/' + k + ': only "things" and ' + (close ? '"at"' : '"ways"') + ', not ' + x); });
       var a = S[k].at;
       if (close && !(Array.isArray(a) && a.length === 4 && a.every(function (v) { return typeof v === 'number' && v >= 0; }) && a[2] > 5 && a[0] + a[2] <= 100 && a[1] + a[3] <= 100 && Math.abs(a[2] - a[3]) < 2)) bad.push(id + '/' + k + ': "at" is where it is in the room’s painting, [x, y, w, h], in its shape: ' + JSON.stringify(a));
@@ -105,7 +106,7 @@ function check() {
         else if (q[2] < 3.5 || q[3] < 5) bad.push(id + '/' + k + '/' + t + ': too small to tap: ' + JSON.stringify(q));
       });
     });
-    Object.keys(R).forEach(function (r) { if (!S[r]) none.push(id + '/' + r); });
+    Object.keys(R).forEach(function (r) { if (!S[r] && !Object.keys(S).some(function (k) { return k.indexOf(r + '-') === 0; })) none.push(id + '/' + r); });
   });
   return { bad: bad, n: n, ways: w, none: none };
 }

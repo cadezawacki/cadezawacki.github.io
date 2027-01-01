@@ -40,7 +40,9 @@ var STORIES = [
   ['vanishing', 'a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes',
     'A tall black conjuror’s cabinet with thin gold lines, alone on a bare stage in a cone of white limelight, its doors standing open on an empty warm-brown inside with one hair-thin bright line down the back of it; a cloth painted with huge orange marigolds behind, a silk top hat, a single marigold and a torn ticket on the boards in front, dark red curtains on both sides.'],
   ['knell', 'one New Year’s Eve in three places and three years: an English fen parish in hard frost, 1893; a lighthouse rock in the rain, 1936; a drowned village on a gray North Sea island under the stars, 1974; black water, lamplight and old green bronze',
-    'A bronze church bell hanging on a wet rope over still black water at night, green with age, a small curl missing from its lip, and under it rings spreading on the water as if it had just been struck. Far off behind it three lights: on the left a drowned church tower standing in the water with one lit belfry window, in the middle a huddle of low stone houses with a single candle in one window, on the right a white lighthouse with its beam going out. The three lights run together in the water under the bell.']
+    'A bronze church bell hanging on a wet rope over still black water at night, green with age, a small curl missing from its lip, and under it rings spreading on the water as if it had just been struck. Far off behind it three lights: on the left a drowned church tower standing in the water with one lit belfry window, in the middle a huddle of low stone houses with a single candle in one window, on the right a white lighthouse with its beam going out. The three lights run together in the water under the bell.'],
+  ['quartet', 'the same London variety theater as in The Vanishing Act, shut and empty on a wet Sunday night, November 1912; one gas lamp on a dark stage, worn red plush and old gilt at the edge of the light, candle flames, rain, and a few dried orange marigolds',
+    'From the dark stalls of an empty old theater: a great bare stage with one gas lamp on a tall iron stalk in the middle of it, and around the lamp, in a half ring, four empty bentwood chairs with an instrument waiting on each, two violins, a viola and a cello, and four music stands with a candle on either arm. Over them the gold arch, half lost in the dark; rows of worn red seats in front; and on the boards in the lamplight a single dried orange marigold. Nobody anywhere.']
 ];
 
 // where the story's own description doesn't paint the thing well enough on its own
@@ -184,7 +186,33 @@ var SAY = {
   'knell/ledger': 'A thick ledger bound in green cloth, its corners rubbed, “1974” on its spine in white ink, a pencil lying in the fold.',
   'knell/register': 'A small, thick church book that has been under the sea and dried out again: brown leather gone hard and wavy, the leaves swollen and rippled and all one brown, a white tide line of salt across the cover.',
   'knell/nine': 'A flat wooden numeral off a hymn board, as long as a finger, black and shining from eighty years of pockets, with a small round peg hole through the middle of its round part, lying so that it reads as a 6.',
-  'knell/parcel': 'A flat, soft parcel in brown paper, tied with string in a neat cross, the knot with one turn more on it than it needs, a name on it in pencil too faint to read.'
+  'knell/parcel': 'A flat, soft parcel in brown paper, tied with string in a neat cross, the knot with one turn more on it than it needs, a name on it in pencil too faint to read.',
+  'quartet/felix': 'A thin, very straight man of fifty-four with a long, clever, hungry face that is about to say something funny, gray hair wet with rain and wanting a barber, an overcoat that was a very good coat once, its velvet collar gone bald, and gloves with the fingers cut off; one hand holds the neck of a violin against his chest. Behind him a wet street by gaslight. 1912.',
+  'quartet/dovey': 'A thin, soft, careful man of fifty-two in his shirtsleeves and an old vest, thin fair hair combed across, round anxious eyes, a pencil behind each ear, holding out a small flat tin of lozenges as if it might help. He has the look of somebody who has left something on the stove. 1912.',
+  'quartet/fairfax': 'A composer of fifty-two, still handsome in the way that a hotel is: gray at the temples, a fine nose, an evening coat and a white shirt front with a decoration on a narrow ribbon at the neck, a gold watch chain, a cigar between his fingers that he has forgotten. Beautifully kept, and very, very tired. Dark red velvet behind him. 1912.',
+  'quartet/char': 'A theater charwoman of forty-five who looks sixty: a sacking apron over a dark dress, sleeves rolled up, gray hair pinned up anyhow with a pencil stuck through it, a floor cloth in one hand. A plain, closed, attentive face. 1912.',
+  'quartet/ada': 'The same woman as char.png, with the same face, the same gray hair and the same pencil through it, sitting as straight as a candle, without the apron, a violin under her chin and her teeth just touching the edge of it, her eyes closed. Candlelight from both sides. 1912.',
+  'quartet/adacase': 'A cheap black violin case, old and well looked after, its brass catches polished, small white painted letters “A.C.” on the lid, and on its side half of a torn railroad label that says “LEIPZIG”.',
+  'quartet/gloves': 'A pair of gray knitted wool gloves lying one across the other, both thumbs darned in very small, neat stitches.',
+  'quartet/sixpence': 'One small, worn silver sixpence of 1887 with the young head of Queen Victoria on it.',
+  'quartet/ticket': 'The return half of a small green cardboard railroad ticket of 1891, one edge torn along its dotted line, “THIRD CLASS” and “PECKHAM RYE” in small black print, never clipped.',
+  'quartet/title_page': 'The top sheet of a piece of written music that has been rolled up for years and won’t lie flat: heavy cream paper curling at both ends, ruled staves, and across the middle, in brown ink in a clear upright hand, “Quartet, on seven notes”.',
+  'quartet/agreement': 'Half a sheet of thick club notepaper with a small printed crest, folded once, a few lines of easy, sloping handwriting too faint to read, and a signature with a flourish.',
+  'quartet/deskkey': 'A small brass key, worn bright, with a card tag on a loop of string that says “PROMPT DESK” in ink.',
+  'quartet/glasses': 'Small opera glasses in black leather and brass, “MARIGOLD” stamped small in gold between the barrels.',
+  'quartet/program': 'An old theater program of 1891, one folded sheet gone brown at the edges, the print too small to read, with little groups of penciled music notes all down the margin.',
+  'quartet/lightcard': 'A gentleman’s white visiting card, a little bent, the engraved name on it scratched out with the point of a knife until the surface is rough.',
+  'quartet/plan': 'A roll of tracing paper tied with a bit of string, a few smudged words in blue chalk on the outside.',
+  'quartet/cagecard': 'A florist’s card with a gilt edge, a twist of rusty wire through its corner, one line of thin, careful ink too faint to read, and a crumb of dried orange petal stuck to it.',
+  'quartet/hairpin': 'A tortoiseshell hairpin with two legs, one of them broken off short.',
+  'quartet/confession': 'The last sheet of a handwritten cello part on yellowed music paper: the notes stop partway down, and in the empty bars at the foot there is small, unsteady pencil writing, too small to read.',
+  'quartet/bloom': 'One marigold pressed as flat as a stamp, brown and dark orange, lying in the fold of an old letter in a thin, careful hand, too small to read.',
+  'quartet/fivers': 'Four large white English five-pound notes of 1891, printed in black on one side, the print too small to read, rolled up together as tight as a cigarette and just beginning to uncurl.',
+  'quartet/tin': 'A flat tobacco tin, its paint worn off at the corners, lying open: four small, tight rolls of paper strips with inked notes on them, each tied with a scrap of violin string.',
+  'quartet/letter_a': 'A letter on good cream paper, folded in three and opened out again, in a clear, upright, unjoined hand in black ink, too small to read.',
+  'quartet/part_a': 'A printed music part of eight pages, a thin folded booklet gone soft at the edges, “QUARTET” at its head, penciled marks over the staves.',
+  'quartet/card_a': 'A plain white card with two short lines on it in a clear, upright, unjoined hand in black ink, too small to read.',
+  'quartet/strips_a': 'Seven narrow strips of handwritten music in brown ink laid side by side like piano keys, each one bar wide, the last with one dead straight edge where somebody has used a knife.'
 };
 
 // the two people you play in a story for two, and the partner a story plays for you: no npcs, but

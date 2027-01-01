@@ -134,7 +134,7 @@
       name: 'The Box Office', short: 'Box office', of: 'A', area: 'front', pos: [0.5, 7.2], amb: 'room', surface: 'wood',
       nouns: 'box office, ticket office, cage, booth, cashiers office',
       desc: [
-        { say: 'A green wooden box, with just room in it for a stool and somebody small. There’s a brass cage across the front with CASHIER over it, and a shutter behind the cage, which is down. Tickets hang in four colors from their pegs. Along the back there’s a shelf of ledgers, one for every year since 1890; and the brass tube of the cash railway comes in through the wall, with a chain hanging from it. The foyer’s *east*.' }
+        { say: 'A green wooden box, with just room in it for a stool and somebody small. There’s a brass cage across the front with CASHIER over it, and a shutter behind the cage, which is down. Tickets hang in four colors from their pegs. This year’s ledger lies open on the counter, and there’s a shelf of the others under it, back to 1890; and the brass tube of the cash railway comes in through the wall, with a chain hanging from it. The foyer’s *east*.' }
       ],
       exits: { e: 'foyer' },
       noexit: NO_IN,
@@ -145,7 +145,7 @@
       name: 'The Stalls Bar', short: 'Bar', of: 'B', area: 'front', pos: [3.3, 7.2], amb: 'room', surface: 'wood',
       nouns: 'bar, stalls bar, the bar, saloon',
       desc: [
-        { say: 'The stalls bar, shut since eleven last night. There’s a zinc counter, wiped; two stools, with their legs in the air; and a big looking glass behind it all, with ALDWINKLE’S STOUT across it in gold, so that you can’t see your own face without an advertisement on it. Six red fire buckets hang in a row. At the end of the counter there’s a brass rack of opera glasses, for hire. The foyer’s *west*.' }
+        { say: 'The stalls bar, shut since eleven last night. There’s a zinc counter, wiped; two stools, with nobody on them; and a big looking glass behind it all, with ALDWINKLE’S STOUT across it in gold, so that you can’t see your own face without an advertisement on it. Six red fire buckets stand on a pair of shelves. At the end of the counter there’s a brass rack of opera glasses, for hire. The foyer’s *west*.' }
       ],
       exits: { w: 'foyer' },
       noexit: NO_IN,
@@ -216,7 +216,7 @@
       nouns: 'office, crisps office, mr crisps office, managers office',
       desc: [
         { if: 'ch>=4', say: 'Mr. Crisp’s office, with the fire nearly out, and the chair pushed back, and the door open. He went down the stairs two at a time. He hasn’t done that since the Coronation.' },
-        { say: 'Mr. Crisp’s office: a good fire; a rolltop desk with three piles of paper on it, and a spike; a green safe; and a red leather chair, with Mr. Crisp in it. All along one wall there are photographs of people in rows, a row to a year. There’s a brass birdcage by the window with nobody living in it. A speaking tube stands by the desk on a brass stalk, like a flower that somebody has talked to too much. The circle’s *east*.' }
+        { say: 'Mr. Crisp’s office: a good fire; a rolltop desk with three piles of paper on it, and a spike; a green safe; and a red leather chair, with Mr. Crisp in it. All along one wall there are photographs of people in rows, a row to a year. There’s a brass birdcage on a chain by the door with nobody living in it. A speaking tube stands by the desk on a brass stalk, like a flower that somebody has talked to too much. The circle’s *east*.' }
       ],
       exits: { e: { to: 'circle', label: 'the circle' } },
       noexit: NO_IN,
@@ -284,8 +284,8 @@
       nouns: 'stage door, door, hatch, plums hatch, doorkeepers box, lodge',
       desc: [
         { if: 'ch>=4', say: 'The hatch, the board of keys, the stove, and the green armchair, with a cello in it, and a cat on the cello. The big book’s lying open on its ledge. There’s nobody’s thumb on it.' },
-        { if: 'ch>=1', say: 'The inside of the stage door, with both of its bolts shot. Mr. Plum’s standing up, in his hatch, because there’s somebody in his chair: it’s your cello, in a blanket, and now there’s a cat on top of that. There’s a stove with a kettle on it; a board of keys, mostly hooks; and a big book on a chain. The brass tube of the cash railway comes in up by the ceiling. The passage goes *east*, to the prompt corner.' },
-        { say: 'The inside of the stage door: a hatch, and a stove with a kettle on it, and a green armchair, with your cello sitting up in it in a blanket like somebody’s aunt. There’s a board of keys, mostly hooks, and a big book on a chain, which you’ve just been written down in. The brass tube of a cash railway comes in up by the ceiling. The passage goes *east*, to the prompt corner, and the stage is the other side of that.' }
+        { if: 'ch>=1', say: 'The inside of the stage door, with both of its bolts shot. Mr. Plum’s standing up, in his hatch, because there’s somebody in his chair: it’s your cello, in a blanket, and now there’s a cat on top of that. There’s a stove with a kettle on it; a board with four keys on it, and some hooks; and a big book on a chain. The brass tube of the cash railway comes in up by the ceiling. The passage goes *east*, to the prompt corner.' },
+        { say: 'The inside of the stage door: a hatch, and a stove with a kettle on it, and a green armchair, with your cello sitting up in it in a blanket like somebody’s aunt. There’s a board with four keys on it, and some hooks, and a big book on a chain, which you’ve just been written down in. The brass tube of a cash railway comes in up by the ceiling. The passage goes *east*, to the prompt corner, and the stage is the other side of that.' }
       ],
       exits: { e: { to: 'prompt', label: 'the passage to the prompt corner' }, out: { to: 'street', if: 'never', label: 'Pump Court', fail: [{ if: 'ch=0', say: '@plum: You’ve only just *come*, duck.' }, { say: '@plum: Bolted. Eight o’clock, Sundays. Mr. Crisp’s rule. They go out, and then they come back; and then they want to go out *again*.\nHe looks at the bolts.\n@plum: And you’ll not get round to the front that way, neither. There isn’t any round.' }] } },
       noexit: NO_BACK,
@@ -297,7 +297,7 @@
       nouns: 'dock, scene dock, scenery, store, paint shop',
       desc: [
         { if: 'cage_open', say: 'The scene dock, with the moonlit garden pulled to one side, and the colonnade, and the forest. Behind them, where nobody’s been for twenty-one years, stands the old trap cage. You left the lamp on. You find that you’d rather not turn it off. The stage is *west*.' },
-        { say: 'It’s where the scenery lives: a stone barn of a place, with a moonlit garden, a colonnade, a forest and half a street in it, all leaning up against one another, as flat as toast. There’s a wicker hamper with the lid down. A pantomime giant’s head, as tall as you are, looks over the top of it at nothing in particular. There are great doors on the court, with a bar across them, and the rain’s coming in underneath. The stage is *west*.' }
+        { say: 'It’s where the scenery lives: a stone barn of a place, with a moonlit garden, a colonnade, a forest and half a street in it, all leaning up against one another, as flat as toast. There’s a wicker hamper with the lid down. Just inside the door a pantomime giant’s head, as tall as you are, looks over your shoulder at nothing in particular. There are great doors on the court, with a bar across them, and the rain’s coming in underneath. The stage is *west*.' }
       ],
       exits: { w: 'stage' },
       noexit: NO_BACK,
@@ -322,7 +322,7 @@
       nouns: 'trap room, traps, cellar, under the stage, understage, below',
       desc: [
         { if: 'ch=2', say: 'The underside of the stage: posts, and beams, and the floor of somebody else’s evening, eleven feet over your head. A charwoman has got a lamp down here, and she’s sweeping. She’s doing one place in the middle of the floor, quite slowly, and then she’s doing it again. Over that place there’s a square lid in the boards, with two iron bolts. New ropes hang beside it, and a platform, and a cage full of weights with 182 chalked on it, for Monday. There’s a wooden chest of iron weights, and a board of plans on the wall. The band room’s *west*. The steps go *up* to the stage.' },
-        { say: 'The underside of the stage: posts, and beams, and the floor of somebody else’s evening, eleven feet over your head. In the middle there’s a square lid in the boards, with two iron bolts. New ropes hang beside it, and a platform, and a cage full of weights with 182 chalked on it, all roped off, with a label: FOR MONDAY. There’s a wooden chest of iron weights, and a board of plans on the wall. The band room’s *west*, through an arch. The steps go *up* to the stage.' }
+        { say: 'The underside of the stage: posts, and beams, and the floor of somebody else’s evening, eleven feet over your head. In the middle there’s a square lid in the boards, with two iron bolts. New ropes hang beside it, and a platform, and a cage full of weights with 182 chalked on it, all roped off, with a label: FOR MONDAY. There’s a wooden chest of iron weights, and a board of plans on the wall. The band room’s *west*, through the lit door. The steps go *up* to the stage.' }
       ],
       exits: { u: { to: 'stage', label: 'the trap steps' }, w: { to: 'band_room', label: 'the band room' } },
       noexit: NO_LOW,
@@ -709,7 +709,7 @@
       desc: [
         { if: 'held:lightcard', say: 'The drawer’s open. There’s a stub of blue chalk in it, and a whistle that nobody’s allowed to blow.' },
         { if: 'ch<1', say: 'A tall sloping desk, where somebody stands all evening with the book, and tells everybody else what’s about to happen to them. There’s nobody here tonight. It’s only music.' },
-        { do: 'pset:saw_drawer', say: 'A tall sloping desk, with a book on it a foot thick, shut. There’s one drawer, and it’s locked. There are scratches all around the keyhole, where people have had a go at it with a hairpin. They didn’t get in either.' }
+        { do: 'pset:saw_drawer', say: 'A tall sloping desk, with a book on it a foot thick, open at last night. There’s one drawer, and it’s locked. There are scratches all around the keyhole, where people have had a go at it with a hairpin. They didn’t get in either.' }
       ],
       verbs: {
         open: [{ if: 'held:lightcard', say: 'It’s open.' }, { if: 'has:deskkey', do: 'run:drawer' }, { if: 'ch<1', say: 'It’s locked. It isn’t your desk.' }, { do: 'pset:saw_drawer set:want_key', say: 'It’s locked. You rattle it. It sounds as if there were one thing in there, and it’s been in there by itself for a long time.\nA voice comes along the passage.\n@plum: Mr. Crisp’s got that one, duck. On his chain. He says that it’s the only drawer in the house that nobody’s ever asked him for any money out of.' }],
@@ -1034,7 +1034,7 @@
             { if: 'bead_found|solved:word1', say: '@dovey: I bought all four of them. It was in ninety-nine. Everybody’s only ever got the one. I laid them out on this table, next to each other, and there was one wrong note in the first movement of each. I read them off. B, E, A, D. I was so *pleased*.\n@dovey: There are four thousand one hundred and twelve. I did it in two nights. I never thought of Leipzig. I hadn’t known her to talk about Leipzig. I’d never *asked*.' }
           ] },
         bach: { label: 'The bust', nouns: 'bust, bach, bowler, hat on the bust, head, plaster', rules: [{ if: 'held:title_page', say: '@dovey: It was there the whole time. I used to ask him what he thought. I never thought of looking *inside*.' }, { say: '@dovey: That’s Bach. It isn’t my hat; it’s Mr. Pask’s. He left it there in 1891, for a joke, and then he went to Cardiff. I’d rather that you didn’t take it off. It’s the joke that’s holding it together.' }] },
-        bolts: { label: 'The bolts', nouns: 'bolts, bolt, trap, wedge, lid, trapdoor, cage, grave trap', if: 'solved:chalk', rules: [{ if: 'dovey_told', say: '@dovey: Two bolts. Left, and then right. I oiled them, so that they wouldn’t make a noise.' }, { if: 'ch=3', say: 'He gets up, and goes over to the arch; and looks through the beads, up, at the bolts; and comes back.\n@dovey: They’re in. I only wanted to see.' }, { say: '@dovey: They’re in. They’re always in. I do them myself, last thing. I’ve done them every night since.\n“Since what?” you say.\n@dovey: Since.' }] },
+        bolts: { label: 'The bolts', nouns: 'bolts, bolt, trap, wedge, lid, trapdoor, cage, grave trap', if: 'solved:chalk', rules: [{ if: 'dovey_told', say: '@dovey: Two bolts. Left, and then right. I oiled them, so that they wouldn’t make a noise.' }, { if: 'ch=3', say: 'He gets up, and goes over to the door; and looks through the beads, up, at the bolts; and comes back.\n@dovey: They’re in. I only wanted to see.' }, { say: '@dovey: They’re in. They’re always in. I do them myself, last thing. I’ve done them every night since.\n“Since what?” you say.\n@dovey: Since.' }] },
         marigolds: { label: 'Forty dozen marigolds', nouns: 'marigolds, flowers, forty dozen, barrow, two pounds, cage of flowers', if: 'solved:takings|cage_open',
           rules: [{ if: 'dovey_told', say: '@dovey: Two pounds. It was two weeks’ money. She’d said once that she liked the name of the place, and she’d never yet seen one.' }, { say: 'He doesn’t ask you how you know. He straightens a pencil.\n@dovey: They were the right thing. I do still think that they were the right *thing*.' }] },
         iron: { label: 'When the iron came down', nouns: 'iron, when the iron came down, iron came down, noise, crash, bump, heard, what he heard, two noises', if: 'ch=3', do: 'set:dovey_heard clue:c_twonoises', say: '@dovey: I had my viola under my chin; and I couldn’t see my own hand. There was a wind. It’s like being leaned over. All of our candles went out at once: that was the iron, landing. You feel it in your teeth.\n@dovey: And then there was the other noise. *After.* It wasn’t loud. I’ve always known which order they came in. I thought that it was something falling off a shelf.\nHe takes his glasses off. He isn’t wearing any.' },
@@ -2440,6 +2440,13 @@
   S.sendText = 'You find the nearest end of the cash railway, and send {item} off along its wire, through the wall, like a very small train.';
   S.recvText = '{item} comes rattling along the wire in a brass cup, with a note: from {me}.';
   S.onJoin = { say: 'Sunday, the third of November, 1912. A theater, with its doors shut, and the rain coming down on Candlewick Street.\nThere are four chairs on the stage. One of them’s yours.' };
+
+  // the clocks that are painted with hands, at ten past ten: where their dials are, so that they show the time it is
+  S.dials = { at: {
+    'scenes/office': { w: 960, h: 640, c: [96.8, 268.6], up: [0, -12.6], side: [10.5, 0], look: 'iron', marks: 'strokes', fat: 1.3, face: ['#f4b98a', '#dda271'] },
+    'scenes/box_office': { w: 960, h: 640, c: [735.6, 297.1], up: [2.6, -20], side: [19.2, 1.2], look: 'iron', marks: 'roman', fat: 1.2, face: ['#e5b988', '#c39a6c'] },
+    'things/w_box_office_time_clock': { w: 480, h: 480, c: [276.2, 106.8], up: [4.9, -64], side: [61.5, 5.8], look: 'iron', marks: 'roman', face: ['#ecd0a6', '#d8b48b'] }
+  } };
 
   // ================================================================ REGISTER
   Object.keys(S.items).forEach(function (id) { if (!S.items[id].at) S.items[id].at = 'offstage'; });

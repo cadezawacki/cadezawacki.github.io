@@ -257,12 +257,14 @@ def index(keys):
     for k, v in stood.items():
         files[k] = files[v]
     # what a story borrows, as long as it has none of its own (its bytes are counted for each
-    # story that shows it, once: that is what fetching the story takes)
-    lent, weigh, paid = borrowed(), {files[k]: n for k, n in sizes.items()}, set()
+    # story that shows it, once: that is what fetching the story takes); what it borrows may still
+    # be waiting on its own list, and then so does the borrower
+    lent, weigh = borrowed(), {files[k]: n for k, n in sizes.items()}
+    paid = {(k.split('/')[0], files[k]) for k in sizes}
     for k, (src, _) in lent.items():
-        if src not in files or src in lent:
-            sys.exit('BORROWED.txt: %s is not a picture there is' % src)
-        if k in files:
+        if src in lent or (src not in files and src not in keys):
+            sys.exit('BORROWED.txt: %s is not a picture there is, or will be' % src)
+        if k in files or src not in files:
             continue
         files[k] = files[src]
         if (k.split('/')[0], files[k]) not in paid:
@@ -273,7 +275,7 @@ def index(keys):
     # when: the condition under which a room's variant picture is shown, or a thing's picture is right
     out = {'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}
     w = {k: c for k, c in whens().items() if k in files}
-    w.update({k: c for k, (_, c) in lent.items() if c and k not in w})
+    w.update({k: c for k, (_, c) in lent.items() if c and k in files and k not in w})
     if w:
         # in the lists' order: when two variants' conditions both hold and have as many words,
         # the game shows the one listed first
@@ -334,7 +336,7 @@ def main(args):
             done += 1
             print('%-48s %6.1f KB  %s' % (key, got[1] / 1024, os.path.relpath(p)), flush=True)
     files, stray = index(set(keys))
-    lent = [k for k in borrowed() if not files[k].startswith(k + '.')]
+    lent = [k for k in borrowed() if k in files and not files[k].startswith(k + '.')]
     views = sum(1 for k in files if k not in keys and k not in lent)
     stood = sum(1 for k in files if k in keys and k not in lent and not files[k].startswith(k + '.'))
     print('%d added; the game now has %d of the %d pictures' % (done, len(files) - views - len(lent), len(keys)) + (', and %d other views of them' % views if views else '')
