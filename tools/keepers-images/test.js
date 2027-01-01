@@ -281,8 +281,22 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   t = B.block([], all);
   ok(ask(t).sort().join() === due.slice().sort().join(), 'block.js --all asks for the same');
   var again = got.changed.split('\n').filter(function (l) { return /\.png — /.test(l); });
-  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png(?: \(open \S+\.png\))?, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
+  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as (?:\S+\.png(?: \(open \S+\.png\))?|https:\S+\.webp(?: \(open \S+\.png\))?), /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
+  // (a room that was corrected after it had been painted is changed as the game has it)
+  var web = t.match(/https:\S+\/img\/\S+\.webp/g) || [];
+  ok(web.every(function (u) { return idx.files[u.replace(/^.*\/img\/|\.webp$/g, '')]; }), 'block.js: the pictures it links to are in the game: ' + web.length);
   ok(ask(B.block(['nutshell'], all)).every(function (k) { return k.indexOf('nutshell/') === 0; }) && ask(B.block(['nutshell'], all)).length === due.filter(function (k) { return k.indexOf('nutshell/') === 0; }).length, 'block.js: one story alone');
+  // the objects that come first: what the game has only an icon or a wrong picture for, and what changes later; the others don’t say any of that
+  var early = got.first.split('\n').filter(function (l) { return /^[a-z]+\/things\//.test(l); });
+  ok(early.length === ask(got.first).length && ['things', 'furniture', 'small'].every(function (g) { return !/ \((?:place, )?again\): | — Same thing as /.test(got[g]); }), 'block.js --first: all that is to be painted anew, and all later states: ' + early.length);
+  // (and what an image maker is told to open has to be there under that name)
+  var KEPT = path.join(HERE, '..', '..', 'txt', 'widgets', 'keepers', 'img'), open = function (x) { return (x.match(/^-- [a-z]+\/scenes\/[a-z0-9_-]+(?=\.png)/gm) || []).map(function (l) { return l.slice(3); }).concat((x.match(/^[a-z]+\/[a-z]+\/\S+\.png — Same (?:view|thing) as [a-z0-9_-]+(?=\.png)/gm) || []).map(function (l) { return l.replace(/^([a-z]+\/[a-z]+\/).* as /, '$1'); })); };
+  var gone = open(t).filter(function (k, i, a) { return a.indexOf(k) === i && !fs.existsSync(path.join(KEPT, k + '.webp')); });
+  ok(open(t).length > 50 && !gone.length, 'block.js: every painting a heading or a change names is in the game: ' + gone.join(', '));
+  ok((got.first.match(/^-- .*$/gm) || []).every(function (l, i, a) { var m = /^-- the same room \((\S+)\.png\)/.exec(l); return !m || (i && a[i - 1].indexOf('/scenes/' + m[1] + '.png') > 0); }), 'block.js: “the same room” only right after that room');
+  var turn = (B.block(['vanishing', 'ambry', 'knell'], all).match(/^(?:vanishing|ambry|knell)(?=\/)/gm) || []).filter(function (s, i, a) { return s !== a[i - 1]; }).join(' ');
+  ok(/^(?:vanishing ?)?(?:ambry ?)?(?:knell ?)?(?:vanishing ?)?(?:ambry ?)?(?:knell ?)?$/.test(turn), 'block.js: the stories come in the order they are asked for, each in one piece, and once more in the flat portraits: ' + turn);
+  ok(all.every(function (g) { var h = got[g].match(/^== .*$/gm) || []; return h.length === new Set(h).size; }) && (t.split('FROM HERE ON')[0].match(/^== .*$/gm) || []).every(function (h, i, a) { return a.indexOf(h) === i; }), 'block.js: one heading for every story');
   // what a story shows of another comes along with it, as long as nobody has painted it; and a sentence is said where a line needs it
   var of = function (s) { return Object.keys(LENT.all).filter(function (k) { return k.split('/')[0] === s; }).map(function (k) { return LENT.all[k]; }).filter(function (k) { return k.split('/')[0] !== s && due.indexOf(k) >= 0; }); };
   ['knell', 'quartet'].forEach(function (s) {
@@ -291,7 +305,7 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   });
   all.forEach(function (g) {
     var x = got[g], lines = x.split('\n').filter(function (l) { return /^[a-z]+\/\S+\.png/.test(l) || /^-- /.test(l); }).join('\n');
-    [['Before each group', /^-- /m], ['“Same thing as”', / — Same thing as /], ['(again)', / \(again\) — /]].forEach(function (y) { ok((x.replace(lines, '').split('\n== ')[0].indexOf(y[0]) >= 0) <= y[1].test(lines), 'block.js --' + g + ' says nothing of ' + y[0] + ' where no line needs it'); });
+    [['Before each group', /^-- /m], ['“Same thing as”', / — Same thing as /], ['(again)', / \((?:place, )?again\)(?:: | ·)/], ['(place)', / \(place(?:, again)?\): /], ['(animal)', / \(animal\): /]].forEach(function (y) { ok((x.split('\n== ')[0].indexOf(y[0]) >= 0) === y[1].test(lines), 'block.js --' + g + ' says what ' + y[0] + ' means where a line needs it, and only there'); });
   });
   // SKETCH.txt: the changed rooms the game draws itself until then
   var sk = fs.readFileSync(path.join(HERE, 'SKETCH.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; });
