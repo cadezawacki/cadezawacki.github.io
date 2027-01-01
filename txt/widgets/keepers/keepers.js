@@ -35,6 +35,15 @@
   var NAME = 'The Keepers of Forgotten Things';
   var ICON = '🧤';
   var OPEN_KEY = 'cade-keepers-open';
+  // What is open, so that it opens again with the page: for this visit, and with the time, for an app on the Home
+  // Screen that the phone has put away meanwhile (txt.html, where the page starts).
+  var openP = null;
+  function keepOpen(p) {
+    openP = p;
+    try { if (p) sessionStorage.setItem(OPEN_KEY, p); else sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
+    try { if (p) localStorage.setItem(OPEN_KEY, JSON.stringify({ p: p, t: Date.now() })); else localStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && openP) keepOpen(openP); });
   var PREF_KEY = 'cade-keepers-prefs';
   var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', feel: 'on', compass: 'on', full: 'on', narr: 'big', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
@@ -766,26 +775,40 @@
     el.addEventListener('error', onImgError, true);
     document.documentElement.classList.add('kp-open');
     applyPrefs();
-    // iOS: keep the page above the keyboard.
+    // What is seen of the page is the game's: all of it, or what the phone's own keyboard leaves (keepers-keys.js, frame).
+    // Told of a change, a phone may not have the new measures yet, and may not tell again: so they are looked at for a
+    // while after each, and now and then.
     var vv = window.visualViewport;
     if (vv) {
-      // One update per frame while the keyboard animates; the log stays pinned to its bottom.
-      var raf = 0, lastH = -1, lastT = -1;
+      var raf = 0, was = '', later = [];
       var apply = function () {
         raf = 0;
-        var hgt = Math.round(vv.height), top = Math.round(vv.offsetTop);
-        if (hgt === lastH && top === lastT) return;
-        lastH = hgt; lastT = top;
-        el.style.height = hgt + 'px';
-        el.style.transform = top ? 'translateY(' + top + 'px)' : '';
-        var full = window.innerHeight || hgt;
-        el.classList.toggle('kp-kb', hgt < full * 0.78 && !!document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));
-        if (L && L.onFit) L.onFit();
+        var K = window.__KeepersKeys, a = document.activeElement;
+        if (!K || !L || L.el !== el) return;
+        var f = K.frame({ ih: window.innerHeight, vh: vv.height, vt: vv.offsetTop, scale: vv.scale, tall: tallest(vv, el), app: HOME, typing: !!a && el.contains(a) && takesText(a) });
+        // (nothing on the page is there to be scrolled to: where it has moved, that was for a keyboard, and it may stay like that)
+        if (!f.kb && vv.scale < 1.05 && (window.scrollY > 0.5 || vv.offsetTop > 0.5)) window.scrollTo(0, 0);
+        var sig = [f.kb, f.h, f.top, window.innerWidth, window.innerHeight].join();
+        if (sig === was) return;
+        was = sig;
+        el.style.height = f.h ? f.h + 'px' : '';
+        el.style.transform = f.top ? 'translateY(' + f.top + 'px)' : '';
+        el.classList.toggle('kp-kb', f.kb);
+        if (L.onFit) L.onFit();
       };
       var fit = function () { if (!raf) raf = requestAnimationFrame(apply); };
-      vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); apply();
-      L.offs.push(function () { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); if (raf) cancelAnimationFrame(raf); });
+      var fits = function () { later.forEach(clearTimeout); later = [0, 80, 250, 500, 900, 1600].map(function (ms) { return setTimeout(fit, ms); }); };
+      var beat = setInterval(function () { if (!document.hidden) fit(); }, 1500);
+      vv.addEventListener('resize', fits); vv.addEventListener('scroll', fit); window.addEventListener('resize', fits);
+      document.addEventListener('visibilitychange', fits); el.addEventListener('focusin', fits); el.addEventListener('focusout', fits);
+      L.fit = fits; fits();
+      L.offs.push(function () {
+        vv.removeEventListener('resize', fits); vv.removeEventListener('scroll', fit); window.removeEventListener('resize', fits); document.removeEventListener('visibilitychange', fits);
+        clearInterval(beat); later.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf);
+      });
     }
+    // The boxes the page is made of have nothing to scroll to either; the browser can move what is in them all the same, to show a field.
+    el.addEventListener('scroll', function (e) { var b = e.target; if (b && b.scrollTop && b.classList && (b === el || FIXED.test(' ' + b.className + ' '))) b.scrollTop = 0; }, true);
     el.addEventListener('keydown', function (e) {
       e.stopPropagation();
       if (e.key === 'Escape') {
@@ -813,22 +836,34 @@
     return L;
   }
 
+  var FIXED = / kp-(canvas|body|story|logwrap|side|stage|top|sheet-wrap) /;
+  var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var HOME = IOS && navigator.standalone === true;   // opened from the Home Screen
+  // a box that has the phone's own keyboard
+  function takesText(a) { return (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|number|tel|url|email|password|)$/.test(a.getAttribute('type') || ''))) && a.getAttribute('inputmode') !== 'none'; }
+  // How tall the window is when all is well: the tallest it was at this width, since the page was opened
+  // (txt.html keeps count, __cadeTall); opened from the Home Screen, where the page goes up under the clock, as tall as the screen.
+  var TALL = {};
+  function tallest(vv, el) {
+    var w = Math.round(window.innerWidth), h = window.innerHeight, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+    if (vv.scale < 1.05) TALL[w] = Math.max(TALL[w] || 0, h);
+    var t = Math.max(TALL[w] || h, (window.__cadeTall || {})[w] || 0);
+    if (HOME && Math.abs(w - a) < 2 && parseFloat(getComputedStyle(el).getPropertyValue('--kp-clock')) > 20) t = Math.max(t, b);
+    return t;
+  }
+
   // ---------------------------------------------------------------- the browser's Back, and full screen
-  var HS = { skip: false, warnAt: 0 };
+  var HS = { skip: false };
   function histPush() {
+    if (HOME) return;   // there is no Back there but a swipe from the edge; with nothing behind the page, there is none at all
     try { if (!(window.history.state && window.history.state.kp)) window.history.pushState({ kp: 1 }, ''); } catch (e) { /* ignore */ }
   }
-  // One step back: a sheet, a list, a panel; then, asked twice, out of the story; then out of the game.
+  // One step back: a sheet, a list, a panel; from a story only when asked and told to; then out of the game.
   function backStep() {
     if (G && G.escape()) return true;
     if (closeSheet('user')) return true;
     if (!L) return false;
-    if (L.screen === 'game') {
-      var now = Date.now();
-      if (now - HS.warnAt < 2600) { HS.warnAt = 0; openLobby(); }
-      else { HS.warnAt = now; toast('Press back again to leave the story'); }
-      return true;
-    }
+    if (L.screen === 'game') { askLeave(); return true; }
     if (L.screen !== 'lobby') { openLobby(); return true; }
     return false;
   }
@@ -836,6 +871,17 @@
     if (HS.skip) { HS.skip = false; return; }
     if (!L) return;
     if (backStep()) histPush(); else closeAll(true);
+  }
+  // A thumb comes to the corner of the screen, and to its edge, by itself: so a story is never just gone.
+  function askLeave() {
+    if (!G || G.told()) { openLobby(); return; }
+    var body = h('div', 'kp-ask', '<button type="button" class="kp-btn is-primary" data-a="stay">Keep playing</button><button type="button" class="kp-btn" data-a="go">Leave</button>'), t0 = Date.now();
+    var sh = openSheet({ title: 'Leave the story?', kicker: G.title, body: body, cls: 'is-ask' });
+    body.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b || (ev.detail && Date.now() - t0 < 350)) return;   // (the second half of a double tap)
+      sh.close('user');
+      if (b.getAttribute('data-a') === 'go') openLobby();
+    });
   }
   var FS = { declined: false, mine: false };
   function fsCan() { var d = document.documentElement; return !!(d.requestFullscreen && document.fullscreenEnabled !== false); }
@@ -878,7 +924,7 @@
     if (L && fromBack !== true) { try { if (window.history.state && window.history.state.kp) { HS.skip = true; window.history.back(); } } catch (e) { /* ignore */ } }
     L = null;
     document.documentElement.classList.remove('kp-open');
-    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
+    keepOpen(null);
     if (AU) { AU.music(null); AU.ambience(null); }
     bgSync();
   }
@@ -917,7 +963,8 @@
     requestAnimationFrame(function () { wrap.classList.add('is-in'); });
     var me = { wrap: wrap, body: body, foot: foot, o: o, close: function (how) { if (SH === me) closeSheet(how); } };
     head.querySelector('[data-a="x"]').onclick = function () { me.close('user'); };
-    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal) me.close('user'); });
+    var t0 = Date.now();   // (the second half of a double tap on what opened it is no tap outside it)
+    wrap.addEventListener('pointerdown', function (e) { if (e.target === wrap && !o.modal && Date.now() - t0 > 350) me.close('user'); });
     SH = me;
     return me;
   }
@@ -1424,7 +1471,7 @@
     leaveGame();
     closeSheet();
     L.screen = 'lobby';
-    try { sessionStorage.removeItem(OPEN_KEY); } catch (e) { /* ignore */ }
+    keepOpen(null);
     L.el.className = 'kp kp-lobby-screen';
     L.el.innerHTML = '<div class="kp-loading">Opening the stories…</div>';
     libs().then(function () { if (L && L.screen === 'lobby') { renderLobby(); music('title', null); } }, function () {
@@ -1528,7 +1575,7 @@
   function renderInvite(d, story) {
     var el = L.el, A = Art(), p = prefs();
     L.screen = 'invite';
-    try { sessionStorage.setItem(OPEN_KEY, N().encodeLink('', d).split('#keepers=')[1]); } catch (e) { /* ignore */ }
+    keepOpen(N().encodeLink('', d).split('#keepers=')[1]);
     el.className = 'kp kp-invite-screen';
     el.innerHTML = topBar('<span class="kp-brand-mark">' + (A ? A.item('envelope', { size: 26 }) : '') + '</span>', '<b>An invitation</b>', ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-invite">' +
@@ -1562,7 +1609,7 @@
     leaveGame();
     closeSheet();
     if (!storyInfo(e.s) && !(window.__KeepersStories && window.__KeepersStories[e.s])) { message('This story needs a newer version of the app.', 'Reload the page to update it.'); return; }
-    try { sessionStorage.setItem(OPEN_KEY, e.local ? 'local:' + e.s + (e.slot ? '.' + e.slot : '') : payloadOf(e)); } catch (x) { /* ignore */ }
+    keepOpen(e.local ? 'local:' + e.s + (e.slot ? '.' + e.slot : '') : payloadOf(e));
     L.screen = 'game';
     var token = L.opening = {};
     L.el.className = 'kp';
@@ -1694,14 +1741,16 @@
     var el = L.el;
     var st = {
       pane: null, story: true, status: 'connecting', partner: { on: false, at: 0 }, gone: null, loaded: false,
-      hist: [], hi: -1, sugg: [], sa: -1, unread: 0, pulse: {}, typer: [], raf: 0, atBottom: true, anchor: -1, anchorNext: false, free: false, lastSet: -1,
+      hist: [], hi: -1, sugg: [], sa: -1, unread: 0, pulse: {}, typer: [], raf: 0, hold: null, holdNext: false, free: false, lastSet: -1, glide: 0,
       zoom: 1, selRoom: null, sep: { me: false, them: false }, hushT: null,
       shown: {}, pz: null, lastMine: null, closed: false, refreshQ: false, lastPatch: 0, wide: false, synced: false
     };
     var stage = null;
     var mq = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null, mqLow = mq ? window.matchMedia('(orientation: landscape) and (max-height: 500px) and (min-width: 560px)') : null;
     // a phone on its side (however wide): the picture beside the story, one view at a time
-    function measure() { st.side = !!(mqLow && mqLow.matches); st.wide = !!(mq && mq.matches) && !st.side; }
+    // st.touch: played with fingers; st.thumb: on a phone, where what one does most is down by the thumb
+    var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    function measure() { st.side = !!(mqLow && mqLow.matches); st.wide = !!(mq && mq.matches) && !st.side; st.touch = !!(coarse && coarse.matches); st.thumb = st.touch && !st.wide; }
     measure();
     if (st.wide) st.pane = opts.pane || 'map';
     else if (opts.turned && opts.pane && !opts.story) { st.pane = opts.pane; st.story = false; }
@@ -1719,12 +1768,12 @@
       '<span class="kp-net" title=""></span>' + (fsCan() ? '<button type="button" class="kp-ib kp-fs-btn" data-a="fs" aria-label="Full screen" title="Full screen">' + FS_IC + '</button>' : '') + ib('menu', 'menu', 'Menu') + '</div>' +
       '<div class="kp-canvas"><div class="kp-banners"></div><div class="kp-body">' +
       '<section class="kp-story"><div class="kp-stage"></div><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
-      '<button type="button" class="kp-below" hidden>' + icon('down', 14) + 'More below</button></div><div class="kp-compass" hidden></div>' +
+      '<button type="button" class="kp-below" aria-label="Read on" hidden><i>' + icon('down', 18) + '</i></button></div><div class="kp-compass" hidden></div>' +
       '<div class="kp-ref" hidden></div>' +
       '<div class="kp-chipbar"><button type="button" class="kp-ref-btn" data-a="ref" aria-expanded="false" title="What can I type?">' + icon('help', 18) + '</button><div class="kp-chips"></div></div>' +
       '<form class="kp-cmd" autocomplete="off"><div class="kp-sugg" role="listbox" hidden></div>' +
       '<input class="kp-in" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="What do you do?" aria-label="Command">' +
-      '<button type="submit" class="kp-send" aria-label="Do it">' + icon('right', 18) + '</button></form></section>' +
+      '<button type="submit" class="kp-send" aria-label="Do it">' + icon('right', 18) + '</button></form><div class="kp-dockbar"></div></section>' +
       '<aside class="kp-side"><nav class="kp-tabs"></nav><div class="kp-pane"></div></aside>' +
       '</div></div><div class="kp-kbd" hidden></div><nav class="kp-nav"></nav><div class="kp-toasts"></div>';
     var $ = function (s) { return el.querySelector(s); };
@@ -1732,10 +1781,10 @@
       log: $('.kp-log'), chips: $('.kp-chips'), ref: $('.kp-ref'), refBtn: $('.kp-ref-btn'), form: $('.kp-cmd'), input: $('.kp-in'), sugg: $('.kp-sugg'),
       side: $('.kp-side'), pane: $('.kp-pane'), tabs: $('.kp-tabs'), nav: $('.kp-nav'), banners: $('.kp-banners'),
       ch: $('.kp-ch'), rn: $('.kp-rn'), wx: $('.kp-wx'), mate: $('.kp-mate'), net: $('.kp-net'), toasts: $('.kp-toasts'),
-      kbd: $('.kp-kbd'), compass: $('.kp-compass'), below: $('.kp-below'), faces: prefs().faces
+      kbd: $('.kp-kbd'), dockbar: $('.kp-dockbar'), compass: $('.kp-compass'), below: $('.kp-below'), faces: prefs().faces
     };
     ui.log.innerHTML = '<div class="kp-m kp-sys kp-wait-msg">' + esc(U('finding', 'Opening the story…')) + '</div>';
-    L.onFit = function () { if (!st.free) follow(true); };
+    L.onFit = function () { follow(true); };
     // Read aloud as it arrives: the narration, and what the story's people say. Never the partner.
     if (voice()) VO.story(story.id, Object.keys(story.npcs || {}));
     // The narrator reads what a place is like (arriving, or on a look: coming
@@ -1798,7 +1847,7 @@
     function seenNow() {
       clearTimeout(eyes.t);
       if (st.closed || !eyes.wait.length) return;
-      if (SH || document.hidden) { eyes.t = setTimeout(seenNow, 350); return; }
+      if (SH || document.hidden || eyes.wait.some(function (n) { return n.classList.contains('kp-hold'); })) { eyes.t = setTimeout(seenNow, 350); return; }   // (or it isn't written yet)
       eyes.wait.splice(0).forEach(function (n) { var go = n._seen; n._seen = null; if (go) go(); });
     }
     function unseen() { clearTimeout(eyes.t); eyes.wait = []; if (eyes.io) { eyes.io.disconnect(); eyes.io = null; } }
@@ -2125,7 +2174,7 @@
       if (base == null) base = game.msgsFor(pl).length - msgs.length;
       var w = ui.log.querySelector('.kp-wait-msg');
       if (w && msgs.length) w.remove();
-      var caughtUp = logMax() - ui.log.scrollTop < 90, first = -1, away = animate && !quiet && !st.wide && !st.story;
+      var caughtUp = logMax() - ui.log.scrollTop < 90, first = null, away = animate && !quiet && !st.wide && !st.story;
       if (animate && !quiet) placeFx(msgs);
       msgs.forEach(function (m, mi) {
         if (animate && !quiet) effects(m);
@@ -2145,53 +2194,68 @@
         if (m.k === 'end' && animate && !quiet) whenSeen(x.el, endSoon);
         x.el.setAttribute('data-mi', base + mi);
         voiced(x.el, m, base + mi);
-        if (first < 0) first = base + mi;
+        if (!first) first = x.el;
         if (animate) {
           x.el.classList.add('kp-hold');
-          if (x.text != null) { x.node = x.node || x.el; x.node.textContent = ''; }
-          ui.log.appendChild(x.el);
           st.typer.push(x);
-          (x.more || []).forEach(function (y) { y.el = x.el; y.node.textContent = ''; st.typer.push(y); });
-          if (!st.raf) st.raf = requestAnimationFrame(typeStep);
-        } else {
-          ui.log.appendChild(x.el);
-          if (x.text != null) (x.node || x.el).innerHTML = rich(x.text, 1);
-          (x.more || []).forEach(function (y) { y.node.innerHTML = rich(y.text, 1); });
+          (x.more || []).forEach(function (y) { y.el = x.el; st.typer.push(y); });
+          if (!st.raf) { st.cps = SPEEDS[prefs().speed]; st.raf = requestAnimationFrame(typeStep); }
         }
+        ui.log.appendChild(x.el);
+        if (x.text != null) { x.node = x.node || x.el; x.node.innerHTML = rich(x.text, 1); }
+        (x.more || []).forEach(function (y) { y.node.innerHTML = rich(y.text, 1); });
       });
-      // What just happened starts here: after your own command, or when you'd
+      // What just happened starts at the top of the page: after your own command, or when you'd
       // read everything before it. A part that's still unread keeps its place.
-      if (!quiet && first >= 0 && (st.anchorNext || (!st.free && (st.anchor < 0 || caughtUp)))) { st.anchor = first; st.anchorNext = false; }
-      if (quiet && animate && first >= 0) st.anchor = first;   // and the first page of all begins at its top
+      if (first) {
+        var op0 = first.previousElementSibling, at0 = { el: op0 && op0.classList.contains('kp-opening') ? op0 : first, dy: 14 };   // (with the picture over it)
+        if (quiet ? animate : st.holdNext || (!st.free && (!st.hold || caughtUp))) { st.hold = at0; st.free = false; if (!quiet) { st.holdNext = false; past(at0.el); } }   // (quiet: the first page of all begins at its top)
+      }
       if (bigs.length) watchBigs();
       if (!st.typer.length) linkWords();
       if (away) renderNav();
       follow();
     }
+    // ---- writing it out
+    // What is new is there at once, whole and in its final place, but unseen (kp-hold); its words then show
+    // one after another. So nothing on the page moves while it is written.
+    function veil(t) {
+      var tw = document.createTreeWalker(t.node, 4, null), n, all = [];
+      t.words = []; t.n = t.i = t.len = 0;
+      while ((n = tw.nextNode())) all.push(n);
+      all.forEach(function (n) {
+        var pill = n.parentNode.closest('.kp-w');
+        if (pill) { pill.classList.add('kp-u'); t.words.push([pill, t.len]); t.len += n.data.length; return; }
+        var f = document.createDocumentFragment();
+        (n.data.match(/\s*\S+\s*|\s+/g) || []).forEach(function (w) { var s = f.appendChild(h('span', 'kp-u')); s.textContent = w; t.words.push([s, t.len]); t.len += w.length; });
+        n.parentNode.replaceChild(f, n);
+      });
+    }
+    function unveil(t) { if (t.words) { t.node.innerHTML = rich(t.text, 1); t.words = null; } typedCues(t); }
     function typeStep() {
       st.raf = 0;
-      var cps = SPEEDS[prefs().speed];
-      if (!cps || document.hidden) { finishTyping(); return; }
-      var budget = cps;
+      if (!st.cps || document.hidden) { finishTyping(); return; }
+      var budget = st.cps, last = null;
       while (st.typer.length && budget > 0) {
         var t = st.typer[0];
-        t.el.classList.remove('kp-hold');
-        if (t.text == null) { st.typer.shift(); continue; }
-        var plain = t.plain || (t.plain = t.text.replace(/\*/g, ''));
-        t.i = (t.i || 0) + budget;
-        budget = t.i - plain.length;
-        if (budget >= 0) { t.node.innerHTML = rich(t.text, 1); st.typer.shift(); typedCues(t); }
-        else { t.node.textContent = plain.slice(0, Math.floor(t.i)); typedCues(t, t.i); }
+        if (t.el.classList.contains('kp-hold')) { last = t.el; last.classList.remove('kp-hold'); last.classList.add('is-writing'); st.typer.forEach(function (x) { if (x.el === last && x.text != null) veil(x); }); }
+        if (t.text == null) { st.typer.shift(); t.el.classList.remove('is-writing'); continue; }
+        t.i += budget;
+        while (t.n < t.words.length && t.words[t.n][1] < t.i) { last = t.words[t.n++][0]; last.classList.add('is-on'); }
+        budget = t.i - t.len;
+        if (budget >= 0) { if (t.node.contains(last)) last = t.el; unveil(t); st.typer.shift(); if (!st.typer.length || st.typer[0].el !== t.el) t.el.classList.remove('is-writing'); } else typedCues(t, t.i);
       }
-      follow();
-      if (st.typer.length) st.raf = requestAnimationFrame(typeStep); else linkWords();
+      // what is beyond the foot of the page can't be seen being written
+      if (last && (last.nodeName === 'SPAN' ? last.getBoundingClientRect().top > ui.log.getBoundingClientRect().bottom - 6 : last.getBoundingClientRect().top > ui.log.getBoundingClientRect().bottom)) { finishTyping(); return; }
+      if (st.typer.length) st.raf = requestAnimationFrame(typeStep); else { linkWords(); paintBelow(); }
     }
     function finishTyping() {
       if (st.raf) { cancelAnimationFrame(st.raf); st.raf = 0; }
-      st.typer.forEach(function (t) { t.el.classList.remove('kp-hold'); if (t.text != null) { t.node.innerHTML = rich(t.text, 1); typedCues(t); } });
+      if (!st.typer.length) return;
+      st.typer.forEach(function (t) { t.el.classList.remove('kp-hold', 'is-writing'); if (t.text != null) unveil(t); });
       st.typer = [];
       linkWords();
-      follow();
+      paintBelow();
     }
     // ---- names in the story you can tap: things and people that are here, and the ways out, in
     // everything told since you came into this room. They go when you do.
@@ -2250,24 +2314,80 @@
       else if (stage) stage.tap(id); else tapThing(id);
     }
     [ui.log, ui.pane].forEach(function (box) { box.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('kp-w')) { ev.preventDefault(); ev.target.click(); } }); });
+    // ---------------------------------------------------------- reading: where the story stands
+    // What is new begins at the top of the page (st.hold: { el, dy }, this stands dy under its top), a long
+    // reply's rest a tap away (readOn); without that, the end of the story stands at the foot. Only a hand
+    // on it moves it from there: a finger, with what rolls on after it, the wheel, the keys, the bar at its
+    // side. Whatever else moves it (the keys that come and go, a picture that has loaded, a row of topics,
+    // the browser of itself) it goes back. st.free: the reader has gone back; what is new doesn't move the page.
+    var hand = { on: false, till: 0, t: 0 };
+    function byHand() { return hand.on || Date.now() < hand.till; }
+    function handOn() { hand.on = true; stopGlide(); }
+    function handOff() { if (!hand.on) return; hand.on = false; rolls(300); }
+    function rolls(ms) { hand.till = Math.max(hand.till, Date.now() + ms); clearTimeout(hand.t); hand.t = setTimeout(rest, ms + 20); }
+    // the hand is off it, and it has come to rest: what stands at the top now stays there
+    function rest() {
+      if (byHand() || st.closed || !ui.log.clientHeight) return;
+      st.hold = st.free ? topmost() : null;
+      follow();
+    }
+    // the first thing in sight, and how far under the top it begins (above it, mostly)
+    function topmost() {
+      var kids = ui.log.children, top = ui.log.getBoundingClientRect().top, lo = 0, hi = kids.length - 1;
+      while (hi > 0 && !kids[hi].offsetParent) hi--;
+      while (lo < hi) { var m = (lo + hi) >> 1; if (kids[m].getBoundingClientRect().bottom > top + 1) hi = m; else lo = m + 1; }
+      return kids[lo] ? { el: kids[lo], dy: kids[lo].getBoundingClientRect().top - top } : null;
+    }
+    ui.log.addEventListener('touchstart', handOn, { passive: true });
+    ['touchend', 'touchcancel'].forEach(function (k) { ui.log.addEventListener(k, function (ev) { if (!ev.touches || !ev.touches.length) handOff(); }, { passive: true }); });
+    ui.log.addEventListener('wheel', function () { stopGlide(); rolls(250); }, { passive: true });
+    ui.log.addEventListener('keydown', function (ev) { if (/^(Page|Arrow|Home|End| )/.test(ev.key)) { stopGlide(); rolls(300); } });
+    ui.log.addEventListener('mousedown', function () { handOn(); window.addEventListener('mouseup', handOff, { once: true }); });
     ui.log.addEventListener('scroll', function () {
-      var gap = logMax() - ui.log.scrollTop;
-      st.atBottom = gap < 90;
-      if (Math.abs(ui.log.scrollTop - st.lastSet) > 2) {
-        // the player scrolled: up, they're reading and the log stays put; to the end, it follows again
-        st.free = gap > 24;
-        if (!st.free) st.anchor = -1;
-      }
+      if (byHand()) {
+        st.free = logMax() - ui.log.scrollTop > 24;
+        if (!hand.on) rolls(180);
+      } else if (!st.glide && Math.abs(ui.log.scrollTop - st.lastSet) > 2) follow(true);
       paintBelow();
     }, { passive: true });
-    ui.below.addEventListener('click', function () {
-      st.free = false; st.anchor = -1;
+    // the page's own size, and a picture in it that has loaded
+    if (window.ResizeObserver) { var logRo = new ResizeObserver(function () { if (st.closed) logRo.disconnect(); else follow(true); }); logRo.observe(ui.log); }
+    ui.log.addEventListener('load', function () { follow(true); }, true);
+    // On: a page further, with the last lines of this one at the top of it. → false when there is no more
+    function readOn() {
       finishTyping();
-      try { ui.log.scrollTo({ top: logMax(), behavior: 'smooth' }); } catch (x) { setTop(logMax()); }
-    });
+      var max = logMax(), at = ui.log.scrollTop;
+      if (max - at < 8) return false;
+      stopRoll();
+      st.free = false; st.hold = null;
+      glide(Math.min(max, at + Math.max(60, ui.log.clientHeight - 62)), function () { st.hold = logMax() - ui.log.scrollTop > 24 ? topmost() : null; paintBelow(); });
+      return true;
+    }
+    function glide(to, then) {
+      stopGlide();
+      var from = ui.log.scrollTop, t0 = 0, ms = calm() ? 0 : Math.min(360, 180 + Math.abs(to - from) * 0.4);
+      if (!ms || document.hidden) { setTop(to); then(); return; }
+      var step = function (t) {
+        t0 = t0 || t;
+        var k = Math.min(1, (t - t0) / ms);
+        setTop(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1 && !st.closed) st.glide = requestAnimationFrame(step); else { st.glide = 0; then(); }
+      };
+      st.glide = requestAnimationFrame(step);
+    }
+    function stopGlide() { if (st.glide) { cancelAnimationFrame(st.glide); st.glide = 0; if (!st.hold) st.hold = topmost(); } }
+    function calm() { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    // a page that is still rolling after a finger goes on over whatever it is told, unless it is stopped first
+    function stopRoll() {
+      if (!byHand()) return;
+      hand.on = false; hand.till = 0; clearTimeout(hand.t);
+      ui.log.style.overflowY = 'hidden'; void ui.log.offsetHeight; ui.log.style.overflowY = '';
+    }
+    ui.below.addEventListener('click', readOn);
     ui.log.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-do]');
-      if (!b) { if (st.typer.length) finishTyping(); return; }
+      // a tap on the words: all of them at once, then the next page; with nothing more to read, the keys make way for the picture
+      if (!b) { if (st.typer.length) finishTyping(); else if (st.touch && !readOn()) tuckKeys(); return; }
       var a = b.getAttribute('data-do'), v = b.getAttribute('data-v');
       if (a === 'puzzle') openPuzzle(v);
       else if (a === 'cmd') submit(v);
@@ -2280,33 +2400,30 @@
       else if (a === 'pic') openViewer(v, b);
       else if (a === 'tview') viewThing(v, b.getAttribute('data-t'), b, { id: b.getAttribute('data-id') });
     });
-    // Scrolling: a long reply stops with its first line (usually your command)
-    // at the top instead of running past it to the end; "More below" shows
-    // there's more. Without a pending start, the log follows its end, unless
-    // the player has scrolled up to read.
     function logMax() { return Math.max(0, ui.log.scrollHeight - ui.log.clientHeight); }
     function setTop(v) { ui.log.scrollTop = Math.max(0, Math.round(v)); st.lastSet = ui.log.scrollTop; }
+    // exact: back to where it stood, wherever it is now; otherwise on, to what has come
     function follow(exact) {
       if (!ui.log.clientHeight) return;   // the story isn't on screen (a phone showing a panel)
-      if (!st.free) {
-        var a = st.anchor >= 0 ? ui.log.querySelector('[data-mi="' + st.anchor + '"]') : null, op = a && a.previousElementSibling;
-        if (op && op.classList.contains('kp-opening')) a = op;   // with the picture over it
-        if (!a) setTop(logMax());
-        else if (a.offsetParent || !a.classList.contains('kp-hold')) {
-          var t = Math.min(a.getBoundingClientRect().top - ui.log.getBoundingClientRect().top + ui.log.scrollTop - 14, logMax());
-          if (exact || t > ui.log.scrollTop + 1) setTop(t);
-        }
+      if (!byHand() && !st.glide) {
+        var a = st.hold && st.hold.el, to = logMax(), at = ui.log.scrollTop;
+        if (a && !a.isConnected) st.hold = a = null;
+        if (a) to = Math.min(a.getBoundingClientRect().top - ui.log.getBoundingClientRect().top + at - st.hold.dy, to);
+        if (exact) setTop(to);
+        else if (!st.free && to > at + 1) glide(to, function () { follow(true); });
       }
       paintBelow();
     }
     function paintBelow() {
-      var show = logMax() - ui.log.scrollTop > 60;
+      var show = logMax() - ui.log.scrollTop > 26 && !st.typer.length;
       if (ui.below.hidden === show) ui.below.hidden = !show;
     }
     function scrollDown(force) {
-      if (force) { st.free = false; st.anchor = -1; }
+      if (force) { stopRoll(); stopGlide(); st.free = false; st.hold = null; }
       follow();
     }
+    // what was told before steps back a little
+    function past(from) { for (var n = from.previousElementSibling; n && !n.classList.contains('is-past'); n = n.previousElementSibling) n.classList.add('is-past'); }
     function face(npcId, size) {
       var f = faceArt(npcId, size || 40);
       return f ? '<span class="kp-face" data-npc="' + esc(npcId) + '" data-size="' + (size || 40) + '">' + f + '</span>' : '';
@@ -2547,15 +2664,15 @@
         if (toastQ.length && !ui.toasts.children.length) popToast.apply(null, toastQ.shift());
       };
       // it stays as long as it was meant to, or three seconds in all if another waits
-      var since = Date.now(), tm = 0;
+      var since = t._at = Date.now(), tm = 0;
       t._stay = function () { clearTimeout(tm); tm = setTimeout(function () { t.classList.add('is-out'); setTimeout(gone, 300); }, Math.max(0, since + (toastQ.length ? Math.min(ms || 4200, 3000) : ms || 4200) - Date.now())); };
       t._stay();
     }
-    // notices that are no longer news: gone, whether they wait or show
-    function dropToasts(sel) {
+    // notices that are no longer news: gone, whether they wait or show (read: only what has been there for so long)
+    function dropToasts(sel, read) {
       var is = function (n) { return n.matches(sel) || !!n.querySelector(sel); };
-      toastQ = toastQ.filter(function (x) { return !is(x[0]); });
-      Array.prototype.slice.call(ui.toasts.children).forEach(function (t) { if (is(t)) t.remove(); });
+      if (!read) toastQ = toastQ.filter(function (x) { return !is(x[0]); });
+      Array.prototype.slice.call(ui.toasts.children).forEach(function (t) { if (is(t) && (!read || Date.now() - t._at > read)) t.remove(); });
       if (toastQ.length && !ui.toasts.children.length) popToast.apply(null, toastQ.shift());
     }
     function localLine(text, options) {
@@ -2599,7 +2716,7 @@
       }
     }
     // you act: what was being read aloud stops, and the page goes to what comes of it
-    function turnPage() { if (VO) VO.stop(); unseen(); st.anchorNext = true; st.free = false; }
+    function turnPage() { if (VO) VO.stop(); unseen(); dropToasts('.kp-turned-t, .kp-coin-t, .kp-mys-t', 1500); stopRoll(); stopGlide(); st.holdNext = true; st.free = false; }
     // the hint is what you asked for: the page goes to it, whatever was still to read
     function askHint() { turnPage(); send({ type: 'hint' }); showStory(); }
     // a command that was tapped, not typed: it goes out as it is
@@ -2614,12 +2731,14 @@
     function setInput(v, focus) {
       ui.input.value = v;
       showStory();
-      if (focus !== false) { if (kb.tucked && builtIn()) { kb.tucked = false; syncKeys(); } focusIn(); }
+      if (focus !== false) typeHere();
       renderSugg();
     }
-    // With the built-in keys the box isn't focused (they type into it all the
-    // same); with the phone's keyboard, focusing it is what brings the keys up.
-    function focusIn() {
+    // The line is there, and what is typed goes into it: with the built-in keys nothing has the focus (keepers-keys.js, line);
+    // with the phone's keyboard, focusing the box is what brings that up, and only right in the tap that asked for it.
+    function typeHere() {
+      if (builtIn()) { if (kb.tucked) { kb.tucked = false; syncKeys(); } return; }
+      el.classList.add('is-line');
       try { ui.input.focus({ preventScroll: true }); } catch (x) { ui.input.focus(); }
       var n = ui.input.value.length;
       ui.input.scrollLeft = ui.input.scrollWidth;
@@ -2633,17 +2752,20 @@
       hideSugg();
       submit(v);
       renderChips();
+      paintLine();
     });
     // Typing comes first: the story stops writing itself out, and the suggestions follow a moment later.
     var suggT = 0;
     ui.input.addEventListener('input', function () {
       st.sa = -1;
       if (st.typer.length) finishTyping();
+      if (VO && VO.busy) VO.busy();   // (the HD narrator, which works hard on its next words, waits for a pause in the typing)
       clearTimeout(suggT);
       suggT = setTimeout(renderSugg, 70);
+      paintLine();
     });
-    ui.input.addEventListener('focus', function () { renderSugg(); });
-    ui.input.addEventListener('blur', function () { setTimeout(function () { if (!keysOn(ui.input)) hideSugg(); }, 160); });
+    ui.input.addEventListener('focus', function () { paintLine(); renderSugg(); });
+    ui.input.addEventListener('blur', function () { setTimeout(function () { if (!typingIn(ui.input)) hideSugg(); paintLine(); }, 160); });
     ui.input.addEventListener('keydown', function (ev) {
       var open = !ui.sugg.hidden && st.sugg.length;
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
@@ -2668,7 +2790,7 @@
     });
     function renderSugg() {
       var v = ui.input.value;
-      if (!v.trim() || (document.activeElement !== ui.input && !keysOn(ui.input))) { hideSugg(); return; }
+      if (!v.trim() || !typingIn(ui.input)) { hideSugg(); return; }
       var list = [];
       try { list = game.suggest(pl, v) || []; } catch (x) { list = []; }
       st.sugg = list.slice(0, 12);   // the list scrolls: room for what you carry after what is here
@@ -2693,10 +2815,10 @@
     function acceptSugg(s, insertOnly) {
       if (!s) return;
       var t = s.insert;
-      if (insertOnly || /\s$/.test(t) || s.kind === 'verb') { ui.input.value = t; st.sa = -1; focusIn(); renderSugg(); return; }
+      if (insertOnly || /\s$/.test(t) || s.kind === 'verb') { ui.input.value = t; st.sa = -1; typeHere(); renderSugg(); return; }
       var r = game.parse(pl, t);
-      if (r.ev || r.ui) { ui.input.value = ''; hideSugg(); submit(t); renderChips(); }
-      else { ui.input.value = t + ' '; st.sa = -1; focusIn(); renderSugg(); }
+      if (r.ev || r.ui) { ui.input.value = ''; hideSugg(); submit(t); renderChips(); paintLine(); }
+      else { ui.input.value = t + ' '; st.sa = -1; typeHere(); renderSugg(); }
     }
 
     // ---------------------------------------------------------- chips (quick actions)
@@ -2717,7 +2839,12 @@
       if (both && me.hold) list.unshift({ label: 'Be ' + themName(), insert: 'be ' + themName().toLowerCase(), kind: 'watch', send: true });   // one of them holds it, the other does the rest
       if (!pic && me.talking && story.npcs[me.talking] && Q.talking !== me.talking && watchable(me.talking) === 1) list.unshift({ label: 'Watch ' + story.npcs[me.talking].name, insert: 'watch ' + story.npcs[me.talking].name.toLowerCase(), kind: 'watch', send: true });
       if (!pic) list.push({ label: 'Hint', insert: 'hint', kind: 'hint', send: true });
-      var wv = game.view(pl), wp = wv.talking && wv.world ? wv.world.people[wv.talking] : null;
+      var wv = game.view(pl);
+      // while one types, how most of it begins
+      if (el.classList.contains('is-typing') && !wv.talking) {
+        ['Take', 'Open', 'Use'].concat(wv.npcs.length ? ['Talk to', 'Show'] : [], 'Go to', 'Search').forEach(function (w) { if (!list.some(function (c) { return c.label === w; })) list.push({ label: w, insert: w.toLowerCase() + ' ', kind: 'verb' }); });
+      }
+      var wp = wv.talking && wv.world ? wv.world.people[wv.talking] : null;
       var pill = wp && !pic ? '<button type="button" class="kp-chip kp-att-chip" data-att="1" title="' + esc(wp.known ? story.npcs[wv.talking].name + ' is ' + wp.word + ' toward you' : 'What does ' + story.npcs[wv.talking].name + ' make of you? Ask.') + '">' + gauge(wp.lvl, wp.known) + '<span>' + (wp.known ? esc(cap(wp.word)) : '?') + '</span></button>' : '';
       // what is in your hands, always in sight while there is anything: a tap opens the bag
       var held = wv.world && wv.world.load ? (wv.world.load.held || []).filter(function (id) { return story.items[id]; }) : [];
@@ -2802,68 +2929,89 @@
     });
 
     // ---------------------------------------------------------- the keys (keepers-keys.js)
-    // On a phone the story and the chat keep a keyboard open the whole time:
-    // the built-in one by default (shorter than the phone's, no suggestion
-    // bar, no emoji or microphone, and it never shoves the page), or the
-    // phone's own, which then stays up between commands.
-    var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
-    var kb = { k: null, tucked: true, pref: prefs().keys };
-    function builtIn() { return kb.pref !== 'phone' && !!window.__KeepersKeys && !!(coarse && coarse.matches) && !st.wide; }
+    // On a phone most of it is tapped; the round button in the bar by the thumb brings up the line to type in,
+    // with the built-in keys (shorter than the phone's, no suggestion bar, no emoji or microphone, and they never
+    // shove the page), or with the phone's own. They stay up between commands, for as long as one types.
+    var kb = { k: null, tucked: true, pref: prefs().keys, hard: false };
+    function builtIn() { return kb.pref !== 'phone' && !!window.__KeepersKeys && st.thumb; }
     function keysOn(inp) { return !!(kb.k && kb.k.isTarget(inp)); }
+    function typingIn(inp) { return keysOn(inp) || document.activeElement === inp || (kb.hard && inp === ui.input); }
     function chatIn() { return ui.pane._for === 'chat' && ui.pane._cur ? ui.pane._cur.querySelector('.kp-chat-form input') : null; }
     function sendForm(f) {
       if (!f) return;
       if (f.requestSubmit) f.requestSubmit();
       else f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     }
+    // the line the keys type into, in the place of a box; on: that, or the box itself
+    function keyLine(inp, on) {
+      if (!inp || (!inp._line && !on)) return null;
+      if (!inp._line) { inp._line = window.__KeepersKeys.line(inp); inp._line.onTap = function () { if (kb.tucked) { kb.tucked = false; syncKeys(); } }; }
+      inp._line.use(on);
+      return inp._line;
+    }
     function syncKeys() {
       if (st.closed) return;
-      var on = builtIn(), ci = chatIn(), t = null, o = null;
-      [ui.input, ci].forEach(function (x) {
-        if (!x) return;
-        if (on) x.setAttribute('inputmode', 'none'); else x.removeAttribute('inputmode');
-      });
-      if (on && st.story) { t = ui.input; o = { label: 'Go', enter: function () { sendForm(ui.form); } }; }
-      else if (on && !st.story && st.pane === 'chat' && ci) { t = ci; o = { label: 'Send', autoCap: true, enter: function () { sendForm(ci.form); } }; }
-      if (!t) {
-        if (kb.k) { kb.k.target(null); kb.k.show(false); }
-        el.classList.remove('has-kbd');
-        return;
-      }
-      if (!kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys, haptics: prefs().feel !== 'off' });
-      kb.k.target(t, o);
-      kb.k.show(!kb.tucked);
-      el.classList.toggle('has-kbd', !kb.tucked);
+      var on = builtIn(), ci = chatIn(), a = keyLine(ui.input, on), b = keyLine(ci, on), t = null, o = null;
+      if (on && st.story) { t = a; o = { label: 'Go', enter: function () { sendForm(ui.form); } }; }
+      else if (on && st.pane === 'chat' && ci) { t = b; o = { label: 'Send', autoCap: true, enter: function () { sendForm(ci.form); } }; }
+      if (t && !kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys, haptics: prefs().feel !== 'off', next: nextKeys });
+      if (kb.k) { kb.k.target(t, o); kb.k.show(!!t && !kb.tucked); }
+      el.classList.toggle('has-kbd', !!t && !kb.tucked);
+      paintLine();
+    }
+    // On a phone the line to type in is there while it is typed in, or as long as something stands in it.
+    function paintLine() {
+      var up = st.story && (keysOn(ui.input) || document.activeElement === ui.input), c = el.classList;
+      c.toggle('is-thumb', st.thumb);
+      var was = c.contains('is-typing');
+      if (c.toggle('is-typing', st.thumb && up) !== was) renderChips();
+      c.toggle('is-line', !st.thumb || up || !!ui.input.value);
+    }
+    // which letters may come next, for a touch between two keys: by the words that go on from here
+    function nextKeys(text, at, line) {
+      if (line.input !== ui.input || at !== text.length || S().ended) return null;
+      var v = text.toLowerCase(), list = [];
+      try { list = game.suggest(pl, text) || []; } catch (x) { return null; }
+      var words = list.map(function (s) { return String(s.insert).toLowerCase(); }).filter(function (w) { return w.lastIndexOf(v, 0) === 0; });
+      return v ? window.__KeepersKeys.likely(words, v) : null;
     }
     function tuckKeys() {
-      kb.tucked = true;
+      kb.tucked = true; kb.hard = false;
       var a = document.activeElement;
       if (a && el.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName)) a.blur();
       hideSugg();
       syncKeys();
-      if (!st.free) follow(true);
     }
-    // The keys come up when a box is tapped, and go away when the story is: reading gets the whole page.
-    el.addEventListener('pointerdown', function (ev) {
-      if (!builtIn()) return;
-      var t = ev.target;
-      if (kb.tucked) {
-        var box = t === ui.input ? t : (t.closest && t.closest('.kp-chat-form input'));
-        if (box) {
-          kb.tucked = false; syncKeys(); if (!st.free) follow(true);
-          // the page has just moved under the finger: the tap's own focus would miss the box
-          setTimeout(function () { try { box.focus({ preventScroll: true }); } catch (x) { box.focus(); } }, 0);
-        }
-      } else if (t.closest && t.closest('.kp-log, .kp-chat-list')) tuckKeys();
-    });
+    // A keyboard of keys, beside a phone or a tablet: it types into the line too, which then has no need of the keys on the screen.
+    // Where there are none, what is typed with nothing else to go to goes into the box. (The note behind the story never gets it.)
+    function onHard(ev) {
+      var a = document.activeElement;
+      if (a && !el.contains(a) && a.closest && a.closest('.cm-editor')) { a.blur(); a = null; }
+      if (st.closed || ev.defaultPrevented || !st.story || SH || ev.metaKey || ev.ctrlKey || ev.altKey || (a && a !== document.body && (takesText(a) || a.isContentEditable || (/^( |Enter)$/.test(ev.key) && el.contains(a) && a !== ui.input._line.el && a !== ui.log)))) return;
+      var k = ev.key;
+      if (!builtIn()) { if ((k.length === 1 && (k !== ' ' || ui.input.value)) || k === 'ArrowUp') ui.input.focus({ preventScroll: true }); return; }
+      if (k === 'Enter') { if (!ui.input.value.trim()) return; sendForm(ui.form); }
+      else if (k === 'Backspace' && ui.input.value) kb.k.type(null);
+      else if (/^(ArrowUp|ArrowDown|Tab)$/.test(k) && (kb.hard || ui.input.value)) ui.input.dispatchEvent(new KeyboardEvent('keydown', { key: k, cancelable: true }));
+      else if (/^Arrow(Left|Right)$/.test(k) && ui.input.value) ui.input._line.go(ui.input._line.at() + (k === 'ArrowLeft' ? -1 : 1));
+      else if (k.length === 1 && (k !== ' ' || ui.input.value)) kb.k.type(k);
+      else return;
+      kb.hard = true;
+      ev.preventDefault(); ev.stopPropagation();
+      paintLine();
+    }
+    document.addEventListener('keydown', onHard);
+    L.offs.push(function () { document.removeEventListener('keydown', onHard); });
+    // in the chat, as in the story: a tap on what was said puts the keys away, scrolling through it doesn't
+    ui.pane.addEventListener('click', function (ev) { if (!kb.tucked && builtIn() && ev.target.closest('.kp-chat-list') && !ev.target.closest('button, a, .kp-w')) tuckKeys(); });
     if (coarse) {
-      var onCoarse = function () { syncKeys(); };
+      var onCoarse = function () { measure(); renderNav(); if (stage) stage.layout(); };
       if (coarse.addEventListener) coarse.addEventListener('change', onCoarse); else if (coarse.addListener) coarse.addListener(onCoarse);
     }
     // With the phone's keyboard up, a tap on a button, a chip or the story
     // around it doesn't close it: the keyboard stays until it's dismissed.
     el.addEventListener('mousedown', function (ev) {
-      if (!coarse || !coarse.matches) return;
+      if (!st.touch) return;
       var a = document.activeElement;
       if (!a || !el.contains(a) || !/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.readOnly) return;
       var t = ev.target;
@@ -2923,7 +3071,7 @@
     // Small in its corner. With a finger, the first tap opens it up; then a tap on a way goes there.
     function compassOpen(on) { ui.compass.classList.toggle('is-open', !!on); }
     ui.compass.addEventListener('click', function (ev) {
-      var touch = !!(coarse && coarse.matches);
+      var touch = st.touch;
       if (touch && !ui.compass.classList.contains('is-open')) { compassOpen(true); return; }
       var b = ev.target.closest('button');
       compassOpen(false);
@@ -2985,7 +3133,8 @@
         closeIds: SP && SP.closeIds ? SP.closeIds : null, close: SP && SP.close ? SP.close : null,
         esc: esc, icon: icon, rich: function (t) { return rich(t); }, goal: goalHtml, wide: function () { return st.wide; }, side: function () { return st.side; },
         pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
-        relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); if (!st.free) follow(true); },
+        relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); follow(true); },
+        bar: function () { return st.thumb && !st.side ? ui.dockbar : null; }, type: function () { return st.thumb ? typeHere : null; },
         view: function () { return game.view(pl); }, around: around, cond: function (c) { return game.cond(pl, c); }, mins: function () { return dialMins(null); }, dial: dialOf,
         fresh: function (n) { return S().ended ? 0 : game.fresh(pl, n); }, touched: touched,
         face: faceArt, art: tileArt, look: function (n) { var v = game.view(pl), w = v.world && v.world.people[n]; return w ? '<button type="button" class="kp-dk-mood' + (w.known ? '' : ' is-new') + '" data-dk="mood" title="' + esc(w.known ? story.npcs[n].name + ' is ' + w.word + ' toward you' : 'What does ' + story.npcs[n].name + ' make of you?') + '">' + gauge(w.lvl, w.known) + '</button>' : ''; },
@@ -3030,7 +3179,7 @@
       canvas.classList.add('is-turned-' + pl); setTimeout(function () { canvas.classList.remove('is-turned-' + pl); }, 320);
       if (had && had < seen[pl]) {
         var first = [].slice.call(ui.log.querySelectorAll('[data-mi]')).filter(function (n) { return +n.getAttribute('data-mi') >= had; })[0];
-        if (first) { st.free = false; st.anchor = +first.getAttribute('data-mi'); follow(true); }
+        if (first) { st.free = false; st.hold = { el: first, dy: 14 }; follow(true); }
       }
       popToast(h('div', 'kp-turned-t', '<span class="kp-pair-f" style="--c:' + colorVar(pl) + '">' + pairFace(pl, 34) + '</span><b>' + esc(nameOf(pl)) + '</b>'), 1500);
     }
@@ -4828,7 +4977,7 @@
       var node = ui.log.querySelector('[data-mi="' + i + '"]');
       if (!node) return;
       node.scrollIntoView({ block: 'center' });
-      st.atBottom = false; st.free = true;
+      st.free = true; st.lastSet = -1;
       node.classList.remove('is-found'); void node.offsetWidth; node.classList.add('is-found');
       setTimeout(function () { node.classList.remove('is-found'); }, 2400);
     }
@@ -4902,7 +5051,7 @@
     el.querySelector('.kp-top').addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-a]'); if (!b) return;
       var a = b.getAttribute('data-a');
-      if (a === 'lobby') openLobby();
+      if (a === 'lobby') askLeave();
       if (a === 'settings') openSettings();
       if (a === 'menu') gameMenu();
       if (a === 'fs') fsToggle();
@@ -4916,6 +5065,7 @@
     var ageT = setInterval(function () { renderTop(); }, 30000);
 
     return {
+      title: story.title || NAME, told: function () { return !!S().ended || !!st.gone; },
       close: function () {
         st.closed = true;
         clearInterval(ageT);
@@ -4930,6 +5080,7 @@
         else patchGame(e.id, { last: s.t || Date.now(), ch: s.ch, mate: s.p[them].joined ? s.p[them].name : '', ended: !!s.ended });
         if (bot) bot.timers.forEach(clearTimeout);
         if (kb.k) kb.k.destroy();
+        [ui.input, chatIn()].forEach(function (x) { if (x && x._line) x._line.destroy(); });
         el.classList.remove('has-kbd');
         sess.close();
       },

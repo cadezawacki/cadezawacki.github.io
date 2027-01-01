@@ -280,6 +280,16 @@ s.ev('B', { type: 'join', name: 'Pip' });
   ok(p.ev && p.ev.v === 'examine' && p.fixed === 'examine lamp', 'a slip in a verb is put right');
   p = s2.g.parse('A', 'examine blottre');
   ok(p.ev && p.ev.o.id === 'w_study_blotter' && !!p.fixed, 'and in a name');
+  // what fingers do on a small keyboard: two letters the wrong way round, one twice, one left out
+  var slip = function (t) { var r = s2.g.parse('A', t); return r.ev ? [r.ev.v || r.ev.type, r.ev.dir || r.ev.to || (r.ev.o2 || r.ev.o || {}).id || '', r.fixed ? 1 : 0].join(' ') : 'no: ' + r.error; };
+  ok(slip('talk to eda') === 'talk edda 1' && slip('talk to eddaa') === 'talk edda 1' && slip('tlak to edda') === 'talk edda 1', 'in the name of somebody who is here: ' + slip('talk to eda'));
+  ok(slip('give letter to eda') === 'give edda 1', 'also when something is given: ' + slip('give letter to eda'));
+  var W4 = ['north', 'south', 'east', 'west'], out = W4.filter(function (d) { return s2.g.parse('A', d).ev; });
+  ok(out.length === 4 && slip('go nroth') === 'go n 1' && slip('nroth') === 'go n 1' && slip('esat') === 'go e 1' && slip('go wset') === 'go w 1', 'in a direction: ' + slip('go nroth'));
+  ok(slip('tkae letter').indexOf('take') === 0 && slip('loko').indexOf('look') === 0, 'in a short verb');
+  ok(/^no: You don.t see any .ltp/.test(slip('tkae ltpq')), 'a verb put right still says what it doesn’t find: ' + slip('tkae ltpq'));
+  ok(/^no/.test(slip('take cat')) && /^no/.test(slip('take cap')), 'but a short word that is another word stays one');
+  ok(/isn.t here/.test(slip('talk to bram')), 'and somebody who is elsewhere isn’t taken for somebody else: ' + slip('talk to bram'));
   ok(s2.g.parse('A', 'frobnicate').unknownVerb, 'but nonsense stays nonsense');
   ok(s2.g.parse('A', 'brass lamp').ev.v === 'examine' && s2.g.parse('A', 'blotter').ev.o.id === 'w_study_blotter', 'a thing’s name alone is a closer look');
   say(s2, 'examine lamp');

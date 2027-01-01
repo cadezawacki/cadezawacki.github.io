@@ -1,22 +1,32 @@
-/* The Keepers — a compact on-screen keyboard for phones.
+/* The Keepers: typing on a phone. The keys, and the line they type into.
  *
- * The phone's own keyboard is tall, brings a suggestion bar, emoji and a
- * microphone, and opening and closing it shakes the whole page. This one is
- * part of the page: it stays put under the story and the chat, it is about
- * two thirds of the height, and it never moves anything.
+ * The phone's own keyboard is tall, brings a suggestion bar, emoji and a microphone, and opening and
+ * closing it shakes the whole page. These keys are part of the page: they stay put under the story and
+ * the chat, and never move anything. What they type goes into a line of their own, not into a field the
+ * browser edits: a field with the focus is the browser's, which looks after its caret, scrolls the page
+ * for it and lays out around it at every letter.
  *
- *   var k = __KeepersKeys.mount(container, { onHide(), haptics })   haptics: false for keys that aren't felt
- *   k.target(input, { enter(), label, autoCap })   the input the keys type into (null: none);
+ *   var l = __KeepersKeys.line(input)      a line in the place of an <input>, which keeps the text
+ *     l.el, l.input, l.get(), l.at()       what is in it, and where its caret is
+ *     l.put(text, at)                      written by the keys: the input's 'input' event follows once it is on the screen
+ *     l.use(bool)                          this, or the input itself
+ *     l.live(bool)                         its caret shows
+ *     l.onTap = function () {}             it was tapped (the caret goes there by itself)
+ *   input.value can be set as ever: the line shows it.
+ *
+ *   var k = __KeepersKeys.mount(container, { onHide(), haptics, next(text, at) })
+ *        haptics: false for keys that aren't felt
+ *        next: { letter: 0…1 }, how likely each is to come next: a touch between two keys goes to the likelier one
+ *   k.target(line, { enter(), label, autoCap })   the line the keys type into (null: none);
  *                                         autoCap: a capital to start each sentence (chat)
  *   k.show(bool)                          show or hide the keys
  *   k.haptics(bool)                       keys that are felt, or not
- *   k.isTarget(input) → bool
+ *   k.isTarget(input) → bool              the keys are there, and type into this
  *   k.destroy()
  *
- * Keys type at the input's selection (or at its end when it isn't focused),
- * fire 'input' events like real typing, and Enter calls enter(). The inputs
- * themselves carry inputmode="none" (the host sets it), so tapping one moves
- * the caret without calling up the phone's keyboard.
+ * As on the phone's own keyboard: a letter shows over its key as the finger comes down and is typed as it
+ * lets go, so one can slide to the right key first; a second finger types the first one's letter; space,
+ * held, moves the caret; delete, held, goes on, soon by words.
  * UMD: window.__KeepersKeys in the page, module.exports in node (pure parts). */
 (function (root) {
   'use strict';
@@ -34,6 +44,8 @@
     ['abc', '"', 'space', '.', 'hide', 'enter']
   ];
   var WIDE = { shift: 1.45, bksp: 1.45, num: 1.4, abc: 1.4, space: 4, hide: 1.15, enter: 2 };
+  // these do what they do as the finger comes down; the rest as it lets go
+  var AT_ONCE = { shift: 1, num: 1, abc: 1, bksp: 1 };
   var IC = {
     shift: '<path d="M12 5l7 7.5h-4V19H9v-6.5H5z"/>',
     caps: '<path d="M12 4.5l7 7h-4V16H9v-4.5H5z"/><path d="M9 19.5h6"/>',
@@ -46,16 +58,17 @@
   var LABEL = { shift: 'Shift', bksp: 'Delete', num: 'Numbers and marks', abc: 'Letters', space: 'Space', hide: 'Hide the keyboard', enter: 'Enter', '"': 'Quote', '\'': 'Apostrophe' };
 
   // ---- the text edit itself (pure: tested in node)
-  // → { value, caret } after typing t (or deleting, for t === null) at [a, b) in v.
+  // → { value, caret } after typing t (or deleting, for t === null; a word at once, for t === false) at [a, b) in v.
   function edit(v, a, b, t, max) {
     v = String(v == null ? '' : v);
     if (a == null || b == null) { a = b = v.length; }
     a = Math.max(0, Math.min(a, v.length)); b = Math.max(a, Math.min(b, v.length));
-    if (t === null) {
+    if (t === null || t === false) {
       if (a !== b) return { value: v.slice(0, a) + v.slice(b), caret: a };
       if (!a) return { value: v, caret: 0 };
       // a whole surrogate pair at once
-      var n = a >= 2 && /[\uDC00-\uDFFF]/.test(v.charAt(a - 1)) && /[\uD800-\uDBFF]/.test(v.charAt(a - 2)) ? 2 : 1;
+      var n = t === false ? a - v.slice(0, a).replace(/\S+\s*$/, '').length || a
+        : a >= 2 && /[\uDC00-\uDFFF]/.test(v.charAt(a - 1)) && /[\uD800-\uDBFF]/.test(v.charAt(a - 2)) ? 2 : 1;
       return { value: v.slice(0, a - n) + v.slice(b), caret: a - n };
     }
     var nv = v.slice(0, a) + t + v.slice(b);
@@ -77,6 +90,54 @@
     return best;
   }
 
+  // The key a finger meant: the one under it, except near the edge of a letter that can hardly come next,
+  // beside one that most likely does (pure: tested in node). In the middle of a key it is always that key.
+  // rects: with c, the letter it types, or '' for one that types none; like: { letter: 0…1 } or null
+  var PULL = 0.24;
+  function aim(rects, x, y, like) {
+    var q = nearest(rects, x, y);
+    if (!q || !q.c || !like) return q;
+    var far = function (k) { var dx = (x - (k.l + k.r) / 2) / (k.r - k.l), dy = (y - (k.t + k.b) / 2) / (k.b - k.t); return dx * dx + dy * dy; };
+    var own = far(q) - PULL * (like[q.c] || 0), best = q;
+    for (var i = 0; i < rects.length; i++) {
+      var n = rects[i];
+      if (n === q || !n.c || !like[n.c] || Math.abs(n.l - q.l) > (q.r - q.l) * 1.6 || Math.abs(n.t - q.t) > (q.b - q.t) * 1.6) continue;
+      var d = far(n) - PULL * like[n.c];
+      if (d < own - 1e-9) { own = d; best = n; }
+    }
+    return best;
+  }
+
+  // How likely each letter is to come next in a word begun, by the words it may be (pure: tested in node).
+  // → { letter: 0…1 }, or null when none of them begins like that
+  function likely(words, part) {
+    var n = {}, top = 0, p = String(part || '').toLowerCase();
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (w.length <= p.length || w.lastIndexOf(p, 0) !== 0) continue;
+      var c = w.charAt(p.length);
+      if (!/[a-z]/.test(c)) continue;
+      n[c] = (n[c] || 0) + 1;
+      if (n[c] > top) top = n[c];
+    }
+    if (!top) return null;
+    for (var k in n) n[k] = 0.5 + n[k] / top / 2;
+    return n;
+  }
+
+  // ---- what there is to see of the page, and where the game goes in it (pure: tested in node)
+  // m: { ih: the window's height; vh, vt, scale: what is seen of it (the visual viewport); tall: how tall the
+  //   window is when nothing is wrong with it, if known; typing: a box has the phone's own keyboard }
+  // → { kb: the phone's keyboard is up; h: the game's height in px (0: the page's own, by CSS); top: how far down it goes }
+  // On the Home Screen an iPhone may take its window for as much too low as the clock is high, once a keyboard
+  // was there, and keep to that until the app is closed: everything then sits too high, over an empty strip.
+  // (Zoomed in on, what is seen of it says nothing about the keyboard.)
+  function frame(m) {
+    var full = Math.max(m.ih, m.tall || 0), seen = m.scale > 1.05 ? full : m.vh, short = full - m.ih;
+    if (m.typing && full - seen > 120) return { kb: true, h: Math.round(seen), top: Math.max(0, Math.round(m.vt)) };
+    return { kb: false, h: short > 4 && short <= 120 ? Math.round(full) : 0, top: 0 };
+  }
+
   // How a key can be felt here. 'buzz': the browser vibrates (Android), as the key goes down.
   // 'tick': an iPhone's has no such call. It ticks when a finger lets go of a switch, and only
   // for the finger itself, never for a click made by a script (WebKit: CheckboxSwitch.cpp,
@@ -89,17 +150,108 @@
     return I && 'switch' in I.prototype && n.maxTouchPoints > 0 ? 'tick' : '';
   }
 
+  // once what was just written is on the screen
+  function shown(f) {
+    var done = false, go = function () { if (done) return; done = true; clearTimeout(t); f(); };
+    var t = setTimeout(go, 120);   // (a page in the background draws nothing)
+    if (root && root.requestAnimationFrame) root.requestAnimationFrame(function () { setTimeout(go, 0); });
+  }
+
+  // ---------------------------------------------------------------- the line
+  function line(input) {
+    var doc = input.ownerDocument, own = Object.getOwnPropertyDescriptor(root.HTMLInputElement.prototype, 'value');
+    var el = doc.createElement('div'), at = 0, used = false, on = false, telling = false, look = 0, drag = null, blinkT = 0;
+    el.className = input.className + ' kp-line';
+    el.setAttribute('role', 'textbox'); el.setAttribute('aria-multiline', 'false'); el.tabIndex = 0;
+    el.setAttribute('aria-label', input.getAttribute('aria-label') || input.placeholder || '');
+    el.innerHTML = '<span class="kp-line-ph"></span><div class="kp-line-v"><span></span><i></i><span></span></div>';
+    var ph = el.firstChild, view = el.lastChild, caret = view.children[1];
+    var a = view.firstChild.appendChild(doc.createTextNode('')), b = view.lastChild.appendChild(doc.createTextNode(''));
+    ph.textContent = input.placeholder || '';
+    function get() { return own.get.call(input); }
+    function paint() {
+      var v = get(), x = v.slice(0, at), y = v.slice(at);
+      if (a.data !== x) a.data = x;
+      if (b.data !== y) b.data = y;
+      if (ph.hidden !== !!v) ph.hidden = !!v;
+      if (on) { if (!blinkT) caret.classList.add('is-still'); clearTimeout(blinkT); blinkT = setTimeout(function () { blinkT = 0; caret.classList.remove('is-still'); }, 420); }   // it doesn't blink while one types
+      if (!look && (v.length > 18 || view.scrollLeft)) look = root.requestAnimationFrame(reveal);
+    }
+    // in a text longer than the line, the caret stays in sight
+    function reveal() {
+      look = 0;
+      var x = caret.offsetLeft, w = view.clientWidth, s = view.scrollLeft, end = at >= get().length;
+      if (!w) return;
+      if (x > s + w - (end ? 4 : 28)) view.scrollLeft = x - w + (end ? 4 : 60);
+      else if (x < s + 24) view.scrollLeft = Math.max(0, x - 60);
+      else if (end && x < w) view.scrollLeft = 0;
+    }
+    function put(v, c) {
+      if (v === get() && c === at) return;
+      own.set.call(input, v);
+      at = Math.max(0, Math.min(c == null ? v.length : c, v.length));
+      paint();
+      if (telling) return;
+      telling = true;
+      shown(function () { telling = false; input.dispatchEvent(new Event('input', { bubbles: true })); });
+    }
+    Object.defineProperty(input, 'value', {
+      configurable: true, enumerable: true,
+      get: get,
+      set: function (v) { own.set.call(input, v); at = get().length; paint(); }
+    });
+    // where in the text a finger is: between the two letters it is nearest to
+    function place(x) {
+      var v = get(), n = v.length; if (!n) return;
+      var r = doc.createRange(), lo = 0, hi = n;
+      var edge = function (i) {   // (how far the text before i goes; it is in two pieces, on either side of the caret)
+        var t = i <= at ? a : b, j = i <= at ? i : i - at;
+        if (!j) return (i <= at ? view.firstChild : view.lastChild).getBoundingClientRect().left;
+        r.setStart(t, 0); r.setEnd(t, j);
+        return r.getBoundingClientRect().right;
+      };
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (edge(mid) < x) lo = mid + 1; else hi = mid; }
+      if (lo > 0 && x - edge(lo - 1) < edge(lo) - x) lo--;
+      go(lo);
+    }
+    function go(i) { i = Math.max(0, Math.min(i, get().length)); if (i !== at) { at = i; paint(); } }
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      e.preventDefault();
+      drag = e.pointerId;
+      if (api.onTap) api.onTap();
+      place(e.clientX);
+    });
+    el.addEventListener('pointermove', function (e) { if (drag === e.pointerId) place(e.clientX); });
+    ['pointerup', 'pointercancel'].forEach(function (k) { el.addEventListener(k, function () { drag = null; }); });
+    el.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    el.addEventListener('click', function (e) { if (!e.detail && api.onTap) api.onTap(); });   // (a screen reader's)
+    var api = {
+      el: el, input: input, onTap: null, get: get, at: function () { return at; }, put: put, go: go,
+      max: input.maxLength,
+      use: function (yes) {
+        if (used === !!yes) return;
+        used = !!yes;
+        if (used) { if (!el.parentNode) input.parentNode.insertBefore(el, input); at = get().length; paint(); }
+        el.hidden = !used; input.hidden = used;
+      },
+      live: function (yes) { if (on === !!yes) return; on = !!yes; el.classList.toggle('is-kbd', on); if (on) paint(); },
+      destroy: function () { delete input.value; input.hidden = false; clearTimeout(blinkT); if (look) root.cancelAnimationFrame(look); el.remove(); }
+    };
+    return api;
+  }
+
+  // ---------------------------------------------------------------- the keys
   function mount(box, opts) {
     opts = opts || {};
     var how = feel(), felt = opts.haptics !== false, touched = 0;
-    var doc = box.ownerDocument, layer = 'abc', shift = 0, T = { el: null, enter: null, label: 'Go', cap: false }, rep = null, held = {};
+    var doc = box.ownerDocument, layer = 'abc', shift = 0, T = { line: null, enter: null, label: 'Go', cap: false }, rep = null, held = {}, order = [];
     var wrap = doc.createElement('div');
     wrap.className = 'kpk';
     wrap.setAttribute('role', 'group');
     wrap.setAttribute('aria-label', 'Keyboard');
-    var pop = doc.createElement('div');
+    var pop = doc.createElement('div'), popT = 0;
     pop.className = 'kpk-pop';
-    pop.hidden = true;
     box.innerHTML = '';
     box.appendChild(wrap);
     box.appendChild(pop);
@@ -127,10 +279,9 @@
     var layers = { abc: wrap.children[0], num: wrap.children[1] };
     var enters = wrap.querySelectorAll('.kpk-go');
     setLabel(); setFelt();
-    // Where each key sits, relative to the strip: measured once per layer and
-    // size, so a key press never has to ask the page for its layout (which,
-    // between two quick taps, would make it lay the whole page out again).
-    var rects = null, rectsOf = '', measureRaf = 0;
+    // Where each key is: asked once per layer and size, so a key press never has to ask the page for its
+    // layout (which, between two quick taps, would make it lay the whole page out again).
+    var rects = null, rectsOf = '', org = { x: 0, y: 0, w: 0 }, measureRaf = 0;
     function draw() {
       layers.abc.hidden = layer !== 'abc';
       layers.num.hidden = layer !== 'num';
@@ -146,11 +297,11 @@
       if (box.hidden) return;
       var br = box.getBoundingClientRect();
       if (!br.width) return;
-      rects = []; rectsOf = layer;
+      rects = []; rectsOf = layer; org = { x: br.left, y: br.top, w: br.width };
       var ks = layers[layer].querySelectorAll('[data-k]');
       for (var i = 0; i < ks.length; i++) {
-        var r = ks[i].getBoundingClientRect();
-        rects.push({ k: ks[i], l: r.left - br.left, t: r.top - br.top, r: r.right - br.left, b: r.bottom - br.top });
+        var r = ks[i].getBoundingClientRect(), k = ks[i].getAttribute('data-k');
+        rects.push({ k: ks[i], n: k, c: layer === 'abc' && /^[a-z]$/.test(k) ? k : '', l: r.left - br.left, t: r.top - br.top, r: r.right - br.left, b: r.bottom - br.top });
       }
     }
     // measured again on the next frame, when the page is being laid out anyway
@@ -159,72 +310,55 @@
       if (!measureRaf && !box.hidden && root && root.requestAnimationFrame) measureRaf = root.requestAnimationFrame(measure);
     }
     function rectOf(btn) {
-      if (!rects) measure();
       if (rects) for (var i = 0; i < rects.length; i++) if (rects[i].k === btn) return rects[i];
       return null;
     }
-    function keyAt(e) {
+    // the key a touch means: [the one under it, as the browser says, when the keys have moved since they were measured]
+    function keyAt(e, like) {
       var btn = e.target.closest && e.target.closest('[data-k]');
-      if (btn && wrap.contains(btn)) return btn;
       if (!rects) measure();
-      if (!rects) return null;
-      var br = box.getBoundingClientRect();   // only for a tap in a gap between keys
-      var q = nearest(rects, e.clientX - br.left, e.clientY - br.top);
-      return q ? q.k : null;
+      var r = btn && rectOf(btn), x = e.clientX - org.x, y = e.clientY - org.y;
+      if (btn && e.type === 'pointerdown' && (!r || x < r.l - 4 || x > r.r + 4 || y < r.t - 6 || y > r.b + 6)) { measure(); x = e.clientX - org.x; y = e.clientY - org.y; }
+      return rects ? aim(rects, x, y, like) : null;
     }
     function onResize() { invalidate(); }
     if (root && root.addEventListener) root.addEventListener('resize', onResize);
     var ro = root && root.ResizeObserver ? new root.ResizeObserver(onResize) : null;
     if (ro) ro.observe(wrap);
 
-    // Where the caret is. Asking a focused box makes the browser lay the page
-    // out first, so the keys remember where their own last edit left it, and
-    // ask only once the box has been touched some other way.
-    var mark = null, scrollRaf = 0;
-    function caretOf(el) {
-      if (mark && mark.el === el && mark.value === el.value) return mark.caret;
-      try { return el.selectionStart; } catch (e) { return null; }
-    }
-    function forget(e) { if (!T.el || e.target === T.el) mark = null; }
-    doc.addEventListener('pointerdown', forget, true);
-    doc.addEventListener('keydown', forget, true);
-    doc.addEventListener('select', forget, true);
-    // unfocused, the box would show its start: scroll it to the end, once a frame
-    function showEnd() {
-      scrollRaf = 0;
-      var el = T.el;
-      if (el && doc.activeElement !== el) el.scrollLeft = el.scrollWidth;
+    // what may come next, worked out between two letters
+    var like = null, guessing = false;
+    function guess() {
+      if (!opts.next || guessing) return;
+      guessing = true;
+      shown(function () { guessing = false; like = null; if (T.line && layer === 'abc' && !box.hidden) { try { like = opts.next(T.line.get(), T.line.at(), T.line) || null; } catch (x) { like = null; } } });
     }
     function insert(t) {
-      var el = T.el; if (!el) return;
-      var focused = doc.activeElement === el, a = null, b = null;
-      if (focused) {
-        a = caretOf(el);
-        if (!(mark && mark.el === el && mark.value === el.value)) { try { b = el.selectionEnd; } catch (e) { b = a; } }
-        else b = a;
-      }
-      var r = edit(el.value, a, b, t, el.maxLength);
-      if (r.value === el.value && t !== null) return;
-      el.value = r.value;   // which leaves the caret at the end
-      if (focused && r.caret !== r.value.length) { try { el.setSelectionRange(r.caret, r.caret); } catch (e) { /* ignore */ } }
-      mark = { el: el, value: el.value, caret: r.caret };
-      if (!focused && !scrollRaf) scrollRaf = root && root.requestAnimationFrame ? root.requestAnimationFrame(showEnd) : (showEnd(), 0);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
+      var l = T.line; if (!l) return;
+      var r = edit(l.get(), l.at(), l.at(), t, l.max);
+      like = null;
+      l.put(r.value, r.caret);
       autoShift();
+      guess();
     }
     // A capital to start a sentence, as a phone's keyboard does (only where asked: chat).
     function autoShift() {
-      if (!T.cap || !T.el || shift === 2 || layer !== 'abc') return;
-      var want = /(^|[.!?]\s+)$/.test(T.el.value) ? 1 : 0;
+      if (!T.cap || !T.line || shift === 2 || layer !== 'abc') return;
+      var want = /(^|[.!?]\s+)$/.test(T.line.get().slice(0, T.line.at())) ? 1 : 0;
       if (want !== shift) { shift = want; draw(); }
     }
+    var spaceAt = 0;
     function press(k) {
       if (k === 'shift') { shift = shift === 1 ? 2 : shift === 2 ? 0 : 1; draw(); return; }
       if (k === 'num') { layer = 'num'; draw(); return; }
       if (k === 'abc') { layer = 'abc'; draw(); return; }
       if (k === 'hide') { if (opts.onHide) opts.onHide(); return; }
-      if (k === 'enter') { if (T.enter) T.enter(); if (shift === 1) { shift = 0; draw(); } autoShift(); return; }
+      if (k === 'enter') { if (T.enter) T.enter(); if (shift === 1) { shift = 0; draw(); } autoShift(); guess(); return; }
       if (k === 'bksp') { insert(null); return; }
+      // where one writes sentences, two spaces end one
+      var l = T.line, now = Date.now();
+      if (k === 'space' && T.cap && l && now - spaceAt < 600 && /[\w)’'"] $/.test(l.get().slice(0, l.at())) && l.at() === l.get().length) { spaceAt = 0; insert(null); insert('. '); return; }
+      spaceAt = k === 'space' ? now : 0;
       var ch = k === 'space' ? ' ' : k;
       if (layer === 'abc' && shift && ch.length === 1) ch = ch.toUpperCase();
       insert(ch);
@@ -232,54 +366,79 @@
       // after a space or a closing mark the marks go back to letters, like a phone's
       if (layer === 'num' && (k === 'space' || k === '\'')) { layer = 'abc'; draw(); autoShift(); }
     }
-    function showPop(btn) {
-      if (!/is-char/.test(btn.className)) return;
-      var r = rectOf(btn); if (!r) return;
-      var t = btn.textContent;
-      pop.textContent = shift && layer === 'abc' ? t.toUpperCase() : t;
-      pop.hidden = false;
-      pop.style.left = (r.l + (r.r - r.l) / 2) + 'px';
-      pop.style.top = r.t + 'px';
-      pop.style.minWidth = Math.round(r.r - r.l + 12) + 'px';
+    function isChar(q) { return !!q && /is-char/.test(q.k.className); }
+    // the letter over the key: on a layer of its own, which only ever moves
+    function showPop(q) {
+      clearTimeout(popT); popT = 0;
+      var t = q.n, w = Math.round(q.r - q.l + 12), x = Math.max(w / 2 + 2, Math.min(org.w - w / 2 - 2, (q.l + q.r) / 2));
+      t = shift && layer === 'abc' ? t.toUpperCase() : t;
+      if (pop.textContent !== t) pop.textContent = t;
+      if (pop._w !== w) { pop._w = w; pop.style.width = w + 'px'; }
+      pop.style.transform = 'translate3d(' + (x - w / 2) + 'px,' + (q.t - 48) + 'px,0)';
+      pop.classList.add('is-on');
     }
-    function stopRep() { if (rep) { clearTimeout(rep.t); clearInterval(rep.i); rep = null; } }
+    function hidePop(soon) { clearTimeout(popT); popT = setTimeout(function () { popT = 0; pop.classList.remove('is-on'); }, soon ? 0 : 50); }
+    function stopRep() { if (rep) { clearTimeout(rep.t); rep = null; } }
 
+    // what a finger holds: { q: the key, x, y: where it came down, done: it is typed, lead: the caret is being led }
+    function commit(h) {
+      if (h.done) return;
+      h.done = true; clearTimeout(h.t);
+      press(h.q.n);
+    }
+    function lit(h, on) { if (h.q && !isChar(h.q)) h.q.k.classList.toggle('is-down', on); }
     function down(e) {
-      e.preventDefault();   // keep the input's focus and caret; no text selection, no zoom
-      var btn = keyAt(e);
-      if (!btn) return;
-      var k = btn.getAttribute('data-k');
-      held[e.pointerId] = btn;
-      btn.classList.add('is-down');
+      e.preventDefault();   // no text selection, no zoom
+      for (var i = 0; i < order.length; i++) if (order[i].q.n !== 'hide') commit(order[i]);   // the letter under the first finger comes before this one's
+      var q = keyAt(e, like);
+      if (!q) return;
+      var h = held[e.pointerId] = { q: q, x: e.clientX, y: e.clientY, done: false, lead: null };
+      order.push(h);
       touched = Date.now();
       if (felt && how === 'buzz') { try { navigator.vibrate(10); } catch (x) { /* ignore */ } }
-      showPop(btn);
-      if (k === 'hide') return;   // on letting go: the rest of the tap would land on what is under the keys, and a switch that is gone doesn't tick
-      press(k);
-      if (k === 'bksp') {
+      if (isChar(q)) showPop(q); else { lit(h, true); hidePop(true); }
+      if (AT_ONCE[q.n]) { h.done = true; press(q.n); }
+      if (q.n === 'bksp') {
         stopRep();
-        rep = { t: setTimeout(function () { rep.i = setInterval(function () { insert(null); }, 55); }, 380) };
+        var n = 0, again = function () { n++; insert(n > 14 ? false : null); rep.t = setTimeout(again, n > 14 ? 130 : 55); };
+        rep = { t: setTimeout(again, 380) };
       }
+      if (q.n === 'space') h.t = setTimeout(function () { lead(h); }, 340);
+    }
+    // space, held: the finger leads the caret along the line
+    function lead(h) { if (h.done || !T.line) return; h.lead = { x: h.cx == null ? h.x : h.cx, at: T.line.at() }; wrap.classList.add('is-lead'); }
+    function move(e) {
+      var h = held[e.pointerId]; if (!h) return;
+      h.cx = e.clientX;
+      if (h.lead) { T.line.go(h.lead.at + Math.round((e.clientX - h.lead.x) / 9)); return; }
+      if (h.done) return;
+      var far = Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y);
+      if (h.q.n === 'space') { if (far > 22 && Math.abs(e.clientX - h.x) > 18) { clearTimeout(h.t); lead(h); } return; }
+      // another letter under the finger now: that one
+      if (far < 9 || !isChar(h.q)) return;
+      var q = keyAt(e, null);
+      if (q && q !== h.q && isChar(q)) { h.q = q; showPop(q); }
     }
     function up(e) {
-      var btn = held[e.pointerId];
+      var h = held[e.pointerId];
+      if (!h) return;
       delete held[e.pointerId];
-      if (btn) {
-        btn.classList.remove('is-down');
-        touched = Date.now();
-        if (btn.getAttribute('data-k') === 'hide') setTimeout(function () { press('hide'); }, 0);   // (the touch's own end comes after this)
-      }
-      stopRep();
-      if (!Object.keys(held).length) pop.hidden = true;
+      order.splice(order.indexOf(h), 1);
+      clearTimeout(h.t);
+      touched = Date.now();
+      lit(h, false);
+      if (h.lead) wrap.classList.remove('is-lead');
+      else if (h.q.n === 'hide') { if (e.type === 'pointerup') setTimeout(function () { press('hide'); }, 0); }   // the rest of the tap would land on what is under the keys, and a switch that is gone doesn't tick
+      else if (e.type !== 'pointercancel' || Date.now() - touched < 250) commit(h);
+      if (h.q.n === 'bksp') stopRep();
+      if (!order.length) hidePop();
     }
     // On the whole strip, edges and gaps included: every touch lands on a key.
     box.addEventListener('pointerdown', down);
+    box.addEventListener('pointermove', move);
     box.addEventListener('pointerup', up);
     box.addEventListener('pointercancel', up);
-    box.addEventListener('pointerleave', function (e) { if (held[e.pointerId]) up(e); });
     box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    // A key must never take the focus from the input (that would bring up the
-    // phone's own keyboard, or drop the caret): no mouse default, no touch default.
     box.addEventListener('mousedown', function (e) { e.preventDefault(); });
     // (a switch does that by itself, and would not tick if it were done for it)
     box.addEventListener('touchstart', function (e) { if (e.cancelable && !isTick(e.target)) e.preventDefault(); }, { passive: false });
@@ -288,7 +447,7 @@
     // a stray click (keyboard users, assistive tech) still types
     wrap.addEventListener('click', function (e) {
       if (isTick(e.target)) e.stopPropagation();
-      if (e.detail !== 0 || Date.now() - touched < 700) return;   // pointer clicks, and a switch's own, were handled on pointerdown
+      if (e.detail !== 0 || Date.now() - touched < 700) return;   // pointer clicks, and a switch's own, were handled as the finger came and went
       var btn = e.target.closest && e.target.closest('[data-k]');
       if (btn) press(btn.getAttribute('data-k'));
     });
@@ -296,27 +455,34 @@
 
     return {
       el: box,
-      target: function (el, o) {
+      target: function (l, o) {
         o = o || {};
-        var label = o.label || 'Go';
-        var changed = T.el !== el || T.label !== label;
-        if (T.el && T.el !== el) T.el.classList.remove('is-kbd');
-        T.el = el || null; T.enter = o.enter || null; T.label = label; T.cap = !!o.autoCap;
-        if (T.el) T.el.classList.add('is-kbd');
-        if (changed) { if (shift === 1) shift = 0; setLabel(); draw(); autoShift(); }
+        var label = o.label || 'Go', changed = T.line !== l || T.label !== label;
+        if (T.line && T.line !== l) T.line.live(false);
+        T.line = l || null; T.enter = o.enter || null; T.label = label; T.cap = !!o.autoCap;
+        if (T.line) T.line.live(!box.hidden);
+        if (changed) { if (shift === 1) shift = 0; setLabel(); draw(); autoShift(); guess(); }
       },
-      isTarget: function (el) { return !!el && T.el === el && !box.hidden; },
+      line: function () { return T.line; },
+      isTarget: function (input) { return !!input && !!T.line && T.line.input === input && !box.hidden; },
       haptics: function (on) { felt = !!on; setFelt(); },
-      show: function (on) { var was = !box.hidden; box.hidden = !on; if (on && !was) invalidate(); if (!on) { pop.hidden = true; stopRep(); } },
+      // a keyboard of keys, beside the phone: what it types goes into the same line
+      type: function (t) { insert(t); },
+      show: function (on) {
+        var was = !box.hidden;
+        box.hidden = !on;
+        if (T.line) T.line.live(!!on);
+        if (on && !was) { invalidate(); guess(); }
+        if (!on) { hidePop(true); stopRep(); held = {}; order = []; wrap.classList.remove('is-lead'); }
+      },
       destroy: function () {
-        stopRep(); if (root && root.removeEventListener) root.removeEventListener('resize', onResize);
+        stopRep(); clearTimeout(popT); if (root && root.removeEventListener) root.removeEventListener('resize', onResize);
         if (ro) ro.disconnect();
-        doc.removeEventListener('pointerdown', forget, true); doc.removeEventListener('keydown', forget, true); doc.removeEventListener('select', forget, true);
-        if (T.el) T.el.classList.remove('is-kbd'); box.innerHTML = ''; }
+        if (T.line) T.line.live(false); T.line = null; box.innerHTML = ''; }
     };
   }
 
-  var api = { mount: mount, feel: feel, edit: edit, nearest: nearest, LETTERS: LETTERS, NUMBERS: NUMBERS };
+  var api = { mount: mount, line: line, feel: feel, edit: edit, nearest: nearest, aim: aim, likely: likely, frame: frame, LETTERS: LETTERS, NUMBERS: NUMBERS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersKeys = api;
 })(typeof window !== 'undefined' ? window : null);

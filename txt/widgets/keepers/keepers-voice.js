@@ -704,10 +704,16 @@
       }
       pump();
     }
+    // Somebody is typing: making the next sentences, which is hard work, can wait until they pause.
+    var quiet = 0, quietT = 0;
+    function busy() {
+      quiet = Date.now() + 700;
+      if (!quietT && hd.state === 'ready' && queue.length) quietT = setTimeout(function again() { quietT = 0; if (Date.now() < quiet) quietT = setTimeout(again, quiet - Date.now() + 10); else pump(); }, 710);
+    }
     function pump() {
       if (dead) return;
       // hand HD lines to the worker as they come (it works through them in order)
-      if (hd.state === 'ready') {
+      if (hd.state === 'ready' && Date.now() >= quiet) {
         queue.forEach(function (u) {
           if (!u.hd || u.asked) return;
           u.asked = true;
@@ -970,7 +976,7 @@
         if (was !== on()) changed();
       },
       story: function (id, ids) { stop(); storyId = String(id || ''); npcIds = (ids || []).slice(); recast(); recLoad(); },
-      say: say, scene: scene, stop: stop, unlock: unlock,
+      say: say, scene: scene, stop: stop, unlock: unlock, busy: busy,
       on: on,
       // is every one of these lines recorded? (false while that isn't known yet)
       has: function (ls, names) { return whole(ls || [], names); },
