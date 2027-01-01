@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-753 images still to paint (practice 0, ambry 30, linden 93, aurelia 80, vigil 1, deadair 21, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 0, knell 143, quartet 113); 1562 more listed below them are painted already
+701 images still to paint (practice 0, ambry 28, linden 91, aurelia 76, vigil 0, deadair 20, beacon 108, numbers 125, likeness 22, longquiet 0, meridian 0, nutshell 0, vanishing 0, knell 123, quartet 108); 1614 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -57,10 +57,6 @@ practice/things/cupboard.png — cold cupboard: A little door in the wall, with 
 == The Keepers of Forgotten Things — a storybook village that is on no map, early 1900s; misty, mossy stone, warm windows
 -- ambry/scenes/ferry_landing.png shows these:
 ambry/things/ferry.png — ferry: A flat ferry, on the far side, tied to a rope across the river. No ferryman.
--- ambry/scenes/bookbarn.png is the room of these, but doesn’t show them:
-ambry/things/ansel_bench.png — Ansel (again): A thin old man laid out on his back on a long wooden bench among stacks of books, a patchwork quilt drawn up to his chest, his eyes closed: white hair, a white beard, half-moon spectacles, a green cardigan. He looks as peaceful as a reader who has fallen asleep at a good part. His old hat lies at his feet.
--- ambry/scenes/tower_base.png is the room of these, but doesn’t show them:
-ambry/things/ansel_body.png — Ansel (again): A thin old man lying curled a little on his side on stone at the foot of a wooden stair, as if he had sat down to rest, his eyes closed and his face peaceful: white hair, a white beard, half-moon spectacles. His own brown coat is buttoned crookedly over a green cardigan, somebody has laid another coat over him, and his right hand is closed loosely around nothing. He has no hat.
 -- ambry/scenes/keeping_house.png is the room of these, but doesn’t show them:
 ambry/things/w_keeping_house_first_coin.png — first coin: Under its glass bell, a coin worn so smooth that whatever king was on it has gone back to being silver.
 ambry/things/w_keeping_house_first_balloon.png — first balloon: Under its glass bell, a tiny wrinkled red skin that was a balloon once, before anyone alive was born.
@@ -316,17 +312,17 @@ ambry/things/crank.png — crank: The well’s iron crank, polished by hands.
 ambry/things/bucket.png — bucket: The well bucket, dangling on the far side of the winch.
 ambry/things/curfew_note.png — folded note: A note in the Mayor’s big hand: “Dear reporters — the Hush comes in thick at night, and the stairs are steep. Sleep well. — B.”
 ambry/things/beds.png — beds: Narrow beds with patchwork quilts. Each patch looks like it was cut from a different coat.
+ambry/things/ansel_bench.png — Ansel: A thin old man laid out on his back on a long wooden bench among stacks of books, a patchwork quilt drawn up to his chest, his eyes closed: white hair, a white beard, half-moon spectacles, a green cardigan. He looks as peaceful as a reader who has fallen asleep at a good part. His old hat lies at his feet.
 ambry/things/weir_bars.png — weir bars: Down among the iron bars, a green bottle is jammed sideways. The river hammers over it.
 ambry/things/clamped_bottle.png — bottle in the clamp: The green bottle in the clamp, its cork sealed with wax. Two hands, says Silas’s rule.
 ambry/things/demo_bottle.png — Silas’s practice bottle: Silas has a fresh bottle in the clamp, one that came down this morning.
+ambry/things/ansel_body.png — Ansel: A thin old man lying curled a little on his side on stone at the foot of a wooden stair, as if he had sat down to rest, his eyes closed and his face peaceful: white hair, a white beard, half-moon spectacles. His own brown coat is buttoned crookedly over a green cardigan, somebody has laid another coat over him, and his right hand is closed loosely around nothing. He has no hat.
 ambry/things/scrap_snag.png — scrap of wool: A scrap of gray wool caught on a splinter on the outside of the rail, out over the drop.
 ambry/things/arrivals_book.png — Book of Arrivals: The Book of Arrivals: every person who ever came through the Gate of Two Stones, in a dozen hands over three hundred years. “Jonas — came with a lamp still lit. Odile — came with a map that did not show where she had been. Would not say where from.
 
 == The Linden Bridge — an old Central European city in deep winter, 1950s Cold War; snow, gaslight, frost blue and amber
 -- linden/scenes/studio.png shows these:
 linden/things/photo_wall.png — exchange-day photographs: A hundred exchange mornings: the gate, the white river, the sentries — and the far side, always the far side, where the families wait. No captions. No newspaper stamps.
--- linden/scenes/lobby.png shows these:
-linden/things/w_lobby_long_desk.png — long desk (again): A long, heavy oak hotel desk with a marble top and a brass rail along its front, and on it a round brass bell, an inkwell with a pen, a small lamp with a green shade, lit, and a big open register. Behind it stands a dark wooden board with many small keys on hooks. Nobody is standing at the desk, and nothing is written on the keys.
 -- linden/scenes/salon.png shows these:
 linden/things/lamp_panel.png — switch panel: Five brass switches for five lamps.
 linden/things/salon_lamps.png — five windows (place): Five tall windows, five little tables, five fringed lamps. The lamp wicks have been trimmed — these are electric lamps, but each has an oil lamp beside it too, for the nights the power fails. The oil lamps have been filled recently.
@@ -378,7 +374,6 @@ linden/things/wallpaper.png — wallpaper: Faded roses on the wallpaper, and beh
 linden/things/tea_tray.png — tray: Soup, untouched, and tea. Someone in this house wants her fed.
 linden/things/w_room9_wardrobe9.png — wardrobe: A wardrobe with its door ajar and nothing in it but hangers. Whoever stays in room nine came with nothing to hang.
 linden/things/w_room9_radiator9.png — radiator: The radiator is turned up as far as it goes, so hot it ticks. Somebody who walked a mile across the ice is still cold.
-linden/things/hatch.png — dumbwaiter hatch: A small iron door with a square socket and no handle.
 -- linden/scenes/top_floor.png shows these:
 linden/things/w_top_floor_travel_counter.png — travel counter: A long counter with a brass rail and a glass top, under which lie timetables for ships and trains to places no one in Velde can go, yellowed into a kind of map of the impossible.
 linden/things/w_top_floor_brochure_rack.png — brochure rack: A wooden rack of brochures for sunny places: blue sea, white villages, lemon trees. All of them priced, none of them possible.
@@ -583,6 +578,7 @@ linden/things/key_board.png — key board: Fifty-one hooks behind the desk, fift
 linden/things/cage_lift.png — cage elevator: A brass cage elevator with a folding gate. Feliks drives it like a tram.
 linden/things/w_lobby_palms.png — potted palms (place): Palms in brass pots, dusted leaf by leaf, the only green in Velde in January. They lean toward the revolving door as if they would like to leave.
 linden/things/w_lobby_red_carpet.png — red carpet: A worn red carpet from the door to the desk and the desk to the stairs, worn pink in a path by the feet of every guest the Aurora has had since before the bridge closed.
+linden/things/w_lobby_long_desk.png — long desk: A long, heavy oak hotel desk with a marble top and a brass rail along its front, and on it a round brass bell, an inkwell with a pen, a small lamp with a green shade, lit, and a big open register. Behind it stands a dark wooden board with many small keys on hooks. Nobody is standing at the desk, and nothing is written on the keys.
 linden/things/w_lobby_desk_bell.png — desk bell: A brass service bell on the desk, the kind you strike with your palm. The top is dented from fifty years of impatience.
 linden/things/w_lobby_register.png — guest register: A leather-bound register open on the desk, ruled in red, written in a dozen hands and one very neat one: Feliks’s.
 linden/things/w_lobby_staircase.png — staircase (place): A broad staircase with a brass-capped banister, carpeted in the same worn red, turning up into the dark of the second floor.
@@ -610,10 +606,9 @@ linden/things/tail.png — man in a gray coat: A man in a good gray coat and a g
 linden/things/black_king.png — black king: A black wooden king with a chipped cross. It stands on a square that is not quite flush with the others.
 linden/things/chalk_ring.png — ring of chalk letters (place): Capital letters chalked in a ring on an old painted door.
 linden/things/laundry_coat.png — gray laundry coat: A gray cotton laundry coat on a hook by the door, AURORA stitched small inside the collar. Too thin for this weather.
+linden/things/hatch.png — dumbwaiter hatch: A small iron door with a square socket and no handle.
 
 == Eleven Carriages to Morning — a 1930s night sleeper train in the mountains; brass, lacquered wood, steam, night blue
--- aurelia/scenes/guard_van.png is the room of these, but doesn’t show them:
-aurelia/things/w_guard_van_spare_plates.png — spare plates (again): A long shallow wooden tray of spare railway plates, each standing upright in its own slot like a card in a file: small enamel plates of deep blue with cream-white letters, the narrow ones carriage letter boards with one big letter on each (A, B, D, E, F), the little oval ones door plates with a letter and a number (B2, D4, D7, E5). Most of them are clean and bright, two or three gray with old smoke and scratched around their screw holes. No crockery.
 -- aurelia/scenes/tallow_platform.png shows these:
 aurelia/things/chestnuts.png — chestnut brazier: A brazier glowing on a handcart, chestnuts splitting in a pan. The seller wraps them in twists of newspaper — tonight’s, with THE AURELIA’S LAST NIGHT across the front.
 aurelia/things/tallow_clock.png — platform clock: A round clock under the canopy, railway time to the second. The Aurelia is due away at 11.40.
@@ -653,9 +648,6 @@ aurelia/things/w_fellgate_platform_bench.png — snowy bench: A wooden bench wit
 aurelia/things/w_fellgate_platform_nameboard.png — nameboard: The station nameboard, white letters on dark blue, with a ridge of snow along its top edge.
 aurelia/things/w_fellgate_platform_platform_stones.png — platform stones: Big gray stones, their white-painted edge just showing under the sleet.
 aurelia/things/w_fellgate_platform_fire_buckets.png — fire buckets: Three red fire buckets on hooks by the lamp hut, full of sand frozen into a block.
--- the same room (fellgate_platform.png), but not to be seen in that painting:
-aurelia/things/c_board.png — car C’s letter board: Beside car C’s door, the enamel letter board: C, white on blue. Its four screws are bright steel; one corner of the enamel is freshly scraped, as if a screwdriver slipped. The screws are loose.
-aurelia/things/buffer_chalk.png — buffer beams (place): Down between the mail van and car C, the two buffer beams, each with a big yellow letter chalked on it by the Tallow shunter at half past eleven, from the board he read on each carriage. On the mail van’s beam: MAIL. On car C’s beam, plain as day: D.
 -- aurelia/scenes/fellgate_locking.png shows these:
 aurelia/things/code_book.png — code book: A thick old book in a dark red binding, fastened to a desk by a light chain and lying open: two pages of close columns, a short word in capitals at the head of every line, all too small to read.
 aurelia/things/w_fellgate_locking_locking_rods.png — locking rods: A forest of iron rods and cranks rising through the ceiling to the levers above, so that no signalman can ever set two trains at each other. Each has its brass number, greased and shining.
@@ -665,7 +657,6 @@ aurelia/things/w_fellgate_locking_ladder_stair.png — ladder-stair: A steep lad
 aurelia/things/w_fellgate_locking_register.png — train register: A big train register open on the desk beside the chained book, a page a day, every train in and out in the signalman’s square hand.
 -- the same room (fellgate_locking.png), but not to be seen in that painting:
 aurelia/things/w_fellgate_locking_coal_bucket.png — coal bucket: A coal bucket by the stove, half full, with a little shovel in it.
-aurelia/things/morse_card.png — Morse table: The last page of a thick old book in a dark red binding, on a light chain: a printed table of letters with dots and dashes beside them, too small to read.
 -- aurelia/scenes/fellgate_box.png shows these:
 aurelia/things/telegraph_key.png — telegraph key: A brass telegraph key on a wooden base, with a sounder beside it. A card above it: FELLGATE — MARROW HALT — TALLOW. One long press for a dash, a short one for a dot.
 aurelia/things/w_fellgate_box_signal_levers.png — signal levers: A row of tall levers, red for signals, black for points, blue for the locks, their handles polished bright where the signalman’s cloth goes round them.
@@ -871,6 +862,7 @@ aurelia/things/w_guard_van_coat_hook.png — coat hook: An iron hook by the door
 aurelia/things/w_guard_van_drying_line.png — drying line: A line strung above the stove with a pair of woolen gloves pegged on it, steaming gently.
 aurelia/things/w_guard_van_pinned_postcard.png — pinned postcard: A postcard of Ashby Road station in summer, all hanging baskets, pinned over the guard’s desk.
 aurelia/things/w_guard_van_communication_bell.png — communication bell: A brass bell on the van wall, wired to the communication cord that runs the length of the train. If a passenger pulls the cord, this is what rings.
+aurelia/things/w_guard_van_spare_plates.png — spare plates: A long shallow wooden tray of spare railway plates, each standing upright in its own slot like a card in a file: small enamel plates of deep blue with cream-white letters, the narrow ones carriage letter boards with one big letter on each (A, B, D, E, F), the little oval ones door plates with a letter and a number (B2, D4, D7, E5). Most of them are clean and bright, two or three gray with old smoke and scratched around their screw holes. No crockery.
 aurelia/things/slip_hook.png — slip hook: A heavy hook on a hinge, with a wire running forward to the lever in the guard’s van. Throw the lever and the hook opens; the coach runs free.
 aurelia/things/w_slip_coach_drawn_blinds.png — drawn blinds: Every blind in the coach is drawn down, so the corridor is a long green box with the lamps turned low.
 aurelia/things/w_slip_coach_smoke_vent.png — smoke vent: A brass ventilator in the ceiling, meant to let forty years of cigar smoke out. It let most of it into the paintwork instead.
@@ -885,6 +877,8 @@ aurelia/things/w_tallow_siding_buffer_stop.png — buffer stop: A heavy timber b
 aurelia/things/w_tallow_siding_point_lever.png — point lever: An iron point lever at the siding’s mouth with a counterweight like a cannonball, padlocked in the box’s favor.
 aurelia/things/w_tallow_siding_ties.png — ties: Creosoted ties under the siding rails, slick with sleet, each one a little trap for an ankle in the dark.
 aurelia/things/w_tallow_hut_calendar.png — calendar of engines: A Company calendar with a picture of an engine for every month. December is a big green express engine crossing a viaduct in a cloud of its own steam. Nobody has turned it to the new year, because there will not be one.
+aurelia/things/c_board.png — car C’s letter board: Beside car C’s door, the enamel letter board: C, white on blue. Its four screws are bright steel; one corner of the enamel is freshly scraped, as if a screwdriver slipped. The screws are loose.
+aurelia/things/buffer_chalk.png — buffer beams (place): Down between the mail van and car C, the two buffer beams, each with a big yellow letter chalked on it by the Tallow shunter at half past eleven, from the board he read on each carriage. On the mail van’s beam: MAIL. On car C’s beam, plain as day: D.
 aurelia/things/w_fellgate_locking_old_diagram.png — old line diagram: A faded track diagram on the wall, from before the box was enlarged: the line drawn as two black threads, the points as little ticks, FELLGATE in copperplate.
 aurelia/things/w_fellgate_box_line_diagram.png — line diagram: A track diagram above the frame: the line, the loop and the siding drawn in black, each signal numbered to its lever.
 aurelia/things/whistle_seat.png — whistle valve: The spare whistle Arvid put on at Tallow sits on the valve above the cab roof. The old chime is in his coat. Changing them back needs one pair of hands holding the whistle true on its seat, and another turning the union with a wrench.
@@ -898,10 +892,9 @@ aurelia/things/door_plates.png — door plates: Enamel plates on every door, C1 
 aurelia/things/d_plates.png — door plates: D1 to D8, white on blue, exactly like car C’s, with the same forty years of smoke in their letters. D7 is just a door like the others.
 aurelia/things/running_sheet.png — running sheet: A blank running sheet: the form a guard fills in when anything goes wrong on a run, a line for every event and a time beside it.
 aurelia/things/steam_hoses.png — steam hoses: The saloon is coupled, but cold: its steam-heating pipes have to be joined through a run of valves and elbows under the floor before any warmth will reach it from the engine.
+aurelia/things/morse_card.png — Morse table: The last page of a thick old book in a dark red binding, on a light chain: a printed table of letters with dots and dashes beside them, too small to read.
 
 == The Salt Vigil — an English fen parish in winter, 1893; flood water, reeds, candlelight, gray-green and umber
--- vigil/scenes/hall.png shows these:
-vigil/things/aubrey.png — Aubrey Ashdown (again): A dead young man of twenty lying on his back on a plain trestle table, seen from the side, his eyes closed: thin, fair and careful-looking, his fair hair combed wet, in a good dark coat a little too old for him. His hands are folded on his breast, left over right, and across both palms, where they show, there are red stripes left by a rope.
 -- painted already:
 vigil/things/posts.png — marker posts: Tarred posts every twenty paces, leaning, to show where the causeway runs when the water comes over it. Some of them have been notched with knives — dates, initials, a little cross. One has a ring of salt laid round its foot.
 vigil/things/w_causeway_reeds.png — reeds (place): Dead reeds, gray and dry, taller than a man, crowding both edges of the causeway. The wind goes through them all at once.
@@ -935,6 +928,7 @@ vigil/things/w_chapel_great_bible.png — great Bible: A great Bible on the pulp
 vigil/things/w_chapel_harmonium.png — harmonium: A small oak harmonium against the wall, with a fretwork front backed with faded red silk and two worn pedals for the feet. One of the stops has lost its ivory and says only ULCIANA.
 vigil/things/w_chapel_collection_box.png — collection box: An oak box screwed to the end of the front bench, with a brass slot in the lid and a card tacked above it in a fast hand: FOR THE CHAPEL FUND. THE LORD LOVETH A CHEERFUL GIVER.
 vigil/things/w_chapel_chapel_notice.png — chapel notice: A printed card nailed up inside the door, the corners curling from the damp.
+vigil/things/aubrey.png — Aubrey Ashdown: A dead young man of twenty lying on his back on a plain trestle table, seen from the side, his eyes closed: thin, fair and careful-looking, his fair hair combed wet, in a good dark coat a little too old for him. His hands are folded on his breast, left over right, and across both palms, where they show, there are red stripes left by a rope.
 vigil/things/candle.png — vigil candle: A tall candle at the boy’s head, burning down through the hours. Somebody has to sit up with it all night, every night, until the burial, or the dead are alone. That is what a vigil is.
 vigil/things/clocks.png — stopped clocks: Every clock in the Long Room has been stopped, as is proper in a house of death, at the hour he died. The tall clock in the corner, the gilt one on the mantel, the little traveling clock on the table: all of them say ten minutes past two. Not dawn.
 vigil/things/mirrors.png — crape-hung mirrors: Every mirror hung with black crape, so the dead boy can’t see himself and stay.
@@ -1005,8 +999,6 @@ vigil/things/fen.png — fen (place): Black water, perfectly still, a yard below
 vigil/things/paddles.png — paddles: Five paddle-gates on chains and winches: the MERE SLUICE, the RIVER GATE, the EEL TRAP, the VILLAGE DYKE and the HALL DRAIN, their names cut into the beams. The chains go over and under one another in a way that can’t be right.
 
 == Dead Air — a big-city radio station at midnight, late 1940s; chrome, walnut, red ON AIR light, snow outside
--- deadair/scenes/roof.png shows these:
-deadair/things/view.png — city (place, again): Looking out and straight down over a low brick parapet, thick with snow, on the roof of a tall building at night: no city, no river, no bridges, no lights, nothing but snow falling into the dark as far down as the eye goes.
 -- deadair/scenes/shed.png shows these:
 deadair/things/transmitter.png — transmitter: The transmitter, glowing and humming, sending Radio Wexley out over the snow.
 deadair/things/w_shed_locker.png — steel locker: A tall gray steel locker, the engineers’ wardrobe, with KAMINSKI on a strip of tape on the door and three older names crossed out above it.
@@ -1107,6 +1099,7 @@ deadair/things/w_stair_fire_bucket.png — fire bucket: A red fire bucket of san
 deadair/things/w_stair_landing_talkback.png — landing talkback: A talkback grille on the landing, so the booth can talk to whoever is working at the patch bay without anyone climbing the stair.
 deadair/things/w_stair_caged_bulb.png — caged bulb: A bare bulb in a wire cage over the landing, throwing the shadow of the cage across everything like a net.
 deadair/things/parapet.png — parapet: A waist-high brick parapet all round the roof, capped with snow. Look over and there is only a gray, falling depth. Somebody has stood here tonight: the snow on the cap is brushed away in one place, the width of two hands.
+deadair/things/view.png — city (place): Looking out and straight down over a low brick parapet, thick with snow, on the roof of a tall building at night: no city, no river, no bridges, no lights, nothing but snow falling into the dark as far down as the eye goes.
 deadair/things/w_roof_stair_door.png — stair door: The steel door at the head of the transmitter stair, swinging in the wind on its closer. Snow has built a little ramp against its foot.
 deadair/things/w_roof_chimney_stack.png — chimney stack: A brick chimney stack, the hotel’s boilers breathing out of it in a thin brown smoke that the wind takes away at once.
 deadair/things/w_roof_water_tank.png — water tank: The hotel’s water tank on its iron legs, with a conical roof capped in snow. Somewhere inside, eighteen floors of bathwater are thinking about freezing.
@@ -1212,7 +1205,6 @@ beacon/things/w_bunkroom_bracket_lamp.png — bracket lamp: A little brass lamp 
 beacon/things/w_bunkroom_round_window.png — round window (place): A small round window sunk deep in the thickness of the wall, its glass salted at the edges.
 beacon/things/w_bunkroom_drawers.png — drawers: Drawers built into the curve under the upper bunks, one to a keeper, each with a brass label slot and nothing in the slots.
 -- the same room (bunkroom.png), but not to be seen in that painting:
-beacon/things/chest.png — sea chest: Amos’s sea chest, painted blue, with rope handles and A.T. on the lid. It has a brass combination lock: four number wheels.
 beacon/things/w_bunkroom_linen_cupboard.png — linen cupboard: A curved cupboard built into the wall between two bunks, painted the same cream as everything else, with a door that sticks in wet weather. It is always wet weather.
 beacon/things/w_bunkroom_stairhead.png — stairhead (place): Where the iron stair comes up through the floor and goes on up through the ceiling, its steps worn bright in the middle by a hundred years of boots.
 beacon/things/w_bunkroom_sock_line.png — sock line: A length of rope strung across the room between two hooks, with three pairs of gray socks on it that will be dry by Christmas.
@@ -1266,6 +1258,7 @@ beacon/things/w_engine_air_intake.png — air intake: An iron grille high in the
 beacon/things/tanks.png — oil tanks: Riveted tanks of paraffin for the lamp: enough for a month, if nobody spills any.
 beacon/things/w_stair_worn_step.png — forty-first step: Somewhere up in the dark is the forty-first step, the one Merryn came down on: worn hollow in the middle like all the rest, and no worse. It was the stair’s turn, she says.
 beacon/things/w_stair_fire_bucket.png — fire bucket: A round-bottomed red bucket full of sand, hung on its own hook by the oil tanks, with FIRE painted on it in case anybody wondered.
+beacon/things/chest.png — sea chest: Amos’s sea chest, painted blue, with rope handles and A.T. on the lid. It has a brass combination lock: four number wheels.
 
 == The Three O’Clock Voice — a gray North Sea island and its numbers station, winter 1974; peat, sleet, radio valves, red warning lights
 -- numbers/scenes/jetty.png shows these:
@@ -1274,7 +1267,6 @@ numbers/things/w_jetty_ladder.png — iron ladder: An iron ladder set into the f
 numbers/things/w_jetty_stones.png — jetty stones: Great dressed blocks of granite, laid without mortar a hundred and fifty years ago and still exactly where they were put. The sea has rounded every edge it can reach.
 numbers/things/w_jetty_net_store.png — net store: A tarred wooden net store at the root of the jetty, its door padlocked with a padlock gone solid with rust. Whatever is kept in there, nobody has wanted it since before the war.
 -- the same room (jetty.png), but not to be seen in that painting:
-numbers/things/ropeheap.png — heap of spare rope: A heap of rope at the head of the ladder: the Sula’s spare lines, red, blue, yellow, green and tarred black, every one through every other, the way rope gets when it’s thrown down in a hurry, in the dark.
 numbers/things/w_jetty_bollard.png — iron bollard: A squat iron bollard, its waist polished silver by a century of ropes.
 numbers/things/w_jetty_lines.png — mooring lines: The Sula’s lines, doubled and stiff with salt, running from the bollard down to her bow and stern. They creak when she pulls.
 numbers/things/w_jetty_gulls.png — gulls (animal): Herring gulls, a dozen of them, standing into the wind along the jetty wall with their eyes half shut, like old men at a bus stop. Every so often one of them complains.
@@ -1422,10 +1414,11 @@ numbers/things/w_chapel_candle_stub.png — candle stub: A stub of white candle 
 numbers/things/w_chapel_jam_jar.png — jam jar: An empty jam jar on the sill of the east window. Somebody brought wildflowers in it, once, in summer.
 numbers/things/w_chapel_gravestones.png — gravestones: Outside the walls, a dozen gravestones leaning every way like teeth, the names gone to lichen. The newest is from 1880. After that, the island buried its people somewhere else, or did not get the chance.
 numbers/things/w_chapel_boat_hook.png — boat hook: A long boat hook leaning against the inside of the wall, its iron rusty. Father Eskil uses it to pull the brambles off the gravestones.
-numbers/things/body.png — Rune Aske: A big, heavy, gray-bearded man of fifty-two lying on his back on wet flagstones, seen from the side, as peaceful as a man asleep: eyes closed, his skin and his beard stained the color of tea by peat water, in a wet duffel coat with all four of its horn toggles done up, one hand closed. An old brown sail covers him to the waist. No wounds, no blood.
 -- painted already:
+numbers/things/ropeheap.png — heap of spare rope: A heap of rope at the head of the ladder: the Sula’s spare lines, red, blue, yellow, green and tarred black, every one through every other, the way rope gets when it’s thrown down in a hurry, in the dark.
 numbers/things/photos.png — photographs: A broad man in a fisherman’s sweater, laughing at whoever held the camera. In one he holds up a fish as long as his arm. In the last, he stands on the jetty with a young Dagny, both squinting into wind. Written under it: L. & D., 1955.
 numbers/things/w_cottage_photograph.png — photograph: A small photograph in a frame of black card, propped at the back of the desk: a woman in a headscarf and a boy of nine or ten in a cap too big for him, on a quay with a steamer behind them, both squinting into wind.
+numbers/things/body.png — Rune Aske: A big, heavy, gray-bearded man of fifty-two lying on his back on wet flagstones, seen from the side, as peaceful as a man asleep: eyes closed, his skin and his beard stained the color of tea by peat water, in a wet duffel coat with all four of its horn toggles done up, one hand closed. An old brown sail covers him to the waist. No wounds, no blood.
 
 == The Likeness — a fantastical Grand Exposition of steam-age marvels in a palace of glass and iron, 1889; brass, gaslight and moonlight, teal shadows and amber
 -- likeness/scenes/nave.png is the room of these, but doesn’t show them:
@@ -1496,31 +1489,8 @@ likeness/things/palms.png — palms: Potted palms and little marble tables, all 
 likeness/things/w_tea_cups.png — tower of cups: A tower of thick white Palace cups, upside down on their saucers.
 
 == The Long Quiet — an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost
--- longquiet/scenes/wake.png shows these:
-longquiet/things/speaker.png — speaker (place, again): A round brass speaker grille with a riveted rim, let into a pale steel wall, and three small brass knobs in a row to the right of it. Only that piece of the wall, fading out round them.
--- longquiet/scenes/hall.png shows these:
-longquiet/things/glass.png — Captain’s Glass (again): A long gilded casket on top of three worn steps, lying flat, with a domed lid of misted glass in gold bands. Across the edge of the lid is a seal of gold wax with a sun pressed in it, whole. A brass plate on its front, and a small white enamel one under that.
--- longquiet/scenes/galley.png shows these:
-longquiet/things/watchplace.png — your place (again): The head of a long scrubbed wooden table: one empty wooden chair, and one full white cup in front of it that nobody has touched.
--- longquiet/scenes/lock.png shows these:
-longquiet/things/lwindow.png — round window (place, again): A round window in a wide brass ring, frost growing in from the edge of the glass. Through it, a frozen apple tree, all white, and at the foot of a mast, in a wicker chair, a big old man with a cropped gray beard and a dark blue jacket (longquiet/people/osric.png), sitting quite still and white with frost, with the stars behind him.
--- the same room (lock.png), but not to be seen in that painting:
-longquiet/things/w_lock_labels.png — wooden labels (again): A small wooden plant label with “LEEK” on it, stuck in the end of a tin tray of green shoots, and behind it the next trays with theirs, all facing the same way.
--- longquiet/scenes/garden.png shows these:
-longquiet/things/mirrors.png — sun mirrors (again): A round mirror as big as a tea tray on a thin brass stand, with a ring of brass sun rays round it, its glass white with frost, and half of a second one behind it.
-longquiet/things/w_garden_names_cut.png — cut names (place, again): The gnarled trunk of an old apple tree from close to, frost in its cracks, with names cut into the bark one under the other, the oldest ones grown wide and dark.
-longquiet/things/tree.png — old apple tree (place, again): An old gnarled apple tree in frozen grass, with every leaf still on it, and every leaf and twig white and glassy with frost.
--- longquiet/scenes/school.png shows these:
-longquiet/things/w_school_teacher_table.png — teacher’s table (again): A plain long wooden table, with a dent worn into the middle of its front edge by somebody leaning there.
--- the same room (school.png), but not to be seen in that painting:
-longquiet/things/w_school_boat_threads.png — boat threads (again): White cotton threads hanging side by side, each with the same small knot in it and a paper boat on the end.
--- longquiet/scenes/air.png shows these:
-longquiet/things/sums.png — chalked sums (place, again): The round side of a big green tank, with a sum on it in white chalk: “36 36 36”, under that “FEB 12: 59”, “FEB 13: 59”, “FEB 14: 59”, “FEB 15: 59”, and at the bottom, larger, “MAR 1: 59 COMPANY FOR SUPPER”.
-longquiet/things/meters.png — row of meters (again): Six little round glass meters in a row on a green steel wall, in a frame of thin brass pipe, each with a silver disc in it and a small card under it. The card under the last one says “CAPTAIN”.
--- longquiet/scenes/core.png shows these:
-longquiet/things/stool.png — low stool (again): A low round wooden stool on four short legs, and on the dusty floor in front of it two clean ovals, side by side, the size of a pair of small bare feet.
-longquiet/things/w_core_hanging_threads.png — hanging threads (place, again): Threads of small amber and green glass beads, hanging as close together as rain, with a light running down them.
 -- painted already:
+longquiet/things/speaker.png — speaker (place): A round brass speaker grille with a riveted rim, let into a pale steel wall, and three small brass knobs in a row to the right of it. Only that piece of the wall, fading out round them.
 longquiet/things/gauge.png — air gauge: A brass gauge the size of a dinner plate, with a warm yellow bulb behind it. AIR USED IN THE LAST HOUR, says the dial, and the needle stands at 51 LITERS. A little drum at the bottom counts how long the gauge has been lit. It says 3 hours and 9 minutes.
 longquiet/things/balance.png — brass balance: A brass balance from the schoolroom, with a box of weights. There’s a luggage label tied to it in Osric’s round hand: DON’T TAKE MY WORD FOR ANYTHING. WEIGH IT. The lamp on the ceiling taps the speaker with one small brass finger.
 longquiet/things/wcradle.png — your cradle: A long glass-lidded cradle on wheels, padded in white, with the lid standing up and a green lamp gone out at its foot. It’s still warm.
@@ -1531,6 +1501,7 @@ longquiet/things/w_wake_foot_light.png — cradle light: The little green lamp a
 longquiet/things/w_wake_padding.png — white padding: White quilted padding, still warm.
 longquiet/things/w_wake_wheels.png — cradle wheels: Four rubber wheels, with the brake on. There are wheel marks on the floor all the way from the door, and they don’t wobble anywhere.
 longquiet/things/w_wake_rail.png — ceiling rail: A brass rail that runs round the ceiling and out over the door. Juniper’s lamp goes along it with a noise like a coin rolling across a table.
+longquiet/things/glass.png — Captain’s Glass: A long gilded casket on top of three worn steps, lying flat, with a domed lid of misted glass in gold bands. Across the edge of the lid is a seal of gold wax with a sun pressed in it, whole. A brass plate on its front, and a small white enamel one under that.
 longquiet/things/nine.png — cradle Nine: Osric’s cradle, open and empty. The covers are turned down. There’s a hot-water bottle in it, gone cold, and on the pillow a strip of gummed paper, already made out and wanting only a signature: NINE. OSRIC VANCE. SEALED BY TEN, 2 MARCH 2391. GOOD NIGHT.
 longquiet/things/visitors.png — visitors’ book: THE CAPTAIN’S VISITORS. A hundred and twenty years of birthdays, in crayon at the bottom of the page and copperplate at the top. I CAN WHISTLE. After 2301 the pages are blank, except for one line a year for the last ten years, in a round hand. O.V., 50.
 longquiet/things/bench.png — thaw bench: The thaw bench: three glass jars with their sizes etched on them, eleven and seven and four, and all the blue coolant in the big one. FILL LINE: SIX LITERS EXACTLY, it says on the bench. MORE IS A FEVER. LESS IS A FUNERAL.
@@ -1584,28 +1555,36 @@ longquiet/things/w_cabin_reading_lamp.png — reading lamp: A brass reading lamp
 longquiet/things/w_cabin_wall_calendar.png — wall calendar: A calendar that he drew himself, ten years on ten sheets. The days are crossed off in pencil, up to and including the first of March. The next one has a ring round it, and a good deal of writing.
 longquiet/things/w_cabin_curtain.png — bunk curtain: A green wool curtain on brass rings. He’s tied it back, with a good knot, and from the look of the dust he hasn’t untied it in years.
 longquiet/things/w_cabin_rail.png — ceiling rail: The brass rail comes in over the door, goes once round the ceiling, and ends up above the pillow. That’s so that Juniper could be read to as well.
+longquiet/things/lwindow.png — round window (place): A round window in a wide brass ring, frost growing in from the edge of the glass. Through it, a frozen apple tree, all white, and at the foot of a mast, in a wicker chair, a big old man with a cropped gray beard and a dark blue jacket (longquiet/people/osric.png), sitting quite still and white with frost, with the stars behind him.
 longquiet/things/gearcase.png — gear case: An iron case marked ROOF, HAND GEAR, frozen shut under an inch of frost. It wants something hot poured over it. There was a flask of soup in the wake room.
 longquiet/things/seedlings.png — trays of seedlings: Forty tin trays of green shoots, set out in rows all over the floor, watered, with their labels facing the same way. Every one of them belongs in the garden. Somebody carried them out here, two at a time, and it must have taken most of an evening.
 longquiet/things/suits.png — cold suits: Two padded orange suits with glass helmets, for going outside in. They’re on their hooks. There’s frost across the straps, a week thick, and it hasn’t been broken. Nobody put one on last night. Nobody even reached for one.
 longquiet/things/w_lock_pointer.png — brass pointer: A brass pointer on a little dial by the inner door. There are only two words on it. It’s pointing at NO.
+longquiet/things/w_lock_labels.png — wooden labels: A small wooden plant label with “LEEK” on it, stuck in the end of a tin tray of green shoots, and behind it the next trays with theirs, all facing the same way.
 longquiet/things/w_lock_door_card.png — lock rules (place): A piece of steel wall with old white painted capitals on it, “ONE DOOR AT A TIME” and under that “ONE PERSON AT A TIME”, and lower down, in chalk, “MIND THE BEANS”.
 longquiet/things/w_lock_rail.png — ceiling rail: The brass rail goes through a slot over the inner door, and the slot has slammed shut on it. Juniper’s lamp keeps going up to it and coming back.
 longquiet/things/siren.png — siren: A red siren on a post, with an enamel plate: ROOF OPENS 40 SECONDS AFTER SIREN. WALK OUT. DO NOT RUN. DO NOT STOP FOR TOMATOES. The dial on the side has stopped at 40. It rang for the whole forty. It’s a very long time.
 longquiet/things/hive.png — beehive: A white wooden beehive, and it’s humming. It’s warm. Every crack has been stopped with fresh wax, and the little door is sealed with a whole candle end. They have a night’s air in there, and each other. Nobody does that for an ordinary night.
+longquiet/things/mirrors.png — sun mirrors: A round mirror as big as a tea tray on a thin brass stand, with a ring of brass sun rays round it, its glass white with frost, and half of a second one behind it.
 longquiet/things/stones.png — four flat stones: Four flat stones in the grass, under the tree. ONE. TWO. THREE. FOUR. They were old when they took the watch, and when it was over none of them wanted to go back to sleep. Each has a mark: a key, a fish, a ladder, a hand.
 longquiet/things/w_garden_wicker_chair.png — wicker chair: A wicker chair from somebody’s front porch, with one leg mended. He carried it out here himself, ten years ago, and it’s made four round holes in the ground at the foot of the mast, as deep as eggcups.
 longquiet/things/w_garden_glass_tomatoes.png — glass tomatoes: Tomatoes, hanging in bunches, clear red, with a star of light in every one. They’d go through a window.
 longquiet/things/w_garden_frozen_blades.png — white blades: That was the air. It went out through the roof, and as it went it let fall whatever was in it, and that froze where it landed. So this is last night, standing up in blades: everything anybody breathed out.
 longquiet/things/w_garden_fallen_leaf.png — glass leaf: One apple leaf has come down, and it’s lying on the blank stone. It has kept every vein. It has even kept a small round hole that a caterpillar made.
 longquiet/things/w_garden_wheelbarrow.png — wheelbarrow: A wooden wheelbarrow with a cushion in it. It’s been up and down a ladder more often than any other wheelbarrow in history.
+longquiet/things/w_garden_names_cut.png — cut names (place): The gnarled trunk of an old apple tree from close to, frost in its cracks, with names cut into the bark one under the other, the oldest ones grown wide and dark.
 longquiet/things/pictures.png — children’s drawings: A hundred and twenty years of the captain in crayon. A smiling captain, a cross captain, a captain with eleven fingers. A captain with a cat, which was wishful thinking. In nearly all of them she has a gold sun on each sleeve.
 longquiet/things/glock.png — glockenspiel: A child’s glockenspiel, steel bars on a small wooden frame, with a number chalked on each bar and two little beaters.
 longquiet/things/rhyme.png — painted stars: A blackboard with nine gold stars on it, joined by thin straight lines into the outline of a hanging ship’s lantern, with no spout and no handle: one star at the top; two side by side under it, for the shoulders; two a little lower and farther apart; two much lower and closer together; and two at the bottom, far apart, for the flat foot. A tenth star, very small, is in the middle of the lantern, with no line to it.
 longquiet/things/dustsquare.png — empty shelf: A wooden school shelf, empty and gray with dust, with one clean square in the dust, the size of a dinner plate.
 longquiet/things/w_school_small_desks.png — small desks: Two small wooden school desks with sloping lids, screwed to the floor one behind the other and carved all over.
+longquiet/things/w_school_teacher_table.png — teacher’s table: A plain long wooden table, with a dent worn into the middle of its front edge by somebody leaning there.
 longquiet/things/w_school_school_ladder.png — school ladder: The top of an iron ladder, coming up through a square opening in a wooden floor, with a brass rail round it.
 longquiet/things/w_school_weather_poster.png — weather poster: An old school poster of a child standing under a rain cloud with its mouth open, and “WHAT IS WEATHER?” across the top.
+longquiet/things/w_school_boat_threads.png — boat threads: White cotton threads hanging side by side, each with the same small knot in it and a paper boat on the end.
 longquiet/things/w_school_rail.png — ceiling rail: A piece of brass ceiling rail with a kink in it, as if somebody had swung on it.
+longquiet/things/sums.png — chalked sums (place): The round side of a big green tank, with a sum on it in white chalk: “36 36 36”, under that “FEB 12: 59”, “FEB 13: 59”, “FEB 14: 59”, “FEB 15: 59”, and at the bottom, larger, “MAR 1: 59 COMPANY FOR SUPPER”.
+longquiet/things/meters.png — row of meters: Six little round glass meters in a row on a green steel wall, in a frame of thin brass pipe, each with a silver disc in it and a small card under it. The card under the last one says “CAPTAIN”.
 longquiet/things/fanthirty.png — fan Thirty: A fan as tall as a man in a round housing of bare, brightly polished steel, with a brass plate no bigger than a visiting card on its side.
 longquiet/things/w_air_moss_trays.png — moss trays (place): Shallow trays of thick green moss, one behind the other, hanging on a chain between big green fans.
 longquiet/things/w_air_plant_ladder.png — plant ladder: The top of a steel ladder in a round hatch with a wooden rim, its top rung wrapped in foam rubber, and “OW” written on the ceiling beside it, over and over, in different hands.
@@ -1616,7 +1595,9 @@ longquiet/things/w_workshop_bench.png — engineer’s bench: A workbench made o
 longquiet/things/w_workshop_rail.png — ceiling rail: A piece of brass ceiling rail with a small brass stop on it, and oily finger marks all along it.
 longquiet/things/cut.png — cut thread: A thread of small amber and green glass beads lying on dark red velvet, cut through with scissors: two loose ends, and a gap a hand wide between them.
 longquiet/things/plate.png — brass plate: An engraved brass plate with a screw in each corner, on a front of dark red wood.
+longquiet/things/stool.png — low stool: A low round wooden stool on four short legs, and on the dusty floor in front of it two clean ovals, side by side, the size of a pair of small bare feet.
 longquiet/things/chimes.png — silver chimes: Eight silver chimes, plain tubes, hanging in a row from a short brass rail, the longest at one end and the shortest at the other.
+longquiet/things/w_core_hanging_threads.png — hanging threads (place): Threads of small amber and green glass beads, hanging as close together as rain, with a light running down them.
 longquiet/things/w_core_paper_labels.png — paper labels: Three small paper labels with a line of handwriting on each, tied to the bottom ends of threads of amber and green glass beads.
 longquiet/things/w_core_first_thread.png — oldest thread: One thread of small amber and green glass beads on a brass hook of its own. The first bead is a little bigger than all the others, and clear as water, and a paper label hangs at the end.
 longquiet/things/w_core_case_glass.png — brass frame: A corner of the brass frame of a long glass case, from close to: two plain bars meeting, with no keyhole in them and no handle.
@@ -1647,7 +1628,9 @@ longquiet/things/six.png — cradle Six: One of the tall white steel cradles at 
 longquiet/things/seven.png — cradle Seven: One of the tall white steel cradles at the front of the hall: a rounded door of frosted glass with a green lamp over it, a small hand wheel, and a strip of gummed paper across the crack of the door. Through the frost, dimly, a man with a dark ponytail, smiling in his sleep (longquiet/people/caspian.png).
 longquiet/things/eight.png — cradle Eight: One of the tall white steel cradles at the front of the hall: a rounded door of frosted glass with a green lamp over it, a small hand wheel, and a strip of gummed paper across the crack of the door. Through the frost, dimly, a broad, dark-skinned woman in a green head wrap, asleep, with earth under her fingernails (longquiet/people/lettie.png).
 longquiet/things/gtable.png — long table: A very long scrubbed wooden table. One end of it is gray with dust, and the other is worn smooth by elbows.
+longquiet/things/watchplace.png — your place: The head of a long scrubbed wooden table: one empty wooden chair, and one full white cup in front of it that nobody has touched.
 longquiet/things/panel.png — vent panel: A small screen in a thick steel frame on a wall, furred with frost and hung with icicles, its glass full of gray snow, like a television without a picture.
+longquiet/things/tree.png — old apple tree (place): An old gnarled apple tree in frozen grass, with every leaf still on it, and every leaf and twig white and glassy with frost.
 longquiet/things/boats.png — paper boats (place): A great many small folded paper boats, hanging close together from a ceiling on white threads, each with a name and a number in pencil on its side.
 
 == Midnight at the Meridian — a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out
@@ -2138,13 +2121,10 @@ vanishing/things/label.png — crate label: A paper carrier’s label with “HU
 knell/things/window_a.png — window (place): A small deep attic window at night, frost ferns in the corners of the old panes, and through them a black fen flat to the horizon under half a moon; a line of salt along the sill.
 knell/things/w_a_room_looking_glass.png — looking-glass: A small looking-glass on a nail over the washstand, foxed brown at the corners, so that whoever looks into it seems to be standing in a fog.
 knell/things/w_a_room_stair_rail.png — stair rail: The rail at the stair head, worn black and smooth by two hundred years of people going down to the bar faster than they came up.
--- the same room (a_room.png), but not to be seen in that painting:
-knell/things/tansybox.png — Tansy’s box: An old wooden orange crate with a label half soaked off and a lid on loops of string, standing open: a slate, half a comb, a wooden top, and right at the bottom something gray, folded small.
 -- knell/scenes/a_inn.png shows these:
 knell/things/crocks.png — salt crocks: Six gray stone crocks with wooden lids standing in a row, and a big glass jar of coarse salt beside them.
 knell/things/clock_a.png — long clock: A tall oak long-case clock with a painted face of sun and moon, leaning back a little as if it were cold. Its dial has no hands.
 -- the same room (a_inn.png), but not to be seen in that painting:
-knell/things/stool.png — stool: A low three-legged wooden stool, the right size for a child, and on it a flat cushion made out of an old sack, with a dent in the middle.
 knell/things/w_a_inn_jezebel.png — gray tabby (animal): Jezebel, Dorcas’s tabby, asleep on the warm stones at the end of the hearth with her paws folded under. She has seen the Court before.
 knell/things/w_a_inn_garrows_hat.png — round hat: Mr. Garrow’s round hard hat, on the second chair where his feet aren’t. It has been brushed the way a cat is brushed: against the nap first, to be thorough.
 -- knell/scenes/a_causeway.png shows these:
@@ -2152,13 +2132,11 @@ knell/things/cart.png — dealer’s cart: A two-wheeled dealer’s cart with a 
 -- knell/scenes/a_weir.png shows these:
 knell/things/wheels.png — five wheels: Five iron hand wheels in a row on a long wooden beam over five sluice gates, each on its own screwed iron spindle, all furred with frost; where there were name plates there are only pale oblongs and empty screw holes.
 -- the same room (a_weir.png), but not to be seen in that painting:
-knell/things/weirboard.png — painted board: A tarred notice board on two posts, its lower half scrubbed down to the bare wood, with a few big chalk letters left at the top too smudged to read.
 knell/things/w_a_weir_eel.png — eel (animal): A yellow eel a foot long, gold on the belly and gray on the back, lying very still in your palm and thinking very hard. It has a face like a disappointed magistrate.
 knell/things/w_a_weir_doorpost.png — doorpost: The post of the shed door, tarred up to the height of a man and bare above that. On the bare wood, going up in pencil a hand’s width at a time, somebody has been measured.
 -- knell/scenes/a_reeds.png shows these:
 knell/things/punt.png — punt: A flat black fen punt with square ends lying on the mud beside a mooring post, a splintered hole in her bow low down, ice in the bottom of her.
 -- the same room (a_reeds.png), but not to be seen in that painting:
-knell/things/ice.png — cat ice (place): Gray cat ice on black water from close to, with white veins and a star of cracks where a stone went in.
 knell/things/w_a_reeds_bittern.png — bittern (animal): You don’t see it. Then it is a reed again.
 -- knell/scenes/a_mere.png shows these:
 knell/things/w_a_mere_roof_ridge.png — ridge tiles: The ridge of a cottage roof, standing out of the mud like the spine of something asleep: a row of red ridge tiles furred with weed, and a gap where the chimney pot was.
@@ -2186,17 +2164,11 @@ knell/things/w_b_kitchen_dresser.png — dresser: A pine dresser with the Board�
 knell/things/w_b_kitchen_oil_lamp.png — oil lamp: A brass oil lamp on the dresser with a white glass shade, trimmed so well it doesn’t smoke at all. Somebody will check.
 knell/things/w_b_kitchen_sink_window.png — sink window (place): A stone sink with a hand pump, and over it the kitchen window, small and deep in the granite, with the rain going at it in handfuls.
 -- the same room (b_kitchen.png), but not to be seen in that painting:
-knell/things/calendar_b.png — Board’s calendar: A tear-off wall calendar of the Board of Lights with a lighthouse printed at the top: 1936, one single leaf left on it, DECEMBER 31.
-knell/things/card29.png — first-aid card: An old printed card in a thin black frame on a nail, yellow with kitchen steam, headed FIRST AID, with numbered lines of print too small to read and a ring in pencil around one of the numbers.
-knell/things/paper_b.png — newspaper: A folded local newspaper, its print too small to read, with one dark ring of oil in the middle as big as a fist, where something round and heavy has been lying.
 knell/things/w_b_kitchen_slate.png — kitchen slate: A slate screwed to the wall by the yard door, for the watches and whatever else wants saying. Mr. Tregar writes on it in capitals, as if he were carving.
 knell/things/w_b_kitchen_soot.png — Soot (animal): Soot, the station cat, asleep on the fender in a shape like a loaf, with one eye open for the cocoa. He came out eleven years ago in a herring box and has run the station since.
-knell/things/loamcase.png — Miss Loam’s case: A small old leather traveling case, open, as neat inside as a honeycomb: pencils, a ledger, folded gloves; in the lid a strap with one worn paper under it.
 -- knell/scenes/b_engine.png shows these:
 knell/things/w_b_engine_receivers.png — air tanks: Two air receivers up against the wall, round-topped, as high as the roof, with a pressure gauge on each like a face. Both faces say nothing in particular.
 -- the same room (b_engine.png), but not to be seen in that painting:
-knell/things/tinbox.png — black tin box: A black japanned deed box a foot long with white lettering on the lid, ONE BELL, EX ST. HASK, PAPERS, and a brass lock with four number wheels.
-knell/things/rubbings.png — rubbings: Large sheets of thin paper lying one over the other, rubbed all over with black wax so that old capital letters have come up white, I CALL THE LIV on one and OURN THE DE on another; a cake of wax beside them.
 knell/things/w_b_engine_workbench.png — bench: A long oak bench under the window, scarred by forty years of keepers doing things to metal. Mr. Strake has covered it with his rubbings and is sitting at the end of it like a man at a banquet.
 knell/things/w_b_engine_vise.png — vise: A heavy iron vise on the end of the bench. In its jaws, forgotten, a wooden clothes peg.
 knell/things/w_b_engine_engine_window.png — window (place): A small deep window over the bench, black, with rain running down it in ropes.
@@ -2221,7 +2193,6 @@ knell/things/w_b_watch_green_lamp.png — green-shaded lamp: A brass lamp with a
 knell/things/w_b_watch_barometer.png — barometer: A brass aneroid barometer on the wall, its needle down in RAIN and trembling there, with the setting pointer Mr. Tregar moved at eight standing beside it like a witness.
 knell/things/w_b_watch_folding_cot.png — folding cot: A canvas cot folded down by the wall, with an army blanket squared off on it, for the keeper of the watch to not lie down on. Nobody has ever been caught lying on it, and the canvas has a dent the shape of a principal keeper.
 -- the same room (b_watch.png), but not to be seen in that painting:
-knell/things/line_b.png — message line (place): A loop of thin rope on a small iron pulley outside a lighthouse window at night, running away down into the dark, with a little canvas message bag clipped to it.
 knell/things/w_b_watch_storm_windows.png — storm windows (place): Windows all the way round, in heavy brass frames, with the rain running up them as much as down. Every fifteen seconds the beam goes past outside and lights the water on the glass like a thousand small lamps.
 knell/things/w_b_watch_walking_stick.png — walking stick: An ash stick hooked over the desk, with a rubber ferrule and a brass band. Mr. Tregar has used it since October, and hasn’t got used to it, and won’t.
 knell/things/w_b_watch_telescope.png — brass telescope: A long brass telescope on two brackets over the seaward window, with a leather cap on the big end against the salt.
@@ -2231,16 +2202,12 @@ knell/things/w_b_landing_green_steps.png — green steps: A flight of granite st
 knell/things/w_b_landing_lifebuoy.png — lifebuoy: A cork lifebuoy in red and white canvas on its bracket by the crane, with FENNICK ROCK L.H. painted round it and a line coiled on a hook below.
 knell/things/w_b_landing_weed.png — weed (place): Bladder wrack on the lower steps, brown and slick and popping underfoot, and long ribbons of kelp wrapped round the crane’s foot where the last big sea left them.
 -- the same room (b_landing.png), but not to be seen in that painting:
-knell/things/tender.png — Board’s tender (place): A small black-hulled steam tender with one funnel, rising and falling at a rock landing on a rainy night, a lamp at her masthead.
 knell/things/w_b_landing_mooring_rings.png — mooring rings: Iron rings leaded into the rock along the edge of the shelf, rusted to the color of a fox, with the tender’s lines made fast to two of them.
 knell/things/w_b_landing_tender_lines.png — tender’s lines: Two heavy lines going out from the rings to the tender, lifting out of the sea dripping as she rides back, and dropping into it again as she comes. Somebody has made them fast with knots that would hold a church.
 -- knell/scenes/b_boathouse.png shows these:
 knell/things/w_b_boathouse_slip_winch.png — hand winch: A hand winch at the head of the slip, with a drum as big as a barrel and a wire going down the slip to the boat, and two handles that take two men, or one keeper and an argument.
 knell/things/w_b_boathouse_coble.png — station boat: The station’s own boat, a clinker-built coble painted blue inside and white out, sitting on the slip in her cradle with her oars shipped, as if she were waiting to be asked.
 -- the same room (b_boathouse.png), but not to be seen in that painting:
-knell/things/shacklebox.png — box of shackles: A wooden box without its lid, full of greased iron shackles of every size laid in straw, sizes stamped on their bows.
-knell/things/packcase.png — packing case: An old pine packing case with rope handles, its corners knocked round, full of wooden blocks and balls of twine, the stencil on its side almost worn off: HALE & SON, CHANDLERS, WENDMOUTH.
-knell/things/axe_b.png — ax: A long-handled woodcutter’s ax hanging head up on two nails, its edge bright.
 knell/things/w_b_boathouse_oars.png — oars: Four long oars laid across the beams overhead, with leather at the looms and the blades painted white, and the names of the keepers who mended them penciled on the shafts.
 knell/things/w_b_boathouse_gaff.png — gaff: A long ash pole with an iron hook and spike on the end, up with the oars, for fending off, and catching things, and reaching into places where a keeper’s arm would not be wise.
 -- knell/scenes/b_gully.png shows these:
@@ -2260,7 +2227,6 @@ knell/things/w_c_cottage_desk.png — desk: A pine desk under the window, with t
 knell/things/w_c_cottage_wall_clock.png — wall clock: A plain round station clock in a wooden rim, screwed to a plank wall, its white dial with plain black numbers and no hands.
 knell/things/w_c_cottage_window.png — window (place): A small deep window over the desk, with frost growing across it from the corners in ferns, and the stars behind the ferns.
 -- the same room (c_cottage.png), but not to be seen in that painting:
-knell/things/almanac.png — tide almanac: A thick little tide almanac hanging by a string from a hook, open at a page of very small figures with a pencil ring around one of them.
 knell/things/w_c_cottage_radio_set.png — radio set: The set on the desk, gray steel, with its dials lit a soft orange and its needle resting in the hiss between two stations. Tonight there is nothing on it but the whole sky.
 -- knell/scenes/c_village.png shows these:
 knell/things/fourthfront.png — fourth house (place): The front of a low stone island house under frosty turf, its door and its one window boarded up with gray planks, no smoke, no footprints.
@@ -2279,11 +2245,7 @@ knell/things/w_c_light_range.png — range: A black range with a brass rail, kep
 knell/things/w_c_light_rocking_chair.png — rocking chair: Dagny’s rocking chair by the range, with a cushion stuffed thin and a knitted blanket over the back. It rocks a little by itself when the stair door opens, as if somebody had just got up.
 knell/things/w_c_light_gramophone.png — gramophone: A wind-up gramophone in a walnut case, with a brass horn like a great flower. The lid is down. It is not a night for it, Dagny says, and then says nothing about what night it would be.
 -- the same room (c_light.png), but not to be seen in that painting:
-knell/things/boardbox.png — Board’s tin box: A flat gray tin box tied with string, BOARD OF LIGHTS in worn white letters on the lid, a paper label curling off it.
-knell/things/cards_c.png — game of cards: A game of cards left lying on a checked oilcloth: two hands face down, a fan of cards face up, two glasses, a saucer of matchsticks for stakes.
 knell/things/w_c_light_window_book.png — window book: A school exercise book by Dagny’s elbow, ruled in columns, in which she writes down every lit window on Skarth, every night, at every winding. She says it’s for the light. It is not for the light.
-knell/things/sampler.png — sampler: A framed square of linen under glass, worked in blue wool in cross-stitch: nine small houses in rows, and over each its own border pattern of zigzags, stars and waves.
-knell/things/regbook.png — church register: A heavy old church register bound in black, its lower half stained by salt water, lying on a folded towel.
 -- knell/scenes/c_chapel.png shows these:
 knell/things/candles.png — candle: A candle burning in a jam jar on a bare stone altar slab with frost on it, and a few burned-down stubs beside it.
 knell/things/hookwall.png — font: A plain round stone font with ice in it as thick as a plate.
@@ -2329,6 +2291,7 @@ knell/things/w_a_room_sampler.png — sampler: Dorcas’s sampler in its black f
 knell/things/w_a_room_washstand.png — washstand: A pine washstand painted green, the green of a cabbage that has been kept too long. On it a basin, a jug with a crack through it, and the candle.
 knell/things/w_a_room_bed.png — bed: A narrow iron bed pushed in under the slope, so that you have to sit up carefully or hit your head, which you did twice last week and will do again. The bolster is stuffed with something that rustles.
 knell/things/w_a_room_painted_chest.png — painted chest: A pine chest at the foot of the bed, painted brown and grained to look like oak with a comb, by somebody who had never seen oak. It fools nobody, and has stopped trying.
+knell/things/stool.png — stool: A low three-legged wooden stool, the right size for a child, and on it a flat cushion made out of an old sack, with a dent in the middle.
 knell/things/w_a_inn_peat_fire.png — peat fire: A peat fire on a wide stone hearth, red all through and hardly any flame, the kind that has not been let out since the flood and does not intend to be. It paints the whole room the color of the inside of a hand held up to a lamp.
 knell/things/w_a_inn_black_kettle.png — black kettle: A black iron kettle swung out on its crane at the side of the hearth, never quite boiling and never quite not. It has been making tea for the Bittern since before tea was respectable.
 knell/things/w_a_inn_settles.png — settles: Two high-backed oak settles either side of the fire, black with age. The nearer one has had a child asleep on it since Christmas, and there is a folded sack at one end for a pillow, and a dent.
@@ -2340,8 +2303,10 @@ knell/things/milestone.png — milestone: A squat old milestone half sunk in fro
 knell/things/w_a_causeway_posts.png — tarred posts: Black tarred posts, one every twenty paces, going off along the edge of the causeway into the dark. Tonight every one of them has a cap of frost.
 knell/things/w_a_causeway_reeds.png — reeds (place): Dead reeds along both sides of the causeway, gray and taller than you, each one furred with frost. When the wind comes they all whisper the same thing at once; tonight there’s no wind, and they stand and listen.
 knell/things/w_a_weir_tea_bottle.png — stone bottle: Tobit’s stone bottle, corked with a twist of rag, left on the shed step.
+knell/things/weirboard.png — painted board: A tarred notice board on two posts, its lower half scrubbed down to the bare wood, with a few big chalk letters left at the top too smudged to read.
 knell/things/shed.png — tarred shed: A small tarred eel-catcher’s shed on a river bank in frost, wicker traps hung on its wall, its door open on a shelf with a candle.
 knell/things/w_a_weir_glaive.png — eel glaive: An eel glaive on two nails over the shed door: a long ash pole with a flat iron head of five blades, like a comb for a giant, for stabbing down into the mud where the eels lie up in winter.
+knell/things/ice.png — cat ice (place): Gray cat ice on black water from close to, with white veins and a star of cracks where a stone went in.
 knell/things/w_a_reeds_mooring_post.png — mooring post: A black oak post driven into the bank for tying up at, rubbed pale in a ring by forty years of painters. There is a knot round it now with a great many turns on it, done by somebody in a hurry who didn’t trust it.
 knell/things/w_a_reeds_withy.png — withy (place): A willow withy stuck upright in the mud at the edge of the channel, with a rag tied to the top: Tobit’s mark for where the channel runs deep. The rag was red, once.
 knell/things/w_a_nave_fallen_slates.png — fallen slates: Slates come down through the roof, standing up out of the silt at angles, like the gravestones of something small. Through the holes they left, the moon.
@@ -2355,7 +2320,12 @@ knell/things/w_a_tower_bell_frame.png — bell frame: Up in the dark over your h
 knell/things/w_a_tower_jackdaws.png — jackdaws (animal): Jackdaws up in the bell frame, a dozen at least, sitting in a row along a beam with their shoulders up.
 knell/things/w_b_kitchen_kettle.png — kettle: A big tin kettle at the back of the hob, where it lives. On a light the kettle is never empty and never quite boils; it’s a sort of second lamp.
 knell/things/w_b_kitchen_china_dog.png — china dog: A china spaniel on the end of the dresser, white, with a gold chain and a look of great disappointment. The gold has been rubbed off its head by generations of keepers, for luck, or for something to do.
+knell/things/calendar_b.png — Board’s calendar: A tear-off wall calendar of the Board of Lights with a lighthouse printed at the top: 1936, one single leaf left on it, DECEMBER 31.
+knell/things/card29.png — first-aid card: An old printed card in a thin black frame on a nail, yellow with kitchen steam, headed FIRST AID, with numbered lines of print too small to read and a ring in pencil around one of the numbers.
+knell/things/paper_b.png — newspaper: A folded local newspaper, its print too small to read, with one dark ring of oil in the middle as big as a fist, where something round and heavy has been lying.
 knell/things/w_b_engine_thermos.png — thermos flask: Mr. Strake’s thermos flask, tartan, with the cup for a lid. He brought it from Saltby full of beef tea and has been making it last like a miser.
+knell/things/tinbox.png — black tin box: A black japanned deed box a foot long with white lettering on the lid, ONE BELL, EX ST. HASK, PAPERS, and a brass lock with four number wheels.
+knell/things/rubbings.png — rubbings: Large sheets of thin paper lying one over the other, rubbed all over with black wax so that old capital letters have come up white, I CALL THE LIV on one and OURN THE DE on another; a cake of wax beside them.
 knell/things/w_b_engine_fog_engines.png — two green engines: Two oil engines painted Board green, shoulder to shoulder, with brass oilers and flywheels as high as your chest. They drive the compressors for the fog signal, and they have had nothing to do since October but be polished.
 knell/things/w_b_engine_spares_chest.png — spares chest: A pine chest by the door, stenciled SPARES — FOG, with the lid propped on a wrench. Inside: washers, gaskets, a spare flywheel key, cotton waste, and the particular mess of a box that every keeper has meant to sort.
 knell/things/w_b_engine_magnifying_glass.png — magnifying glass: Mr. Strake’s magnifying glass, in a horn handle, with a thumbprint of black wax on the lens that he looks through quite happily.
@@ -2363,26 +2333,37 @@ knell/things/w_b_stair_sand_bucket.png — sand bucket: A red fire bucket of dry
 knell/things/w_b_stair_sea_boots.png — sea boots: A row of sea boots under the hooks, in pairs, upside down on pegs so the wet runs out. One pair is a good deal bigger than the rest and has been patched with a bicycle repair kit.
 knell/things/w_b_watch_station_pen.png — station pen: A wooden dip pen with a steel nib, lying in the groove of the inkstand. It writes the fair log in the Board’s ink, and has never written anything it would be ashamed of.
 knell/things/stationlog.png — station log: A large ruled logbook open under a green-shaded lamp, half a page filled in a neat upright hand, a steel pen in the gutter.
+knell/things/line_b.png — message line (place): A loop of thin rope on a small iron pulley outside a lighthouse window at night, running away down into the dark, with a little canvas message bag clipped to it.
 knell/things/w_b_watch_stool.png — stool: A tall oak stool by the desk, for keeping a watch on.
+knell/things/tender.png — Board’s tender (place): A small black-hulled steam tender with one funnel, rising and falling at a rock landing on a rainy night, a lamp at her masthead.
 knell/things/w_b_boathouse_whetstone.png — whetstone: A gray whetstone on the window ledge, worn into a shallow saddle in the middle, with a smear of oil. Mr. Tregar doesn’t hold with things that aren’t sharp.
+knell/things/shacklebox.png — box of shackles: A wooden box without its lid, full of greased iron shackles of every size laid in straw, sizes stamped on their bows.
+knell/things/packcase.png — packing case: An old pine packing case with rope handles, its corners knocked round, full of wooden blocks and balls of twine, the stencil on its side almost worn off: HALE & SON, CHANDLERS, WENDMOUTH.
+knell/things/axe_b.png — ax: A long-handled woodcutter’s ax hanging head up on two nails, its edge bright.
+knell/things/almanac.png — tide almanac: A thick little tide almanac hanging by a string from a hook, open at a page of very small figures with a pencil ring around one of them.
 knell/things/manual.png — station manual: A gray government manual with a cracked spine lying open at a page with one paragraph printed in a box.
 knell/things/w_c_halvard_coffee_pot.png — coffee pot: A white enamel coffee pot at the back of the stove, where it has been since about the war. On Skarth the coffee is boiled, and then boiled again for luck.
 knell/things/w_c_halvard_crayon_tin.png — tin of crayons: A flat tin of wax crayons, with the lid rubbed bare by Tova’s thumb, and the crayons in it worn down to the colors Tova uses most. The black is a stub. The yellow is nearly gone. The pink has not been touched.
 knell/things/tidetable.png — tide table: A chandler’s printed tide card for December 1974 pinned to a wall, pencil notes in the margin, and a big WHY in orange crayon at the bottom.
 knell/things/w_c_halvard_souwester.png — sou’wester: A yellow sou’wester on the peg by the door, gone the color of old butter, with a rip in the brim stitched in red wool by somebody who has only just learned.
 knell/things/w_c_light_photographs.png — wedding portraits: Photographs along the dresser in frames: a big man laughing on the gallery of the light in a jersey; the same man, younger, in a suit, looking as if the suit had been his idea of a joke; a wedding party on the rocks in a wind; the light itself, new-p
+knell/things/boardbox.png — Board’s tin box: A flat gray tin box tied with string, BOARD OF LIGHTS in worn white letters on the lid, a paper label curling off it.
+knell/things/cards_c.png — game of cards: A game of cards left lying on a checked oilcloth: two hands face down, a fan of cards face up, two glasses, a saucer of matchsticks for stakes.
 knell/things/w_c_light_barometer.png — barometer: A banjo barometer in a mahogany case, its glass gone cloudy from tapping. Dagny says it only ever says CHANGE.
 knell/things/w_c_light_leifs_pipe.png — pipe in a saucer: A briar pipe on a saucer on the mantel, the bowl black, the stem bitten flat, with a pinch of tobacco in a twist beside it, as if somebody might want it. Nobody has smoked it since 1956.
 knell/things/w_c_chapel_kitchen_chair.png — kitchen chair: A plain kitchen chair set square in front of the altar slab, carried up from the village. It has been carried up and down that path a good many times, by the look of the legs.
 knell/things/w_c_house_lamp.png — oil lamp: A brass oil lamp on the table with its wick turned up high, the way somebody turns a lamp up who has got tired of saving oil and means to see.
 knell/things/w_c_house_rag_rug.png — rag rug: A rag rug by the bed, hooked out of strips of old coats and petticoats: blue, black, a great deal of gray, and one red that must have been somebody’s best.
+knell/things/tansybox.png — Tansy’s box: An old wooden orange crate with a label half soaked off and a lid on loops of string, standing open: a slate, half a comb, a wooden top, and right at the bottom something gray, folded small.
+knell/things/loamcase.png — Miss Loam’s case: A small old leather traveling case, open, as neat inside as a honeycomb: pencils, a ledger, folded gloves; in the lid a strap with one worn paper under it.
+knell/things/sampler.png — sampler: A framed square of linen under glass, worked in blue wool in cross-stitch: nine small houses in rows, and over each its own border pattern of zigzags, stars and waves.
+knell/things/regbook.png — church register: A heavy old church register bound in black, its lower half stained by salt water, lying on a folded towel.
 
 == Quartet for an Empty House — the same London variety theater as in The Vanishing Act, shut and empty on a wet Sunday night, November 1912; one gas lamp on a dark stage, worn red plush and old gilt at the edge of the light, candle flames, rain, and a few dried orange marigolds
 -- quartet/scenes/foyer.png shows these:
 quartet/things/wagerboard.png — weighing machine: A tall green iron weighing machine with a big round brass dial for a face, its one pointer at nought, a small platform to stand on, and a slip of paper pasted over its coin slot.
 -- the same room (foyer.png), but not to be seen in that painting:
 quartet/things/w_foyer_bucket.png — bucket: A zinc bucket half full of gray water, with a floor cloth folded over its rim, on black and white tiles that are still wet.
-quartet/things/slate.png — school slate: A school slate in a wooden frame hanging by its string from the end of a banister, a stub of chalk tied to it, a few chalk numbers on it too smudged to read.
 -- quartet/scenes/street.png shows these:
 quartet/things/fiddlecase.png — open violin case: An open violin case lying on a wet sidewalk, its red plush lining worn down to the string, a few copper coins and one small silver one in it.
 quartet/things/w_street_bills.png — bills for next week: A row of theater bills pasted on boards, the top name on every one of them in red letters a foot high, “ZEPHYRIN”, the rest too small to read, all wet with rain.
@@ -2393,8 +2374,6 @@ quartet/things/w_street_pillar_box.png — pillar box: A red pillar box on the c
 -- quartet/scenes/box_office.png shows these:
 quartet/things/cashier.png — cashier’s cage: A tall brass grille like a birdcage standing on a counter, an arched top, a gap at the foot to pass money through, and “CASHIER” on a plate across it.
 quartet/things/w_box_office_pigeonholes.png — pigeonholes: A rack of pigeonholes over the counter, stuffed with envelopes. They’re lettered, and then, for want of letters, there’s MISC, LOST, CROSS and DO NOT. In M there are two envelopes for Tuesday, in a lady’s hand. In LOST there’s one that says UMBRELLA NO.
--- the same room (box_office.png), but not to be seen in that painting:
-quartet/things/stamps.png — book of stamps: A perforated sheet of small red postage stamps, each with the same king’s head in profile, one corner of it curling up.
 -- quartet/scenes/bar.png shows these:
 quartet/things/glassrack.png — rack of opera glasses: A brass rack that holds six pairs of small black and brass opera glasses in two rows, each pair held down by its own little brass arm, and a coin slot at the foot of it.
 quartet/things/w_bar_fire_buckets.png — fire buckets: Six red fire buckets on two shelves, three and three, with round bottoms, so that nobody can stand them down and use them for anything else. Four have water in them, and two have sand.
@@ -2483,13 +2462,11 @@ quartet/things/w_dock_paint_frame.png — paint frame: A wooden frame as high as
 -- quartet/scenes/dock-cage.png shows these:
 quartet/things/oldcage.png — old trap cage: An old iron trap cage as big as a cab, open at the top, rusted, one of its barred sides bent outward, a foot deep in dried marigolds, brown and dark orange, crushed flat in the middle.
 -- the same room (dock.png), but not to be seen in that painting:
-quartet/things/gianthead.png — giant’s head: A giant’s head of papier-mâché on a wicker frame, as tall as a person, painted for a pantomime: red cheeks, a shaggy beard, one eye shut and the other wide open, a wire gauze in the mouth to see out of.
 quartet/things/w_dock_size_kettle.png — size kettle: A double glue pot on a gas ring, cold, with a skin of size in it like yesterday’s soup. The painter says it smells of honest work. It smells of boiled horse.
 quartet/things/w_dock_trestle.png — trestle table: A plank on two trestles, crusted with every color that has ever been on the frame, like a cliff. On it: rags, a saucer of charcoal, a slab for mixing, and a cup of something that was coffee on Friday.
 quartet/things/w_dock_prop_shelf.png — property shelf: A long shelf of the things that get eaten on the stage: a plaster ham, a papier-mâché goose painted by somebody who had been told about geese, a dish of wax grapes, and a cardboard birthday cake with one real candle in it, for economy.
 quartet/things/w_dock_rolled_backcloths.png — rolled backcloths: Backcloths rolled up on their battens like enormous umbrellas, laid along the wall on trestles, each with a luggage label: ALADDIN 1909, CAVE. ALADDIN 1909, PALACE. DICK WHITTINGTON, LONDON (BEFORE). DICK WHITTINGTON, LONDON (AFTER). They’re the same London.
 -- quartet/scenes/fly_floor.png is the room of these, but doesn’t show them:
-quartet/things/flywall.png — writing on the wall (place): Part of a whitewashed brick wall with a few lines of writing on it in blue chalk, gone over so often that they are cut into the brick, too smudged to read.
 quartet/things/w_fly_floor_sandbag.png — sandbag: A canvas sandbag tied off to a cleat as a weight, with a face drawn on it in blue chalk. It isn’t a kind face. Ignatius has his reasons, and keeps them.
 quartet/things/w_fly_floor_cue_lamp.png — red cue lamp: A red glass bull’s-eye the size of a pigeon’s egg, on the wall by the winch, wired down to the prompt corner. It’s dark.
 quartet/things/w_fly_floor_pigeon.png — pigeon (animal): A gray pigeon on a beam of the grid, with its feathers up against the cold, looking down at you with one orange eye. It comes in through a cracked slate by the chimney.
@@ -2500,7 +2477,6 @@ quartet/things/weights.png — chest of iron weights: A low wooden chest full of
 quartet/things/w_trap_room_trap_ladder.png — wooden ladder: A long wooden ladder leaning in the corner by the door, with two rungs replaced in a lighter wood and one replaced with a broom handle, which nobody is to stand on.
 quartet/things/w_trap_room_wardrobe_door.png — brick arch (place): A low brick arch on the right, with nothing on the other side of it but dark, and a wet floor, and a smell of river. Somebody has chalked along the top of it: NOT IN USE. Somebody else has chalked underneath: BY WHOM?
 -- the same room (trap_room.png), but not to be seen in that painting:
-quartet/things/sandbags.png — row of sandbags (place): Twelve canvas sandbags sitting in a row along the foot of a brick wall, each with a number on it, and a balance with two pans hanging from a hook above them.
 quartet/things/beads.png — bead curtain: A curtain of glass beads on strings in a low brick doorway, brown, green and old gold, a little lamplight behind it.
 quartet/things/w_trap_room_plans.png — board of plans: A board on the wall with plans pinned on it in layers, brown at the edges, drawn in ink and then corrected in blue chalk by somebody who didn’t agree.
 quartet/things/w_trap_room_lever.png — long lever: An iron lever as long as an oar standing up out of a slot in a stone floor, tied back to an oak post with rope, a new label on it.
@@ -2540,6 +2516,7 @@ quartet/things/w_street_street_lamp.png — street lamp: A gas lamp on the curb,
 quartet/things/w_box_office_stool.png — stool: A tall stool with four rungs to put your heels on, and a red plush seat pressed into a shallow dish by twenty-two years of the same cashier.
 quartet/things/ledger.png — ledger for 1891: A big cash book bound in green cloth with leather corners, open at a page ruled in red, a column of figures too small to read, a pen lying in the fold.
 quartet/things/tickets.png — rolls of tickets: Orange for the stalls, blue for the circle, pink for the pit stalls, and green for the gallery. There’s a notice pinned over them, in capitals: NO SEAT TO BE SOLD FOR A SUNDAY. Not “should”. It’s the law; it’s been the law since George the Third.
+quartet/things/stamps.png — book of stamps: A perforated sheet of small red postage stamps, each with the same king’s head in profile, one corner of it curling up.
 quartet/things/railway.png — cash railway: There used to be a draper’s here, before there was a theater, and this is what’s left of it. It still goes all over the house. It doesn’t mind about the iron.
 quartet/things/w_box_office_time_clock.png — dating clock: A square clock in a mahogany case at the end of the counter, with a slot underneath for putting a ticket in and a lever for bringing the date down on it with a bang. It’s set to the right time, which is more than anyone would expect.
 quartet/things/w_box_office_cash_box.png — cash box: A japanned tin cash box with a brass handle on the lid, chained to the counter. It’s unlocked and quite empty, except for a paper band that once went round a pound of copper, and a smell of money.
@@ -2587,14 +2564,17 @@ quartet/things/w_stage_door_coke_stove.png — coke stove: A little round-bellie
 quartet/things/w_stage_door_bellows.png — Bellows (animal): A broad tabby with one torn ear and the calm of an institution, on the fender of the stove, with his paws tucked in.
 quartet/things/w_stage_door_letter_rack.png — letter rack: Twenty-six pigeonholes, lettered A to Z, with letters waiting in them for Monday’s artistes. K is full: the Kerrs get more letters than the Post Office. D has a bill from a corn merchant. X has never had anything in it, and is kept very clean, in case.
 quartet/things/w_stage_door_clay_pipe.png — clay pipe: A short clay pipe, black to the rim, laid on the ledge of the hatch with its bowl turned up so that it won’t go out. It has not gone out since about 1895.
+quartet/things/gianthead.png — giant’s head: A giant’s head of papier-mâché on a wicker frame, as tall as a person, painted for a pantomime: red cheeks, a shaggy beard, one eye shut and the other wide open, a wire gauze in the mouth to see out of.
 quartet/things/cloths.png — painted cloths: A moonlit garden, a colonnade, a forest, and half a street: six of anything, painted on canvas the size of a house front, and stacked against the wall. Nobody’s had the back ones out in years.
 quartet/things/w_dock_hamper.png — wicker hamper: A big wicker hamper, as long as a bath and a good deal more cheerful, with a row of round holes along the front of it, a white splash of paint down one end, and its lid strapped down. It’s roped both ways and labeled in red: FOR MONDAY.
 quartet/things/w_dock_paint_pails.png — paint pails: Two tin pails of distemper under the frame, with the paint run down their sides: a white, for clouds, and a brown that is all the browns that were left over, mixed together, for tree trunks and the Middle Ages.
 quartet/things/w_dock_gas_jet.png — hanging lamp: A gas lamp under a tin shade, hung from the beam on a yard of pipe, well away from the forest. It’s turned down so low that it only lights the top of the painted sky, and a patch of whitewash behind it about the size of a tray.
 quartet/things/winch.png — winch of the iron: A drum, with wire rope on it as thick as your thumb; a brass wheel; a brake, like the brake on a cart. A cradle hangs down the wall beside it, for the weights, and the cradle’s empty. On its way down, the iron goes by itself.
+quartet/things/flywall.png — writing on the wall (place): Part of a whitewashed brick wall with a few lines of writing on it in blue chalk, gone over so often that they are cut into the brick, too smudged to read.
 quartet/things/lines.png — ropes on their cleats: Twenty-two ropes, on twenty-two cleats, with a number in blue chalk over each.
 quartet/things/w_trap_room_tallow_pot.png — pot of tallow: An iron pot of tallow with a brush stuck upright in it, for greasing anything down here that has to slide. It has set hard around the brush, so the brush will be there till spring.
 quartet/things/weightcage.png — cage of weights: A new iron cage full of iron weights, on a new rope, with 182 chalked on it. It goes up when the platform comes down. It’s all roped off. FOR MONDAY.
+quartet/things/sandbags.png — row of sandbags (place): Twelve canvas sandbags sitting in a row along the foot of a brick wall, each with a number on it, and a balance with two pans hanging from a hook above them.
 quartet/things/w_trap_room_posts.png — posts and beams (place): A forest of oak posts, black with age, holding up beams as thick as a man, holding up the stage. Some of them have been patched with newer wood, pale as a bandage.
 quartet/things/w_trap_room_trolley.png — trolley: A low oak trolley on four iron wheels, for moving weights about without a rupture. Three of the wheels go where they’re pushed. The fourth has always wanted to go to Brighton.
 quartet/things/w_trap_room_hand_lamp.png — hand lamp: A tin hand lamp on a nail on the nearest post, cold, with a box of matches wedged behind it, for whoever comes down here next without a light.
@@ -2602,3 +2582,4 @@ quartet/things/w_band_room_galoshes.png — galoshes: A pair of galoshes under t
 quartet/things/w_pit_high_stool.png — high stool: A tall oak stool for the conductor, with a rung for his feet worn silver.
 quartet/things/drum.png — kettledrum: Copper, and as big as a bath. It’s humming. It’s picked up the note of the gas, and it can’t put it down.
 quartet/things/ironfront.png — safety curtain: A theater’s iron safety curtain seen from the seats: a flat gray wall of riveted plates from side to side, “SAFETY CURTAIN” across it in tall plain letters, lit from below by gas footlights.
+quartet/things/slate.png — school slate: A school slate in a wooden frame hanging by its string from the end of a banister, a stub of chalk tied to it, a few chalk numbers on it too smudged to read.

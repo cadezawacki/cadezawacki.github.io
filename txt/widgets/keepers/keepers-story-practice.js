@@ -568,7 +568,7 @@
   var BAR = '@mabel: That’s the way. Everything answers, if you tap it: things, furniture, people, even your partner. And the bar under the picture shows what else you can do.';
   var BAG = '@mabel: It’s in your bag now. Open the Bag, and tap a thing to see everything you can do with it.';
   var BUTTONS = '@mabel: The buttons under the story are shortcuts for the likeliest things to do. Tap one any time instead of typing.';
-  var TYPE = '@mabel: If there’s something you want to do, and nothing to tap for it, type it. There’s a line for it at the bottom — on a phone it’s behind the round button with the keys — and it takes plain words.';
+  var TYPE = '@mabel: If there’s something you want to do, and nothing to tap for it, type it. There’s a line at the bottom, and it takes plain words.';
   var ACCUSE_NEXT = 'A case closes with an accusation. Each of you names *who* did it, *how*, and *why*. You don’t have to agree with your partner, but you each have to say it. (The button is above the story, and on the Board.)\nBefore you do, look over your case board: you can tie two cards together with string, and pin up questions of your own. It helps you see the whole story.';
   var FOUND = '@mabel: My cake! Not a crumb out of place! …The yard? Oh, Gus.';
   var STEPS = [
@@ -590,7 +590,7 @@
       hints: ['There’s a card in the drawer. Read it.', 'Tap the card, and read it. (Or *read card*.)'] },
     { id: 'try', ch: 0, goal: 'Try anything: *jump*, *shout*, *touch desk*, *listen*, *smell*, *wait*…', when: any(pf('A', 'tried'), didA(TRY)),
       say: '@mabel: Ha! That’s the spirit. When you can’t think of a word, type *help* for a list.\n@mabel: Right. Time you met your partner.',
-      hints: ['Try something — anything at all.', 'Type *listen*, or *shout*, or *jump*.'] },
+      hints: ['Try something — anything at all.', 'Type *listen*, or *shout*, or *jump*. (On a phone, the keys are behind the round button at the bottom.)'] },
 
     // ---------------------------------------------------------------- chapter 1: two of you
     { id: 'chat', ch: 1, goal: 'Say hello to {B} in the Chat. (Or *"hello*.)', when: evType('chat'),
@@ -685,7 +685,7 @@
       hints: ['There’s a note in the parcel. Read it.', 'Tap the note, and read it. (Or *read note*.)'] },
     { id: 'try', ch: 0, goal: 'Try anything: *jump*, *sing*, *touch table*, *listen*, *smell*, *wait*…', when: any(pf('B', 'tried'), didB(TRY)),
       say: '@mabel: Ha! That’s the spirit. When you can’t think of a word, type *help* for a list.\n@mabel: Right. Time you met your partner.',
-      hints: ['Try something — anything at all.', 'Type *listen*, or *sing*, or *jump*.'] },
+      hints: ['Try something — anything at all.', 'Type *listen*, or *sing*, or *jump*. (On a phone, the keys are behind the round button at the bottom.)'] },
 
     // ---------------------------------------------------------------- chapter 1: two of you
     { id: 'chat', ch: 1, goal: 'Say hello to {A} in the Chat. (Or *"hello*.)', when: evType('chat', 'B'),

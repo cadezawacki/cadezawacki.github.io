@@ -532,7 +532,11 @@
     return ok;
   }
   function toast(msg, type) { try { Cade.showToast(msg, type || 'info', 2600); } catch (e) { /* ignore */ } }
-  function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+  // A pulse (Android; on an iPhone only the keys can be felt: keepers-keys.js). From what length on one is felt differs from
+  // motor to motor, so that can be chosen: 20, 40 or 65 ms for a key.
+  var PULSE = { light: 10, on: 30, strong: 55 };
+  function vibrate(ms) { var f = prefs().feel; if (f !== 'off') Cade.haptic(ms, PULSE[f]); }
+  function keyPulse() { var f = prefs().feel; return f !== 'off' && 10 + PULSE[f]; }
 
   // ---------------------------------------------------------------- the purse (keepers-purse.js): coins, buttons, keepsakes
   var PURSE = null;
@@ -555,7 +559,7 @@
     if (!/^#[0-9a-f]{6}$/i.test(o.cA)) o.cA = DEF.cA;
     if (!/^#[0-9a-f]{6}$/i.test(o.cB)) o.cB = DEF.cB;
     if (o.keys !== 'phone') o.keys = 'built';
-    if (o.feel !== 'off') o.feel = 'on';   // the built-in keys: felt, or not
+    if (!/^(off|light|strong)$/.test(o.feel)) o.feel = 'on';   // the keys, and on Android every pulse: felt, and how much
     if (o.compass !== 'off') o.compass = 'on';
     if (o.full !== 'off') o.full = 'on';
     if (o.narr !== 'on' && o.narr !== 'off') o.narr = 'big';   // the narrator reads everything, nothing, or the big scenes (keepers-voice.js: scene)
@@ -1453,7 +1457,8 @@
 
   // ---------------------------------------------------------------- settings
   function openSettings() {
-    var p = prefs(), vo = voice(), NV = window.__KeepersVoice ? window.__KeepersVoice.NARRATORS : [];
+    var p = prefs(), vo = voice(), NV = window.__KeepersVoice ? window.__KeepersVoice.NARRATORS : [], how = window.__KeepersKeys ? window.__KeepersKeys.feel() : '';
+    if (how === 'tick' && p.feel !== 'off') p.feel = 'on';
     var body = h('div', 'kp-settings');
     var seg = function (key, opts) {
       return '<div class="kp-seg" data-k="' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + (p[key] === o[0] ? ' class="is-on"' : '') + '>' + esc(o[1]) + '</button>'; }).join('') + '</div>';
@@ -1472,7 +1477,8 @@
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
       '</div>' +
-      (window.__KeepersKeys && window.__KeepersKeys.feel() ? '<div class="kp-field"><span class="kp-micro">Key haptics</span>' + seg('feel', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
+      (how === 'buzz' ? '<div class="kp-field"><span class="kp-micro">Haptics</span>' + seg('feel', [['off', 'Off'], ['light', 'Light'], ['on', 'Medium'], ['strong', 'Strong']]) + '</div>' :
+        how ? '<div class="kp-field"><span class="kp-micro">Key haptics</span>' + seg('feel', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
       (fsCan() ? '<div class="kp-field"><span class="kp-micro">Full screen on a phone</span>' + seg('full', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
       '<div class="kp-field"><span class="kp-micro">The room, in a picture</span><div class="kp-seg" data-k="stage">' + [['normal', 'Show'], ['off', 'Hide']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + ((p.stage === 'off') === (o[0] === 'off') ? ' class="is-on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="kp-field"><span class="kp-micro">Compass, without the picture</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
@@ -1494,6 +1500,7 @@
       var sg = b.closest('.kp-seg');
       if (sg) {
         setPref(sg.getAttribute('data-k'), b.getAttribute('data-v'));
+        if (sg.getAttribute('data-k') === 'feel') vibrate(10);   // this is how much
         if (sg.getAttribute('data-k') === 'narrator' && VO && prefs().narr === 'on') VO.preview('The rain had only just begun, and the lamp in the window was still lit.');
         voPaint();
         if (sg.getAttribute('data-k') === 'full') { if (b.getAttribute('data-v') === 'off') { FS.mine = true; fsExit(); } else { FS.declined = false; fsAuto(); } }
@@ -3145,7 +3152,7 @@
       var on = builtIn(), ci = chatIn(), a = keyLine(ui.input, on), b = keyLine(ci, on), t = null, o = null;
       if (on && st.story) { t = a; o = { label: 'Go', enter: function () { sendForm(ui.form); } }; }
       else if (on && st.pane === 'chat' && ci) { t = b; o = { label: 'Send', autoCap: true, enter: function () { sendForm(ci.form); } }; }
-      if (t && !kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys, haptics: prefs().feel !== 'off', next: nextKeys });
+      if (t && !kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys, haptics: keyPulse(), next: nextKeys });
       if (kb.k) { kb.k.target(t, o); kb.k.show(!!t && !kb.tucked); }
       el.classList.toggle('has-kbd', !!t && !kb.tucked);
       paintLine();
@@ -4829,7 +4836,7 @@
         colors: function () { var pr = prefs(); return MANY ? SE.colors(story) : { A: pr.cA, B: pr.cB }; },
         faces: function () { return prefs().faces; },
         send: send,
-        sfx: function (n) { sfx(n); },
+        sfx: function (n) { sfx(n); }, haptic: function (ms) { vibrate(ms); },
         canAccuse: function () { var s = S(), acc = story.accuse; return !!(acc && !s.ended && !s.accuse[myVoice()] && (!acc.if || game.cond(pl, acc.if))); },
         onAccuse: function () { openAccuse(); },
         talkingTo: function () { return game.view(pl).talking || null; },
@@ -5422,7 +5429,7 @@
         el.classList.toggle('is-own', prefs().own === 'on');
         if (ui.pane && ui.pane._cur) { ui.pane._cur._sig = ''; renderPane(); }
         kb.pref = prefs().keys; kb.tucked = true; syncKeys();
-        if (kb.k) kb.k.haptics(prefs().feel !== 'off');
+        if (kb.k) kb.k.haptics(keyPulse());
         ui.compass._sig = null; renderCompass();
       },
       unpick: function () { return !!stage && !!stage.clear(); },

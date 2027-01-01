@@ -185,7 +185,7 @@ Common usage:
 | --- | --- |
 | `Cade.mkPanel(id, title, innerHTML)` | create/return a draggable, closeable floating panel; set `panel._onClose = fn` for cleanup. Calling again with the same `id` returns the existing panel. |
 | `Cade.showToast(msg, type, ms)` | toast; `type` ∈ `'info'`/`'success'`/`'error'` |
-| `Cade.haptic(ms)` | vibrate (no-op where unsupported) |
+| `Cade.haptic(ms, more?)` | vibrate (no-op where unsupported), `more` ms longer than asked for (14), 20 at least: shorter isn't felt on many phones |
 | `Cade.escapeHtml(s)` | HTML-escape a string |
 | `Cade.closeAllMenus()` | close open header menus / workspace dropdown |
 

@@ -123,6 +123,15 @@ test('the game is as tall as the window, never taller', function () {
   assert.deepStrictEqual(at({ ih: 815, vh: 815, tall: 0 }), all);
 });
 
+test('how a key can be felt: a pulse on Android, a switch on an iPhone, nothing without a touch screen', function () {
+  var is = function (nav, sw) { var I = function () {}; if (sw) I.prototype['switch'] = false; return K.feel({ navigator: nav, HTMLInputElement: I }); }, v = function () {};
+  assert.strictEqual(is({ vibrate: v, maxTouchPoints: 5 }), 'buzz');
+  assert.strictEqual(is({ maxTouchPoints: 5 }, true), 'tick');
+  assert.strictEqual(is({ maxTouchPoints: 5 }), '');
+  assert.strictEqual(is({ vibrate: v, maxTouchPoints: 0 }), '');
+  assert.strictEqual(is({ maxTouchPoints: 0 }, true), '');
+});
+
 test('mount needs a DOM', function () {
   assert.throws(function () { K.mount({}, {}); });
 });

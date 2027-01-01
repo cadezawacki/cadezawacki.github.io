@@ -1096,7 +1096,7 @@
           P.lifted = true;
           V.cards[P.id].el.classList.add('is-lift');
           setTf(P.id);
-          if (navigator.vibrate) { try { navigator.vibrate(8); } catch (x) { /* ignore */ } }
+          if (host.haptic) host.haptic(8);
         }, HOLD_MS);
       } else if (id && e.pointerType === 'mouse') {
         // a mouse held still on a card shows its handles

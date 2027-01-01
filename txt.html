@@ -4390,7 +4390,7 @@ window.Cade = (function () {
     minimizePanel(p) { if (window.__cadePanelMin) window.__cadePanelMin.minimize(p); },
     restorePanel(p) { if (window.__cadePanelMin) window.__cadePanelMin.restore(p); },
     showToast() { return window.showToast.apply(null, arguments); },
-    haptic(ms) { return window.haptic ? window.haptic(ms) : undefined; },
+    haptic(ms, more) { return window.haptic ? window.haptic(ms, more) : undefined; },
     escapeHtml(s) { return window.escapeHtml(s); },
     closeAllMenus() { return window.closeAllMenus && window.closeAllMenus(); },
     // ---- per-module assets (resolve against the module's own folder) ----
@@ -14198,7 +14198,7 @@ function _rowDrag(o) {
     s.ghost = g;
     s.row.classList.add('row-drag-src');
     document.body.classList.add('row-dragging');
-    try { if (navigator.vibrate) navigator.vibrate(12); } catch {}
+    try { haptic(12); } catch {}
     drag(s.lx, s.ly);
   }
   function drag(x, y) {
@@ -28544,7 +28544,21 @@ setTimeout(() => { try { scheduleImageMigration(); } catch {} }, 2500);
 // ============================================
 // MOBILE ENHANCEMENTS: haptics, install prompt (Round 2)
 // ============================================
-window.haptic = function(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch {} };
+// A pulse, on a phone that has them (Android; Safari has no such call). A motor needs a moment to get going, and the 5 to 12 ms
+// that widgets ask for are over on many phones before anything can be felt. Android's own pulse for a touched key is 20 ms, and
+// its "very short but reliable" one 40 (config_virtualKeyVibePattern and config_keyboardTapVibePattern, in its config.xml).
+// more: how much longer than asked for. The ticks of a dial stay apart, rather than run together into one long buzz.
+window.haptic = (() => {
+  let next = 0;
+  return (ms, more = 14) => {
+    if (typeof navigator.vibrate !== 'function') return false;
+    const felt = v => Math.max(20, Math.round(v + more)), list = Array.isArray(ms), now = Date.now();
+    if (ms <= 6 && now < next) return true;
+    const n = list ? ms.map((v, i) => i % 2 ? v : felt(v)) : felt(ms || 12);
+    next = now + (list ? 0 : n + 30);
+    try { return navigator.vibrate(n); } catch { return false; }
+  };
+})();
 
 // (Swipe-between-rooms (#77) used to live here. Removed with the rendered
 // markdown tables (#83): their horizontal scroll gesture kept triggering the

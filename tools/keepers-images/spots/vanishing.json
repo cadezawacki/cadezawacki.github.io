@@ -876,9 +876,9 @@
   "like": "stage",
   "things": {
    "cabinet": [
-    36,
+    34.5,
     20,
-    29.5,
+    31.5,
     53
    ]
   }
@@ -891,6 +891,63 @@
     11,
     54,
     42
+   ]
+  }
+ },
+ "foyer-late": {
+  "like": "foyer",
+  "things": {
+   "w_foyer_cape": [
+    79,
+    52,
+    9.5,
+    29
+   ]
+  }
+ },
+ "dock-open": {
+  "like": "dock",
+  "things": {
+   "hamper": [
+    9.5,
+    39,
+    32,
+    55
+   ],
+   "w_dock_moon_garden": [
+    12,
+    8,
+    12.5,
+    31
+   ],
+   "w_dock_two_woods": [
+    24.5,
+    18,
+    5.5,
+    21
+   ],
+   "w_dock_palace": [
+    32.5,
+    22,
+    6.5,
+    38
+   ]
+  }
+ },
+ "dressing_room-open": {
+  "like": "dressing_room",
+  "things": {
+   "trunk": [
+    70,
+    44,
+    30,
+    50
+   ],
+   "w_dressing_room_court_window": [
+    83,
+    0,
+    17,
+    44
    ]
   }
  }
