@@ -1371,6 +1371,8 @@
       var norm = function (x) { return String(x).toLowerCase().replace(/[^a-z0-9.-]/g, ''); };
       return arr(spec.answer).some(function (r) { return spec.type === 'number' ? +r === +a && String(a) !== '' : norm(r) === norm(a); });
     }
+    // how many figures there is room for: what `max` (the largest number that makes sense) takes, and never fewer than the answer
+    function answerMost(spec) { return Math.max.apply(null, [String(spec.max || 999).length + (spec.dot ? 2 : 0)].concat(arr(spec.answer).map(function (a) { return String(a).replace(/\D/g, '').length; }))); }
     Mini.add('answer', function (ctx, spec) {
       var type = spec.type || (spec.options ? 'choice' : spec.spots ? 'spot' : typeof spec.answer === 'number' ? 'number' : 'word');
       var wrap = ctx.body.appendChild(h('div', 'kpm-ans is-' + type)), svg = null, val = type === 'number' || type === 'word' ? '' : null, tried = {};
@@ -1393,7 +1395,7 @@
         ('1234567890'.split('').concat(spec.dot ? ['.'] : [], spec.neg ? ['−'] : [], ['⌫'])).forEach(function (k) { ctx.btn(k, function () { type_(k); }, 'kpm-ans-k', pad).setAttribute('aria-label', k === '⌫' ? 'Rub out' : k); });
       }
       function type_(k) {
-        var most = String(spec.max || 999).length + (spec.dot ? 2 : 0);
+        var most = answerMost(spec);
         if (type === 'number') {
           if (k === '⌫') val = val.slice(0, -1);
           else if (k === '−') val = val.charAt(0) === '-' ? val.slice(1) : '-' + val;
@@ -1448,7 +1450,7 @@
         reveal: function () { val = String(arr(spec.answer)[0]); if (type === 'number' || type === 'word') used = []; show(); },
         _t: { set: function (v) { val = v; show(); }, check: function () { check.click(); } }
       };
-    }, { answerRight: answerRight });
+    }, { answerRight: answerRight, answerMost: answerMost });
 
     /* ---------------------------------------------------------------- */
     /* matches: matchsticks                                              */

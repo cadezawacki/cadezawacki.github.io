@@ -24,19 +24,22 @@ const every = fs.readdirSync(dir).map(f => (/^keepers-story(?:-(\w+))?\.js$/.exe
 const named = args.filter(a => !/=|^(tap|mouse)$/.test(a)), stories = named.length ? named : every;
 const riddles = require(path.join(dir, 'keepers-riddles.js'));
 
+// a word that the players choose themselves, and that is asked for later
+const WORD = 'marigold', kept = s => s.kept ? JSON.parse(JSON.stringify(s).split('{kept:word}').join(WORD)) : s;
 // what there is to solve: { story, id, spec, at: where the page finds it }
 function list(story) {
-  const out = [], P = require(path.join(dir, storyFile(story))).puzzles || {};
+  const out = [], S = require(path.join(dir, storyFile(story))), P = S.puzzles || {};
   for (const id in P) {
     const z = P[id];
     if (z.spec) out.push({ id, spec: z.spec, at: ['puzzle', id] });
     (z.specs || []).forEach((x, i) => { if (x.spec) out.push({ id: id + '.' + i, spec: x.spec, at: ['puzzle', id, i] }); });
   }
   (riddles.of(story) || []).forEach((r, i) => out.push({ id: '? ' + r.id, spec: r.spec, at: ['riddle', i] }));
-  return out.map(x => Object.assign({ story }, x)).filter(x => !only.length || only.some(o => x.id === o || x.id.startsWith(o + '.') || x.id === '? ' + o));
+  (S.riddles || []).forEach((r, i) => out.push({ id: '? ' + r.id, spec: r.spec, at: ['own', i] }));
+  return out.map(x => Object.assign({ story }, x, { spec: kept(x.spec) })).filter(x => !only.length || only.some(o => x.id === o || x.id.startsWith(o + '.') || x.id === '? ' + o));
 }
-// some can't be finished as they stand, and say so: a picture with a piece missing, a clock to be set to any hour
-const waits = s => s.kind === 'jigsaw' && s.missing != null && !s.havePiece ? /One piece is missing/ : s.kind === 'clock' && s.answer == null ? /^/ : null;
+// some can't be finished as they stand, and say so: a picture with a piece missing, a clock to be set to any hour, any word one likes
+const waits = s => s.kind === 'jigsaw' && s.missing != null && !s.havePiece ? /One piece is missing/ : (s.kind === 'clock' || s.kind === 'keys') && s.answer == null ? /^/ : null;
 
 async function solveAll(browser, jobs, tell) {
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, reducedMotion: 'no-preference' });
@@ -58,15 +61,15 @@ async function solveAll(browser, jobs, tell) {
       loaded[j.story] = true;
     }
     const t0 = Date.now(), notes = [];
-    await page.evaluate(([story, at]) => {
+    await page.evaluate(([story, at, word]) => {
       if (window.ctl) window.ctl.destroy();
-      const el = document.getElementById('x'), z = at[0] === 'riddle' ? window.__KeepersRiddles.of(story)[at[1]] : window.__KeepersStories[story].puzzles[at[1]];
+      const el = document.getElementById('x'), own = window.__KeepersStories[story], z = at[0] === 'riddle' ? window.__KeepersRiddles.of(story)[at[1]] : at[0] === 'own' ? own.riddles[at[1]] : own.puzzles[at[1]];
       el.innerHTML = ''; el.closest('.kp-sheet-body').scrollTop = 0; window.told = 0; window.missed = 0;
-      const Mini = window.__KeepersMini, spec = at.length > 2 ? z.specs[at[2]].spec : z.spec;
+      const Mini = window.__KeepersMini; let spec = at.length > 2 ? z.specs[at[2]].spec : z.spec; if (spec.kept) spec = JSON.parse(JSON.stringify(spec).split('{kept:word}').join(word));
       window.ctl = Mini.open(el, spec.layout ? Object.assign({}, Mini.layouts[spec.layout], spec, { layout: undefined }) : spec, {   // (as keepers.js does)
         solved() { window.told++; }, wrong() { window.missed++; }, change() {}, sfx() {}, note() {}, tune() {}, haptic() {}, soundOn() { return false; }
       });
-    }, [j.story, j.at]);
+    }, [j.story, j.at, WORD]);
     await page.waitForTimeout(120);
     // does anything stick out of the sheet? (not a crate that has left its box: it's out of sight; nor what scrolls sideways by itself)
     const wide = () => page.evaluate(() => {

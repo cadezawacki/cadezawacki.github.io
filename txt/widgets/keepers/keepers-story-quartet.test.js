@@ -22,7 +22,7 @@ ok(STORY.id === 'quartet' && STORY.players === 4 && E.lanes(STORY).join('') === 
 var rooms = Object.keys(STORY.rooms), npcs = Object.keys(STORY.npcs), puzzles = Object.keys(STORY.puzzles), clues = Object.keys(STORY.clues), items = Object.keys(STORY.items);
 ALL.forEach(function (x) {
   var z = STORY.seats[x];
-  ok(z && z.name && z.role && z.line && z.short && z.place && z.icon && z.joins && z.nouns, 'seat ' + x + ' is filled in');
+  ok(z && z.name && z.role && z.line && z.short && !z.place && z.icon && z.joins && z.nouns, 'seat ' + x + ' is filled in');
   ok(STORY.rooms[STORY.start[x]], 'seat ' + x + ' starts somewhere');
 });
 ok(rooms.length === 19, 'nineteen rooms');

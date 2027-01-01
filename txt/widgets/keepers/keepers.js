@@ -4962,8 +4962,8 @@
       };
       var ctl;
       try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return; }
-      var tl = hostEl.querySelector('.kpm-title'), bare = function (x) { return String(x || '').toLowerCase().replace(/^the |[^a-z0-9]+/g, ''); };
-      if (tl && bare(tl.textContent) === bare(pz.title)) tl.hidden = true;   // the sheet has said it
+      var tl = hostEl.querySelector('.kpm-title'), bare = function (x) { return String(x || '').toLowerCase().replace(/^(the |[ivx]+\. )|[^a-z0-9]+/g, ''); };
+      if (tl && bare(pz.title).indexOf(bare(tl.textContent)) === 0) tl.hidden = true;   // the sheet has said it
       st.pz = { pid: pid, ctl: ctl, ta: ta, out: out, hints: notes.querySelector('.kp-pz-hints'), layer: layer };
       if (S().solved[pid]) ctl.markSolved();
       pzHints();

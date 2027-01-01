@@ -19,7 +19,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2);
-const STORIES = ['knell'].filter((s, i, all) => !args.some(a => all.includes(a)) || args.includes(s)), PARTS = ['night', 'lone'].filter((p, i, all) => !args.some(a => all.includes(a)) || args.includes(p));
+const STORIES = ['knell', 'quartet'].filter((s, i, all) => !args.some(a => all.includes(a)) || args.includes(s)), PARTS = ['night', 'lone'].filter((p, i, all) => !args.some(a => all.includes(a)) || args.includes(p));
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -48,17 +48,21 @@ async function phone(context, id) {
   // what is in the puzzle's sheet, by what it says or is called
   const at = (sel, text) => page.evaluate(([s, t]) => {
     const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length && (t == null || x.textContent.trim().startsWith(t))); if (!e) return null;
-    e.scrollIntoView({ block: 'nearest' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2];
+    const mid = () => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    e.scrollIntoView({ block: 'nearest' });
+    const u = document.elementFromPoint(...mid()); if (!u || !(e === u || e.contains(u) || u.contains(e))) e.scrollIntoView({ block: 'center' });   // behind the row of buttons at the foot
+    return mid();
   }, [sel, text]);
   const press = async (sel, text) => { const p = await at(sel, text); assert.ok(p, 'not there: ' + sel + (text ? ' “' + text + '”' : '')); await tap(p); await page.waitForTimeout(30); };
-  const drag = async (a, b) => { await T('touchStart', [a]); for (let i = 1; i <= 5; i++) await T('touchMove', [[a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5]]); await T('touchEnd', []); await page.waitForTimeout(30); };
+  // (the finger rests before it lifts: after a flick, Chromium takes the next tap for the one that stops the fling)
+  const drag = async (a, b) => { await T('touchStart', [a]); for (let i = 1; i <= 5; i++) await T('touchMove', [[a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5]]); await page.waitForTimeout(120); await T('touchMove', [b]); await T('touchEnd', []); await page.waitForTimeout(30); };
   const closeUp = () => page.evaluate(() => { const s = __cadeKeepers._sheet(); if (s) __cadeKeepers._closeSheet(s); });
   return { page, errors, at, press, drag, closeUp, count: () => page.evaluate(() => __cadeKeepers._current()._game.events.length) };
 }
 
 // The ways a hand does a puzzle: what it is, as the page has it, comes along.
 const HANDS = {
-  async sequence(p, s) { for (const k of s.answer) await p.press('.kpm button', s.pads.find(x => x.id === k).label); await p.press('.kpm button', s.checkLabel); },
+  async sequence(p, s) { for (const k of s.answer) await p.press('.kpm-pad[data-id="' + k + '"]'); if (s.check === 'end') await p.press('.kpm button', s.checkLabel); },
   async keys(p, s) { for (const c of [].concat(s.answer)[0].toUpperCase()) await p.press('.kpm-ky-k', c); await p.press('.kpm button', s.checkLabel); },
   async walk(p, s, how) { for (const k of how.slice(1)) await p.press('.kpm-wk-c[data-k="' + k + '"]'); },
   async blocks(p, s, how) {
@@ -66,11 +70,46 @@ const HANDS = {
       const a = await p.at('.kpm-bl-p[data-i="' + i + '"]'), u = await p.page.evaluate(() => document.querySelector('.kpm-bl-in').getBoundingClientRect().width) / s.rows[0].length;
       await p.drag(a, [a[0] + dx * u, a[1] + dy * u]); await p.page.waitForTimeout(130);
     }
+  },
+  async answer(p, s) {
+    if (s.type === 'number') for (const c of String(s.answer)) await p.press('.kpm-ans-k', c);
+    else await p.press(s.type === 'spot' ? '.kpm-ans-spot[data-s="' + s.answer + '"]' : '.kpm-ans-b[data-o="' + s.answer + '"]');
+    await p.press('.kpm button', s.checkLabel || 'That’s my answer');
+  },
+  async match(p, s) { for (const l of Object.keys(s.answer)) { await p.press('.kpm-mcard[data-side="l"][data-id="' + l + '"]'); await p.press('.kpm-mcard[data-side="r"][data-id="' + s.answer[l] + '"]'); } await p.press('.kpm button', 'Check'); },
+  async deduce(p, s) { for (const b of Object.keys(s.blanks)) { await p.press('.kpm-ded-gap[data-b="' + b + '"]'); await p.press('.kpm-ded-chip[data-w="' + s.blanks[b].a + '"]'); } },
+  async pick(p, s) { for (const id of s.answer) await p.press('.kpm-pcard[data-id="' + id + '"]'); await p.press('.kpm button', 'Check'); },
+  async order(p, s) {   // a tap on two of them changes them over
+    for (let i = 0; i < s.answer.length; i++) {
+      const now = (await p.page.evaluate(() => [...document.querySelectorAll('.kpm-orow')].map(r => r.getAttribute('data-id'))))[i]; if (now === String(s.answer[i])) continue;
+      for (const id of [now, s.answer[i]]) await p.press('.kpm-orow[data-id="' + id + '"] .kpm-otxt');
+    }
+    await p.press('.kpm button', 'Check');
+  },
+  async wave(p, s) {   // the sliders, as near as a finger gets in two goes
+    for (let go = 0; go < 2; go++) for (let i = 0; i < s.knobs.length; i++) {
+      const k = s.knobs[i], want = s.parts[k.part || 0][k.key], c = await p.at('.kpm-wave-knob:nth-child(' + (i + 1) + ') .kpm-range');
+      const r = await p.page.evaluate(n => { const e = document.querySelectorAll('.kpm-range')[n], b = e.getBoundingClientRect(); return { x: b.left, w: b.width, v: +e.value }; }, i), px = v => r.x + 11 + (v - k.min) / (k.max - k.min) * (r.w - 22);
+      await p.drag([px(r.v), c[1]], [px(want), c[1]]);
+    }
+  },
+  async lens(p, s) {   // a finger holds the glass from a little below
+    for (const f of s.finds) {
+      await p.at('.kpm-lens .kpm-svg');
+      const b = await p.page.evaluate(() => { const r = document.querySelector('.kpm-lens .kpm-svg').getBoundingClientRect(); return [r.left, r.top, r.width]; }), u = b[2] / s.w;
+      await p.drag([b[0] + b[2] / 2, b[1] + s.h * u / 2], [b[0] + f.x * u, b[1] + (f.y + (s.r || 44) * 0.55) * u]); await p.press('.kpm button', s.markText || 'Mark this spot');
+    }
+  },
+  async overlay(p, s) {
+    for (let r = s.start.r || 0; Math.abs(r) > 3; r += r > 0 ? -5 : 5) await p.press('.kpm button[aria-label="Turn it ' + (r > 0 ? 'left' : 'right') + '"]');
+    const c = await p.at('.kpm-over .kpm-svg'), u = await p.page.evaluate(() => document.querySelector('.kpm-over .kpm-svg').getBoundingClientRect().width) / s.w;
+    await p.drag(c, [c[0] - s.start.x * u, c[1] - s.start.y * u]);
   }
 };
 const openHand = (p, pid) => p.page.evaluate(x => {
-  const g = __cadeKeepers._current(); g._puzzle(x);
-  const pl = g._sess.role, s = g._game.puzzleSpec(pl, x), P = window.__KeepersMini && window.__KeepersMini._pure;
+  const g = __cadeKeepers._current(), pl = g._sess.role, can = g._game.story.puzzles[x].can; if (can && !g._game.cond(pl, can)) return null;   // not theirs to do: the story’s own test tries that too
+  g._puzzle(x);
+  const s = g._game.puzzleSpec(pl, x), P = window.__KeepersMini && window.__KeepersMini._pure;
   return { kind: s.kind, spec: JSON.parse(JSON.stringify(s)), how: !P ? null : s.kind === 'walk' ? P.walkSolve(s)[0] : s.kind === 'blocks' ? P.blocksSolve(s).path : null };
 }, pid);
 
@@ -105,7 +144,8 @@ const TESTS = {
     let done = await P.A.count(), by = {}, most = 0;
     for (let i = 0; i < script.length;) {
       const e = script[i], p = P[e.by], hand = e.type === 'solve' && !by[e.pid] ? await openHand(p, e.pid) : null;
-      if (hand && HANDS[hand.kind] && (by[hand.kind] = (by[hand.kind] || 0) + 1) <= 2) {
+      const sort = hand && hand.kind + (hand.spec.type || '');
+      if (hand && HANDS[hand.kind] && (by[sort] = (by[sort] || 0) + 1) <= 2) {
         await p.page.waitForSelector('.kpm'); await HANDS[hand.kind](p, hand.spec, hand.how);
         await p.page.waitForFunction(x => !!__cadeKeepers._current()._game.state.solved[x], e.pid).then(() => ok(true), () => ok(false, story + ': “' + hand.spec.title + '” can’t be done by hand'));
         await p.closeUp(); i++; done++; await step(done); continue;

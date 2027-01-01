@@ -755,7 +755,7 @@
     function lamp(x, y, s) {
       var q = function (n) { return r1(n * s); };
       return at(x, y, 1, halo(0, q(-84), q(60), '#ffcf7e', 0.06) + halo(0, q(-84), q(22), '#ffe0a0', 0.12) + E(0, 0, q(8), q(2), '#000', op(0.4)) + E(0, 0, q(5), q(1.6), '#2b2220') + R(q(-2.6), q(-4), q(5.2), q(4), '#2b2220') + L('M' + q(2.6) + ' ' + q(-2.4) + 'h' + q(3.4), '#5a4a40', Math.max(0.8, 1.4 * s)) +
-        R(q(-1.2), q(-80), q(2.4), q(77), '#2a2320') + R(q(-0.4), q(-80), q(0.8), q(77), '#7d6a58', op(0.7)) + R(q(-2.4), q(-82), q(4.8), q(2.6), '#4a3a30', 0.6) +
+        R(q(-1.2), q(-80), q(2.4), q(77), '#2a2320') + R(q(-0.4), q(-80), q(0.8), q(77), '#7d6a58', 0, op(0.7)) + R(q(-2.4), q(-82), q(4.8), q(2.6), '#4a3a30', 0.6) +
         P('M0 ' + q(-89.6) + 'C' + q(4.6) + ' ' + q(-88.6) + ' ' + q(5) + ' ' + q(-84) + ' ' + q(1.6) + ' ' + q(-82.6) + 'H' + q(-1.6) + 'C' + q(-5) + ' ' + q(-84) + ' ' + q(-4.6) + ' ' + q(-88.6) + ' 0 ' + q(-89.6) + 'Z', '#ffd06a', 'class="kps-fire"') +
         E(0, q(-84.6), q(2.2), q(2.2), '#fff8e0'));
     }
@@ -887,7 +887,7 @@
     // ================================================================ IN FRONT OF THE IRON
     // a strip of boards as wide as a bed: the footlights along the front, lighting the iron from underneath
     function ironFront(x0, x1, top, foot) {
-      var s = R(x0, top, x1 - x0, foot - top, '#4f4840') + R(x0, top, x1 - x0, foot - top, '#2a2420', op(0.35)), x, y;
+      var s = R(x0, top, x1 - x0, foot - top, '#4f4840') + R(x0, top, x1 - x0, foot - top, '#2a2420', 0, op(0.35)), x, y;
       for (y = top + 20; y < foot; y += 30) { s += R(x0, y, x1 - x0, 1.4, '#3a342e'); for (x = x0 + 4; x < x1; x += 9) s += C(x, y + 3, 0.8, '#6a6258'); }
       for (x = x0 + 40; x < x1; x += 60) s += R(x, top, 1.2, foot - top, '#3a342e', 0, op(0.7));
       return s + R(x0 + 8, top + 8, x1 - x0 - 16, foot - top - 14, 'none', 1, 'stroke="#c9b48a" stroke-width=".8" opacity=".35"');
@@ -1001,7 +1001,7 @@
         own(170, 26, 32, 20, { id: 'giltface', svg: cherub(186, 35, 0.6) }),
         art(chandelier(120, 34, 1.1)),
         // the office door, with the light behind its yellow glass
-        own(0, 52, 44, 98, { svg: R(2, 52, 42, 98, '#4a2e1c') + R(6, 58, 34, 50, '#e8b848') + R(6, 58, 34, 50, '#fff0a0', op(0.3)) + L('M6 74H40M6 92H40M23 58V108', '#8a5a24', 0.8, op(0.5)) + T(23, 86, 6, '#5a3410', 'OFFICE', 'font-weight="700"') + R(6, 112, 34, 34, '#3a2414', 1) + C(38, 116, 1.6, GOLD) + halo(23, 84, 40, '#ffd86a', 0.05) }),
+        own(0, 52, 44, 98, { svg: R(2, 52, 42, 98, '#4a2e1c') + R(6, 58, 34, 50, '#e8b848') + R(6, 58, 34, 50, '#fff0a0', 0, op(0.3)) + L('M6 74H40M6 92H40M23 58V108', '#8a5a24', 0.8, op(0.5)) + T(23, 86, 6, '#5a3410', 'OFFICE', 'font-weight="700"') + R(6, 112, 34, 34, '#3a2414', 1) + C(38, 116, 1.6, GOLD) + halo(23, 84, 40, '#ffd86a', 0.05) }),
         // the gallery stair, going up
         art(P('M322 150V20L360 0V150Z', '#1a1010') + each(9, function (i) { return L('M' + (324 + i * 2) + ' ' + (140 - i * 14) + 'H360', '#4a3024', 2); }) + L('M322 140L350 0', '#8a6a44', 1.4)),
         // over the rail with its red cloth; the front row; the dust sheets, folded, at the end of it
@@ -1027,7 +1027,7 @@
           // the front of the Marigold
           R(70, 0, 250, 172, '#2a2220') + each(14, function (i) { return L('M70 ' + (i * 12 + 4) + 'H320', '#221a18', 0.6); }) + T(195, 20, 11, '#c9a24e', 'THE MARIGOLD', 'font-weight="700" letter-spacing="2"') + bloom(108, 16, 7) + bloom(282, 16, 7) +
           // three pairs of glass doors, and the foyer lit behind them
-          R(120, 90, 150, 82, '#3a2a1c') + each(3, function (i) { var x = 124 + i * 49; return R(x, 94, 44, 78, '#e8b868') + R(x, 94, 44, 78, '#fff0b0', op(0.25)) + L('M' + (x + 22) + ' 94V172', '#3a2a1c', 2.2) + R(x + 2, 96, 18, 74, 'none', 0, 'stroke="#8a6a3a" stroke-width=".8"') + R(x + 24, 96, 18, 74, 'none', 0, 'stroke="#8a6a3a" stroke-width=".8"') + C(x + 19, 134, 1.1, '#5a3a1a') + C(x + 25, 134, 1.1, '#5a3a1a'); }) +
+          R(120, 90, 150, 82, '#3a2a1c') + each(3, function (i) { var x = 124 + i * 49; return R(x, 94, 44, 78, '#e8b868') + R(x, 94, 44, 78, '#fff0b0', 0, op(0.25)) + L('M' + (x + 22) + ' 94V172', '#3a2a1c', 2.2) + R(x + 2, 96, 18, 74, 'none', 0, 'stroke="#8a6a3a" stroke-width=".8"') + R(x + 24, 96, 18, 74, 'none', 0, 'stroke="#8a6a3a" stroke-width=".8"') + C(x + 19, 134, 1.1, '#5a3a1a') + C(x + 25, 134, 1.1, '#5a3a1a'); }) +
           P('M150 120h10v52h-10zM210 110h8v62h-8z', '#8a4a2a', op(0.35)) + P('M236 104l10 -6 10 6v68h-20z', '#c8482a', op(0.3)) +
           // the pillars
           R(92, 60, 18, 112, '#3a302c') + R(92, 60, 4, 112, '#4e4440') + R(280, 60, 18, 112, '#3a302c') + R(280, 60, 4, 112, '#4e4440') + R(88, 56, 26, 6, '#4a403a') + R(276, 56, 26, 6, '#4a403a') +
@@ -1040,8 +1040,8 @@
         art(R(38, 44, 4, 136, '#1a1a1a') + R(34, 176, 12, 6, '#1a1a1a') + L('M34 50h12', '#1a1a1a', 1.6) + P('M31 26L49 26L46 44H34Z', '#ffe6a8', op(0.9)) + P('M30 26L40 18L50 26Z', '#1a1a1a') + L('M34 26L35 44M46 26L45 44M40 26V44', '#2a2a2a', 0.8) + halo(40, 34, 40, '#ffd590', 0.09) + flame(40, 38, 1.4)),
         // the sidewalk and the street, running with water
         art(R(-360, 172, 1080, 28, '#1a1c22') + R(-360, 172, 1080, 2, '#3a3c44') + each(40, function (i) { var x = -10 + i * 10, y = 176 + (i % 3) * 7; return E(x, y, 4.6, 1.4, '#262830'); }) +
-          R(-360, 192, 1080, 2, '#4a4c54') + each(10, function (i) { return R(34 + (i % 3) * 3 - 3, 176 + i * 2.4, 6 + (i % 2) * 4, 1, '#ffd590', op(r1(0.5 - i * 0.04))); }) +
-          each(14, function (i) { return R(128 + (i * 37) % 136, 176 + (i % 5) * 4, 8 + (i % 3) * 5, 1, '#f0c070', op(r1(0.5 - (i % 5) * 0.08))); })),
+          R(-360, 192, 1080, 2, '#4a4c54') + each(10, function (i) { return R(34 + (i % 3) * 3 - 3, 176 + i * 2.4, 6 + (i % 2) * 4, 1, '#ffd590', 0, op(r1(0.5 - i * 0.04))); }) +
+          each(14, function (i) { return R(128 + (i * 37) % 136, 176 + (i % 5) * 4, 8 + (i % 3) * 5, 1, '#f0c070', 0, op(r1(0.5 - (i % 5) * 0.08))); })),
         own(124, 180, 38, 16, { id: 'fiddlecase', if: 'ch<4', svg: P('M126 193L130 184Q142 180 158 183L162 193Z', '#1c1410') + P('M129 191L132 185.5Q143 182 156 184.6L159 191Z', '#8a1f28') + E(148, 188, 2, 0.8, '#c8884a') + E(140, 189, 1.6, 0.7, '#b87a3a') + E(152, 189.6, 1.6, 0.7, '#c8884a') + E(144, 187, 1.4, 0.6, '#d8a060') + P('M130 184Q142 172 158 183L157 181Q142 170 131 182Z', '#2a1e16') }),
         // the railings, and the gate where the area steps go down
         own(300, 146, 60, 44, { id: 'areagate', svg: R(300, 178, 60, 14, '#05060a') + L('M306 180h50M310 186h44', '#3a3c44', 1.2) + each(8, function (i) { return L('M' + (302 + i * 8) + ' 148V178', i === 3 || i === 4 ? '#4a4a50' : '#2a2a30', 1.4) + P('M' + (300.6 + i * 8) + ' 149l1.4 -4 1.4 4z', '#2a2a30'); }) + L('M300 152H360M300 174H360', '#2a2a30', 1.4) + L('M325 150H341V176H325Z', '#5a5a60', 0.8) }),
@@ -1068,7 +1068,7 @@
         // the back of the gilt arch, close by
         own(262, 30, 90, 64, { id: 'giltface', svg: P('M236 124Q244 50 360 38V62Q272 70 264 124Z', '#7a5a26') + P('M240 124Q248 54 360 42V58Q268 66 260 124Z', GOLD) + L('M246 124Q254 60 360 48', GOLD2, 1.2, op(0.8)) + L('M256 124Q262 66 360 54', '#8a6a2e', 0.8) + each(9, function (i) { var t = i / 8, x = 250 + t * 100 - (1 - t) * t * 30, y = 122 - t * 68 + (1 - t) * t * -30; return C(x, y, 1.4, GOLD2); }) + cherub(318, 46, 1.5) }),
         // the wall, the gas bracket, and the top step with its hollow
-        art(P('M-360 -200H54L60 200H-360Z', '#2e221c') + R(-360, -200, 414, 400, '#3a2a20', op(0.4)) + L('M40 60h10', '#5a4a3a', 2) + P('M36 48h10l-2 12h-6z', '#ffe8b0', op(0.85)) + halo(41, 52, 30, '#ffcf7e', 0.1) + flame(41, 54, 1.2)),
+        art(P('M-360 -200H54L60 200H-360Z', '#2e221c') + R(-360, -200, 414, 400, '#3a2a20', 0, op(0.4)) + L('M40 60h10', '#5a4a3a', 2) + P('M36 48h10l-2 12h-6z', '#ffe8b0', op(0.85)) + halo(41, 52, 30, '#ffcf7e', 0.1) + flame(41, 54, 1.2)),
         // the benches, as steep as a ladder
         art(each(5, function (j) { var y = 132 + j * 15; return R(54, y, 320, 5, '#5a4030') + R(54, y + 5, 320, 10, '#24160f') + L('M54 ' + y + 'H374', '#7a5a40', 0.6) + E(120 + j * 40, y + 1.4, 10, 1, '#7a5a40', op(0.6)); })),
         own(14, 168, 50, 28, { id: 'topstep', svg: P('M0 170H60L64 198H0Z', '#6a6258') + P('M0 170H60V174H0Z', '#8a8276') + E(28, 176, 14, 2.6, '#4a443c') + E(28, 175.4, 11, 1.6, '#3a352e') + L('M0 184H62', '#4a443c', 0.6) }),
@@ -1131,7 +1131,7 @@
           R(40, 60, 40, 60, '#1a100c') + E(60, 110, 30, 6, '#ffcf80', op(0.2)) + each(5, function (j) { return L('M90 ' + (104 + j * 5) + 'Q200 ' + (110 + j * 5) + ' 340 ' + (100 + j * 5), '#2e0e12', 2.4, op(0.8)); }) + chandelier(170, 20, 0.6)),
         // the other box, straight across
         art(R(244, 50, 60, 48, '#160709') + P('M244 50h14q-5 20 -2 48h-12z', PLUSH) + P('M304 50h-14q5 20 2 48h12z', PLUSH, op(0.5)) + P('M240 98h68l-2 8h-64z', GOLD, op(0.7)) + R(240, 44, 68, 6, '#2a1c12')),
-        art(P('M262 98V82q6 -8 12 0V98Z', '#0c0608') + R(265, 84, 6, 10, '#d8d0c0', op(0.5)), 'ch>=2 ch<4'),
+        art(P('M262 98V82q6 -8 12 0V98Z', '#0c0608') + R(265, 84, 6, 10, '#d8d0c0', 0, op(0.5)), 'ch>=2 ch<4'),
         own(246, 52, 56, 46, { id: 'farbox', if: 'ch=2', svg: halo(282, 88, 8, '#ff7040', 0.18) + C(282, 88, 1.4, '#ff5a2a') + C(282, 88, 0.6, '#ffd0a0') }),
         // the curtains, and the ledge
         art(P('M24 -10H70Q56 50 64 90Q52 116 46 130H24Z', PLUSH) + P('M346 -10H310Q322 50 314 90Q326 116 332 130H346Z', PLUSH) + P('M20 -10H350V10Q185 22 20 10Z', PLUSH) + L('M20 10Q185 22 350 10', GOLD, 1.2, op(0.7)) +

@@ -37,13 +37,13 @@
     kicker: 'Four chairs, and nobody in the seats',
     blurb: 'A Sunday night in a shut theater. Four strangers have been hired to play a famous quartet, once, to nobody. It stops in the dark before the end. It always has.',
     seats: {
-      A: { name: 'First Violin', role: 'The first violin', line: 'You go first. It’s mostly a matter of breathing in.', short: 'Violin I', place: 'The front of the house', joins: '{me} has come in at the front, shaking out an umbrella.', nouns: 'first violin, violin one, first, leader', the: 'the first violin',
+      A: { name: 'First Violin', role: 'The first violin', line: 'You go first. It’s mostly a matter of breathing in.', short: 'Violin I', joins: '{me} has come in at the front, shaking out an umbrella.', nouns: 'first violin, violin one, first, leader', the: 'the first violin',
         icon: BODY + '<path d="M12 10.5v7"/>' },
-      B: { name: 'Second Violin', role: 'The second violin', line: 'You come in after. Nobody notices until you don’t.', short: 'Violin II', place: 'Upstairs', joins: '{me} has come down from the gallery, out of breath.', nouns: 'second violin, violin two, second', the: 'the second violin',
+      B: { name: 'Second Violin', role: 'The second violin', line: 'You come in after. Nobody notices until you don’t.', short: 'Violin II', joins: '{me} has come down from the gallery, out of breath.', nouns: 'second violin, violin two, second', the: 'the second violin',
         icon: BODY + '<path d="M10.5 10.5v7M13.5 10.5v7"/>' },
-      C: { name: 'Viola', role: 'The viola', line: 'You’re the middle. You’ve heard all the jokes.', short: 'Viola', place: 'Below stairs', joins: '{me} has come in by the area steps, with a wet hat.', nouns: 'viola, viola player, violist, third', the: 'the viola',
+      C: { name: 'Viola', role: 'The viola', line: 'You’re the middle. You’ve heard all the jokes.', short: 'Viola', joins: '{me} has come in by the area steps, with a wet hat.', nouns: 'viola, viola player, violist, third', the: 'the viola',
         icon: BODY + '<path d="M9.6 10.8v6.4M12 10.8v6.4M14.4 10.8v6.4"/>' },
-      D: { name: 'Cello', role: 'The cello', line: 'You’re underneath, holding it up.', short: 'Cello', place: 'Behind the scenes', joins: '{me} has come in at the stage door, with a cello.', nouns: 'cello, cellist, bass, fourth', the: 'the cello',
+      D: { name: 'Cello', role: 'The cello', line: 'You’re underneath, holding it up.', short: 'Cello', joins: '{me} has come in at the stage door, with a cello.', nouns: 'cello, cellist, bass, fourth', the: 'the cello',
         icon: BODY + '<path d="M12 21v1.8"/><path d="M8.8 14h6.4M8.8 16h6.4M10 11h4M9.8 18h4.4"/>' }
     },
     start: { A: 'foyer', B: 'circle', C: 'band_room', D: 'stage_door' },
@@ -1620,7 +1620,7 @@
         finds: [{ id: 'label', x: 92, y: 118, r: 30, label: 'The label.', say: '“Marigold Th. Va.” He’s had it mended so often that there’s more glue in it than wood.' }, { id: 'spider', x: 180, y: 160, r: 17, label: 'A spider.', say: 'She’s been dead for years. She’d picked a quiet instrument.' }, { id: 'letter', x: 290, y: 70, r: 26, label: 'A letter.', say: 'It’s sealed. He’s used a marigold, pressed flat, in place of a wafer. It’s never been opened.' }] },
       hints: ['There’s a label, as there always is. One of the others used to be alive.', 'There’s something small on the floor of it, near the post; and something white, up at the top, on the right.', 'The label, on the left. The spider, in front of the post, low down. And the letter, top right.'],
       solve: { do: 'give:bloom clue:c_bloom', say: 'It takes you three tries, with the blunt end of a pencil.\nIt’s a letter. It’s addressed to *Miss A. Cade, by hand*; and it was never in her hand, because the flower that’s holding it shut has never been broken. It comes apart now by itself, in petals.\nIt’s what your chair did. *Read* it, and then tell the viola.' } },
-    lens_c: { title: 'Inside the first violin', can: 'isC', worth: 15, spec: { kind: 'lens', title: 'Inside the first violin', w: 340, h: 220, look: 'lamp', r: 46, zoom: 1.25, at: [60, 180], svg: insideSvg('c', false), under: insideSvg('c', true), prompt: 'You tip it up to the candle, and put your eye to one of the f-holes. First violins are always so *clean*. Find three things that aren’t violin.', startText: 'Move the light about.', markText: 'What’s that?', missText: 'Only wood, and varnish.', doneText: 'That’s three',
+    lens_c: { title: 'Inside the first violin', can: 'isC', worth: 15, spec: { kind: 'lens', title: 'Inside the first violin', w: 340, h: 220, look: 'lamp', r: 46, zoom: 1.25, at: [60, 180], svg: insideSvg('c', false), under: insideSvg('c', true), prompt: 'You tip it up to the candle, and put your eye to one of the f-holes. First violins are always so clean. Find three things that aren’t violin.', startText: 'Move the light about.', markText: 'What’s that?', missText: 'Only wood, and varnish.', doneText: 'That’s three',
         finds: [{ id: 'label', x: 92, y: 122, r: 26, label: 'The label.', say: '“Marigold Th. 1st desk.” He left it here, the same night. He’s never come back for it.' }, { id: 'mouse', x: 182, y: 162, r: 17, label: 'A mouse.', say: 'It’s what the makers call it: dust, and rosin, and a bit of somebody’s beard, rolled up in a ball.' }, { id: 'roll', x: 146, y: 92, r: 22, label: 'A roll of paper.', say: 'Good crisp paper, rolled up as thin as a cigarette, with a dab of red wax on it. Nobody’s ever unrolled it.' }] },
       hints: ['There’s a label, as there always is. One of the others is only fluff.', 'There’s something small on the floor of it, near the post. And have another look at the top of the label: there’s something lying across it.', 'The label, on the left. The roll, just over its right-hand corner. And the fluff, in front of the post.'],
       solve: { do: 'give:fivers clue:c_fivers', say: 'You get it out with a bow hair, and a good deal of language.\nThey’re five-pound notes, the big white ones. There are four of them, and a slip of paper. Nobody’s ever so much as put a thumb on them.\nIt’s what your chair did. *Read* the slip, and then tell the first violin.' } },
@@ -2285,7 +2285,7 @@
     }
     var BAG = '<path d="M8.200 6.500C4 10.500 2.600 15 4 19.200c1 2.800 15 2.800 16 0 1.400-4.200 0-8.700-4.200-12.700z" fill="#c9b184" stroke="#6b5533" stroke-width="1.400" stroke-linejoin="round"/><path d="M8.200 6.500C9 4.800 8.400 3.400 7.600 2.200h8.800c-.8 1.200-1.400 2.600-.6 4.300z" fill="#dcc79c" stroke="#6b5533" stroke-width="1.400" stroke-linejoin="round"/><path d="M7.800 6.600h8.400" stroke="#8a3f35" stroke-width="1.800" stroke-linecap="round"/>';
     return [
-      { id: 'qt_keys', by: 'plum', title: 'Ten keys, ten doors', worth: 20,
+      { id: 'qt_keys', by: 'plum', if: '!gathered', title: 'Ten keys, ten doors', worth: 20,
         ask: 'I had the labels off ’em to clean, duck. Ten keys; and ten doors. And did I write it down? I write everything down. I did not write that down.',
         spec: { kind: 'answer', type: 'number', answer: 45, max: 999, unit: 'tries', ask: 'If his luck’s as bad as it can be, how many times does he have to put a key in a lock before he knows which is which?',
           prompt: 'Ten keys, ten doors, and every key opens one of them. He only wants to know which is which; he needn’t open a door that he’s already sure of.',
@@ -2294,7 +2294,7 @@
         done: 'Forty-five. And I did it in three. It’s the smell, duck: you can *smell* a coal-hole.',
         why: 'The worst that the first door can do to him is nine tries; the second, eight; and so on, down to one. That’s forty-five. The last key never has to be tried.' },
 
-      { id: 'qt_knot', by: 'ignatius', title: 'Which one’s the knot?', worth: 30,
+      { id: 'qt_knot', by: 'ignatius', if: '!gathered', title: 'Which one’s the knot?', worth: 30,
         ask: 'That’s the first thing I was taught. He threw four ropes down on the floor, and said, “One of those is going to have your fingers, boy.” Three of them come out straight when you pull. And one of them doesn’t.',
         spec: { kind: 'answer', type: 'choice', answer: 'c', cols: 2, ask: 'Somebody takes hold of both ends, and pulls. Which of them ties itself in a knot?',
           prompt: 'Look hard at every crossing, and at which part of the rope is on top.',
@@ -2311,7 +2311,7 @@
         done: 'You put a cross on it, with the chalk. Underneath the card there’s another card: “THEN DON’T STAND UNDER IT.”',
         why: 'Every weighing can come out in three ways: left, right, or level. Three of them make twenty-seven; and there are only twenty-four things that could be the matter: twelve bags, each of them heavy or light.' },
 
-      { id: 'qt_hands', by: 'dovey', if: 'asked_second', title: 'Sixty-six handshakes', worth: 25,
+      { id: 'qt_hands', by: 'dovey', if: 'asked_second !gathered', title: 'Sixty-six handshakes', worth: 25,
         ask: 'On the last night of the season everybody shakes hands with everybody else. Just the once. I get a little anxious, so I counted. There were sixty-six.',
         spec: { kind: 'answer', type: 'number', answer: 12, max: 999, unit: 'people', ask: 'How many of them were there?',
           prompt: 'Everybody shook hands with everybody else, once. There were sixty-six handshakes, all told.',
@@ -2320,7 +2320,7 @@
         done: 'Twelve. That’s right. There ought to have been thirteen; but Mr. Siddons was in his cage.',
         why: 'Each of the twelve shakes eleven hands. That’s a hundred and thirty-two; but every handshake has been counted twice, once from either end. Sixty-six.' },
 
-      { id: 'qt_sisters', by: 'felix', title: 'As many sisters', worth: 20,
+      { id: 'qt_sisters', by: 'felix', if: '!gathered', title: 'As many sisters', worth: 20,
         ask: 'I’ll give you one for a penny. I’ve got as many sisters as I have brothers. And my sister Nell’s got twice as many brothers as she has sisters. Mother used to count us at the door.',
         spec: { kind: 'answer', type: 'number', answer: 7, max: 99, unit: 'children', ask: 'How many of them were there, all together?',
           prompt: 'He has as many sisters as brothers. She has twice as many brothers as sisters.',
@@ -2329,7 +2329,7 @@
         done: 'Seven! Four of us, and three of them; and one tin bath.',
         why: 'Four boys and three girls. He has three brothers and three sisters. Nell has four brothers and two sisters.' },
 
-      { id: 'qt_bow', by: 'felix', if: 'solved:tune', title: 'A fiddle in one bow', worth: 25,
+      { id: 'qt_bow', by: 'felix', if: 'solved:tune !gathered', title: 'A fiddle in one bow', worth: 25,
         ask: 'It’s wet enough to draw on the sidewalk. Look. That’s a fiddle, and I did it in one bow. I never lifted my finger; and I never went over the same bit twice.',
         spec: { kind: 'trace', w: 340, h: 268, pts: [[170, 16, 'the scroll'], [170, 84], [132, 150], [208, 150], [170, 252, 'the button']], lines: [[0, 1], [1, 2, 46], [1, 3, -46], [2, 3, 15], [2, 3, -15], [2, 4, 58], [3, 4, -58]],
           svg: '<rect width="340" height="268" rx="10" fill="#59636a"/><path d="M0 64h340M0 138h340M0 206h340M84 0v64M232 0v64M150 206v62M40 64v74M296 64v74M96 138v68M262 138v68" stroke="#4b545a" stroke-width="2"/><g stroke="#7e8a91" stroke-width="1.400" opacity=".55" stroke-linecap="round"><path d="M28 24l-4 12M66 44l-4 12M300 30l-4 12M270 48l-4 12M24 166l-4 12M58 226l-4 12M314 180l-4 12M284 232l-4 12M118 226l-3 9M226 236l-3 9"/></g>',
@@ -2338,19 +2338,19 @@
         done: 'There you are. And now it’s raining on it. That’s the music business.',
         why: 'One line meets at the scroll, and three at the top of the body. At every other point there’s an even number. So you can only begin at the one, and end at the other.' },
 
-      { id: 'qt_row', by: 'barnaby', title: 'Nobody sits next to anybody', worth: 30,
+      { id: 'qt_row', by: 'barnaby', if: '!gathered', title: 'Nobody sits next to anybody', worth: 30,
         ask: 'Here’s what I lie awake with. A row of twenty-five. The public comes in, one at a time; and it will *not* sit next to itself. It’ll go anywhere sooner. So I ask myself: what’s the smallest house that looks full?',
         spec: { kind: 'answer', type: 'number', answer: 9, max: 99, unit: 'people', ask: 'What’s the fewest who could be sitting in that row, so that the next one in has to sit down beside somebody?',
           prompt: 'One row, twenty-five seats, all in a line. The next person won’t sit beside anybody if there’s any way around it.',
-          near: { '13': 'That’s every other seat. They’d do. But he could manage it with fewer.', '12': 'It can be done with fewer than that.', '8': 'Eight can only spoil twenty-four seats. There’d be one left.', '25': 'That’s full. He only wants it to *look* full.', '24': 'He’d like that very much. But he wants the fewest.' } },
+          near: { '13': 'That’s every other seat. They’d do. But he could manage it with fewer.', '12': 'It can be done with fewer than that.', '8': 'Eight can only spoil twenty-four seats. There’d be one left.', '25': 'That’s full. He only wants it to look full.', '24': 'He’d like that very much. But he wants the fewest.' } },
         hints: ['Each of them spoils their own seat; and the one on either side.', 'So there can be two empty seats between one of them and the next: and neither of those is any good to anybody.', 'Each of them uses up three seats. How many threes do you need, to cover twenty-five?'],
         done: 'NINE! For a row of twenty-five! Do you know what that *is*? That’s a full house for three hundred and twenty-four! I’ve *had* that! I’ve had that on a Tuesday!',
         why: 'Everybody spoils three seats at the most: their own, and the two beside it. Eight of them can spoil twenty-four; so there’d be one left. It takes nine.' },
 
-      { id: 'qt_lend', by: 'fairfax', if: 'met_fairfax', title: 'Yours, and everybody’s', worth: 25,
+      { id: 'qt_lend', by: 'fairfax', if: 'met_fairfax !gathered', title: 'Yours, and everybody’s', worth: 25,
         ask: 'May I ask *you* something? It’s yours. You were given it, and you never asked for it. And everybody else uses it more than you do.',
         spec: { kind: 'answer', type: 'word', answer: ['name', 'your name', 'my name', 'a name'], max: 12, ask: 'What is it?', prompt: 'It’s yours; but other people use it more than you do.',
-          near: { 'time': 'One would like to think so. No.', 'money': 'I can’t say that I’d noticed.', 'face': 'They look at it. They don’t *use* it.', 'voice': 'It’s closer than you know. No.', 'umbrella': 'You’ve been to my club.' } },
+          near: { 'time': 'One would like to think so. No.', 'money': 'I can’t say that I’d noticed.', 'face': 'They look at it. They don’t use it.', 'voice': 'It’s closer than you know. No.', 'umbrella': 'You’ve been to my club.' } },
         hints: ['You can’t see it. You can hear it.', 'You sign for things with it.', 'You can lend it to somebody, for the time being. It isn’t so easy to hand it back.'],
         done: 'Yes. It’s a children’s riddle. I’ve always found it rather hard.',
         why: 'Your name. You very seldom have to call yourself.' },
