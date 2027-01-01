@@ -454,6 +454,7 @@ IDS.forEach(function (id) {
     var ids = Object.keys(st.items).concat(Object.keys(st.features)).filter(function (x) { var e = st.items[x] || st.features[x], th = e.w && W.thing(x); return th && th.o.room === rid && !/^w__/.test(x) && th.o.key; });
     ids.forEach(function (tid) {
       var th = W.thing(tid), s = new K.Session(STORY, t0, { world: DATA });
+      if (STORY.players > 2) s.seat('A');   // (of three or four, nobody is in before they come in)
       s.g.state.p.A.room = rid;
       if (st.items[tid] && s.g.state.items[tid] == null) { s.g.state.items[tid] = 'room:' + rid; hidden++; }
       if (st.items[tid] && String(s.g.state.items[tid]).indexOf('in:') === 0) s.g.state.w.open[s.g.state.items[tid].slice(3)] = 1;
