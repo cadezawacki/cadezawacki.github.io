@@ -99,9 +99,11 @@
   //   act(id) → the first thing to do with it { cmd }, acts(id) → [{ label, cmd } or { label, aim } or { label, run }],
   //   say(cmd), go(dir), talk(npc), mate() (the partner was tapped), mateFace(size), all() (the list of everything here),
   //   more(id) (its own sheet), hint(), notes(), bag() → [ids],
+  //   bar() → where the bar goes on a phone, under the story by the thumb, or null: above it, type() → what brings up the line to type in, or null,
   //   ask(kind, id) → a riddle they have for you, or null, asked(riddle), coin(x, y, r) → true when one is there, clock() → { label, title } or null, clockTap() }
   var LENS = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14M7 5.2v3.6M5.2 7h3.6"/></svg>';
   var COIN = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d9a441" stroke="#8a5f17" stroke-width="1.4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#f3d58a" stroke-width="1.2"/><path d="M12 7.4l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#f7e3ac"/></svg>';
+  var KEYS = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.6"/><path d="M6.5 9.6h.01M10.2 9.6h.01M13.8 9.6h.01M17.5 9.6h.01M6.5 12.6h.01M10.2 12.6h.01M13.8 12.6h.01M17.5 12.6h.01M8.6 15.5h6.8"/></svg>';
   function mount(host, env) {
     var esc = env.esc, S = env.story, I = env.I, Sc = env.Scene, reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
     var st = { size: env.pref('stage') || 'normal', focus: null, aim: null, lean: null, near: {}, parts: {}, lost: [], pan: 0.55, room: null, sig: {}, exits: [], drawn: false, pic: null, flashT: 0, dead: false, h: -1, talk: null };
@@ -112,13 +114,13 @@
       '<button type="button" class="kp-sv-clock" hidden></button>' +
       ['left', 'right'].map(function (d) { return '<button type="button" class="kp-sv-on is-' + d + '" data-on="' + (d === 'left' ? -1 : 1) + '" aria-label="More of the room to the ' + d + '" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (d === 'left' ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5') + '"/></svg></button>'; }).join('') +
       '<div class="kp-sv-tools"><button type="button" class="kp-sv-b kp-sv-more" data-sv="all" aria-label="Everything here" title="Everything here" hidden></button><button type="button" class="kp-sv-b" data-sv="eye" aria-label="Show what can be tapped" title="Show what can be tapped">' + env.icon('eye', 17) + '</button></div></div>' +
-      '<button type="button" class="kp-sv-grip" aria-label="Make the picture bigger or smaller" title="Bigger or smaller"><i></i></button><div class="kp-dock"></div>';
+      '<button type="button" class="kp-sv-grip" aria-label="Make the picture bigger or smaller" title="Bigger or smaller"><i></i></button><div class="kp-dock"><div class="kp-dk-in"></div><button type="button" class="kp-dk-type" data-dk="type" aria-label="Type" title="Type" hidden>' + KEYS + '</button></div>';
     var $ = function (s) { return host.querySelector(s); };
-    var view = $('.kp-sv'), pics = $('.kp-sv-pics'), row = $('.kp-sv-row'), dock = $('.kp-dock'), wx = $('.kp-sv-wx'), free = $('.kp-sv-free'), grip = $('.kp-sv-grip'), clock = $('.kp-sv-clock');
+    var view = $('.kp-sv'), pics = $('.kp-sv-pics'), row = $('.kp-sv-row'), dock = $('.kp-dock'), inner = $('.kp-dk-in'), wx = $('.kp-sv-wx'), free = $('.kp-sv-free'), grip = $('.kp-sv-grip'), clock = $('.kp-sv-clock');
     var side = { left: $('.kp-sv-g.is-left'), top: $('.is-top'), right: $('.kp-sv-g.is-right'), foot: $('.is-foot') }, ons = host.querySelectorAll('.kp-sv-on');
 
     function off() { return st.size === 'off'; }
-    function shown() { return !off() && st.h > 0 && !!view.offsetParent; }
+    function shown() { return !off() && st.h > 0; }   // (also while it makes way for the keys, or for a page over the story)
     function nameOf(id, by) { var t = by && by[id], it = S.items[id] || (S.features || {})[id]; return String((t && t.name) || (it && it.name) || id); }
     // as a label: no article, a capital
     // the story's own, not the world's
@@ -131,6 +133,7 @@
       var w = host.clientWidth, sec = env.section, h = sec ? sec.clientHeight : 600;
       if (!w || !h) return;
       var z = sizes(w, h, st.drawn ? 1.8 : 1.5, env.wide()), to = off() ? 0 : z[st.size] == null ? z.normal : z[st.size];
+      berth();
       if (env.side && env.side() && !off()) to = Math.max(0, h - dock.offsetHeight);   // a phone on its side: the picture has the left half to itself
       if (st.drag != null) to = Math.max(0, Math.min(z.full, st.drag));
       host.classList.toggle('is-slim', !to);
@@ -138,6 +141,12 @@
       host.classList.toggle('is-low', to > 0 && to < 150);
       if (to !== st.h) { st.h = to; view.style.height = to + 'px'; env.relayout(); }
       place();
+    }
+    // the bar is under the picture, or where the page wants it (on a phone, by the thumb)
+    function berth() {
+      var to = (env.bar && env.bar()) || host;
+      if (dock.parentNode !== to) to.appendChild(dock);
+      if (env.type) dock.lastChild.hidden = !env.type();
     }
     function place() {
       if (!st.pic || !st.h) return;
@@ -533,7 +542,7 @@
       st.sig.dock = html;
       dock.className = 'kp-dock is-' + mode;
       host.classList.toggle('is-aiming', mode === 'aim' && !!st.aim.id && st.aim.verb !== 'on');   // the room's things light up when one of them is what it is for
-      dock.innerHTML = html;
+      inner.innerHTML = html;
       env.relayout();
     }
     function x(label) { return '<button type="button" class="kp-dk-x" data-dk="x" aria-label="' + label + '" title="' + label + '">' + env.icon('close', 15) + '</button>'; }
@@ -688,6 +697,7 @@
       if (k === 'x') clear();
       else if (k === 'more') env.more(st.focus);
       else if (k === 'hint') env.hint();
+      else if (k === 'type') env.type()();
       else if (k === 'notes') env.notes();
       else if (k === 'mate') env.mate();
       else if (k === 'bye') env.say('bye');
@@ -746,7 +756,7 @@
       tap: thing, person: person, crop: crop, box: function () { return st.box; },
       did: function (ev) { var id = st.focus; st.aim = null; if (id && !((ev.o && ev.o.id === id) || (ev.o2 && ev.o2.id === id))) st.focus = null; var to = [ev.o2, ev.o].filter(function (o) { return o && o.id && (st.near[o.id] || st.parts[o.id]); })[0] || ev.o; if (to && to.id) bring(to.id); st.sig.hots = st.sig.row = null; },
       redraw: function () { st.sig = {}; render(); },
-      destroy: function () { st.dead = true; clearTimeout(st.flashT); clearTimeout(st.glideT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
+      destroy: function () { st.dead = true; dock.remove(); clearTimeout(st.flashT); clearTimeout(st.glideT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
     };
   }
 

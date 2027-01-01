@@ -568,7 +568,7 @@
   var BAR = '@mabel: That’s the way. Everything answers, if you tap it: things, furniture, people, even your partner. And the bar under the picture shows what else you can do.';
   var BAG = '@mabel: It’s in your bag now. Open the Bag, and tap a thing to see everything you can do with it.';
   var BUTTONS = '@mabel: The buttons under the story are shortcuts for the likeliest things to do. Tap one any time instead of typing.';
-  var TYPE = '@mabel: If there’s something you want to do, and nothing to tap for it, type it. There’s a line at the bottom, and it takes plain words.';
+  var TYPE = '@mabel: If there’s something you want to do, and nothing to tap for it, type it. There’s a line for it at the bottom — on a phone it’s behind the round button with the keys — and it takes plain words.';
   var ACCUSE_NEXT = 'A case closes with an accusation. Each of you names *who* did it, *how*, and *why*. You don’t have to agree with your partner, but you each have to say it. (The button is above the story, and on the Board.)\nBefore you do, look over your case board: you can tie two cards together with string, and pin up questions of your own. It helps you see the whole story.';
   var FOUND = '@mabel: My cake! Not a crumb out of place! …The yard? Oh, Gus.';
   var STEPS = [

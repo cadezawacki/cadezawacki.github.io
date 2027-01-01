@@ -2166,20 +2166,36 @@
     }
     return prev[lb];
   }
+  // In a short word only what a finger does by itself is a slip: two letters the wrong way round, or one of them twice.
+  // (Another letter makes another word of it: a cat is no cap.)
+  function shortSlip(w, x) {
+    var i = 0; while (i < w.length && w[i] === x[i]) i++;
+    if (w.length === x.length) return w[i] === x[i + 1] && w[i + 1] === x[i] && w.slice(i + 2) === x.slice(i + 2);
+    return w.length === x.length + 1 && i > 0 && w[i] === w[i - 1] && w.slice(i + 1) === x.slice(i);
+  }
   // The one word in `list` that `w` is plainly a slip for, or null.
   function nearest(w, list) {
     var max = w.length >= 8 ? 2 : w.length >= 5 ? 1 : 0;
-    if (!max) return null;
+    if (w.length < 3) return null;
     var best = null, bd = max + 1, tie = false;
+    if (!max) bd = 2;
     for (var i = 0; i < list.length; i++) {
       var x = list[i];
       if (x === w) return null;
+      if (!max) { if (x.length > 2 && shortSlip(w, x) && x !== best) { if (best) return null; best = x; } continue; }
       if (x.length < 4) continue;
       var d = slips(w, x, max);
       if (d < bd) { bd = d; best = x; tie = false; } else if (d === bd && d <= max && x !== best) tie = true;
     }
-    return best && bd <= max && !tie ? best : null;
+    return best && (!max || bd <= max) && !tie ? best : null;
   }
+  // Somebody's name with a slip in it: of those who are here (`names`, in words) the only one it comes close to.
+  function nearName(w, names) {
+    if (w.length < 3 || names.indexOf(w) >= 0) return null;
+    var max = w.length >= 7 ? 2 : 1, near = names.filter(function (x) { return x.length > 2 && (x[0] === w[0] || (x[0] === w[1] && x[1] === w[0])) && slips(w, x, max) <= max; });
+    return near.length === 1 ? near[0] : null;
+  }
+  var WAY_WORDS = Object.keys(DIRW).filter(function (w) { return w.length >= 4; });
   var VERB_WORDS = VERB_LIST.filter(function (x) { return x.w.length === 1 && x.p.length >= 4; }).map(function (x) { return x.p; });
   // One object per command for these: "take the rope and the lantern" is two commands.
   var MULTI = { take: 1, drop: 1, examine: 1, read: 1, search: 1, smell: 1, feel: 1, taste: 1, listen: 1, wear: 1, remove: 1, weigh: 1, measure: 1, open: 1, close: 1, eat: 1, drink: 1, count: 1, shake: 1, clean: 1, pet: 1 };
@@ -2290,6 +2306,7 @@
         sp = parse1(game, pl, spaced, 2);
         if (sp.ev || sp.ui) return sp;
       }
+      if (ws.length === 1 && (dw = nearest(ws[0], WAY_WORDS))) return { ev: { type: 'act', v: 'go', dir: DIRW[dw], text: raw }, fixed: dw };
       var whole = resolve(S, st, pl, t, ctx, null, false);
       if (whole.sc >= 40 && whole.o) return { ev: { type: 'act', v: 'examine', o: strip(whole.o), text: raw } };
       if (whole.sc >= 40 && whole.amb) return { error: 'Which do you mean: ' + listText(whole.amb.map(function (c) { return c.label; }), true) + '?', options: whole.amb.map(function (c) { return { label: c.label, insert: 'examine ' + c.label.toLowerCase() }; }) };
@@ -2297,7 +2314,7 @@
       if (fx) {
         var fixedText = [fx].concat(ws.slice(1)).join(' ');
         var again = parse1(game, pl, fixedText, 2);
-        if (again.ev || again.ui) { again.fixed = fixedText; return again; }
+        if (again.ev || again.ui || (again.error && !again.unknownVerb)) { again.fixed = fixedText; return again; }
       }
       if (sp) return sp;   // "pickup the lamp" when there's no lamp here says so, as "pick up" would
     }
@@ -2317,6 +2334,10 @@
         // Maybe the name of a feature you can enter (door, gate…): try "enter".
         var rr = resolve(S, st, pl, rest, ctx);
         if (rr.o) return { ev: { type: 'act', v: 'go', o: strip(rr.o), text: raw } };
+        var wd = nearest(rest.replace(/^to (?:the )?/, ''), WAY_WORDS);
+        if (wd) return { ev: { type: 'act', v: 'go', dir: DIRW[wd], text: raw }, fixed: 'go ' + wd };
+        rid = matchRoom(game, pl, rest, true);
+        if (rid) return { ev: { type: 'go', to: rid, text: raw }, fixed: 'go to ' + String(st.rooms[rid].name).toLowerCase() };
         return { error: 'You don’t know the way to “' + rest + '”.' };
       }
     }
@@ -2332,7 +2353,7 @@
     // it / him / her: the last thing, the last person; a slip in a name put right; and, where the world is
     // there, a word of the room's own description with nothing behind it.
     var mem = game.it[pl] || (game.it[pl] = {}), vocab = null;
-    var resolveP = function (phrase, prefer, withClues, wordOk) {
+    var resolveP = function (phrase, prefer, withClues, wordOk, who) {
       var p = String(phrase || '').trim();
       var pron = /^(it|that|this|those|these|that one|this one|the same)$/.test(p) ? [mem.it] : p === 'them' ? [mem.it, mem.who] : /^(him|her)$/.test(p) ? [mem.who] : null;
       if (pron) {
@@ -2346,8 +2367,15 @@
       var tries = [sing, /[^s]s$/.test(p) ? p.slice(0, -1) : p].filter(function (x, i, a) { return x !== p && x.length > 2 && a.indexOf(x) === i; });
       for (var ti = 0; ti < tries.length; ti++) { r = resolve(S, st, pl, tries[ti], ctx, prefer, withClues); if (!r.none) return r; }
       var changed = false;
+      if (who) {
+        // somebody is meant: the names of those who are here, and not one that somebody elsewhere goes by
+        var all = Object.keys(st.npcs || {}).map(function (n) { return words(st.npcs[n].name); }).reduce(function (a, b) { return a.concat(b); }, []), here = [];
+        scope(S, st, pl, ctx, false).forEach(function (c) { if (c.t === 'npc' || c.t === 'partner') c.names.forEach(function (nm) { nm.forEach(function (x) { if (here.indexOf(x) < 0) here.push(x); }); }); });
+        var ws1 = p.split(/\s+/).map(function (w) { var n = all.indexOf(w) >= 0 ? null : nearName(w, here); if (n) changed = true; return n || w; }).join(' ');
+        if (changed) { r = resolve(S, st, pl, ws1, ctx, prefer, withClues); if (!r.none && !r.amb) { r.fixed = ws1; return r; } changed = false; }
+      }
       var ws2 = p.split(/\s+/).map(function (w) {
-        if (w.length < 5 || ARTICLES[w] || PREPS.indexOf(w) >= 0 || (W && W.knows(w))) return w;
+        if (w.length < 3 || ARTICLES[w] || PREPS.indexOf(w) >= 0 || (W && W.knows(w))) return w;
         if (!vocab) { vocab = []; scope(S, st, pl, ctx, true).forEach(function (c) { c.names.forEach(function (nm) { nm.forEach(function (x) { if (vocab.indexOf(x) < 0) vocab.push(x); }); }); }); }
         var n = nearest(w, vocab);
         if (n) { changed = true; return n; }
@@ -2509,7 +2537,7 @@
         : ATTEND[v] ? function () { return false; } : null;
       if (pref && HANDY[v]) pref.held = true;
       if (ATTEND[v]) pref.place = true;
-      var res = resolveP(o1p, pref, clueOk, !!verb && v !== 'talk' && v !== 'give' && v !== 'show' && v !== 'send' && v !== 'go');
+      var res = resolveP(o1p, pref, clueOk, !!verb && v !== 'talk' && v !== 'give' && v !== 'show' && v !== 'send' && v !== 'go', v === 'talk' || v === 'watch' || v === 'follow' || v === 'ask');
       if (res.amb) return { error: 'Which do you mean: ' + listText(res.amb.map(function (c) { return c.label; }), true) + '?', options: res.amb.map(function (c) { return { label: c.label, insert: raw.replace(new RegExp(o1p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), c.label.toLowerCase()) }; }) };
       if (res.none) {
         if (res.pron) return { error: 'You’ll have to say what you mean by “' + res.pron + '”.' };
@@ -2525,13 +2553,13 @@
       var sure = res.sc || 0;
     }
     if (o2p) {
-      var res2 = resolveP(o2p);
+      var res2 = resolveP(o2p, null, false, false, v === 'give' || v === 'show' || v === 'send');
       if (res2.amb) return { error: 'Which do you mean: ' + listText(res2.amb.map(function (c) { return c.label; }), true) + '?' };
       if (res2.none) {
         if (res2.pron) return { error: 'You’ll have to say what you mean by “' + res2.pron + '”.' };
         if (v === 'put' || v === 'use' || v === 'give' || v === 'show' || v === 'combine' || v === 'unlock') return { error: notHere(o2p) };
         ev.x = o2p;
-      } else ev.o2 = strip(res2.o);
+      } else { ev.o2 = strip(res2.o); if (res2.fixed) fixed = (fixed ? fixed + ', ' : '') + res2.fixed; }
       if (prep) ev.prep = prep;
     }
     // a word only the story knows (its own verbs: breathe, curtsy), said on its own
@@ -2542,7 +2570,8 @@
     return fixed ? { ev: ev, fixed: fixed } : { ev: ev, sure: sure };
   }
   function strip(c) { return { t: c.t, id: c.id }; }
-  function matchRoom(game, pl, phrase) {
+  // loose: a word of a known place's name may have a slip in it
+  function matchRoom(game, pl, phrase, loose) {
     var S = game.state, st = game.story, ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
     if (!ws0.length) return null;
     var best = null, bs = 0;
@@ -2554,6 +2583,7 @@
       var full = words(rm.name).filter(function (w) { return !ARTICLES[w]; });
       var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
       var ws = spread(spread(ws0, full), nm);
+      if (loose) { if (!seenRm && !next[rid]) continue; ws = ws.map(function (w) { return nm.indexOf(w) >= 0 ? w : nearest(w, nm) || w; }); }
       var s = 0;
       if (full.join(' ') === ws.join(' ') || full.join('') === ws0.join('')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;

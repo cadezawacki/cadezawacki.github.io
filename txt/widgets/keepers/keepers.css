@@ -21,6 +21,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   --kp-font: "Inter", "Inter var", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --kp-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --kp-fs: 16.5px;
+  --kp-clock: env(safe-area-inset-top, 0px);
   --kp-cA: #2a9d8f; --kp-cB: #e05d5d;
   position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh; z-index: 7060;
   display: flex; flex-direction: column; isolation: isolate;
@@ -260,11 +261,15 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 /* the layer a key has just switched away from still ticks as the finger lets go: it is unseen, not gone */
 .kpk { position: relative; }
 .kp .kpk-layer[hidden] { display: flex !important; visibility: hidden; position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.kpk { contain: layout style; }
 .kpk-pop {
-  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 4px)); padding: 6px 0 8px; border-radius: 8px; pointer-events: none;
-  background: var(--kp-surface); color: var(--kp-ink); box-shadow: var(--kp-shadow); font: 600 26px/1 var(--kp-font); text-align: center;
+  position: absolute; z-index: 2; left: 0; top: 0; width: 44px; height: 46px; border-radius: 9px; pointer-events: none; opacity: 0; will-change: transform, opacity; contain: strict;
+  background: var(--kp-surface); color: var(--kp-ink); border: 1px solid var(--kp-line); font: 600 27px/42px var(--kp-font); text-align: center;
 }
-.kpk-pop[hidden] { display: none; }
+.kpk-pop.is-on { opacity: 1; }
+/* space, held: it leads the caret */
+.kpk.is-lead .kpk-k { opacity: .45; }
+.kpk.is-lead .kpk-k.is-space { opacity: 1; }
 @media (max-height: 640px) { .kp-kbd .kpk-k { height: 38px; } .kpk-layer { gap: 5px; } }
 
 /* ---------------------------------------------------------------- the compass */
@@ -304,14 +309,24 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-logwrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .kp-log > * { max-width: 660px; margin-left: auto; margin-right: auto; }
 .kp-m { margin-top: 14px; }
+/* more of it below: it fades out there, and a tap turns the page */
 .kp .kp-below {
-  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 4; display: inline-flex; align-items: center; gap: 6px;
-  height: 30px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid var(--kp-accent-line); background: var(--kp-surface);
-  color: var(--kp-accent); font-size: 12px; font-weight: 600; box-shadow: var(--kp-shadow); cursor: pointer; animation: kp-rise .18s ease-out;
+  position: absolute; left: 0; right: 6px; bottom: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; height: 54px; padding: 0 0 5px; border: 0;
+  background: linear-gradient(to top, var(--kp-bg) 18%, color-mix(in srgb, var(--kp-bg) 80%, transparent) 52%, transparent); color: var(--kp-accent); cursor: pointer; animation: kp-fade .18s ease-out;
 }
+.kp .kp-below > i { display: grid; place-items: center; width: 44px; height: 26px; border-radius: 999px; background: var(--kp-accent-tint); border: 1px solid var(--kp-accent-line); }
+.kp .kp-below:active > i { transform: translateY(1px); }
+.kp .kp-below:focus-visible { outline: none; } .kp .kp-below:focus-visible > i { box-shadow: 0 0 0 2px var(--kp-surface), 0 0 0 4px var(--kp-accent-2); }
 .kp .kp-below[hidden] { display: none; }
-@keyframes kp-rise { from { opacity: 0; transform: translate(-50%, 6px); } }
-.kp-hold { display: none !important; }
+@keyframes kp-fade { from { opacity: 0; } }
+.kp-log > .is-past { --kp-text: #66746e; --kp-ink: #55635d; color: var(--kp-text); }
+[data-theme="dark"] .kp-log > .is-past { --kp-text: #93a69e; --kp-ink: #a9bab3; }
+/* what isn't written yet: it has its place, and can't be seen (keepers.js, writing it out) */
+.kp-hold, .is-writing .kp-say { visibility: hidden; }
+.kp-u { color: transparent; }
+.kp-u.is-on { color: inherit; transition: color .2s ease-out; }
+.kp-w.kp-u:not(.is-on) { visibility: hidden; }
+.kp-w.kp-u.is-on { color: var(--kp-accent); }
 .kp-wait-msg { text-align: center; color: var(--kp-muted); font-style: italic; margin-top: 30vh; }
 .kp-more { display: block; margin: 4px auto 10px; border: 1px solid var(--kp-line); background: var(--kp-surface); border-radius: 999px; padding: 4px 12px; color: var(--kp-muted); font-size: 12px; cursor: pointer; }
 .kp-room { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--kp-line); font-weight: 700; color: var(--kp-ink); font-size: 1.02em; letter-spacing: -.01em; }
@@ -496,7 +511,23 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-in:focus { border-color: var(--kp-accent-2); box-shadow: 0 0 0 3px var(--kp-accent-tint); }
 .kp-in:disabled { opacity: .5; }
 .kp-in.is-kbd, .kp-chat-form .kp-text-in.is-kbd { border-color: var(--kp-accent-2); }
+/* the line the built-in keys type into (keepers-keys.js, line): nothing around it moves for what is in it */
+.kp .kp-line { resize: none; }
+.kp-line { position: relative; display: block; overflow: hidden; contain: strict; cursor: text; touch-action: none; user-select: none; -webkit-user-select: none; }
+.kp-chat-form .kp-line { flex: 1 1 auto; min-width: 0; }
+.kp-line:focus-visible { outline: none; border-color: var(--kp-accent-2); box-shadow: 0 0 0 3px var(--kp-accent-tint); }
+.kp-line-ph, .kp-line-v { position: absolute; top: 0; bottom: 0; left: 16px; right: 14px; display: block; overflow: hidden; line-height: var(--ln, 42px); white-space: pre; }
+.kp-line-ph { color: var(--kp-faint); text-overflow: ellipsis; }
+.kp-line-v i { display: inline-block; width: 2px; height: 21px; margin: 0 -1px; vertical-align: -4px; border-radius: 1px; background: transparent; }
+.kp-line.is-kbd .kp-line-v i { background: var(--kp-accent-2); animation: kp-caret 1.06s steps(1) infinite; }
+.kp-line.is-kbd .kp-line-v i.is-still { animation: none; }
+@keyframes kp-caret { 50% { background: transparent; } }
+/* on a phone it is there while one types */
+.kp-game.is-thumb:not(.is-line) .kp-cmd { display: none; }
+.kp-game.is-typing .kp-chipbar { height: 42px; overflow: hidden; }
+.kp-game.is-typing .kp-chipbar .kp-chips.is-talk { flex-wrap: nowrap; overflow-x: auto; max-height: none; }
 .kp-send { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--kp-accent); color: var(--kp-on-accent); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.kp .kp-send { color: var(--kp-on-accent); }
 .kp-send:hover { background: var(--kp-accent-2); }
 .kp-sugg {
   position: absolute; left: 12px; right: 64px; bottom: 100%; margin-bottom: -2px; max-height: 300px; overflow-y: auto; z-index: 5;
@@ -618,6 +649,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-chat-list > :first-child { margin-top: auto; }
 .kp-emotes { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; padding: 8px 12px 4px; border-top: 1px solid var(--kp-line); color: var(--kp-muted); flex-wrap: wrap; }
 .kp-emotes-k { flex: 0 0 100%; }
+/* (while one types, in one row and without its title: the room is for what was said) */
+.kp-game:is(.has-kbd, .kp-kb) .kp-pane .kp-emotes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.kp-game:is(.has-kbd, .kp-kb) .kp-pane .kp-emotes > * { flex: 0 0 auto; }
+.kp-game:is(.has-kbd, .kp-kb) .kp-pane .kp-emotes-k { display: none; }
 .kp-emote-btn {
   display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid var(--kp-line-strong);
   background: var(--kp-surface); color: var(--kp-text); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; touch-action: manipulation;
@@ -744,6 +779,10 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-btn.is-quiet:hover { color: var(--kp-ink); background: var(--kp-surface-2); }
 .kp-link-btn { border: 0; background: none; padding: 0; font: inherit; color: var(--kp-accent); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--kp-accent-line); }
 .kp-link-btn:hover { text-decoration-color: currentColor; }
+
+.is-ask .kp-ask { display: grid; gap: 10px; }
+.is-ask .kp-ask .kp-btn { width: 100%; height: 48px; justify-content: center; font-size: 15px; }
+@media (min-width: 900px) { .is-ask .kp-ask { grid-template-columns: 1fr 1fr; } .is-ask .kp-ask .kp-btn { height: 40px; font-size: 14px; } }
 
 /* ---------- a story for one: no partner anywhere ---------- */
 .kp.is-solo .kp-mate, .kp.is-local .kp-net { display: none; }
