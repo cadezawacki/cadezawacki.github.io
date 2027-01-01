@@ -1,10 +1,4 @@
 # pictures the game drew itself, or that were made out of the paintings, or that don’t fit their story, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)
-knell/cover 12366
-knell/scenes/a_causeway 76876
-knell/scenes/b_gully 159908
-knell/scenes/c_harbor-dry 108862
-knell/scenes/c_village 112468
-knell/scenes/c_village-lit 119038
 meridian/scenes/ballroom-show 28318
 meridian/scenes/corridor-sherry 128478
 meridian/scenes/corridor-tray 130970
@@ -46,18 +40,6 @@ nutshell/scenes/workshop-class 135390
 nutshell/scenes/workshop-dark 32240
 nutshell/scenes/workshop-evening 120316
 nutshell/scenes/workshop-out 10594
-quartet/cover 10046
-quartet/scenes/bar 123218
-quartet/scenes/box_office 133504
-quartet/scenes/circle-iron 71022
-quartet/scenes/dock-cage 124976
-quartet/scenes/fly_floor 115704
-quartet/scenes/foyer 83632
-quartet/scenes/office 154320
-quartet/scenes/prompt 162320
-quartet/scenes/stage_door 125850
-quartet/scenes/stage_door-cat 125834
-quartet/scenes/stalls-iron 77298
 quartet/things/gastable 58702
 vanishing/scenes/circle-dark 22556
 vanishing/scenes/circle-lime 22710
@@ -68,5 +50,4 @@ vanishing/scenes/stalls-dark 24248
 vanishing/scenes/stalls-lime 20922
 vanishing/scenes/stalls-up 118734
 vanishing/scenes/stalls_bar-late 50948
-vanishing/scenes/trap_room-open 104094
 vanishing/scenes/trap_room-set 106366

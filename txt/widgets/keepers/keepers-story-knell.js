@@ -2143,7 +2143,8 @@
   S.dials = { at: {
     'scenes/a_inn': { w: 960, h: 640, c: [701.2, 206.4], up: [0, -17.5], side: [17.3, 0], look: 'iron', marks: 'roman', face: ['#64412d', '#53362a'], fat: 1.5 },
     'scenes/a_inn-morning': { w: 960, h: 640, c: [701.2, 206.4], up: [0, -17.5], side: [17.3, 0], look: 'iron', marks: 'roman', face: ['#9c8168', '#897259'], fat: 1.5 },
-    'scenes/c_cottage': { w: 960, h: 640, c: [716, 147.4], up: [0, -35], side: [33.5, 0], look: 'iron', marks: 'strokes', face: ['#875d46', '#74513a'] }
+    'scenes/c_cottage': { w: 960, h: 640, c: [716, 147.4], up: [0, -35], side: [33.5, 0], look: 'iron', marks: 'strokes', face: ['#875d46', '#74513a'] },
+    'scenes/c_house': { w: 960, h: 640, c: [241.7, 120], up: [0, -17.9], side: [12.2, 2.6], look: 'iron', fat: 1.3 }
   } };
   S.ui = {
     loading: 'Winding the clocks…',

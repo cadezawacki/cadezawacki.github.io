@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-755 images still to paint (practice 0, ambry 30, linden 93, aurelia 80, vigil 1, deadair 21, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 0, knell 144, quartet 114); 1560 more listed below them are painted already
+753 images still to paint (practice 0, ambry 30, linden 93, aurelia 80, vigil 1, deadair 21, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 0, knell 143, quartet 113); 1562 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -2147,7 +2147,7 @@ knell/things/clock_a.png — long clock: A tall oak long-case clock with a paint
 knell/things/stool.png — stool: A low three-legged milking stool, much too small for anybody but a child, its seat worn to a shine.
 knell/things/w_a_inn_jezebel.png — gray tabby (animal): Jezebel, Dorcas’s tabby, asleep on the warm stones at the end of the hearth with her paws folded under. She has seen the Court before.
 knell/things/w_a_inn_garrows_hat.png — round hat: Mr. Garrow’s round hard hat, on the second chair where his feet aren’t. It has been brushed the way a cat is brushed: against the nap first, to be thorough.
--- knell/scenes/a_causeway.png is the room of these, but doesn’t show them:
+-- knell/scenes/a_causeway.png shows these:
 knell/things/cart.png — dealer’s cart: A two-wheeled dealer’s cart with a tilt of patched canvas, GARROW, OLD METALS, FAIR PRICES in white letters along the side, and under the seat a heap of sacks with the handles of two sledgehammers sticking out.
 -- knell/scenes/a_weir.png shows these:
 knell/things/wheels.png — five wheels: Five iron hand wheels in a row on a long wooden beam over five sluice gates, each on its own screwed iron spindle, all furred with frost; where there were name plates there are only pale oblongs and empty screw holes.
@@ -2244,13 +2244,13 @@ knell/things/axe_b.png — ax: A long-handled woodcutter’s ax hanging head up 
 knell/things/w_b_boathouse_oars.png — oars: Four long oars laid across the beams overhead, with leather at the looms and the blades painted white, and the names of the keepers who mended them penciled on the shafts.
 knell/things/w_b_boathouse_gaff.png — gaff: A long ash pole with an iron hook and spike on the end, up with the oars, for fending off, and catching things, and reaching into places where a keeper’s arm would not be wise.
 -- knell/scenes/b_gully.png shows these:
+knell/things/bell_b.png — bell: A green-bronze church bell about two and a half feet high lashed in a tarpaulin that has come loose at one corner, showing old capital letters round its shoulder, a small bite out of its lip and two small old dents beside it.
+knell/things/strop.png — strop and shackle: A new rope strop as thick as a wrist over an iron crane hook, and below it one iron shackle with a lanyard neatly tied through the eye of its pin.
 knell/things/lamppost.png — iron post: An iron post leaded into wet black rock, with a hook at the top for a lamp and no lamp on it.
 knell/things/crabwinch.png — stores crab: An old cargo winch on an iron bed bolted to the rock: a drum of rope, toothed wheels well greased, an air pipe, and a jib of riveted iron reaching out to the right.
 knell/things/w_b_gully_edge.png — edge: The edge of the gully, which you can only see every fifteen seconds.
 knell/things/w_b_gully_sea_pinks.png — sea pinks (place): Cushions of thrift in the cracks of the rock, brown and dead-looking now, with last summer’s flower heads gone to paper.
 -- the same room (b_gully.png), but not to be seen in that painting:
-knell/things/bell_b.png — bell: A green-bronze church bell about two and a half feet high lashed in a tarpaulin that has come loose at one corner, showing old capital letters round its shoulder, a small bite out of its lip and two small old dents beside it.
-knell/things/strop.png — strop and shackle: A new rope strop as thick as a wrist over an iron crane hook, and below it one iron shackle with a lanyard neatly tied through the eye of its pin.
 knell/things/w_b_gully_limpets.png — limpets (animal): Limpets on the wet rock by the edge, clamped down against the weather, with barnacles on their backs like the backs of old men in a rainstorm.
 -- knell/scenes/c_cottage.png shows these:
 knell/things/chess.png — chessboard: A folding chessboard on the corner of a desk in the middle of a game, black a move from winning, a slip of paper with one line in pencil tucked under it.
@@ -2279,7 +2279,6 @@ knell/things/w_c_light_range.png — range: A black range with a brass rail, kep
 knell/things/w_c_light_rocking_chair.png — rocking chair: Dagny’s rocking chair by the range, with a cushion stuffed thin and a knitted blanket over the back. It rocks a little by itself when the stair door opens, as if somebody had just got up.
 knell/things/w_c_light_gramophone.png — gramophone: A wind-up gramophone in a walnut case, with a brass horn like a great flower. The lid is down. It is not a night for it, Dagny says, and then says nothing about what night it would be.
 -- the same room (c_light.png), but not to be seen in that painting:
-knell/things/w_c_light_photographs.png — wedding portraits: Photographs along the dresser in frames: a big man laughing on the gallery of the light in a jersey; the same man, younger, in a suit, looking as if the suit had been his idea of a joke; a wedding party on the rocks in a wind; the light itself, new-p
 knell/things/boardbox.png — Board’s tin box: A flat gray tin box tied with string, BOARD OF LIGHTS in worn white letters on the lid, a paper label curling off it.
 knell/things/cards_c.png — game of cards: A game of cards left lying on a checked oilcloth: two hands face down, a fan of cards face up, two glasses, a saucer of matchsticks for stakes.
 knell/things/w_c_light_window_book.png — window book: A school exercise book by Dagny’s elbow, ruled in columns, in which she writes down every lit window on Skarth, every night, at every winding. She says it’s for the light. It is not for the light.
@@ -2304,16 +2303,17 @@ knell/things/w_c_harbor_harbor_wall.png — broken wall: The old harbor wall goi
 knell/things/w_c_harbor_weed.png — weed (place): Weed all over the stones, brown and olive, lying down flat now the water has let go of it, with its bladders popping in the frost one at a time like somebody thinking.
 knell/things/w_c_harbor_mooring_ring.png — iron ring: An iron ring leaded into the top of the wall, rusted as thin as a wedding ring, with the groove worn in it by ropes that tied up boats that tied up here before 1881.
 knell/things/w_c_harbor_gulls.png — gulls (animal): A raft of gulls asleep on the water far out, white in the starlight, heads under their wings, rising and falling together as if they were all breathing the one breath.
--- knell/scenes/c_street.png is the room of these, but doesn’t show them:
+-- knell/scenes/c_street.png shows these:
 knell/things/bell_c.png — bell: A green and black bronze bell bedded in sand to its shoulders with its mouth to the sky, weed hanging over its rim like hair, a small bite and a bigger piece gone out of the lip.
 knell/things/doorstep.png — doorsteps: A worn stone doorstep from close to, wet and shining, hollow in the middle, with a border of stars and zigzags cut in its edge.
 knell/things/w_c_street_well.png — well: A round stone well head in the middle of the street, full to the brim with sea, as if the sea had come to draw water and stayed. An iron bar goes across the top of it where the bucket hung.
 knell/things/w_c_street_cart.png — cart: A cart with no wheels, lying on its belly in the sand with its shafts up, black and soft and furred with weed, as if it had knelt down to let somebody climb in and was still waiting.
+-- the same room (c_street.png), but not to be seen in that painting:
 knell/things/w_c_street_crabs.png — crabs (animal): Shore crabs in the hearths, green and small, backing into the corners where the fires were and holding up their claws at you like people arguing about a bill.
 knell/things/w_c_street_starfish.png — starfish (animal): A starfish lying across a doorstep, orange even in the starlight, one arm a little lifted, like somebody about to knock.
 knell/things/w_c_street_kettle.png — rusted kettle: An iron kettle in one of the hearths, rusted to lace, with its lid still on and a limpet on the lid, right where somebody hung it to boil on the last night.
 knell/things/w_c_street_gatepost.png — gatepost: A stone gatepost at the top of the street with an iron hinge pin still leaded into it, and no gate, and no wall, as if the gate had been the only thing there was worth keeping out.
--- knell/scenes/c_house.png is the room of these, but doesn’t show them:
+-- knell/scenes/c_house.png shows these:
 knell/things/ledgerwall.png — wall of ledgers (place): Shelves from floor to beams filled with ledgers: thin penny exercise books low down at the right-hand end, then rows in gray cloth, then rows in green, white ink on their backs too small to read, and one gap in the last row.
 knell/things/sill_c.png — window sill: A deep little window sill with a blue jug and a lit candle on it and a line of salt as straight as a ruled margin; frost on the glass, stars behind it.
 knell/things/letterbox.png — box with letters: A long wooden box made of an old orange crate, oiled and hinged, with a brass lock of little turning letter wheels.
@@ -2370,6 +2370,7 @@ knell/things/w_c_halvard_coffee_pot.png — coffee pot: A white enamel coffee po
 knell/things/w_c_halvard_crayon_tin.png — tin of crayons: A flat tin of wax crayons, with the lid rubbed bare by Tova’s thumb, and the crayons in it worn down to the colors Tova uses most. The black is a stub. The yellow is nearly gone. The pink has not been touched.
 knell/things/tidetable.png — tide table: A chandler’s printed tide card for December 1974 pinned to a wall, pencil notes in the margin, and a big WHY in orange crayon at the bottom.
 knell/things/w_c_halvard_souwester.png — sou’wester: A yellow sou’wester on the peg by the door, gone the color of old butter, with a rip in the brim stitched in red wool by somebody who has only just learned.
+knell/things/w_c_light_photographs.png — wedding portraits: Photographs along the dresser in frames: a big man laughing on the gallery of the light in a jersey; the same man, younger, in a suit, looking as if the suit had been his idea of a joke; a wedding party on the rocks in a wind; the light itself, new-p
 knell/things/w_c_light_barometer.png — barometer: A banjo barometer in a mahogany case, its glass gone cloudy from tapping. Dagny says it only ever says CHANGE.
 knell/things/w_c_light_leifs_pipe.png — pipe in a saucer: A briar pipe on a saucer on the mantel, the bowl black, the stem bitten flat, with a pinch of tobacco in a twist beside it, as if somebody might want it. Nobody has smoked it since 1956.
 knell/things/w_c_chapel_kitchen_chair.png — kitchen chair: A plain kitchen chair set square in front of the altar slab, carried up from the village. It has been carried up and down that path a good many times, by the look of the legs.
@@ -2382,46 +2383,49 @@ quartet/things/wagerboard.png — weighing machine: A tall green iron weighing m
 -- the same room (foyer.png), but not to be seen in that painting:
 quartet/things/w_foyer_bucket.png — bucket: A zinc bucket half full of gray water, with a floor cloth folded over its rim, on black and white tiles that are still wet.
 quartet/things/slate.png — school slate: A school slate in a wooden frame hanging by its string from the end of a banister, a stub of chalk tied to it, a few chalk numbers on it too smudged to read.
--- quartet/scenes/street.png is the room of these, but doesn’t show them:
+-- quartet/scenes/street.png shows these:
 quartet/things/fiddlecase.png — open violin case: An open violin case lying on a wet sidewalk, its red plush lining worn down to the string, a few copper coins and one small silver one in it.
-quartet/things/w_street_pillars.png — pillars: Two cast iron pillars, painted green, with marigolds in the iron at the top. The left-hand one has had a great many shoulders leaned on it, and the paint is gone to the iron at exactly that height.
 quartet/things/w_street_bills.png — bills for next week: A row of theater bills pasted on boards, the top name on every one of them in red letters a foot high, “ZEPHYRIN”, the rest too small to read, all wet with rain.
-quartet/things/w_street_pillar_box.png — pillar box: A red pillar box on the corner, fat and patient, with the rain running off its cap. NEXT COLLECTION 7.0 A.M. MONDAY. Whatever anybody has posted tonight is in there now, and will be till then, and nothing can be done about it.
 quartet/things/areagate.png — gate in the railings (place): An iron gate standing open in a row of street railings at night in the rain, iron steps going down into a narrow brick area with two ash cans, a round iron coal lid in the sidewalk beside it.
+-- the same room (street.png), but not to be seen in that painting:
+quartet/things/w_street_pillars.png — pillars: Two cast iron pillars, painted green, with marigolds in the iron at the top. The left-hand one has had a great many shoulders leaned on it, and the paint is gone to the iron at exactly that height.
+quartet/things/w_street_pillar_box.png — pillar box: A red pillar box on the corner, fat and patient, with the rain running off its cap. NEXT COLLECTION 7.0 A.M. MONDAY. Whatever anybody has posted tonight is in there now, and will be till then, and nothing can be done about it.
 -- quartet/scenes/box_office.png shows these:
 quartet/things/cashier.png — cashier’s cage: A tall brass grille like a birdcage standing on a counter, an arched top, a gap at the foot to pass money through, and “CASHIER” on a plate across it.
 quartet/things/w_box_office_pigeonholes.png — pigeonholes: A rack of pigeonholes over the counter, stuffed with envelopes. They’re lettered, and then, for want of letters, there’s MISC, LOST, CROSS and DO NOT. In M there are two envelopes for Tuesday, in a lady’s hand. In LOST there’s one that says UMBRELLA NO.
 -- the same room (box_office.png), but not to be seen in that painting:
 quartet/things/stamps.png — book of stamps: A perforated sheet of small red postage stamps, each with the same king’s head in profile, a corner of it curling up off a counter.
-quartet/things/w_box_office_seating_plan.png — seating plan: A printed plan of the house pinned to the wall: stalls, circle, boxes and gods, each seat a little square. Seat K 14 in the stalls has been crossed out in red, and the cross has been done over so often that the card has worn through.
 -- quartet/scenes/bar.png shows these:
 quartet/things/glassrack.png — rack of opera glasses: A brass rack that holds six pairs of small black and brass opera glasses in two rows, each pair held down by its own little brass arm, and a coin slot at the foot of it.
 quartet/things/w_bar_fire_buckets.png — fire buckets: Six red fire buckets on two shelves, three and three, with round bottoms, so that nobody can stand them down and use them for anything else. Four have water in them, and two have sand.
 quartet/things/w_bar_price_slate.png — price slate: A slate behind the counter with the prices chalked up in a hand that has written STOUT more often than its own name.
 -- the same room (bar.png), but not to be seen in that painting:
 quartet/things/w_bar_beer_pulls.png — beer pulls: Three tall beer pulls with porcelain handles, each with its little enamel badge: STOUT, BITTER, and one whose badge has been turned to the wall, as if it were in disgrace.
--- quartet/scenes/stalls-iron.png shows these:
+-- quartet/scenes/stalls.png shows these:
 quartet/things/w_stalls_seat_tag.png — tagged seat: K 14, on the aisle, with a brown luggage label tied to its arm: BROKEN. DO NOT SELL. The seat won’t stay down. Somebody bought it last night all the same.
 quartet/things/w_stalls_stage_box_stair.png — little dark stair (place): A little dark stair at the side, going up to the stage box, with a red cord across the bottom of it on two brass hooks and a card hanging off the cord: RESERVED. The card’s new. The cord isn’t.
 -- the same room (stalls.png), but not to be seen in that painting:
 quartet/things/w_stalls_aisle_programs.png — programs in the aisle: Last night’s programs, dropped in the aisle as people stood up for the King. Every one of them has a marigold on the front and a footprint on the back.
 quartet/things/w_stalls_exit_lamps.png — exit lamps: Little gas lamps in boxes of ruby glass over every door, with EXIT cut in them, burning all night by order of the County Council. They’re the only lamps in the house that nobody is ever allowed to turn down.
--- quartet/scenes/apron.png is the room of these, but doesn’t show them:
+-- quartet/scenes/apron.png shows these:
 quartet/things/violin1.png — violin: An old violin with dark red varnish worn blond where hands go, lying on its back with its bow beside it.
 quartet/things/chair.png — your chair: A plain bentwood chair with a cane seat and a small felt pad on each of its feet.
 quartet/things/stand.png — music stand: A black iron music stand on three feet, a brass candlestick on either arm with a candle burning in it, and one small white card on its ledge.
+-- the same room (apron.png), but not to be seen in that painting:
 quartet/things/w_apron_steps.png — steps: A short flight of wooden steps at the side, painted black so that nobody in the stalls can see them, and so that nobody on them can either. Five steps. The third one talks.
--- quartet/scenes/box_ps.png is the room of these, but doesn’t show them:
+-- quartet/scenes/box_ps.png shows these:
 quartet/things/w_box_ps_gilt_chairs.png — gilt chairs: Two little gilt chairs with red velvet seats, the kind that are made to be looked at rather than sat in, and that make you feel about sitting in them as you would about sitting on a wedding cake. The one at the back, out of the way of the stage, is his.
 quartet/things/w_box_ps_fan_shelf.png — fan shelf: A little gilt shelf on the wall, exactly the width of a lady’s closed fan, for ladies who have run out of things to do with their hands. It’s empty. There’s a clean shape on it in the dust, the size of a cigar case.
 quartet/things/w_box_ps_drapes.png — red drapes: Red velvet drapes on a brass pole, drawn nearly across, so that whoever sits at the back can see the stage without the stage seeing him. The velvet’s worn at the edge where a hand has held it aside, always the same hand, at the same height.
-quartet/things/w_box_ps_saucer.png — saucer: A white saucer from the bar, with two cigar ends in it, laid side by side, each smoked to exactly the same length. Whatever he’s waiting for, he’s been waiting for it at the rate of one cigar an hour.
 quartet/things/w_box_ps_box_ledge.png — box ledge: The front of the box, padded with red velvet on top for elbows and gilt on the outside for the house to look at. The little gas lamp is on the outside, turned down to a spark; it lights the gilt and nothing in here.
+-- the same room (box_ps.png), but not to be seen in that painting:
+quartet/things/w_box_ps_saucer.png — saucer: A white saucer from the bar, with two cigar ends in it, laid side by side, each smoked to exactly the same length. Whatever he’s waiting for, he’s been waiting for it at the rate of one cigar an hour.
 quartet/things/w_box_ps_silk_hat.png — silk hat: A silk hat on the floor under his chair, crown down, with his white gloves laid in it, the way you’re taught at school and nobody does afterward. It shines like a good boot.
 quartet/things/w_box_ps_opera_cloak.png — opera cloak: A black opera cloak on the hook behind the door, lined with white silk, with a silk frog at the throat. The shoulders are still wet. He walked here, then, in the rain, in that; or stood a while outside before he came in.
--- quartet/scenes/circle.png is the room of these, but doesn’t show them:
-quartet/things/w_circle_hose_reel.png — hose reel: A fire hose on a red iron reel by the stair, forty feet of flat canvas wound round like a licorice strap, with a brass nozzle polished till you can see yourself in it, stretched out long and thin.
+-- quartet/scenes/circle-iron.png shows these:
 quartet/things/wetcard.png — card on the carpet: A piece of white card folded in half so that it stands up by itself on a red carpet, “WET FLOOR” on it in clear upright letters, none of them joined to the next.
+-- the same room (circle.png), but not to be seen in that painting:
+quartet/things/w_circle_hose_reel.png — hose reel: A fire hose on a red iron reel by the stair, forty feet of flat canvas wound round like a licorice strap, with a brass nozzle polished till you can see yourself in it, stretched out long and thin.
 -- quartet/scenes/office.png shows these:
 quartet/things/hirebook.png — papers on the spike: Three papers run through on a brass bill spike on a desk: a letter on good cream paper, a white card, and a bill.
 quartet/things/parrotcage.png — birdcage: A large brass parrot cage, empty and clean, hanging on a chain, its little door wired open.
@@ -2432,32 +2436,36 @@ quartet/things/w_office_decanter.png — decanter: A cut glass decanter of whisk
 quartet/things/w_office_telephone.png — telephone: A candlestick telephone on the corner of the desk, black and brass, with a card in the base: GERRARD 417. It’s the newest thing in the room by twenty years. Nobody has rung it all evening. Nobody rings on a Sunday.
 quartet/things/w_office_calendar.png — calendar: A brewer’s calendar with a picture of a jolly monk holding up a glass to the light, and a block of days under him, torn off to SUNDAY 3 NOVEMBER. The monk is looking at the glass. The glass is looking at the monk.
 quartet/things/w_office_hatstand.png — hat stand: A bentwood hat stand by the door with a brown bowler on one hook and a covert coat on another, and a malacca cane in the curl at the bottom. The bowler has been brushed within an inch of its life. The coat is dry.
--- quartet/scenes/gallery.png is the room of these, but doesn’t show them:
+-- quartet/scenes/gallery.png shows these:
 quartet/things/rail.png — gallery rail: The wooden rail along the front of a gallery, from close to: a strip of worn brass along its top, and under it five thin ridges turned in the wood, running side by side from one end to the other like the lines of a music staff; farther along, out of focus, a few small nicks cut with a penknife.
 quartet/things/topstep.png — top step: The top stone step of a long, bare stair beside a wall, in the light of one naked gas flame on a brass bracket, a smooth hollow worn in it at the end next to the wall.
 quartet/things/w_gallery_roof_writing.png — writing on the roof (place): The roof comes down so low over the back rows that you could write on it, and people have, in pencil and burned cork and lipsalve: names, dates, hearts with arrows, and one careful sum that somebody has got wrong.
 quartet/things/w_gallery_gas_bracket.png — gas bracket: A plain brass bracket on the wall by the top of the stair, with a bare fishtail flame on it, no globe, turned down to the size of a thumbnail. The draft from the stair lays it over sideways and lets it up again, all night, like somebody stroking a cat.
-quartet/things/w_gallery_notice.png — enamel notice: A white enamel notice high on the end wall, with two chips out of it where it has itself been thrown at.
 quartet/things/w_gallery_crush_bars.png — crush barriers: Iron bars at waist height across the gangways, every few rows, so that when the gallery all stands up at once it doesn’t all arrive in the front row. They’re worn silver at the middle where the crowd leans, and painted at the ends where it doesn’t.
+-- the same room (gallery.png), but not to be seen in that painting:
+quartet/things/w_gallery_notice.png — enamel notice: A white enamel notice high on the end wall, with two chips out of it where it has itself been thrown at.
 quartet/things/w_gallery_pay_hutch.png — pay hutch: A wooden hutch at the top of the stair, where the gallery pays its sixpences on a weekday, with a window the size of a hand and a brass bell push worn hollow. The window is shut.
 quartet/things/w_gallery_sunburner.png — sunburner: Out over the middle of the house, level with you, a great round iron grille in the ceiling with a ring of gas jets under it, to draw the hot air up and out of the house on a full night.
--- quartet/scenes/box_op.png is the room of these, but doesn’t show them:
+-- quartet/scenes/box_op.png shows these:
 quartet/things/w_box_op_old_drapes.png — faded drapes: Red velvet drapes, half drawn, faded on the side that faces the house to the color of weak tea and still red on the side that doesn’t.
 quartet/things/w_box_op_old_ledge.png — box ledge: The padded front of the box, red velvet on the top and gilt on the outside, with a bloom of dust over both. Whoever had this box didn’t mind seeing only a third of a play.
-quartet/things/w_box_op_dead_bracket.png — old gas bracket: A little gas bracket by the door with its tap off and a brass cap screwed over the burner, the way they cap a box when it’s not being sold. Nobody has lit it since the last time somebody paid. It’s gone green at the joints.
 quartet/things/farbox.png — the box across the way (place): A curtained theater box far across a dark house: a red velvet curtain nearly drawn, a black shape behind it, and the one small red point of a cigar.
--- quartet/scenes/stage.png is the room of these, but doesn’t show them:
+-- the same room (box_op.png), but not to be seen in that painting:
+quartet/things/w_box_op_dead_bracket.png — old gas bracket: A little gas bracket by the door with its tap off and a brass cap screwed over the burner, the way they cap a box when it’s not being sold. Nobody has lit it since the last time somebody paid. It’s gone green at the joints.
+-- quartet/scenes/stage.png shows these:
 quartet/things/lamp.png — lamp on a stalk: One bare gas flame at the top of an iron pipe as tall as a person, standing on a heavy round foot on empty boards.
 quartet/things/monday.png — tall thing under a cloth: Something tall as a wardrobe under a dusty gray cloth, roped both ways like a parcel, with a red label tied to the rope.
+quartet/things/violin2.png — violin: A plain brown violin, a little small in the shoulders, the back of its neck worn smooth, lying on its back with its bow beside it.
+quartet/things/viola.png — viola: A viola, broader and darker than a violin, its varnish dull and a little weathered, standing upright with its bow.
+quartet/things/cello.png — cello: A dark old cello with a long crack down its front that somebody has mended beautifully, standing on its spike with its bow beside it.
+-- quartet/scenes/stage-iron.png shows these:
+quartet/things/ironback.png — back of the iron: The back of an iron safety curtain from close to: rust, rivets, iron ribs, the ends of two thick wire ropes, and a line of old chalk writing, half washed away.
+quartet/things/handle.png — handle: A plain iron handle low down at the corner of an iron curtain, painted over so often that it has gone round.
+-- the same room (stage.png), but not to be seen in that painting:
 quartet/things/w_stage_trap_steps.png — trap steps: Narrow wooden steps in the corner by the dock, going down under the stage, with a line run along the wall for a banister. The treads are worn into dips by thirty years of people hurrying down them in their costumes, and slowly back up in their own clothes.
 quartet/things/w_stage_wing_flats.png — wing flats: A drawing room, in pieces, leaned up in the wings: a painted fireplace, a painted French window with a painted view, and a door in a real frame, which opens, with a real handle, onto brick.
 quartet/things/w_stage_notice.png — notice to artistes: A printed card, tacked to the brick by the prompt side, gone brown except where it has been tapped at with a finger.
 quartet/things/w_stage_grooves.png — old wing grooves: Up above the wings, a row of iron grooves that the scenery used to slide along in, like drawers, before Mr. Crisp went modern in 1898. They’re tied up out of the way, with a bird’s nest in one of them. Nobody has told the bird.
-quartet/things/violin2.png — violin: A plain brown violin, a little small in the shoulders, the back of its neck worn smooth, lying on its back with its bow beside it.
-quartet/things/viola.png — viola: A viola, broader and darker than a violin, its varnish dull and a little weathered, standing upright with its bow.
-quartet/things/cello.png — cello: A dark old cello with a long crack down its front that somebody has mended beautifully, standing on its spike with its bow beside it.
-quartet/things/ironback.png — back of the iron: The back of an iron safety curtain from close to: rust, rivets, iron ribs, the ends of two thick wire ropes, and a line of old chalk writing, half washed away.
-quartet/things/handle.png — handle: A plain iron handle low down at the corner of an iron curtain, painted over so often that it has gone round.
 -- quartet/scenes/prompt.png shows these:
 quartet/things/w_prompt_crates.png — two crates: Two deal crates by the hatch, as high as your hip, nailed down and labeled on the far side in red, FOR MONDAY. Each of them is stenciled THIS SIDE UP, on two different sides. Whatever they are, they’re not tonight’s business.
 quartet/things/w_prompt_laundry_basket.png — laundry basket: A wicker basket on a stool, with a cardboard ticket tied to the handle: CANDLEWICK STEAM LAUNDRY, 41. Inside, starched so stiff they could stand up and play, thirteen collars and twenty-six cuffs, for the band, for Monday.
@@ -2498,26 +2506,28 @@ quartet/things/w_trap_room_plans.png — board of plans: A board on the wall wit
 quartet/things/w_trap_room_lever.png — long lever: An iron lever as long as an oar standing up out of a slot in a stone floor, tied back to an oak post with rope, a new label on it.
 quartet/things/w_trap_room_trap_steps.png — trap steps: The narrow wooden steps coming down from the stage, worn into dips in the middle, with a line along the wall for a banister. At the bottom somebody has nailed a square of carpet, as if that would help.
 quartet/things/w_trap_room_grating.png — drain grating: A square iron grating in the flags, and under it, a long way down, water moving.
--- quartet/scenes/band_room.png is the room of these, but doesn’t show them:
+-- quartet/scenes/band_room.png shows these:
 quartet/things/casestack.png — shelf of cases: A deep wooden shelf crowded with black instrument cases of every size, and right at the back, half hidden, one small old violin case.
 quartet/things/hooks.png — row of hooks: A row of fourteen numbered brass hooks on a whitewashed wall, all of them bare but the fourth, where a woman’s old straw hat with a brown ribbon hangs, clean and dusted.
 quartet/things/bust.png — plaster bust: A large white plaster bust of a composer in a wig, two chins and a cross look, wearing a black bowler hat.
 quartet/things/mustable.png — music on the table: A long deal table with fourteen neat heaps of written-out music on it, the fourth squared up more neatly than any of the others, a pencil and a flat tin of lozenges beside it.
 quartet/things/w_band_room_tortoise_stove.png — tortoise stove: A squat iron stove with a cast tortoise on its lid and, round the tortoise, the words SLOW BUT SURE. It’s the nearest thing the band has to a motto. There’s a scorch on the flags in front of it in the shape of thirteen pairs of boots, one at a time.
-quartet/things/w_band_room_lockers.png — lockers: A row of deal lockers, a name painted on each. Mr. Ince’s says LEADER, underlined twice. Mr. Fuller’s has a photograph of a baby pinned to the door, and there’s a new baby every year or so. Mr. Bream’s is dented, from the inside.
 quartet/things/w_band_room_mugs.png — row of mugs: Thirteen mugs on thirteen nails along the beam over the stove. A mug with a cornet painted on it. A mug that says A PRESENT FROM MARGATE. A jam jar, for Mr. Bream, who breaks things.
+quartet/things/w_band_room_band_bench.png — long bench: A long deal bench down the side of the table, polished in thirteen places, and dusty in one.
+quartet/things/w_band_room_vault.png — vaulted ceiling (place): A brick vault, whitewashed, low enough that the bass has to be carried in on its side. Over the stove there’s a brown patch the shape of Africa, from thirty years of wet coats.
+quartet/things/sinkstands.png — spare music stands: A dozen folded iron music stands leaned up in an untidy bunch beside a stone sink, a zinc bucket in the sink.
+-- the same room (band_room.png), but not to be seen in that painting:
+quartet/things/w_band_room_lockers.png — lockers: A row of deal lockers, a name painted on each. Mr. Ince’s says LEADER, underlined twice. Mr. Fuller’s has a photograph of a baby pinned to the door, and there’s a new baby every year or so. Mr. Bream’s is dented, from the inside.
 quartet/things/w_band_room_band_list.png — band list: A sheet of foolscap pinned to the brick, written out in a careful copperplate and then added to, in pencil, in several tempers.
 quartet/things/w_band_room_fines_box.png — fines box: A cigar box nailed to the wall with a slot cut in the lid and a card on the front: FINES. LATE FOR CALL, 6d. TUNING AFTER THE OVERTURE HAS BEGUN, 3d. WHISTLING A SONG BEFORE THE ARTISTE HAS SUNG IT, 1s. It goes to a dinner at Christmas.
 quartet/things/w_band_room_nap.png — game of nap: A game of nap, left off at the end of the bench on Saturday night: four hands face down, each weighted with a penny, and the pack in the middle. It’s to be finished on Monday, in the interval. Nobody would dare to look.
-quartet/things/w_band_room_band_bench.png — long bench: A long deal bench down the side of the table, polished in thirteen places, and dusty in one.
-quartet/things/w_band_room_vault.png — vaulted ceiling (place): A brick vault, whitewashed, low enough that the bass has to be carried in on its side. Over the stove there’s a brown patch the shape of Africa, from thirty years of wet coats.
 quartet/things/w_band_room_metronome.png — metronome: A mahogany metronome, a little pyramid with its pendulum stopped at sixty: one a second. It’s for the new boys. The old ones have one inside them, and most of them run slow.
-quartet/things/sinkstands.png — spare music stands: A dozen folded iron music stands leaned up in an untidy bunch beside a stone sink, a zinc bucket in the sink.
--- quartet/scenes/pit.png is the room of these, but doesn’t show them:
+-- quartet/scenes/pit.png shows these:
 quartet/things/piano.png — old upright piano: An old upright piano with its front taken off so that its hammers show like teeth, yellowed keys with small penciled marks on a few of them, two candle brackets.
 quartet/things/w_pit_pit_stands.png — fourteen stands: Fourteen iron stands in two crooked rows, each with a little tin hood over the ledge to keep the light off the stalls and on the notes. They’re bare tonight, ready for Monday. The first desk has a stub of pencil on its ledge.
 quartet/things/w_pit_conductor_desk.png — conductor’s desk: A sloping oak desk on a column, in front of the high stool, with a groove along the bottom for a baton, and a small burn at one corner where somebody once stood a cigar to watch an acrobat.
 quartet/things/w_pit_pit_rail.png — brass rail: Eight feet over your head, the brass rail of the pit, with a little red curtain hanging from it on rings so that the stalls needn’t look at the band’s boots.
+-- the same room (pit.png), but not to be seen in that painting:
 quartet/things/w_pit_litter.png — orange peel: What comes over the rail in a week: orange peel, walnut shells, two toffee papers, and a peppermint that somebody thought better of. The band calls it the gallery’s opinion.
 quartet/things/w_pit_piano_bench.png — piano bench: A box bench for the piano, with a hinged seat and a cushion that has been sat flat into the shape of no particular person. It wobbles toward the drum.
 -- painted already:
@@ -2535,6 +2545,7 @@ quartet/things/w_box_office_time_clock.png — dating clock: A square clock in a
 quartet/things/w_box_office_cash_box.png — cash box: A japanned tin cash box with a brass handle on the lid, chained to the counter. It’s unlocked and quite empty, except for a paper band that once went round a pound of copper, and a smell of money.
 quartet/things/w_box_office_green_lamp.png — green lamp: A green glass shade on a brass arm, on a length of rubber tube from the wall, making a circle of light on the counter exactly the size of a ledger. Outside that circle the box office is dark. It doesn’t need to be anything else.
 quartet/things/w_box_office_shutter_in.png — shutter: The back of the shutter: wooden slats, painted green on the public’s side and left bare on this one, so that every cashier since 1890 has had something to write on. Sums, in pencil. Two hearts. A drawing of a man with a big nose, and under it: MR. C.
+quartet/things/w_box_office_seating_plan.png — seating plan: A printed plan of the house pinned to the wall: stalls, circle, boxes and gods, each seat a little square. Seat K 14 in the stalls has been crossed out in red, and the cross has been done over so often that the card has worn through.
 quartet/things/w_bar_stools.png — stools: Two bar stools with red seats, pulled up to the counter side by side. On a Sunday they’re supposed to be stood on their heads on the top of it. Nobody knows why. Somebody has left these two the right way up, as if for company.
 quartet/things/w_bar_counter.png — zinc counter: A theater bar counter: a long zinc top on dark paneled wood, a polished brass footrail along the floor.
 quartet/things/w_bar_stout_mirror.png — stout mirror: A big looking glass behind the counter with ALDWINKLE’S STOUT across it in gold letters shaded in red, and underneath, smaller: IT BUILDS YOU UP.

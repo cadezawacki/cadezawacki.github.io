@@ -552,7 +552,7 @@
       verbs: { read: [{ if: 'ch>=1', do: 'run:readcard' }, { say: 'There’s nothing on it yet but what you put there.' }], extinguish: 'You need them. And you’ve an idea that somebody would only light them again.', light: 'They’re lit.', blow: 'You need them.' }
     },
     lamp: {
-      room: 'stage', name: 'lamp on a stalk', nouns: 'lamp, gas lamp, lamp on a stalk, standing lamp, gas standard, t piece, light', desc: 'One bare gas jet, on an iron pipe as tall as a person, screwed into a tap in the floor. It’s what a theater leaves on for itself when everybody’s gone home. They say that it’s for the ghosts. Ignatius says that it’s for the man who comes in first and doesn’t want to fall in the pit.',
+      room: 'stage', name: 'lamp on a stalk', nouns: 'lamp, gas lamp, lamp on a stalk, standing lamp, gas standard, t piece, light', desc: 'One gas jet in a plain glass lantern, on an iron stalk a good deal taller than you are, screwed into a tap in the floor. It’s what a theater leaves on for itself when everybody’s gone home. They say that it’s for the ghosts. Ignatius says that it’s for the man who comes in first and doesn’t want to fall in the pit.',
       verbs: { extinguish: 'Then there’d be four people in the dark, with a hole in the floor somewhere. You’ve only just begun to suspect where.', turn: 'It comes up yellow, and it goes down blue. You leave it in the middle.' }
     },
     ironfront: {
@@ -1039,7 +1039,7 @@
         bolts: { label: 'The bolts', nouns: 'bolts, bolt, trap, wedge, lid, trapdoor, cage, grave trap', if: 'solved:chalk', rules: [{ if: 'dovey_told', say: '@dovey: Two bolts. Left, and then right. I oiled them, so that they wouldn’t make a noise.' }, { if: 'ch=3', say: 'He gets up, and goes over to the door; and looks through the beads, up, at the bolts; and comes back.\n@dovey: They’re in. I only wanted to see.' }, { say: '@dovey: They’re in. They’re always in. I do them myself, last thing. I’ve done them every night since.\n“Since what?” you say.\n@dovey: Since.' }] },
         marigolds: { label: 'Forty dozen marigolds', nouns: 'marigolds, flowers, forty dozen, barrow, two pounds, cage of flowers', if: 'solved:takings|cage_open',
           rules: [{ if: 'dovey_told', say: '@dovey: Two pounds. It was two weeks’ money. She’d said once that she liked the name of the place, and she’d never yet seen one.' }, { say: 'He doesn’t ask you how you know. He straightens a pencil.\n@dovey: They were the right thing. I do still think that they were the right *thing*.' }] },
-        iron: { label: 'When the iron came down', nouns: 'iron, when the iron came down, iron came down, noise, crash, bump, heard, what he heard, two noises', if: 'ch=3', do: 'set:dovey_heard clue:c_twonoises', say: '@dovey: I had my viola under my chin; and I couldn’t see my own hand. There was a wind. It’s like being leaned over. All of our candles went out at once: that was the iron, landing. You feel it in your teeth.\n@dovey: And then there was the other noise. *After.* It wasn’t loud. I’ve always known which order they came in. I thought that it was something falling off a shelf.\nHe takes his glasses off. He isn’t wearing any.' },
+        iron: { label: 'When the iron came down', nouns: 'iron, when the iron came down, iron came down, noise, crash, bump, heard, what he heard, two noises', if: 'ch=3', do: 'set:dovey_heard clue:c_twonoises', say: '@dovey: I had my viola under my chin; and I couldn’t see my own hand. There was a wind. It’s like being leaned over. All of our candles went out at once: that was the iron, landing. You feel it in your teeth.\n@dovey: And then there was the other noise. *After.* It wasn’t loud. I’ve always known which order they came in. I thought that it was something falling off a shelf.\nHe feels about on the table for his glasses. He’s wearing them.' },
         letter: { label: 'His letter', nouns: 'letter, marigold letter, his letter, unsent letter, pressed marigold, flower', if: 'ch=3 held:bloom', rules: [{ if: 'dovey_told', say: '@dovey: You keep it. Or she can have it. It isn’t finished.' }, { if: 'isB', do: 'run:dovey_letter' }, { say: '@dovey: What letter?\nHe’s looking at {B}.' }] },
         lozenges: { label: 'The lozenges', nouns: 'lozenge, lozenges, sweets, peppermint, tin', hidden: true, say: '@dovey: They’re for the man in the gallery. There’s always one, with a cough. I throw them up to him. I’ve got quite a good arm.' }
       },
@@ -1869,7 +1869,7 @@
         ctx.act('set:crash bsfx:drop clue:c_crash');
         here4(ctx).forEach(function (x) { if (x !== 'B') ctx.to(x, 'Somewhere under the stage there’s a noise like a tram going through a piano shop. Everybody in the building says something, all at once.\n“It’s only the *stands*,” calls {B}. “Four of them went over. Nobody’s hurt.” And then, in a different voice: “That’s odd.”'); });
       }
-      ctx.say('@dovey: Something *else*.\nHe sits down again, rather suddenly. He takes his glasses off; and he isn’t wearing any.\n@dovey: There were two noises, you know. I’ve never… I’ve always thought of it as one.\n(*Ask him when the iron came down*.)');
+      ctx.say('@dovey: Something *else*.\nHe sits down again, rather suddenly. He feels in all of his pockets for his glasses; and he’s wearing them.\n@dovey: There were two noises, you know. I’ve never… I’ve always thought of it as one.\n(*Ask him when the iron came down*.)');
     } }],
     crash: [
       { if: 'crash', say: 'You leave them where they are. Once was enough.' },
@@ -2445,8 +2445,9 @@
 
   // the clocks that are painted with hands, at ten past ten: where their dials are, so that they show the time it is
   S.dials = { at: {
-    'scenes/office': { w: 960, h: 640, c: [96.8, 268.6], up: [0, -12.6], side: [10.5, 0], look: 'iron', marks: 'strokes', fat: 1.3, face: ['#f4b98a', '#dda271'] },
-    'scenes/box_office': { w: 960, h: 640, c: [735.6, 297.1], up: [2.6, -20], side: [19.2, 1.2], look: 'iron', marks: 'roman', fat: 1.2, face: ['#e5b988', '#c39a6c'] },
+    'scenes/office': { w: 960, h: 640, c: [95.6, 268.4], up: [0, -12.7], side: [10.8, 0], look: 'iron', fat: 1.3 },
+    'scenes/office-late': { w: 960, h: 640, c: [95.6, 268.4], up: [0, -12.7], side: [10.8, 0], look: 'iron', fat: 1.3 },
+    'scenes/box_office': { w: 960, h: 640, c: [736.3, 297.5], up: [1.9, -16.2], side: [15.7, 1.1], look: 'iron', fat: 1.2 },
     'things/w_box_office_time_clock': { w: 480, h: 480, c: [276.2, 106.8], up: [4.9, -64], side: [61.5, 5.8], look: 'iron', marks: 'roman', face: ['#ecd0a6', '#d8b48b'] }
   } };
 
