@@ -369,11 +369,19 @@
     return at.done;
   }
   function stop(story) { var at = jobs[story]; if (at) { delete jobs[story]; at.job.stop(); } }
-  // its own pictures go (not the covers, nor what the stories share)
+  // its own pictures go (not the covers, nor what the stories share; and one that two stories show, because
+  // the one is set in the other's rooms, stays while the other has more of its own here than that)
   function remove(story) {
     stop(story);
-    var dir = abs(base + 'img/'), keys = ownOf(story);
-    return store().then(function (c) { return Promise.all(keys.map(function (k) { return c['delete'](dir + files[k]); })); }).then(function () { /* done */ });
+    var dir = abs(base + 'img/'), mine = {}, other = {};
+    ownOf(story).forEach(function (k) { mine[files[k]] = 1; });
+    Object.keys(files).forEach(function (k) { var s = k.slice(0, k.indexOf('/')); if (s !== story && mine[files[k]]) (other[s] = other[s] || []).push(files[k]); });
+    return Promise.all([store(), names()]).then(function (r) {
+      Object.keys(other).forEach(function (s) {
+        if (ownOf(s).some(function (k) { return r[1][files[k]] && !mine[files[k]]; })) other[s].forEach(function (f) { delete mine[f]; });
+      });
+      return Promise.all(Object.keys(mine).map(function (f) { return r[0]['delete'](dir + f); }));
+    }).then(function () { /* done */ });
   }
   // the rest of a story's pictures, quietly, when it is opened with a connection to spare
   var soonDone = {};

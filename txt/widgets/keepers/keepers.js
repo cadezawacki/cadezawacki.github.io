@@ -104,7 +104,10 @@
       art: { item: 'nut_tinychair' }, length: 'About 2–3 hours', level: 4, players: 1, isNew: true },
     { id: 'vanishing', file: 'keepers-story-vanishing.js', hero: 'stalls-show', heroAt: 50, artFile: 'keepers-art-vanishing.js', title: 'The Vanishing Act', kicker: 'A conjurer steps into a box, and does not come out',
       blurb: 'London, November 1912. The Great Zephyrin steps into his Cabinet in front of four hundred people, and is gone; and when the two doors at the back of the stalls swing open for him, nobody is standing there. Then the iron curtain sticks, with one half of an old double act in front of it and the other half behind. You are both of them.',
-      art: { portrait: 'cosmo' }, length: 'About 2–3 hours', level: 4, players: 1, both: true, pair: ['Alma', 'Reuben'], isNew: true }
+      art: { portrait: 'cosmo' }, length: 'About 2–3 hours', level: 4, players: 1, both: true, pair: ['Alma', 'Reuben'], isNew: true },
+    { id: 'knell', file: 'keepers-story-knell.js', hero: 'a_nave', heroAt: 62, artFile: 'keepers-art-knell.js', title: 'Ring for No One Living', kicker: 'Three places, three years, and one bell that got there early',
+      blurb: 'New Year’s Eve. A clerk in 1893, a young lighthouse keeper in 1936 and a radio operator in 1974 each have a piece of the same old bell, and at nine o’clock all three pieces ring for somebody who has died. Nobody has. Not yet. You can hear one another through the bronze, and you have until midnight.',
+      art: { portrait: 'tansy' }, length: 'About 3–4 hours', level: 4, players: 3, isNew: true }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -265,6 +268,7 @@
     meridian: ['#7a2f38', '<path d="M5.2 6.6a8.4 8.4 0 1 1-1.5 5.6M5.6 2.6l-.5 4.2 4.2.4M12 7v5l-2.3 3.9M6.5 22h11"/>'],
     nutshell: ['#8a4b32', '<path d="M8 3v18M16 3v10.6M8 6.2h8M8 9.9h8M6.4 14h11.2M15.6 14l2.9 7"/>'],
     vanishing: ['#8a2f7d', '<path d="M3.4 17.4c3 2.2 14.2 2.2 17.2 0M7 18.4L6 6.2c3.4-1.7 8.6-1.7 12 0l-1 12.2M6.6 13.8c3.2 1.3 7.6 1.3 10.8 0"/>'],
+    knell: ['#3d4f8f', '<circle cx="8.2" cy="14.8" r="4.7"/><circle cx="15.8" cy="14.8" r="4.7"/><circle cx="12" cy="8.4" r="4.7"/>'],   // three rings that meet
     practice: ['#56667a', '<path d="M10 3.8a2 2 0 0 1 4 0M8 6h8M9 6v11M15 6v11M7.5 17h9M8.5 20.5h7M12 9.5v3.6"/>']   // a lantern
   };
   function storyMark(info) {

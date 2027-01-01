@@ -1,0 +1,45 @@
+# Pictures that a story shows of another's, because it is set in the same rooms, among the same people:
+#   <story>/<kind>/<name> = <the other story>/<kind>/<name>            the same file, under a second name
+#   <story>/scenes/<room>-<variant> = <…> when <condition>             shown while the condition holds (see SCENES.txt)
+# A picture of its own, once there is one, takes the borrowed one's place by itself.
+
+# == knell: Hask from "The Vigil at Hask Mere", Fennick Rock from "The Light on Fennick Rock", Skarth from "The Three O’Clock Voice"
+knell/scenes/a_room = vigil/scenes/room-lamp
+knell/scenes/a_inn = vigil/scenes/inn-night
+knell/scenes/a_causeway = vigil/scenes/causeway-night
+knell/scenes/a_weir = vigil/scenes/weir-night
+knell/scenes/a_weir-open = vigil/scenes/weir-open when solved:weir
+knell/scenes/a_reeds = vigil/scenes/reeds-night
+knell/scenes/a_mere = vigil/scenes/mere-low
+knell/scenes/a_nave = vigil/scenes/nave
+knell/scenes/a_tower = vigil/scenes/tower-lamp
+knell/scenes/b_kitchen = beacon/scenes/kitchen
+knell/scenes/b_engine = beacon/scenes/engine
+knell/scenes/b_yard = beacon/scenes/yard
+knell/scenes/b_stair = beacon/scenes/stair-lamp
+knell/scenes/b_watch = beacon/scenes/watchroom
+knell/scenes/b_landing = beacon/scenes/landing-night
+knell/scenes/b_boathouse = beacon/scenes/boathouse
+knell/scenes/b_gully = beacon/scenes/ledges
+knell/scenes/c_cottage = numbers/scenes/cottage-night
+knell/scenes/c_village = numbers/scenes/village-night
+knell/scenes/c_halvard = numbers/scenes/halvard-night
+knell/scenes/c_light = numbers/scenes/light-night
+knell/scenes/c_chapel = numbers/scenes/chapel-night
+knell/scenes/c_harbor = numbers/scenes/harbor-night
+knell/people/dorcas = vigil/people/dorcas
+knell/people/tansy = vigil/people/tansy
+knell/people/tobit = vigil/people/tobit
+knell/people/amos = beacon/people/amos
+knell/people/tova = numbers/people/tova
+knell/people/halvard = numbers/people/halvard
+knell/people/dagny = numbers/people/dagny
+knell/people/eskil = numbers/people/eskil
+knell/avatars/dorcas-graphic = vigil/avatars/dorcas-graphic
+knell/avatars/tansy-graphic = vigil/avatars/tansy-graphic
+knell/avatars/tobit-graphic = vigil/avatars/tobit-graphic
+knell/avatars/amos-graphic = beacon/avatars/amos-graphic
+knell/avatars/tova-graphic = numbers/avatars/tova-graphic
+knell/avatars/halvard-graphic = numbers/avatars/halvard-graphic
+knell/avatars/dagny-graphic = numbers/avatars/dagny-graphic
+knell/avatars/eskil-graphic = numbers/avatars/eskil-graphic

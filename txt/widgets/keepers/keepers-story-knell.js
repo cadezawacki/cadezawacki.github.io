@@ -802,6 +802,7 @@
     // ---------------------------------------------------------------- HASK, 1893
     dorcas: {
       name: 'Dorcas Hobb', title: 'who keeps the Bittern', art: 'dorcas', nouns: 'dorcas, mrs hobb, hobb, landlady, innkeeper, dorcas hobb',
+      about: { age: '50', role: 'landlady of the Bittern', where: 'Hask, 1893' },
       desc: 'Fifty, broad, in a man’s waistcoat, with a horn spoon through the buttonhole and her sleeves pushed up for whatever’s coming. She was twenty-five the night of the flood. She has never said one word about it, and has never once let a fire go out since.',
       loc: [{ if: 'ch>=4', room: 'a_nave' }, { room: 'a_inn' }],
       greet: [
@@ -843,6 +844,7 @@
     },
     garrow: {
       name: 'Mr. Garrow', proper: true, title: 'dealer in old metals', art: 'kn_garrow', nouns: 'garrow, mr garrow, dealer, stout man, scrap dealer, metal dealer',
+      about: { age: 'forty-odd', role: 'dealer in old metals', where: 'Hask, 1893, until the bell’s paid for' },
       desc: 'A round, comfortable man of fifty-five, with a kind face, three rings, and a folding brass steelyard hanging from his waistcoat where another man would have a watch. He looks at you exactly as he looks at the fire irons. He isn’t rude about it. He’s only seeing what you’d fetch.',
       loc: [{ if: 'garrow_shut', room: null }, { room: 'a_inn' }],
       greet: [
@@ -874,6 +876,7 @@
     },
     kit: {
       name: 'Kit Marrow', title: 'the carrier’s boy', art: 'kn_kit', nouns: 'kit, kit marrow, boy, carriers boy, carters boy',
+      about: { age: '14', role: 'minds the carrier’s horse', where: 'Hask, 1893' },
       desc: 'Fourteen, long in the arms, in a coat that was his father’s. He’s wet to the waist, and it’s freezing on him. There’s a cut through his left eyebrow, and it’s bled down and been wiped and bled again. He’s tied the horse to the milestone, and he’s checking the knot. He’s checked it a good few times. You can tell, because he’s put another turn on it every time.',
       loc: [{ if: 'ch=1 !kit_told', room: 'a_causeway' }, { room: null }],
       greet: [
@@ -895,6 +898,7 @@
     },
     tansy: {
       name: 'Tansy', title: 'who keeps the book at the weir', art: 'tansy', nouns: 'tansy, girl, child, the girl, her',
+      about: { age: '12, near enough', role: 'keeps the book at the weir', where: 'Hask, 1893' },
       desc: [
         { if: 'ch>=4', say: 'She’s in two shawls, a Court boot and a wellington, and she’s got a hot stone in each fist. All you can see is a nose. She’s standing with her feet in the exact places where she wants them.' },
         { if: 'saved_a', say: 'Twelve, or near enough; chopped hair, standing up with soap. She’s pink. You hadn’t known what color she was. She’s got a slate on her knees, and is ruling it down the middle.' },
@@ -909,7 +913,7 @@
         { say: '@tansy: Four hundred and twelve.' }
       ],
       topics: {
-        thrown: { label: 'What she threw at him', nouns: 'threw, throw, thrown, nine, number, figure, six, hymn board, what you threw', if: 'ch>=2', do: 'clue:c_threw',
+        thrown: { label: 'What she threw at him', nouns: 'threw, throw, thrown, nine, number, figure, six, hymn board, what you threw', if: 'ch>=2',
           rules: [{ do: 'pset:heard_nine clue:c_threw', say: '@tansy: I told him to come back. I told him for about ten minutes. And then I said I’d throw something, and he said I wouldn’t. So I did.\n@tansy: It was off the hymn board. It was the nearest. It got him just here.\nShe puts a finger through her own left eyebrow.\n@tansy: He bled. I didn’t mean him to bleed. It was the nine.' }] },
         kit: { label: 'Kit Marrow', nouns: 'kit, kit marrow, boy, him', if: 'ch>=2', say: '@tansy: He’s not bad. He’s only stupid. He does what the last person told him.\n@tansy: I said the river gate was up. I said the tide’d turn, and it’d come in at the river gate. And I told him the rhyme, so he’d know which one to shut; I said it three times. And he said, which one’s first again? And then the water was at the door, and he ran.\nShe rules another line.\n@tansy: I’m not cross. Somebody ought to tell him that I got down.' },
         bell: { label: 'Why she climbed on the bell', nouns: 'bell, treble, climbed, hammers, why, break', if: 'ch>=2', say: '@tansy: They’d got hammers. He was going to break it up, and sell it by the pound, and say that the flood did it.\n@tansy: So I sat on it. You can’t hit a thing that’s got somebody sitting on it. I worked that out.\nShe considers this.\n@tansy: I hadn’t worked out the next bit.' },
@@ -936,6 +940,7 @@
     },
     tobit: {
       name: 'Tobit Loam', title: 'who has the weir', art: 'tobit', nouns: 'tobit, tobit loam, loam, mr loam, eel-man, eel man',
+      about: { age: 'about 60', role: 'eel-man, and keeper of the weir', where: 'Hask, 1893' },
       desc: 'Sixty, and made of string and weather, with a mustache that the ice has got into. He’s cut a hundred yards of channel tonight with an ax, and found when he got there that somebody had let the water out from under him. He hasn’t said anything about it. He keeps looking at your hands.',
       loc: [{ if: 'ch>=5', room: null }, { if: 'ch=4', room: 'a_nave' }, { if: 'ch=3', room: 'a_reeds' }, { room: null }],
       greet: [
@@ -952,6 +957,7 @@
     // ---------------------------------------------------------------- FENNICK ROCK, 1936
     amos: {
       name: 'Amos Tregar', title: 'the principal keeper', art: 'amos', nouns: 'amos, mr tregar, tregar, principal keeper, principal, amos tregar',
+      about: { age: '58', role: 'principal keeper', where: 'Fennick Rock, 1936' },
       desc: 'Fifty-eight, short and square, with a beard like a clipped hedge, and a stick, since October. He’s been twenty-five years on this rock. He’s watching the clockwork as other men watch a fire.',
       loc: [{ room: 'b_watch' }],
       greet: [
@@ -975,6 +981,7 @@
     },
     hale: {
       name: 'Mr. Hale', proper: true, title: 'boatswain of the tender', art: 'kn_hale', nouns: 'hale, mr hale, boatswain, bosun, bos’n, sailor',
+      about: { age: '57', role: 'boatswain of the Board’s tender', where: 'Fennick Rock, 1936, until the morning' },
       desc: [
         { if: 'ch>=3', say: 'Fifty-seven, long in the arms, with a scar through his left eyebrow. You’ve never seen him with his hat off. He looks about fourteen.' },
         { say: 'Fifty-seven, long in the arms, and gone gray all at once, by the look of it, rather a long time ago. There’s an old scar that goes straight up through the left eyebrow. He’s very good at his work, and he doesn’t look at you. He’s looking past you, up the steps, toward the gully.' }
@@ -1005,6 +1012,7 @@
     },
     strake: {
       name: 'Mr. Lionel Strake', proper: true, title: 'who writes about bells', art: 'kn_strake', nouns: 'strake, mr strake, lionel, antiquary, bell man, lionel strake',
+      about: { age: '61', role: 'antiquary, and author of “Some Tenor Bells”', where: 'Fennick Rock, 1936, on sufferance' },
       desc: 'Forty-eight, in two cardigans, with black wax all over his fingers and a smear of it where he’s pushed up his glasses. He talks in a whisper. He started it in a church somewhere, you suppose, and nobody told him that he could stop.',
       loc: [{ room: 'b_engine' }],
       greet: [
@@ -1030,6 +1038,7 @@
     },
     loam: {
       name: 'Miss Loam', proper: true, title: 'Inspector of Accounts', art: 'kn_loam', nouns: 'loam, miss loam, inspector, inspector of accounts, woman, tansy, lady',
+      about: { age: '55', role: 'Inspector of Accounts to the Board of Lights', where: 'Fennick Rock, 1936' },
       desc: [
         { if: 'gave_a', say: 'Fifty-five, for another few minutes. A gray coat, buttoned to the neck. On the black cord, with the tin medal, hangs a curl of bronze with the edge worn round. She’s holding it to her ear, like a girl with a shell.' },
         { if: 'med_given', say: 'Fifty-five, very neat, in a gray coat buttoned to the neck. Her hair’s cut as short as a boy’s. There’s a black cord around her neck, and on it, on the outside of her coat, hangs a tin St. Christopher, rubbed almost flat.\nIt’s always been there. It wasn’t, half an hour ago.' },
@@ -1067,6 +1076,7 @@
     // ---------------------------------------------------------------- SKARTH, 1974
     tova: {
       name: 'Tova Rask', title: 'who counts', art: 'tova', nouns: 'tova, girl, child, tova rask, yellow sweater',
+      about: { age: '8', role: 'counts windows', where: 'Skarth, 1974' },
       desc: 'Eight, in a yellow sweater, with two braids and a black crayon behind one ear. She’s been allowed to stay up. She’s on the step with a blanket around her, counting the lights on Skarth, which is a thing that somebody has to do.',
       loc: [{ if: 'ch>=5', room: null }, { room: 'c_village' }],
       greet: [
@@ -1092,6 +1102,7 @@
     },
     halvard: {
       name: 'Halvard Rask', title: 'who has the boat', art: 'halvard', nouns: 'halvard, rask, halvard rask, fisherman, papa',
+      about: { age: 'about 45', role: 'fisherman', where: 'Skarth, 1974' },
       desc: 'Forty-five, with a fisherman’s hands and a fisherman’s conversation. He’s put a clean shirt on for the New Year, and is looking at it as though it belonged to somebody else.',
       loc: [{ room: 'c_halvard' }],
       greet: [{ if: 'ch>=4', say: '@halvard: I’ve told them, stay up off that beach. I’m only saying.\nHe takes down his boots.\n@halvard: I’ll be on the wall with a rope. You’ll not know I’m there.' }, { if: 'ch=3', say: '@halvard: The tide’s out past the bar. I’ve never seen it out past the bar. My father did, once.' }, { say: '@halvard: Happy New Year, when it comes. There’s raisin cake. She made it. Mind your teeth.' }],
@@ -1105,6 +1116,7 @@
     },
     dagny: {
       name: 'Dagny Holm', title: 'who keeps the light', art: 'dagny', nouns: 'dagny, dagny holm, lighthouse keeper, mrs holm',
+      about: { age: '68', role: 'keeper of the light', where: 'Skarth, 1974' },
       desc: 'Sixty-eight, straight as a post, in her good cardigan. She’s logged every lit window on Skarth for twenty-six years, and she knows who reads in bed.',
       loc: [{ room: 'c_light' }],
       greet: [{ if: 'ch=3', say: '@dagny: I’ve got out what there is from the chapel. Tansy asked me to, this afternoon. I said, what for, at this hour? She said that somebody would be in.' }, { if: 'ch>=4', say: '@dagny: I’m going to stop the light for one minute, at twelve. I’ve never done that. I’ve asked the sea, and it says that it doesn’t mind.' }, { say: '@dagny: Mind the step. Sit. Father Eskil has been cheating, and would like to be interrupted.' }],
@@ -1118,6 +1130,7 @@
     },
     eskil: {
       name: 'Father Eskil Lunde', title: 'who plays chess', art: 'eskil', nouns: 'eskil, father eskil, priest, father, lunde, eskil lunde',
+      about: { age: 'about 55', role: 'priest, without a parish to speak of', where: 'Skarth, 1974' },
       desc: 'Fifty-five, in a cassock and carpet slippers. He stopped believing a good while ago, and has gone on turning up. He says that somebody has to open the door.',
       loc: [{ room: 'c_light' }],
       greet: [{ if: 'ch=3', say: '@eskil: She wants to know who she is. She’s ninety-three! I’d have thought that she’d have got over it.\nHe’s wiping his glasses, for the second time.\n@eskil: I’ve looked at these things for twenty years, and I never saw anything in them but damp. Have you got clean hands?' }, { if: 'ch>=4', say: '@eskil: I’m going over to sit with her. I’ve asked her if she wants a prayer; and she’s asked me how long it is.' }, { say: '@eskil: It’s still my move.' }],
@@ -1135,6 +1148,7 @@
     },
     krist: {
       name: 'Old Kristoffer', title: 'who mends the nets', art: 'kn_krist', nouns: 'kristoffer, old kristoffer, old man, net mender, krist',
+      about: { age: '95', role: 'mends nets, and lights a candle', where: 'Skarth, 1974' },
       desc: [
         { if: 'ch>=3', say: 'Ninety-five, long in the arms still, folded into a kitchen chair, with somebody’s gray wool over his two hands. A scar goes up through the left eyebrow, into nothing; there’s no hair up there for it to go into. He looks up when you come in, and smiles. You’ve never seen that before. You’ve seen it every day since March.' },
         { say: 'Ninety-five, and long in the arms, folded up on a kitchen chair, with his cap on his knee and the frost on his shoulders. There’s a scar that goes up through the left eyebrow. He’s watching the flame, in case it does something. His lips are moving.' }
@@ -1173,6 +1187,7 @@
     },
     oldtansy: {
       name: 'Old Tansy', title: 'in the fourth house', art: 'kn_oldtansy', nouns: 'tansy, old tansy, old woman, miss loam, her, sunniva',
+      about: { age: '93', role: 'has the fourth house', where: 'Skarth, 1974' },
       desc: [
         { if: 'old_gone', say: 'She looks exactly like herself.' },
         { if: 'ch>=4', say: 'Ninety-three, for another few minutes. She’s got smaller since eleven. She’s left all of herself in the eyes and the hands.' },

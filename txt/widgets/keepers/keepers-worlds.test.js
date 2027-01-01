@@ -1,5 +1,5 @@
 /* Every story's world file (keepers-world-<id>.js), held to the same bar.
- *   node keepers-worlds.test.js
+ *   node keepers-worlds.test.js [story ids]
  * The file is well formed, every thing in it can be looked at, touched and picked up without
  * a wrong word, every person the story has is filled in, and its people answer in their own
  * words: a spoken line ("@who: …") stands at the start of a line and is one of the story's people
@@ -14,7 +14,9 @@ var t = K.tester();
 var ok = t.ok;
 
 var PICS = require('./img/index.json');   // the pictures there are
-var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet'];
+var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet', 'knell'];
+var ONLY = process.argv.slice(2).filter(function (a) { return IDS.indexOf(a) >= 0; });   // node keepers-worlds.test.js knell
+if (ONLY.length) IDS = ONLY;
 var ODD = /undefined|NaN|\[object|\bnull\b|  +|\b(a|an|the) (a|an|the|some)\b|\.\.(?!\.)|\s[.,;]/;
 var VERBS = ['examine', 'feel', 'smell', 'take'];
 var t0 = { ok: function () {} };

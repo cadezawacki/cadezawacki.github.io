@@ -19,7 +19,9 @@ the game shows it at, and saved as WebP under txt/widgets/keepers/img/, and
 img/index.json is rewritten to list every picture there. The game uses a
 picture wherever the list has one and draws the rest as before. A thing that came
 only in other views stands in one of them (STAND: whole, shut, on its own, folded …):
-the list names that view's file for the thing itself too.
+the list names that view's file for the thing itself too. And a story that goes back to
+another one's places may borrow its pictures (BORROWED.txt): the list names the same file
+for both, until the story has a picture of its own.
 
 Needs Pillow (with WebP).
 """
@@ -84,6 +86,24 @@ def whens():
             t = f.read()
         for k, c in WHEN.findall(t) + WHILE.findall(t):
             out[k] = c.strip()
+    return out
+
+
+LENT = re.compile(r'^([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+) = ([a-z]+/(?:[a-z]+/)?[a-z0-9_-]+)(?: when (\S[^\n]*))?$')
+
+
+def borrowed():
+    """what a story shows of another's: { its name: (the other's name, the condition) }, in the list's order"""
+    out = {}
+    with open(os.path.join(HERE, 'BORROWED.txt'), encoding='utf-8') as f:
+        for n, l in enumerate(f, 1):
+            l = l.strip()
+            if not l or l[0] == '#':
+                continue
+            m = LENT.match(l)
+            if not m or m.group(1) in out:
+                sys.exit('BORROWED.txt, line %d: %s' % (n, 'a name borrows twice' if m else 'is not "name = name [when condition]"'))
+            out[m.group(1)] = (m.group(2), (m.group(3) or '').strip())
     return out
 
 
@@ -236,11 +256,24 @@ def index(keys):
     stood = stand(files, keys)
     for k, v in stood.items():
         files[k] = files[v]
+    # what a story borrows, as long as it has none of its own (its bytes are counted for each
+    # story that shows it, once: that is what fetching the story takes)
+    lent, weigh, paid = borrowed(), {files[k]: n for k, n in sizes.items()}, set()
+    for k, (src, _) in lent.items():
+        if src not in files or src in lent:
+            sys.exit('BORROWED.txt: %s is not a picture there is' % src)
+        if k in files:
+            continue
+        files[k] = files[src]
+        if (k.split('/')[0], files[k]) not in paid:
+            paid.add((k.split('/')[0], files[k]))
+            sizes[k] = weigh[files[k]]
     os.makedirs(OUT, exist_ok=True)
     # bytes: what each file weighs, for the download sizes in the game's settings;
     # when: the condition under which a room's variant picture is shown, or a thing's picture is right
     out = {'files': dict(sorted(files.items())), 'bytes': dict(sorted(sizes.items()))}
     w = {k: c for k, c in whens().items() if k in files}
+    w.update({k: c for k, (_, c) in lent.items() if c and k not in w})
     if w:
         # in the lists' order: when two variants' conditions both hold and have as many words,
         # the game shows the one listed first
@@ -301,10 +334,11 @@ def main(args):
             done += 1
             print('%-48s %6.1f KB  %s' % (key, got[1] / 1024, os.path.relpath(p)), flush=True)
     files, stray = index(set(keys))
-    views = sum(1 for k in files if k not in keys)
-    stood = sum(1 for k in files if k in keys and not files[k].startswith(k + '.'))
-    print('%d added; the game now has %d of the %d pictures' % (done, len(files) - views, len(keys)) + (', and %d other views of them' % views if views else '')
-          + ('; %d of those stand in one of their views' % stood if stood else ''))
+    lent = [k for k in borrowed() if not files[k].startswith(k + '.')]
+    views = sum(1 for k in files if k not in keys and k not in lent)
+    stood = sum(1 for k in files if k in keys and k not in lent and not files[k].startswith(k + '.'))
+    print('%d added; the game now has %d of the %d pictures' % (done, len(files) - views - len(lent), len(keys)) + (', and %d other views of them' % views if views else '')
+          + ('; %d of those stand in one of their views' % stood if stood else '') + ('; %d are borrowed' % len(lent) if lent else ''))
     for s in skipped:
         print('skipped: ' + s)
     for s in stray:

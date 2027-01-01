@@ -10,6 +10,8 @@
 (function (root) {
   'use strict';
   var KEEPS = {
+    knell: { year: 1881, letter: 'T', name: 'A page of the drowned register', keeper: 'Keeper of the Eighty-Second', label: 'January 2. “Girl. Born yesterday.” Hold the lamp low, and from the side.',
+      svg: '<g transform="scale(2.0833)"><path d="M8 6.5q8-2.5 15-.5t17-.8l1.6 35.3q-8 2-16.6.6T7.4 42z" fill="#d9c39a" stroke="#7c5f38" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.6 33q9 1.6 15.6-1.8t16.8 1.2l.4 8.1q-8 2-16.6.6T7.4 42z" fill="#b59a6c" opacity=".55"/><path d="M13 12.5h22M13 17h18M13 21.5h20" stroke="#a88c5f" stroke-width="1.3" stroke-linecap="round" opacity=".7"/><path d="M13 27.5q2-2.2 3.6 0t3.6 0 3.6 0 3.6 0 3.6 0 3.6 0" fill="none" stroke="#4a3018" stroke-width="1.9" stroke-linecap="round"/><path d="M13 36.5h13" stroke="#a88c5f" stroke-width="1.3" stroke-linecap="round" opacity=".6"/></g>' },
     likeness: { year: 1889, letter: 'T', name: 'The winding key', keeper: 'Keeper of the Key You Can’t Reach', label: 'Twenty-four turns, every evening at six, by somebody else.', thing: 'windkey' },
     vigil: { year: 1893, letter: 'H', name: 'The burned loaf', keeper: 'Keeper of What Was Left on the Plate', label: 'Not to be eaten, by anyone, for anyone.', thing: 'wakeloaf' },
     aurelia: { year: 1934, letter: 'O', name: 'A jar of the sea', keeper: 'Keeper of Half a Pint of Sea', label: 'Filled at Seaholm, off the last train. Class 3 has the other half.', thing: 'sea_jar_full' },
@@ -28,13 +30,13 @@
       svg: '<path d="M12 30h76a4 4 0 0 1 4 4v8a8 8 0 0 0 0 16v8a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4v-8a8 8 0 0 0 0-16v-8a4 4 0 0 1 4-4Z" fill="#f2e6c8" stroke="#6b5a40" stroke-width="2.4" stroke-linejoin="round"/><path d="M33 34v32" stroke="#6b5a40" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round" fill="none"/><rect x="40" y="37" width="42" height="26" rx="2" fill="none" stroke="#8d2b2b" stroke-width="1.4"/><text x="61" y="58" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="22" fill="#8d2b2b">13</text><path d="M19.6 44.4c3.4-1.2 6-1 9.4-.6L20.4 55.6c3-.7 6-.7 9.2.3M21.8 50h5.2" fill="none" stroke="#3a3028" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' },
     practice: { year: 0, letter: '', name: 'The card off a lemon cake', keeper: 'Keeper of the Last Slice', label: 'Three layers. There were three layers.', thing: 'cake' }
   };
-  var WORD = 'THEFORGOTTEN';
+  var WORD = 'TOTHEFORGOTTEN', WAS = 'THEFORGOTTEN';   // (WAS: the word while there were two stories fewer; whoever worked it out then may still say it)
   var TREATS = [{ id: 'lamp', at: 100, name: 'The lamp' }, { id: 'cat', at: 300, name: 'Hem, who came in with the buttons' }, { id: 'box', at: 700, name: 'The music box' }, { id: 'globe', at: 1400, name: 'The snow globe' }];
   // what the music box plays, in turn
   var TUNES = [['village', 'The Village That Isn’t There'], ['rails', 'Eleven Carriages'], ['intrigue', 'White Flowers, White Thread'], ['mystery', 'Something Under the Lamp'], ['past', 'As It Was'], ['evening', 'Lamps at Six'], ['sleeper', 'After the Long Tunnel'], ['epilogue', 'What Was Kept']];
   // the stories in the order they were lost: the ones there are, by year
   function byYear(ids) { return ids.filter(function (id) { return KEEPS[id] && KEEPS[id].year; }).sort(function (a, b) { return KEEPS[a].year - KEEPS[b].year; }); }
-  function right(text) { return String(text || '').toUpperCase().replace(/[^A-Z]/g, '') === WORD; }
+  function right(text) { var t = String(text || '').toUpperCase().replace(/[^A-Z]/g, ''); return t === WORD || t === WAS; }
   function treats(n) { return TREATS.filter(function (t) { return n >= t.at; }); }
   function nextTreat(n) { return TREATS.filter(function (t) { return n < t.at; })[0] || null; }
   // how the buttons lie in the jar: [x, y, color, turn] in a jar 60 wide
@@ -99,7 +101,7 @@
       }).join('') + fill(ids.length) + '</div>' +
       '<div class="kp-drawer' + (bag.seen('drawer') ? ' is-open' : '') + '"><span class="kp-plate is-long">In the order they were lost</span>' +
       (bag.seen('drawer') ? '<div class="kp-drawer-in"><button type="button" class="kp-letter" data-a="letter">' + LETTER_PIC + '<span>The letter</span></button><button type="button" class="kp-luggage" data-a="own"><span class="kp-hole"></span><span>' + (own ? esc(own) : '&nbsp;') + '</span></button></div>'
-        : '<label class="kp-lock"><input type="text" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Twelve letters"><span aria-hidden="true">' + WORD.split('').map(function () { return '<i></i>'; }).join('') + '</span></label>') + '</div>' +
+        : '<label class="kp-lock"><input type="text" maxlength="' + WORD.length + '" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Fourteen letters"><span aria-hidden="true">' + WORD.split('').map(function () { return '<i></i>'; }).join('') + '</span></label>') + '</div>' +
       '</div></div></div>';
     K.imgs().then(function () { if (L.screen !== 'cabinet') return; el.querySelectorAll('[data-a="keep"]').forEach(function (b) { var id = b.getAttribute('data-k'), p = b.querySelector('.kp-keep-p') || b, h = thing(K, id); if (bag.kept(id) && h && !p.querySelector('img')) { var pl = p === b ? b.querySelector('.kp-plate') : null; if (pl) { b.innerHTML = h; b.appendChild(pl); } else p.innerHTML = h; } }); });
 
@@ -117,10 +119,10 @@
     var inp = el.querySelector('.kp-lock input');
     if (inp) {
       var cells = el.querySelectorAll('.kp-lock i'), box = el.querySelector('.kp-lock');
-      var draw = function () { var v = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12); inp.value = v; cells.forEach(function (c, i) { c.textContent = v[i] || ''; c.classList.toggle('is-at', document.activeElement === inp && i === Math.min(v.length, 11)); }); return v; };
+      var draw = function () { var v = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, WORD.length); inp.value = v; cells.forEach(function (c, i) { c.textContent = v[i] || ''; c.classList.toggle('is-at', document.activeElement === inp && i === Math.min(v.length, WORD.length - 1)); }); return v; };
       inp.addEventListener('input', function () {
         var v = draw(); K.sfx('tick');
-        if (v.length < 12) return;
+        if (v.length < WORD.length && !right(v)) return;
         if (right(v)) { inp.disabled = true; box.classList.add('is-ok'); K.sfx('unlock'); setTimeout(function () { K.sfx('drawer'); }, 260); K.vibrate(40); bag.seen('drawer', true); bag.earn('cabinet:drawer', 100); setTimeout(function () { screen(K); letter(K); }, 900); }
         else { K.sfx('fail'); box.classList.remove('is-no'); void box.offsetWidth; box.classList.add('is-no'); }
       });

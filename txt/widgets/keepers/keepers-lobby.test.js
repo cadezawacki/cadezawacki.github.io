@@ -45,7 +45,8 @@ eq(years.map(function (id) { return K[id].year; }), years.map(function (id) { re
 var k = 0; left.forEach(function (c) { if (word[k] === c) k++; });
 ok(k === word.length, 'the letters run the way the word does: ' + word.join(''));
 if (ids.length >= Cb.WORD.length) eq(word.join(''), Cb.WORD, 'and spell it');
-ok(Cb.right('the forgotten') && Cb.right('THE-FORGOTTEN!') && !Cb.right('forgotten') && !Cb.right(''), 'the word on the drawer');
+ok(Cb.right('to the forgotten') && Cb.right('TO-THE-FORGOTTEN!') && !Cb.right('to the forgot') && !Cb.right(''), 'the word on the drawer');
+ok(Cb.right('the forgotten') && !Cb.right('forgotten'), 'and the one it was');
 eq(Cb.treats(0), []); eq(Cb.treats(299).map(function (t) { return t.id; }), ['lamp']); eq(Cb.nextTreat(0).id, 'lamp'); eq(Cb.nextTreat(1e6), null);
 eq(Cb.heap(0), []); ok(Cb.heap(50).length < Cb.heap(800).length && Cb.heap(1e9).length <= 78, 'the jar fills up, and doesn’t run over');
 ok(Cb.heap(1e9).every(function (b) { return b[0] > 8 && b[0] < 54 && b[1] > 16 && b[1] < 88; }), 'every button is inside the glass');
