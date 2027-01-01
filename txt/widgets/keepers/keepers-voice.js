@@ -88,7 +88,8 @@
     meridian: { abel: 'mo', leonie: 'fo', lisle: 'fo', thorne: 'ma', bastien: 'ma', stroud: 'ma', ottilie: 'fa' },
     nutshell: { pike: 'ma', grieve: 'mo', nora: 'fo', ezekiel: 'mo', everett: 'ma', philippa: 'fa', jude: 'my' },
     vanishing: { dot: 'fc', cosmo: 'ma', barnaby: 'ma', brill: 'ma', harriet: 'fa', marguerite: 'fy', ignatius: 'mo', plum: 'mo' },
-    practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' }
+    practice: { mabel: 'fo', gus: 'ma', biscuit: 'x' },
+    knell: { dorcas: 'fa', garrow: 'ma', kit: 'my', tansy: 'fc', tobit: 'mo', amos: 'mo', hale: 'ma', strake: 'ma', loam: 'fo', tova: 'fc', halvard: 'ma', dagny: 'fo', eskil: 'mo', krist: '=hale mo', oldtansy: '=loam fo', r_thirteen: 'x', r_kit: 'x', r_her: 'x', r_bell: 'x', r_us: 'x' }
   };
   // What each kind sounds like: the pitch to look for among the speakers, and
   // the device voice's pitch. (A child is the highest voice there is: raising
@@ -236,10 +237,11 @@
   // steady: the same story always gets the same voices, and someone turning
   // up later takes nobody's away. → { npcId: { sid, ls, kind, dp } | null }
   function cast(storyId, npcIds) {
-    var table = CAST[storyId] || {}, used = {}, out = {};
+    var table = CAST[storyId] || {}, used = {}, out = {}, later = [];   // ('=hale mo': the same person as hale, grown old)
     (npcIds || []).forEach(function (id) {
       var k = table[id];
       if (k === 'x') { out[id] = null; return; }
+      var same = /^=(\w+) (\w\w)$/.exec(k || ''); if (same) { later.push([id, same[1]]); k = same[2]; if ((npcIds || []).indexOf(same[1]) >= 0) { out[id] = { kind: k, dp: KIND[k].dp }; return; } }
       if (!KIND[k]) k = ['ma', 'fa', 'mo', 'fo', 'my', 'fy'][hash(storyId + ':' + id) % 6];
       var want = KIND[k], best = null, bd = Infinity, man = k.charAt(0) === 'm';
       for (var pass = 0; pass < 2 && !best; pass++) {
@@ -253,6 +255,7 @@
       used[best[0]] = 1;
       out[id] = { sid: best[0], ls: best[2], kind: k, dp: want.dp };
     });
+    later.forEach(function (x) { var who = out[x[1]]; if (who && who.sid != null) { out[x[0]].sid = who.sid; out[x[0]].ls = who.ls; } });
     return out;
   }
 

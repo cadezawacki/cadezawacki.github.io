@@ -3,7 +3,7 @@
  * of the other people, or the story's lore (keepers-world.js: loreOf) will do; "I couldn't tell
  * you" will not.
  *
- *   node txt/widgets/keepers/keepers-holes.test.js [story…]   all eight, or the ones named
+ *   node txt/widgets/keepers/keepers-holes.test.js [story…]   all of them, or the ones named
  *
  * A capitalized word that is not a name (a button Mabel names, the start of a song title) goes in
  * the world file's notNames: 'Call, Chat'. */
@@ -13,7 +13,7 @@ var L = require(path.join(__dirname, '..', '..', '..', 'tools', 'keepers-vo', 'l
 var E = require('./keepers-engine.js');
 require('./keepers-world.js');
 
-var STORIES = process.argv.slice(2).length ? process.argv.slice(2) : ['practice', 'numbers', 'ambry', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet'];
+var STORIES = process.argv.slice(2).length ? process.argv.slice(2) : ['practice', 'numbers', 'ambry', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet', 'knell'];
 // capitalized, but no name: the words of a sentence, titles, days and months, feast days of the year
 var SKIP = new Set(('I Mr Mrs Miss Ms Dr Father Mother Saint St Sir Madam Lord Lady God Christ Jesus Heaven Hell OK Oh Ah Well Yes No Not Now Then There Here This That These Those What Who Why How When Where ' +
   'Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December Christmas Easter ' +

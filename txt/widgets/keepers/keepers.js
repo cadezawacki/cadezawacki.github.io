@@ -3403,12 +3403,17 @@
       canPass: function (x) { return takers().some(function (q) { return q.lane === x; }); }, canShow: function () { return lookers(); }, free: function () { return !e.local && !st.gone && LANES.some(function (x) { return !S().p[x].joined; }); }
     };
     var strip = MANY ? SE.strip(KIT, $('.kp-seats'), host4) : null;
+    // A chapter as this player has it: with several players its name and its date can be different for each.
+    function chap(n) {
+      var c = (story.chapters || [])[n], mine4 = function (x) { return x && typeof x === 'object' ? (x[pl] != null ? x[pl] : x.any) : x; };
+      return c ? { title: mine4(c.title) || '', sub: mine4(c.sub) || '', music: c.music, time: c.time } : null;
+    }
     function renderTop() {
       if (both) renderPair();
       if (MANY && strip) strip.draw();
-      var v = game.view(pl), s = S(), chs = story.chapters || [];
+      var v = game.view(pl), s = S();
       el.classList.toggle('is-told', !!s.ended);
-      var c = chs[s.ch];
+      var c = chap(s.ch);
       ui.ch.textContent = c ? (s.ch ? 'Chapter ' + s.ch + ' · ' : '') + c.title : '';
       ui.rn.textContent = v.roomName;
       renderWx(v.world);
@@ -3548,7 +3553,7 @@
       });
     }
     function soundscape() {
-      var s = S(), chs = story.chapters || [], c = chs[s.ch] || {};
+      var s = S(), c = chap(s.ch) || {};
       var rm = story.rooms[s.p[pl].room] || {};
       var acc = story.accuse, finale = acc && acc.if && game.cond(pl, acc.if) && !(MANY ? LANES.every(function (x) { return !s.p[x].joined || s.p[x].co || s.accuse[x]; }) : s.accuse && s.accuse.A && s.accuse.B);
       var theme = s.ended ? 'epilogue' : finale ? 'finale' : (MANY ? !s.p[pl].joined : pl === 'B' && !s.p.B.joined) ? 'title' : (c.music || 'village');
@@ -4805,7 +4810,7 @@
 
     // ---- notebook
     function renderNotes(p) {
-      var v = game.view(pl), s = S(), c = (story.chapters || [])[s.ch] || {};
+      var v = game.view(pl), s = S(), c = chap(s.ch) || {};
       var seenPz = {}, pzs = [];
       game.msgsFor(pl).forEach(function (m) { if (m.k === 'puzzle' && !seenPz[m.pid]) { seenPz[m.pid] = 1; pzs.push(m.pid); } });
       var shared = (s.notes && s.notes.shared) || {};
@@ -4891,6 +4896,11 @@
         for (var k in base) m[k] = base[k];
         for (var k2 in spec) if (k2 !== 'layout') m[k2] = spec[k2];
         spec = m;
+      }
+      // who says what, in a puzzle of who was where: under their own faces
+      if (spec.kind === 'alibi' && (spec.notes || []).some(function (n) { return n.who; }) && spec.who.every(function (w) { return !w.face && story.npcs[w.id]; })) {
+        var q = {}; for (var k3 in spec) q[k3] = spec[k3];
+        q.who = spec.who.map(function (w) { var x = {}; for (var k4 in w) x[k4] = w[k4]; x.face = faceArt(w.id, 40); return x; }); spec = q;
       }
       var body = h('div', 'kp-pz');
       var hostEl = body.appendChild(h('div', 'kp-pz-host'));
@@ -5187,7 +5197,7 @@
       function run() {
         var q = inp.value.trim().toLowerCase();
         if (q.length < 2) { res.innerHTML = '<p class="kp-muted kp-small">Type at least two letters.</p>'; return; }
-        var msgs = game.msgsFor(pl), chs = story.chapters || [], ch = 0, found = [];
+        var msgs = game.msgsFor(pl), ch = 0, found = [];
         msgs.forEach(function (m, i) {
           if (m.k === 'chapter') ch = m.ch || 0;
           var isChat = m.k === 'chat' || m.k === 'ping' || m.k === 'pingout' || m.k === 'xfer';
@@ -5201,7 +5211,7 @@
         res.innerHTML = '<p class="kp-micro">' + found.length + ' match' + (found.length === 1 ? '' : 'es') + (found.length > 80 ? ' · newest 80' : '') + '</p>' + shown.map(function (f) {
           var a = Math.max(0, f.at - 50), b = Math.min(f.t.length, f.at + q.length + 70);
           var snip = (a ? '…' : '') + esc(f.t.slice(a, f.at)) + '<mark>' + esc(f.t.slice(f.at, f.at + q.length)) + '</mark>' + esc(f.t.slice(f.at + q.length, b)) + (b < f.t.length ? '…' : '');
-          var c = chs[f.ch];
+          var c = chap(f.ch);
           return '<button type="button" class="kp-search-hit" data-i="' + f.i + '"><span class="kp-micro">' + esc((f.ch ? 'Chapter ' + f.ch : 'Prologue') + (c ? ' · ' + c.title : '')) + '</span><span>' + snip + '</span></button>';
         }).join('');
       }
@@ -5370,7 +5380,7 @@
         ui.compass._sig = null; renderCompass();
       },
       unpick: function () { return !!stage && !!stage.clear(); },
-      _game: game, _sess: sess, _submit: submit, _stage: function () { return stage; }, _riddle: openRiddle
+      _game: game, _sess: sess, _submit: submit, _stage: function () { return stage; }, _riddle: openRiddle, _puzzle: openPuzzle
     };
   }
 

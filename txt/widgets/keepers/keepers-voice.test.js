@@ -5,7 +5,7 @@
 var assert = require('assert');
 var V = require('./keepers-voice.js');
 global.window = global;
-['keepers-story.js', 'keepers-story-linden.js', 'keepers-story-aurelia.js', 'keepers-story-vigil.js', 'keepers-story-deadair.js', 'keepers-story-beacon.js', 'keepers-story-numbers.js', 'keepers-story-practice.js', 'keepers-story-likeness.js', 'keepers-story-vanishing.js', 'keepers-story-nutshell.js', 'keepers-story-meridian.js', 'keepers-story-longquiet.js'].forEach(function (f) { require('./' + f); });
+['keepers-story.js', 'keepers-story-linden.js', 'keepers-story-aurelia.js', 'keepers-story-vigil.js', 'keepers-story-deadair.js', 'keepers-story-beacon.js', 'keepers-story-numbers.js', 'keepers-story-practice.js', 'keepers-story-knell.js', 'keepers-story-likeness.js', 'keepers-story-vanishing.js', 'keepers-story-nutshell.js', 'keepers-story-meridian.js', 'keepers-story-longquiet.js'].forEach(function (f) { require('./' + f); });
 
 var passed = 0, failed = 0;
 function test(name, fn) {
@@ -25,6 +25,8 @@ test('everyone in every story is cast, each with a voice of their own', function
     ids.forEach(function (n) {
       if (table[n] === 'x') { assert.strictEqual(c[n], null); return; }
       assert.ok(c[n], id + ': ' + n);
+      var same = /^=(\w+) (\w\w)$/.exec(table[n]);   // one person, years on: the same voice, and older
+      if (same) { assert.strictEqual(c[n].sid, c[same[1]].sid, id + ': ' + n + ' has the voice of ' + same[1]); assert.strictEqual(c[n].kind, same[2]); return; }
       assert.ok(!seen[c[n].sid], id + ': ' + n + ' shares a voice');
       seen[c[n].sid] = 1;
       assert.ok(!nar[c[n].sid], id + ': a narrator’s voice went to ' + n);

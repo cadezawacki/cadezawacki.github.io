@@ -32,11 +32,11 @@
     kicker: 'Three lonely places, one night',
     blurb: 'Nine o’clock on New Year’s Eve. In three lonely places, three people who have never met hear a bell count out somebody’s years. Then they hear each other.',
     seats: {
-      A: { name: 'Hask', role: 'The clerk', line: 'You write things down after they’ve happened.', short: 'Clerk', place: 'Hask', joins: 'has come up the stair at the Bittern', nouns: 'clerk, hask, the clerk, writer',
+      A: { name: 'Hask', role: 'The clerk', line: 'You write things down after they’ve happened.', short: 'Clerk', place: 'Hask', joins: '{me} has come up the stair at the Bittern.', nouns: 'clerk, hask, the clerk, writer',
         icon: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/><path d="M12 20h8"/>' },
-      B: { name: 'Fennick', role: 'The keeper', line: 'You keep a light for people you never meet.', short: 'Keeper', place: 'Fennick', joins: 'has lit the lamp on Fennick', nouns: 'keeper, fennick, the keeper, light keeper',
+      B: { name: 'Fennick', role: 'The keeper', line: 'You keep a light for people you never meet.', short: 'Keeper', place: 'Fennick', joins: '{me} has lit the lamp on Fennick.', nouns: 'keeper, fennick, the keeper, light keeper',
         icon: '<path d="M9 9h6l1.5 12h-9z"/><path d="M9.5 9V6h5v3M8.5 9h7M12 3v1"/><path d="M6 6L3 5M18 6l3-1"/><path d="M8.3 14h7.4"/>' },
-      C: { name: 'Skarth', role: 'The operator', line: 'You listen to voices that aren’t meant for you.', short: 'Operator', place: 'Skarth', joins: 'has put the headphones on, on Skarth', nouns: 'operator, skarth, the operator, listener',
+      C: { name: 'Skarth', role: 'The operator', line: 'You listen to voices that aren’t meant for you.', short: 'Operator', place: 'Skarth', joins: '{me} has put the headphones on, on Skarth.', nouns: 'operator, skarth, the operator, listener',
         icon: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>' }
     },
     start: { A: 'a_room', B: 'b_kitchen', C: 'c_cottage' },
@@ -1348,13 +1348,26 @@
   }
   pageSvg(true);
   // ---- the crab: its bed, and the sea a long way under it
+  // A pew from above, so many squares long: the seat, the back along one side, an end board at either end; and the
+  // treble on its lip. Both about their own middle.
+  function PEW(n, up, name) {
+    var L = (n * 48 - 4) / 2;
+    return '<g' + (up ? ' transform="rotate(-90)"' : '') + '><path d="M' + (4 - L) + ' -14H' + (L - 4) + '" stroke="#4a3018" stroke-width="8" stroke-linecap="round"/><path d="M' + (8 - L) + ' -2H' + (L - 8) + 'M' + (8 - L) + ' 15H' + (L - 8) + '" stroke="#4a3018" stroke-width="1.1" opacity=".5"/><path d="M' + (8 - L) + ' -16V16M' + (L - 8) + ' -16V16" stroke="#5b3d21" stroke-width="5" stroke-linecap="round"/>' +
+      (name ? '<text y="11" text-anchor="middle" style="font-size:12px;letter-spacing:1px;fill:#2a1a0c">' + name + '</text>' : '') + '</g>';
+  }
+  var TREBLE = '<g stroke="#24382f" stroke-linejoin="round"><path d="M-9 -30q9-8 18 0v6H-9z" fill="#5f8a76" stroke-width="2.4"/><path d="M-36 30q9-8 10-26 2-28 26-28t26 28q1 18 10 26z" fill="#5f8a76" stroke-width="2.6"/><path d="M-36 30q36 11 72 0-36-9-72 0z" fill="#33503f" stroke-width="2.2"/><path d="M-25 8q25 6 50 0M-22 -8q22 5 44 0" fill="none" stroke-width="1.5" opacity=".55"/><path d="M-14 -17q-7 8-7 22" fill="none" stroke="#dcebe3" stroke-width="2.4" stroke-linecap="round" opacity=".7"/></g>';
   var CRAB = '<rect width="340" height="220" fill="#26343a"/><path d="M0 176l60-10 70 14 84-12 66 10 60-8v50H0z" fill="#1a2529"/><path d="M0 200q30-8 60 0t60 0 60 0 60 0 60 0 60 0v20H0z" fill="#31474e"/><rect x="16" y="76" width="256" height="122" rx="6" fill="#3d4a4a" stroke="#1a2324" stroke-width="2.4"/><path d="M26 88h236M26 188h236" stroke="#566565" stroke-width="1.6" stroke-dasharray="2 12" stroke-linecap="round"/><path d="M242 161L318 20" stroke="#5a4a38" stroke-width="9" stroke-linecap="round"/><path d="M242 161L318 20" stroke="#7b674e" stroke-width="4" stroke-linecap="round"/><path d="M318 22v62" stroke="#c9b88a" stroke-width="2.6"/><path d="M304 112q0-28 14-28t14 28l5 9h-38z" fill="#6f9180" stroke="#1a2324" stroke-width="2"/>';
 
   // ================================================================ PUZZLES
   var LOWHIGH = [{ id: 'low', label: 'Low', note: 'A3', dur: 2.2, color: '#3f6b63' }, { id: 'high', label: 'High', note: 'E5', dur: 1.4, color: '#b98a3a' }];
   function strokes(a, b, c) { var o = [], i; for (i = 0; i < a; i++) o.push('low'); for (i = 0; i < b; i++) o.push('high'); for (i = 0; i < c; i++) o.push('low'); return o; }
   function knell(title, a, b, c, prompt, more) { var s = { kind: 'sequence', check: 'end', voice: 'bell', title: title, prompt: prompt, pads: LOWHIGH, answer: strokes(a, b, c), max: a + b + c + 3, tapeHint: 'Silence', checkLabel: 'That’s the count' }, k; for (k in more || {}) s[k] = more[k]; return s; }
-  var ANSWERED = { do: 'pset:rung sfx:bell', say: 'You give it back what it gave you, stroke for stroke. It goes out of your hand like a stone into a well. You listen for the bottom.', them: 'In your hand, quite distinctly, something knocks. Somebody’s there; and it isn’t in the room.' };
+  var ANSWERED = { do: 'pset:rung sfx:bell', say: 'You give it back what it gave you, stroke for stroke. It goes out of your hand like a stone into a well. You listen for the bottom.', then: function (ctx) {
+    var n = ['A', 'B', 'C'].filter(function (x) { return ctx.S.pf[x] && ctx.S.pf[x].rung; }).length;
+    ['A', 'B', 'C'].forEach(function (x) {
+      if (x !== ctx.me && ctx.S.p[x].joined) ctx.to(x, ['', 'In your hand, quite distinctly, something knocks. Somebody’s there; and it isn’t in the room.', 'It knocks again. It isn’t the same hand as before. It’s the same question, and somebody else is asking it.', 'And there’s a third one, from a good deal further off.'][n]);
+    });
+  } };
   var WHO_T = [{ id: 'child', t: 'who', text: 'child' }, { id: 'man', t: 'who', text: 'man' }, { id: 'woman', t: 'who', text: 'woman' }];
   S.puzzles = {
     // ---------------------------------------------------------------- who's there
@@ -1477,7 +1490,7 @@
       solve: { do: 'set:know_name clue:c_name sfx:hush', say: 'You hold the lamp so low that you can smell the paper; and it comes up, brown, a letter at a time, as if somebody were writing it.\n1881. Jan. 2. Girl. Born yesterday. SUNNIVA.\nThat’s the last thing that he ever wrote in it. He’d have blotted it, and shut the book, and gone home in the rain.\nFather Eskil says it out loud. Then he sits down.\n@eskil: We’ve had it wrong. It’s been on the stone for ninety years. There weren’t eighty-one.\n@eskil: There were eighty-two; and one of them got *away*.', all: 'Sunniva. Sunniva Aune. Born on New Year’s Day, 1881, in the third house on the left, in a village that had two more days to go.' } },
     pews: { title: 'Seven pews and a bell', can: 'isA ch>=3', worth: 35,
       spec: { kind: 'blocks', title: 'Seven pews and a bell', prompt: 'They slide, in this mud, if you put your back into it. They don’t lift. Get the bell across to the open floor, under the tower, where there’s nothing for it to lean on.', rows: ['gc....', 'gch.ed', '..h.ed', '..ffed', 'TT..bb', 'TT.aaa'], goal: { id: 'T', x: 4, y: 0 }, door: 'n',
-        looks: { T: { way: 'both', c: '#5f8a76', label: 'The treble', svg: '<path d="M10 62q-4-40 30-46 34 6 30 46l6 8H4z" fill="#7ea893" stroke="#24382f" stroke-width="3"/><path d="M16 50h48M14 58h52" stroke="#24382f" stroke-width="1.6" opacity=".6"/>' }, a: { c: '#4a3a2b', label: 'A pew' }, b: { c: '#56432f', label: 'A pew' }, c: { c: '#4a3a2b', label: 'A pew' }, d: { c: '#3f3226', label: 'A pew' }, e: { c: '#56432f', label: 'Annis Loam’s pew' }, f: { c: '#4a3a2b', label: 'A pew' }, g: { c: '#3f3226', label: 'A pew' }, h: { c: '#56432f', label: 'A pew' } } },
+        looks: { T: { way: 'both', c: '#b9cdc2', label: 'The treble', svg: TREBLE }, a: { c: '#8f6c46', label: 'A pew', svg: PEW(3) }, b: { c: '#9c7850', label: 'A pew', svg: PEW(2) }, c: { c: '#8f6c46', label: 'A pew', svg: PEW(2, 1) }, d: { c: '#a8845a', label: 'A pew', svg: PEW(3, 1) }, e: { c: '#8f6c46', label: 'Annis Loam’s pew', svg: PEW(3, 1, 'ANNIS LOAM') }, f: { c: '#a8845a', label: 'A pew', svg: PEW(2) }, g: { c: '#9c7850', label: 'A pew', svg: PEW(2, 1) }, h: { c: '#a8845a', label: 'A pew', svg: PEW(2, 1) } } },
       hints: ['The bell can go any way you like. The pews only go along their own length. Make a road for it up the middle before you move it far.', 'Clear the right-hand side first: the two tall pews there have to come down before anything can go up.', 'If you’re stuck, start again and try to open the bottom row first. It can be done in twelve slides.'],
       solve: { do: 'sfx:creak', say: 'The last one goes over on its back in the silt with a sigh. The bell rocks; and sits up.\nIt’s standing clear. You only breathe on it, and it says something, high and small, that goes on long after you’ve stopped.\nBehind you there are boots on the stair, and a light, and somebody saying *mind the boards*.' } },
     crab: { title: 'The stores crab', can: 'isB ch>=3', worth: 30,
