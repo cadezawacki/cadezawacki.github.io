@@ -1,7 +1,7 @@
-/* The Keepers — two-player story engine (story-agnostic, no DOM).
+/* The Keepers — story engine for one to four players (story-agnostic, no DOM).
  *
  * Event-sourced and deterministic: the whole game is a list of player events
- * (each player appends to their own lane: { by: 'A'|'B', n, t, type, … }),
+ * (each player appends to their own lane: { by: 'A'|'B'|'C'|'D', n, t, type, … }),
  * merged in (t, by, n) order and replayed from the start. Replaying the same
  * events always gives the same state and the same transcript, so two devices
  * that have seen the same events agree, and a player who was offline simply
@@ -11,10 +11,11 @@
  * triggers) with small rule lists: { if, say, see, all, them, do, lie, tell }.
  *   if   — condition: space-separated tokens, all must hold; a|b = either;
  *          !x = not. See cond() for the vocabulary.
- *   say  — text to the acting player ({A: …, B: …} for per-player text);
+ *   say  — text to the acting player ({A: …, B: …, C: …, D: …} for per-player text);
  *          a line "@npc: …" renders as that person speaking.
- *   see  — text for the partner if in the same room ("{me} rings the bell.")
- *   them — text for the partner wherever they are; all — text for both.
+ *   see  — text for the partner if in the same room ("{me} rings the bell.");
+ *          with more than two players, for everyone else who is in the room.
+ *   them — text for the partner (for everyone else) wherever they are; all — for everyone.
  *   do   — actions: space-separated tokens, see act().
  *
  * UMD: window.__KeepersEngine in the page, module.exports in node. */
@@ -30,6 +31,30 @@
   };
   var DIR_ORDER = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw', 'u', 'd', 'in', 'out'];
   var OTHER = { A: 'B', B: 'A' };
+  // Stories for one or two people have the lanes A and B, where each is the other's "them". A story
+  // for three or four has A, B, C (and D); its state carries them as S.lanes, and nothing else tells
+  // the two kinds apart, so a saved game for two replays exactly as it always has.
+  var LANES = ['A', 'B', 'C', 'D'], TWO = ['A', 'B'];
+  function lanesOf(story) { var n = playersOf(story); return n > 2 ? LANES.slice(0, n) : TWO; }
+  function lanes(S) { return S.lanes || TWO; }
+  function rest(S, pl) { return lanes(S).filter(function (x) { return x !== pl; }); }              // every other lane, taken or not
+  function here4(S) { return lanes(S).filter(function (x) { return S.p[x].joined; }); }            // everyone who is in the game
+  function others(S, pl) { return rest(S, pl).filter(function (x) { return S.p[x].joined; }); }    // … but this one
+  function near(S, pl, room) { return others(S, pl).filter(function (x) { return S.p[x].room === room; }); }
+  function present(S, pl) { return near(S, pl, S.p[pl].room); }                                    // who else is in the room with them
+  // "them", where one other person is meant: the partner; of several, whoever is in the room, or else whoever is in the game
+  function otherOf(S, pl) {
+    if (!S.lanes) return OTHER[pl];
+    return present(S, pl)[0] || others(S, pl)[0] || rest(S, pl)[0];
+  }
+  function be(ctx, pl) { ctx.me = pl; ctx.them = otherOf(ctx.S, pl); }
+  // the other player who has this thing on them, if any
+  function keeperOf(S, pl, id) { var at = S.items[id]; return at !== pl && typeof at === 'string' && S.p[at] ? at : null; }
+  // the player a command names ({ t: 'partner', id })
+  function mate(ctx, o) { return ctx.S.lanes && o && o.id !== ctx.me && ctx.S.p[o.id] ? o.id : ctx.them; }
+  // Where the players are in different places (a room says whose it is: of: 'A'), each knows only their own.
+  function ofMine(st, pl, rid) { var o = st.rooms[rid] && st.rooms[rid].of; return !o || arr(o).indexOf(pl) >= 0; }
+  function seatOf(st, pl) { return (st.seats && st.seats[pl]) || {}; }
   // Story-supplied wording for the few engine lines that speak in the story's voice.
   function uiText(st, k, d) { return (st && st.ui && typeof st.ui[k] === 'string') ? st.ui[k] : d; }
 
@@ -227,9 +252,10 @@
   function order(a, b) { return (a.t - b.t) || (a.by < b.by ? -1 : a.by > b.by ? 1 : 0) || (a.n - b.n); }
 
   // ---------------------------------------------------------------- state
-  // story.players: 2 (the default: two people, each on their own device) or 1. A one-player
+  // story.players: 2 (the default: two people, each on their own device), 1, 3 or 4. A one-player
   // story with a `bot` has a scripted partner in lane B (keepers-bot.js); without one it is solo.
-  function playersOf(story) { return story && story.players === 1 ? 1 : 2; }
+  // A story for three or four has story.seats: { A: { name, role, line, color }, … }, who each of them is.
+  function playersOf(story) { var n = story && story.players; return n === 1 || n === 3 || n === 4 ? n : 2; }
   function isSolo(story) { return playersOf(story) === 1 && !(story && story.bot); }
   function initState(story, opts) {
     opts = opts || {};
@@ -242,10 +268,13 @@
     };
     // A one-player story with no scripted partner: B never joins, and the case closes with A alone.
     if (isSolo(story)) { S.solo = true; S.mode = 'free'; }
-    ['A', 'B'].forEach(function (pl) {
+    // Three or four: nobody is in until they take a seat (a join event in its lane), the host included.
+    var many = playersOf(story) > 2;
+    if (many) { S.lanes = lanesOf(story); S.mode = 'free'; S.lanes.forEach(function (pl, i) { S.board.colors[pl] = seatOf(story, pl).color || ['#2a9d8f', '#e05d5d', '#5a85e3', '#c98a1b'][i]; }); }
+    lanes(S).forEach(function (pl) {
       S.p[pl] = {
-        room: (story.start && story.start[pl]) || Object.keys(story.rooms)[0], name: (opts.names && opts.names[pl]) || (pl === 'A' ? 'Reporter One' : 'Reporter Two'),
-        joined: pl === 'A', seen: {}, talking: null, watching: null, hold: null, lastSeen: {},
+        room: (story.start && story.start[pl]) || Object.keys(story.rooms)[0], name: (opts.names && opts.names[pl]) || (many ? seatOf(story, pl).name || pl : pl === 'A' ? 'Reporter One' : 'Reporter Two'),
+        joined: pl === 'A' && !many, seen: {}, talking: null, watching: null, hold: null, lastSeen: {},
         st: { steps: 0, acts: 0, solved: 0, clues: 0, hints: 0, chats: 0, pings: 0, talks: 0, tells: 0, cmds: 0 }
       };
       S.pf = S.pf || {}; S.pf[pl] = {};
@@ -257,7 +286,7 @@
     Object.keys(story.rooms || {}).forEach(function (rid) {
       arr(story.rooms[rid].items).forEach(function (id) { S.items[id] = 'room:' + rid; });
     });
-    ['A', 'B'].forEach(function (pl) {
+    lanes(S).forEach(function (pl) {
       arr(story.startItems && story.startItems[pl]).forEach(function (id) { S.items[id] = pl; });
       S.p[pl].seen[S.p[pl].room] = 1;
     });
@@ -289,7 +318,7 @@
     this.log = [];
     this.results = {};
     var st = this.story;
-    this._withCtx('A', null, function (ctx) { if (st.onStart) marked(ctx, SCENE, function () { runRules(ctx, st.onStart); }); describe(ctx, 'A', 'first'); });
+    this._withCtx('A', null, function (ctx) { if (st.onStart) marked(ctx, SCENE, function () { runRules(ctx, st.onStart); }); if (!ctx.S.lanes) describe(ctx, 'A', 'first'); });
   };
   // Add events (any order, duplicates ignored). Returns { msgs, full }:
   // msgs are the transcript lines the new events produced (on a full replay,
@@ -330,7 +359,7 @@
 
   // A context for one event: who acts, where messages go.
   Game.prototype._withCtx = function (by, ev, fn) {
-    var ctx = helpers({ g: this, W: this.world, S: this.state, story: this.story, me: by, them: OTHER[by], ev: ev, out: [], ok: true, halt: false, with: null });
+    var ctx = helpers({ g: this, W: this.world, S: this.state, story: this.story, me: by, them: otherOf(this.state, by), ev: ev, out: [], ok: true, halt: false, with: null });
     fn(ctx);
     var t = ev ? ev.t : 0;
     for (var i = 0; i < ctx.out.length; i++) { ctx.out[i].t = t; if (ev) ctx.out[i].ev = ev.by + ':' + ev.n; this.log.push(ctx.out[i]); }
@@ -348,6 +377,7 @@
     var ctx = this._withCtx(me, ev, function (ctx) {
       try {
         if (S.ended && !{ chat: 1, ping: 1, board: 1, choose: 1, name: 1, color: 1, note: 1, presence: 1 }[ev.type]) { ctx.ok = false; return; }
+        if (S.lanes && !P.joined && ev.type !== 'join') { ctx.ok = false; return; }   // (a seat nobody has taken)
         // Turn mode: world-changing actions only on your turn.
         var costly = isCostly(ev);
         if (S.mode === 'turns' && costly && S.turn !== me && S.p[OTHER[me]].joined) {
@@ -380,13 +410,13 @@
 
   // Helpers for story rules written as functions: function (ctx) { … }.
   function helpers(ctx) {
-    var swap = function (pl, fn) { var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl]; try { fn(); } finally { ctx.me = c0; ctx.them = OTHER[c0]; } };
+    var swap = function (pl, fn) { var c0 = ctx.me; be(ctx, pl); try { fn(); } finally { be(ctx, c0); } };
     ctx.cond = function (c) { return cond(ctx, c); };
     ctx.say = function (rules) { return runRules(ctx, rules); };
     ctx.sys = function (t) { sys(ctx, t); };
     ctx.act = function (a) { act(ctx, a); };
     ctx.to = function (pl, text) { emit(ctx, pl, text); };
-    ctx.all = function (text) { emit(ctx, 'A', text); if (ctx.S.p.B.joined) emit(ctx, 'B', text); };
+    ctx.all = function (text) { here4(ctx.S).forEach(function (pl) { emit(ctx, pl, text); }); };
     ctx.puzzle = function (pid, pl) { var pz = ctx.story.puzzles[pid]; msgTo(ctx, pl || ctx.me, 'puzzle', (pz && pz.title) || pid, { pid: pid }); };
     ctx.flagFor = function (pl, f) { ctx.S.pf[pl][f] = 1; };
     ctx.clue = function (id, who) { swap(who || ctx.me, function () { addClue(ctx, id); }); };
@@ -425,7 +455,7 @@
     var tell = function (ctx) {
       moved.forEach(function (m) {
         var npc = st.npcs[m[0]];
-        ['A', 'B'].forEach(function (pl) {
+        lanes(S).forEach(function (pl) {
           var r = S.p[pl].room;
           if (!S.p[pl].joined) return;
           if (r === m[1] && m[2] !== r) {
@@ -570,17 +600,23 @@
     return m;
   }
   function msgTo(ctx, who, k, text, extra) {
-    if (who === 'both') { pushMsg(ctx, 'A', k, text, extra); if (ctx.S.p.B.joined) pushMsg(ctx, 'B', k, text, extra); return; }
-    if (who === 'B' && !ctx.S.p.B.joined) return;
+    if (who === 'both') { here4(ctx.S).forEach(function (pl) { pushMsg(ctx, pl, k, text, extra); }); return; }
+    if (ctx.S.p[who] && !ctx.S.p[who].joined) return;
     pushMsg(ctx, who, k, text, extra);
   }
   function fmt(ctx, s, forWho) {
     var S = ctx.S, me = S.p[ctx.me], them = S.p[ctx.them];
-    return String(s).replace(/\{(me|them|A|B|Me|Them)\}/g, function (_, k) {
+    return String(s).replace(/\{(me|them|A|B|C|D|Me|Them)\}/g, function (_, k) {
       if (k === 'me' || k === 'Me') return me.name;
-      if (k === 'them' || k === 'Them') return them.name;
-      return S.p[k].name;
+      if (k === 'them' || k === 'Them') return S.lanes ? themAll(S, ctx.me, forWho) : them.name;
+      return S.p[k] ? S.p[k].name : _;
     });
+  }
+  // "{them}" among several: to one of them, their own name; to whoever acts, all who are there ("Ann and Ben")
+  function themAll(S, pl, forWho) {
+    if (forWho && forWho !== pl && S.p[forWho]) return S.p[forWho].name;
+    var who = present(S, pl); if (!who.length) who = others(S, pl);
+    return who.length ? listText(who.map(function (x) { return S.p[x].name; })) : 'the others';
   }
   function pick(text, pl) {
     if (text && typeof text === 'object' && !Array.isArray(text)) return text[pl] != null ? text[pl] : text.any;
@@ -618,10 +654,10 @@
   // extra.duo: only of use to two people (one person who is both of them never sees it)
   function sys(ctx, text, extra) { msgTo(ctx, ctx.me, 'sys', fmt(ctx, text), extra); }
   function seePartner(ctx, text) {
-    var S = ctx.S, them = S.p[ctx.them];
-    if (!them.joined || them.room !== S.p[ctx.me].room) return;
-    var t = pick(text, ctx.them);
-    if (t) msgTo(ctx, ctx.them, 'act', fmt(ctx, t));
+    present(ctx.S, ctx.me).forEach(function (pl) {
+      var t = pick(text, pl);
+      if (t) msgTo(ctx, pl, 'act', fmt(ctx, t, pl));
+    });
   }
 
   // ---------------------------------------------------------------- conditions
@@ -662,11 +698,13 @@
   //   clock>=21:00 (any of = != < <= > >=, by the chapter's clock)  theory:p (you know enough to work p out)
   //   worn:thing (a world thing the actor has on)
   //   said:word (the command as typed has the word in it: "x crossword" of the Gazette)
+  // and, in a story for three or four, tokMany's.
   function tok(S, st, ctx, t) {
     if (!t) return true;
     if (t.charAt(0) === '!') return !tok(S, st, ctx, t.slice(1));
     var me = ctx ? ctx.me : 'A', them = OTHER[me];
     var m;
+    if (S.lanes) { m = tokMany(S, st, ctx, t, me); if (m != null) return m; }
     if ((m = t.match(/^ch(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(S.ch, m[1], +m[2]);
     if ((m = t.match(/^count:([\w-]+)(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(S.counts[m[1]] || 0, m[2], +m[3]);
     // att:npc>=1 — what a person thinks of the actor: -2 hostile … 0 neutral … 2 fond
@@ -728,11 +766,52 @@
     return !!S.flags[t];
   }
 
+  // The tokens that ask about the others, in a story for three or four (null: not one of them).
+  //   them.f  thas:item  tin:room  ttalking:npc  thold:g:p   true of any one of the others
+  //   any.f   seen:room  held:item                          true of anybody at all
+  //   all.f (or both.f)                                     true of everyone who is in the game
+  //   count.f>=N (any of = != < <= > >=)                    how many of them it is true of
+  //   A.f … D.f  isA … isD                                  by lane
+  //   C.in:room  C.has:item  C.talking:npc  C.hold:g:p  C.near:A …   any token, asked of that player
+  //   joined (two or more are in)  joined:C  joined:all     who has taken a seat
+  //   together (everyone in one room)  apart  near:C        who is where
+  function tokMany(S, st, ctx, t, me) {
+    var L = S.lanes, ci = t.indexOf(':'), m;
+    if ((m = t.match(/^count\.([^<>=!]+)(>=|<=|!=|=|<|>)(\d+)$/))) return cmpNum(here4(S).filter(function (x) { return S.pf[x][m[1]]; }).length, m[2], +m[3]);
+    var dot = t.indexOf('.');
+    if (dot > 0 && (ci < 0 || dot < ci)) {
+      var who = t.slice(0, dot), f = t.slice(dot + 1), set = function (x) { return !!S.pf[x][f]; };
+      if (who === 'them') return others(S, me).some(set);
+      if (who === 'any') return L.some(set);
+      if (who === 'both' || who === 'all') { var j = here4(S); return j.length > 0 && j.every(set); }
+      if (!S.p[who]) return null;
+      if (!/^(in|has|meseen|talking|watching|here|hold|worn|near):/.test(f)) return set(who);
+      return S.p[who].joined && tok(S, st, Object.assign({}, ctx, { S: S, story: st, me: who }), f);
+    }
+    if (ci < 0) {
+      if (t === 'joined') return here4(S).length > 1;
+      if (t === 'together' || t === 'apart') { var h = here4(S); return (h.length > 1 && h.every(function (x) { return S.p[x].room === S.p[h[0]].room; })) === (t === 'together'); }
+      return /^is[A-D]$/.test(t) ? t.charAt(2) === me : null;
+    }
+    var v = t.slice(ci + 1);
+    switch (t.slice(0, ci)) {
+      case 'thas': return keeperOf(S, me, v) != null;
+      case 'held': return L.indexOf(S.items[v]) >= 0;
+      case 'tin': return near(S, me, v).length > 0;
+      case 'seen': return L.some(function (x) { return !!S.p[x].seen[v]; });
+      case 'ttalking': return others(S, me).some(function (x) { return S.p[x].talking === v; });
+      case 'thold': return others(S, me).some(function (x) { var q = S.p[x].hold; return !!q && q.g + ':' + q.p === v; });
+      case 'joined': return v === 'all' ? here4(S).length === L.length : !!S.p[v] && S.p[v].joined;
+      case 'near': return !!S.p[v] && present(S, me).indexOf(v) >= 0;
+    }
+    return null;
+  }
+
   // ---------------------------------------------------------------- actions
   function act(ctx, actions) {
     if (!actions) return;
     if (typeof actions === 'function') { actions(ctx); return; }
-    var S = ctx.S, st = ctx.story, me = ctx.me, them = ctx.them;
+    var S = ctx.S, st = ctx.story, me = ctx.me, them = ctx.them, theirs = S.lanes ? others(S, me) : [them];
     String(actions).trim().split(/\s+/).forEach(function (a) {
       if (!a) return;
       var ci = a.indexOf(':'), k = ci < 0 ? a : a.slice(0, ci), v = ci < 0 ? '' : a.slice(ci + 1);
@@ -742,8 +821,13 @@
         case 'clr': delete S.flags[v]; break;
         case 'pset': S.pf[me][v] = 1; break;
         case 'pclr': delete S.pf[me][v]; break;
-        case 'tset': S.pf[them][v] = 1; break;
-        case 'bset': S.pf.A[v] = 1; S.pf.B[v] = 1; break;
+        case 'tset': theirs.forEach(function (x) { S.pf[x][v] = 1; }); break;
+        case 'bset': lanes(S).forEach(function (x) { S.pf[x][v] = 1; }); break;
+        case 'bclr': lanes(S).forEach(function (x) { delete S.pf[x][v]; }); break;
+        // one player, by lane: lset:C:flag, lclr:C:flag, move:C:room
+        case 'lset': if (S.pf[parts[0]]) S.pf[parts[0]][parts.slice(1).join(':')] = 1; break;
+        case 'lclr': if (S.pf[parts[0]]) delete S.pf[parts[0]][parts.slice(1).join(':')]; break;
+        case 'move': if (S.p[parts[0]] && S.p[parts[0]].joined) moveTo(ctx, parts[0], parts[1], null, true); break;
         case 'give': S.items[v] = me;
           // (what you were told of a thing was how it was before you had this from it: its picture stands with the words)
           if (ctx.doc && ctx.doc.of) (ctx.doc.of.got = ctx.doc.of.got || []).push(v);
@@ -757,13 +841,13 @@
         case 'remove': S.items[v] = null; break;
         case 'go': moveTo(ctx, me, v, null, true); break;
         case 'tgo': moveTo(ctx, them, v, null, true); break;
-        case 'bothgo': moveTo(ctx, me, v, null, true); if (S.p[them].joined) moveTo(ctx, them, v, null, true); break;
+        case 'bothgo': moveTo(ctx, me, v, null, true); others(S, me).forEach(function (x) { moveTo(ctx, x, v, null, true); }); break;
         case 'npc': S.npcAt[parts[0]] = parts[1] === 'none' ? null : parts[1]; break;
         case 'npcfree': delete S.npcAt[v]; break;
         case 'ch': setChapter(ctx, +v); break;
         case 'clue': addClue(ctx, v); break;
         case 'puzzle': msgTo(ctx, me, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); break;
-        case 'tpuzzle': msgTo(ctx, them, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); break;
+        case 'tpuzzle': theirs.forEach(function (x) { msgTo(ctx, x, 'puzzle', (st.puzzles[v] && st.puzzles[v].title) || v, { pid: v }); }); break;
         case 'count': { var c = parts[0]; S.counts[c] = (S.counts[c] || 0) + (parts[1] ? +parts[1] : 1); break; }
         // counts:name:N sets a count outright (count:name:N adds to it)
         case 'counts': S.counts[parts[0]] = +parts[1] || 0; break;
@@ -776,8 +860,8 @@
         case 'sfx': msgTo(ctx, me, 'fx', '', { sfx: v }); seeFx(ctx, v); break;
         case 'bsfx': msgTo(ctx, 'both', 'fx', '', { sfx: v }); break;
         case 'note': addNote(ctx, me, v); break;
-        case 'tnote': addNote(ctx, them, v); break;
-        case 'bnote': addNote(ctx, 'A', v); if (S.p.B.joined) addNote(ctx, 'B', v); break;
+        case 'tnote': theirs.forEach(function (x) { addNote(ctx, x, v); }); break;
+        case 'bnote': here4(S).forEach(function (x) { addNote(ctx, x, v); }); break;
         case 'hold': setHold(ctx, parts[0], parts[1]); break;
         case 'unhold': S.p[me].hold = null; break;
         case 'solve': solvePuzzle(ctx, v, true); break;
@@ -805,8 +889,7 @@
     });
   }
   function seeFx(ctx, v) {
-    var S = ctx.S, them = S.p[ctx.them];
-    if (them.joined && them.room === S.p[ctx.me].room) msgTo(ctx, ctx.them, 'fx', '', { sfx: v });
+    present(ctx.S, ctx.me).forEach(function (pl) { msgTo(ctx, pl, 'fx', '', { sfx: v }); });
   }
   function addNote(ctx, pl, id) {
     var S = ctx.S, n = ctx.story.notes && ctx.story.notes[id];
@@ -838,8 +921,8 @@
     ctx.chTicked = true;
     var c = chs[n];
     if (c) {
-      msgTo(ctx, 'both', 'chapter', c.title, { sub: c.sub || '', ch: n });
-      if (c.intro) marked(ctx, SCENE, function () { emit(ctx, 'A', c.intro); if (S.p.B.joined) emit(ctx, 'B', c.intro); });
+      here4(S).forEach(function (pl) { pushMsg(ctx, pl, 'chapter', pick(c.title, pl), { sub: pick(c.sub, pl) || '', ch: n }); });
+      if (c.intro) marked(ctx, SCENE, function () { here4(S).forEach(function (pl) { emit(ctx, pl, c.intro); }); });
     }
   }
   function setHold(ctx, g, part) {
@@ -847,6 +930,7 @@
     var grp = st.holds && st.holds[g];
     if (!grp) return;
     S.p[me].hold = { g: g, p: part };
+    if (S.lanes) { holdMany(ctx, g, part, grp); return; }
     var Q = S.p[them];
     var other = Q.joined && Q.hold && Q.hold.g === g && Q.hold.p !== part;
     if (other && grp.if && !cond(ctx, grp.if)) {
@@ -857,10 +941,27 @@
       var actor = grp.actor ? (part === grp.actor ? me : them) : me;
       S.p[me].hold = null; Q.hold = null;
       S.fired['hold:' + g] = 1;
-      var c0 = ctx.me; ctx.me = actor; ctx.them = OTHER[actor];
+      var c0 = ctx.me; be(ctx, actor);
       runRule(ctx, { all: grp.all, say: grp.say, them: grp.them, do: grp.do });
-      ctx.me = c0; ctx.them = OTHER[c0];
+      be(ctx, c0);
     } else if (grp.wait) say(ctx, grp.wait);
+  }
+  // Three or four: every part of it has to be held at once, each by somebody else.
+  function holdMany(ctx, g, part, grp) {
+    var S = ctx.S, me = ctx.me, who = {}, parts = grp.parts || [];
+    here4(S).forEach(function (x) { var h = S.p[x].hold; if (h && h.g === g) who[h.p] = x; });
+    who[part] = me;
+    if (!parts.every(function (p) { return who[p]; })) { if (grp.wait) say(ctx, grp.wait); return; }
+    if (grp.if && !cond(ctx, grp.if)) {
+      S.p[me].hold = null;
+      if (grp.no) runRules(ctx, grp.no); else if (grp.wait) say(ctx, grp.wait);
+      return;
+    }
+    here4(S).forEach(function (x) { var h = S.p[x].hold; if (h && h.g === g) S.p[x].hold = null; });
+    S.fired['hold:' + g] = 1;
+    be(ctx, who[grp.actor] || me);
+    runRule(ctx, { all: grp.all, say: grp.say, them: grp.them, do: grp.do });
+    be(ctx, me);
   }
 
   // ---------------------------------------------------------------- rules
@@ -885,25 +986,25 @@
     if (r.shot) ctx.pic = [].concat(r.shot);   // the painted picture of this moment ('things/<id>_<look>'), under its words
     if (r.say != null) say(ctx, r.say);
     if (r.see != null) seePartner(ctx, r.see);
-    if (r.them != null && S.p[ctx.them].joined) marked(ctx, SCENE, function () { emit(ctx, ctx.them, r.them); });
-    if (r.all != null) marked(ctx, SCENE, function () { emit(ctx, 'A', r.all); if (S.p.B.joined) emit(ctx, 'B', r.all); });
+    if (r.them != null && S.p[ctx.them].joined) marked(ctx, SCENE, function () { others(S, ctx.me).forEach(function (pl) { emit(ctx, pl, r.them); }); });
+    if (r.all != null) marked(ctx, SCENE, function () { here4(S).forEach(function (pl) { emit(ctx, pl, r.all); }); });
     if (r.lie) caughtLie(ctx, r);
     if (r.do) act(ctx, r.do);
     if (r.then) runRules(ctx, r.then);
   }
   // A partner who is watching the person speaking sees the tell.
   function caughtLie(ctx, r) {
-    var S = ctx.S, them = ctx.them, Q = S.p[them], P = S.p[ctx.me];
+    var S = ctx.S, P = S.p[ctx.me];
     var npc = P.talking;
-    var watcher = null;
-    if (Q.joined && Q.watching === npc && Q.room === P.room) watcher = them;
+    var watcher = present(S, ctx.me).filter(function (x) { return S.p[x].watching === npc; })[0] || null;
+    if (watcher) { /* they saw it */ }
     else if (P.watching === npc && ctx.story.selfWatch) watcher = ctx.me;
     if (!watcher) return;
     S.pf[watcher]['saw:' + r.lie] = 1;
     S.flags['caught:' + r.lie] = 1;
     S.p[watcher].st.tells++;
     msgTo(ctx, watcher, 'tell', fmt(ctx, r.tell || 'Something in their face doesn’t match their words.'), { npc: npc });
-    if (ctx.story.clues['lie_' + r.lie]) { var c0 = ctx.me; ctx.me = watcher; ctx.them = OTHER[watcher]; addClue(ctx, 'lie_' + r.lie); ctx.me = c0; ctx.them = OTHER[c0]; }
+    if (ctx.story.clues['lie_' + r.lie]) { var c0 = ctx.me; be(ctx, watcher); addClue(ctx, 'lie_' + r.lie); be(ctx, c0); }
   }
   function runTriggers(ctx) {
     var S = ctx.S, list = ctx.story.triggers || [];
@@ -929,9 +1030,8 @@
   function moveTo(ctx, pl, room, dir, quiet, pass, out) {      // out: the way they left, when that isn’t the way they came in
     var S = ctx.S, st = ctx.story, P = S.p[pl], from = P.room;
     if (!st.rooms[room] || from === room) return;
-    var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl];
-    var Q = S.p[ctx.them];
-    if (Q.joined && Q.room === from && !quiet) msgTo(ctx, ctx.them, 'act', P.name + ' heads ' + (out || dir ? dirWord(out || dir) : 'off') + '.');
+    var c0 = ctx.me; be(ctx, pl);
+    if (!quiet) near(S, pl, from).forEach(function (x) { msgTo(ctx, x, 'act', P.name + ' heads ' + (out || dir ? dirWord(out || dir) : 'off') + '.', S.lanes ? { go: 1, by: pl } : null); });
     if (P.hold) P.hold = null;
     P.talking = null; P.watching = null;
     if (ctx.W) (P.saw || (P.saw = {}))[from] = itemsSeen(ctx, from);     // the room as you leave it, for its floorplan
@@ -940,9 +1040,8 @@
     P.seen[room] = 1;
     var rm = st.rooms[room];
     if (rm.surface || !quiet) msgTo(ctx, pl, 'fx', '', { sfx: 'step', surface: rm.surface || 'stone' });
-    if (Q.joined && Q.room === room) {
-      msgTo(ctx, ctx.them, 'act', P.name + ' arrives' + (dir ? ' from ' + fromWord(dir) : '') + '.');
-    }
+    near(S, pl, room).forEach(function (x) { msgTo(ctx, x, 'act', P.name + ' arrives' + (dir ? ' from ' + fromWord(dir) : '') + '.', S.lanes ? { go: 1, by: pl } : null); });
+    be(ctx, pl);
     // Quick travel: rooms on the way are only named.
     if (pass && !first) msgTo(ctx, pl, 'room', rm.name, { room: room, why: 'pass' });
     else describe(ctx, pl, first ? 'first' : 'enter');
@@ -950,7 +1049,7 @@
       if (rm.enter) runRules(ctx, rm.enter);
       if (first && rm.first) runRules(ctx, rm.first);
     });
-    ctx.me = c0; ctx.them = OTHER[c0];
+    be(ctx, c0);
   }
   function dirWord(d) { return d === 'u' ? 'up' : d === 'd' ? 'down' : d === 'in' ? 'inside' : d === 'out' ? 'out' : DIRN[d] || d; }
   function fromWord(d) { var o = { n: 'the south', s: 'the north', e: 'the west', w: 'the east', ne: 'the southwest', nw: 'the southeast', se: 'the northwest', sw: 'the northeast', u: 'below', d: 'above', in: 'outside', out: 'inside' }; return o[d] || 'nearby'; }
@@ -980,7 +1079,7 @@
     var from = S.p[pl].room;
     if (from === to) return [];
     var prev = {}, q = [from], seenR = {}; seenR[from] = 1;
-    var c = ctx || { S: S, story: st, me: pl, them: OTHER[pl] };
+    var c = ctx || { S: S, story: st, me: pl, them: otherOf(S, pl) };
     while (q.length) {
       var r = q.shift(), rm = st.rooms[r];
       if (!rm || !rm.exits) continue;
@@ -1113,13 +1212,15 @@
     room = room || P.room;
     if (!W || !st.rooms[room] || !(P.seen[room] || P.room === room)) return null;
     if (!look && !W.kit(S, pl).some(function (k) { return k.cap === 'write' && k.have; })) return { room: room, need: 'write' };
-    var ctx = { g: g, W: W, S: S, story: st, me: pl, them: OTHER[pl] }, now = room === P.room, Q = S.p[OTHER[pl]];
+    var ctx = { g: g, W: W, S: S, story: st, me: pl, them: otherOf(S, pl) }, now = room === P.room;
     var ids = now ? itemsSeen(ctx, room) : ((P.saw || {})[room] || []).filter(function (id) { return st.items[id]; });
     var people = now ? npcsIn(S, st, room).map(function (n) { return st.npcs[n].name; }) : [];
-    if (now && Q.joined && Q.room === room) people.unshift(Q.name);
+    if (now) people = near(S, pl, room).map(function (x) { return S.p[x].name; }).concat(people);
     var doors = exitsOf(S, st, room, ctx).map(function (x) { return { d: x.dir, name: x.name, known: !!P.seen[x.to] }; });
     return W.plan(S, room, ids, roomFeatures(S, st, room, ctx), { name: st.rooms[room].name, now: now, doors: doors, people: people });
   }
+  // a room somebody has been in (of those that are this player's to know)
+  function known(S, st, rid, pl) { return lanes(S).some(function (x) { return !!S.p[x].seen[rid]; }) && (!pl || ofMine(st, pl, rid)); }
   function exitsOf(S, st, room, ctx) {
     var rm = st.rooms[room], out = [];
     if (!rm || !rm.exits) return out;
@@ -1129,14 +1230,14 @@
       if (typeof x === 'string') x = { to: x };
       if (x.hidden && condS(S, st, ctx, x.hidden)) return;
       var open = !x.if || condS(S, st, ctx, x.if);
-      out.push({ dir: d, to: x.to, name: x.label || (st.rooms[x.to] ? st.rooms[x.to].name : x.to), open: open, known: !!(S.p.A.seen[x.to] || S.p.B.seen[x.to]) });
+      out.push({ dir: d, to: x.to, name: x.label || (st.rooms[x.to] ? st.rooms[x.to].name : x.to), open: open, known: known(S, st, x.to, ctx && ctx.me) });
     });
     return out;
   }
   function isScenery(ctx, id) { var it = ctx.story.items[id]; return !!it && (ctx.W ? ctx.W.isScenery(ctx.S, id) : !!it.scenery); }
   function describe(ctx, pl, why) {
     var S = ctx.S, st = ctx.story, P = S.p[pl], rm = st.rooms[P.room];
-    var c0 = ctx.me; ctx.me = pl; ctx.them = OTHER[pl];
+    var c0 = ctx.me; be(ctx, pl);
     var lines = [];
     var d = rm.desc;
     var txt = null;
@@ -1148,8 +1249,8 @@
     if (rm.extra) arr(rm.extra).forEach(function (r) { if (!r.if || cond(ctx, r.if)) emit(ctx, pl, pick(r.say != null ? r.say : r.text, pl)); });
     ctx.vo = v0;
     var ppl = npcsIn(S, st, P.room).map(function (id) { var n = st.npcs[id]; return n.name + (n.here ? ' ' + n.here : ''); });
-    var Q = S.p[OTHER[pl]];
-    if (Q.joined && Q.room === P.room) ppl.unshift(Q.name + ' (your partner)');
+    var Q = S.p[ctx.them];
+    ppl = present(S, pl).map(function (x) { var role = S.lanes ? seatOf(st, x).role : 'your partner'; return S.p[x].name + (role && role !== S.p[x].name ? ' (' + role + ')' : ''); }).concat(ppl);
     if (ppl.length) lines.push('Here: ' + listText(ppl) + '.');
     var rawSaid = String(txt || '') + ' ' + arr(rm.extra).map(function (r) { return typeof r === 'string' ? r : String(r.say != null ? r.say : r.text || ''); }).join(' ');
     var said = unmark(rawSaid), marked = {};
@@ -1161,7 +1262,7 @@
       // what lies about is part of the scene, in its words: where you left things, what sits on what,
       // and (looking around, not on the way in) what the place's own words leave out
       var also = why === 'look' ? ctx.W.unsaid(S, P.room, said, false) : [];
-      var woven = ctx.W.weave(S, pl, P.room, itIds, also, ctx.W.plan(S, P.room, itemsSeen(ctx, P.room), roomFeatures(S, st, P.room, ctx), {}), said, Q.joined ? Q.name : null);
+      var woven = ctx.W.weave(S, pl, P.room, itIds, also, ctx.W.plan(S, P.room, itemsSeen(ctx, P.room), roomFeatures(S, st, P.room, ctx), {}), said, S.lanes ? function (x) { return S.p[x] && S.p[x].joined ? S.p[x].name : null; } : Q.joined ? Q.name : null);
       if (woven) { var v1 = ctx.vo; ctx.vo = { vo: 'look', why: why, room: P.room }; emit(ctx, pl, woven); ctx.vo = v1; }
     } else {
       var its = itIds.map(function (id) { return aName(st.items[id]); });
@@ -1170,7 +1271,7 @@
     var ways = exitsOf(S, st, P.room, ctx), ex = ways.map(function (x) { return dirWord(x.dir) + (x.known ? ' (' + x.name + ')' : ''); });
     if (ex.length) lines.push('Exits: ' + ex.join(' · '));
     if (lines.length) msgTo(ctx, pl, 'meta', lines.join('\n'), ways.length ? { ways: ways.map(function (x) { return [x.dir, x.known ? x.name : '']; }) } : null);
-    ctx.me = c0; ctx.them = OTHER[c0];
+    be(ctx, c0);
   }
 
   // ---------------------------------------------------------------- handling events
@@ -1178,15 +1279,20 @@
     var S = ctx.S, st = ctx.story, me = ctx.me, P = S.p[me];
     switch (ev.type) {
       case 'join': {
-        if (me === 'B' && !P.joined) {
+        if ((S.lanes || me === 'B') && !P.joined) {
           P.joined = true;
           if (ev.name) P.name = cleanName(ev.name) || P.name;
           // The scripted partner says so when it joins: stories can tell it apart (B.bot / !B.bot).
           if (ev.bot) S.pf.B.bot = 1;
+          if (S.lanes) { P.co = ev.co && S.p[ev.co] && ev.co !== me ? ev.co : null; be(ctx, me); }   // co: whoever plays this seat as well as their own
           if (st.onJoin) marked(ctx, SCENE, function () { runRules(ctx, st.onJoin); });
-          describe(ctx, 'B', 'first');
-          msgTo(ctx, 'A', 'sys', P.name + ' has joined the story.', { duo: 1 });
-        } else ctx.ok = false;
+          describe(ctx, me, 'first');
+          others(S, me).forEach(function (x) { msgTo(ctx, x, 'sys', fmt(ctx, seatOf(st, me).joins || '{me} has joined the story.'), { duo: 1 }); });
+        } else {
+          // a seat that has changed hands: somebody else plays it from now on
+          if (S.lanes) { if (ev.name) P.name = cleanName(ev.name) || P.name; P.co = ev.co && S.p[ev.co] && ev.co !== me ? ev.co : null; }
+          ctx.ok = false;
+        }
         return;
       }
       case 'name': { var nm = cleanName(ev.name); if (nm) P.name = nm; return; }
@@ -1195,6 +1301,7 @@
         var tx = String(ev.text || '').slice(0, 500).trim();
         if (!tx) { ctx.ok = false; return; }
         if (S.solo) { sys(ctx, uiText(st, 'soloChat', 'You say it out loud. There’s no one to hear it.')); ctx.ok = false; return; }
+        if (st.chat && st.chat.if && !cond(ctx, st.chat.if)) { runRules(ctx, st.chat.no || uiText(st, 'soloChat', 'You say it out loud. There’s no one to hear it.')); ctx.ok = false; return; }
         P.st.chats++;
         msgTo(ctx, 'both', 'chat', tx, { by: me });
         return;
@@ -1202,8 +1309,11 @@
       case 'ping': {
         if (S.solo) { sys(ctx, uiText(st, 'alone', 'There’s no one with you.')); ctx.ok = false; return; }
         P.st.pings++;
-        if (ev.what === 'look' && ev.target && ev.target.t === 'item' && S.items[ev.target.id] === me && S.p[OTHER[me]].joined) S.p[OTHER[me]].peek = ev.target.id;
-        msgTo(ctx, OTHER[me], 'ping', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
+        // to one of them (ev.to), or to everybody
+        (!S.lanes ? [OTHER[me]] : ev.to && S.p[ev.to] && ev.to !== me ? [ev.to] : others(S, me)).forEach(function (x) {
+          if (ev.what === 'look' && ev.target && ev.target.t === 'item' && S.items[ev.target.id] === me && S.p[x].joined) S.p[x].peek = ev.target.id;
+          msgTo(ctx, x, 'ping', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
+        });
         msgTo(ctx, me, 'pingout', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
         return;
       }
@@ -1224,16 +1334,17 @@
         return;
       }
       case 'give': giveItem(ctx, ev.item, ev.to); return;
-      case 'send': sendItem(ctx, ev.item); return;
+      case 'send': sendItem(ctx, ev.item, ev.to); return;
       case 'accuse': {
         var acc = st.accuse || {};
         if (!acc.if || cond(ctx, acc.if)) {
           S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
           S.pf[me].accused = 1;
           if (S.solo) { sys(ctx, uiText(st, 'accuseSolo', 'Your accusation is written down.')); if (acc.reveal) runRules(ctx, acc.reveal); return; }
-          msgTo(ctx, OTHER[me], 'sys', P.name + ' has made an accusation.', { duo: 1 });
-          sys(ctx, 'Your accusation is written down. ' + (S.accuse[OTHER[me]] ? '' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
-          if (S.accuse.A && S.accuse.B && acc.reveal) runRules(ctx, acc.reveal);
+          var still = S.lanes ? others(S, me).filter(function (x) { return !S.accuse[x]; }) : S.accuse[OTHER[me]] ? [] : [OTHER[me]];
+          (S.lanes ? others(S, me) : [OTHER[me]]).forEach(function (x) { msgTo(ctx, x, 'sys', P.name + ' has made an accusation.', { duo: 1 }); });
+          sys(ctx, 'Your accusation is written down. ' + (!still.length ? '' : S.lanes ? 'It needs ' + listText(still.map(function (x) { return S.p[x].name + '’s'; })) + ' too.' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
+          if (!still.length && acc.reveal) runRules(ctx, acc.reveal);
         } else { sys(ctx, acc.notYet || 'Not yet.'); ctx.ok = false; }
         return;
       }
@@ -1244,6 +1355,7 @@
         // how it ends is the story's, not an answer to a command: it is read aloud
         var ending = function () { if (ch.done) marked(ctx, SCENE, function () { runRules(ctx, ch.done); }); };
         if (S.solo) { S.flags['chose:' + S.choice[me]] = 1; ending(); return; }
+        if (S.lanes) { chooseMany(ctx, ch, ending); return; }
         var o = S.choice[OTHER[me]];
         if (o && o === S.choice[me]) { S.flags['chose:' + o] = 1; ending(); }
         else if (o) msgTo(ctx, 'both', 'sys', 'You haven’t agreed. ' + S.p.A.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.A) + '”; ' + S.p.B.name + ' ' + uiText(st, 'chooseWould', 'would choose') + ' “' + label(ch, S.choice.B) + '”. ' + uiText(st, 'chooseDisagree', 'Nothing is settled until you both choose the same.'));
@@ -1255,6 +1367,16 @@
       case 'presence': return;
     }
     ctx.ok = false;
+  }
+  // Three or four choose: what most of them want, once everyone has said; a tie settles nothing, and anyone may change their mind.
+  function chooseMany(ctx, ch, ending) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, all = here4(S), left = all.filter(function (x) { return !S.choice[x]; }), votes = {}, best = 0, top = [];
+    others(S, me).forEach(function (x) { msgTo(ctx, x, 'sys', S.p[me].name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.', { duo: 1 }); });
+    if (left.length) { sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + 'Still to say: ' + listText(left.map(function (x) { return S.p[x].name; })) + '.', { duo: 1 }); return; }
+    all.forEach(function (x) { var c = S.choice[x]; votes[c] = (votes[c] || 0) + 1; if (votes[c] > best) best = votes[c]; });
+    for (var c in votes) if (votes[c] === best) top.push(c);
+    if (top.length === 1) { S.flags['chose:' + top[0]] = 1; ending(); return; }
+    msgTo(ctx, 'both', 'sys', 'It stands even: ' + listText(top.map(function (x) { return '“' + label(ch, x) + '” (' + listText(all.filter(function (y) { return S.choice[y] === x; }).map(function (y) { return S.p[y].name; })) + ')'; })) + '. ' + uiText(st, 'chooseTie', 'Talk it over; anyone may change their mind.'));
   }
   function label(ch, id) { var o = (ch.options || []).filter(function (x) { return x.id === id; })[0]; return o ? o.label : id; }
   function cleanName(s) { return String(s || '').replace(/[\u0000-\u001f<>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 24); }
@@ -1506,12 +1628,12 @@
       var list = st.hints || [];
       for (var i = 0; i < list.length; i++) if (!list[i].if || cond(ctx, list[i].if)) { h = list[i].tiers; key = 'h:' + list[i].id; break; }
     }
-    if (!h || !h.length) { sys(ctx, uiText(st, 'noHint', S.solo ? 'No hint here — look around, or look over the case board.' : 'No hint here — look around, and compare notes with your partner.')); hintTopic(ctx); return; }
+    if (!h || !h.length) { sys(ctx, uiText(st, 'noHint', S.solo ? 'No hint here — look around, or look over the case board.' : S.lanes ? 'No hint here — look around, and compare notes with the others.' : 'No hint here — look around, and compare notes with your partner.')); hintTopic(ctx); return; }
     var tier = Math.min(h.length - 1, S.hintTier[key] || 0);
     S.hintTier[key] = tier + 1;
     P.st.hints++;
     msgTo(ctx, ctx.me, 'hint', fmt(ctx, pick(h[tier], ctx.me)), { tier: tier + 1, of: h.length, key: key });
-    if (S.p[ctx.them].joined) msgTo(ctx, ctx.them, 'sys', P.name + ' took a hint (' + (tier + 1) + ' of ' + h.length + ').');
+    others(S, ctx.me).forEach(function (x) { msgTo(ctx, x, 'sys', P.name + ' took a hint (' + (tier + 1) + ' of ' + h.length + ').', S.lanes ? { duo: 1 } : null); });
     hintTopic(ctx);
   }
   // A hint taken mid-conversation also brings up something more this person could be asked.
@@ -1539,16 +1661,19 @@
     var S = ctx.S, st = ctx.story, me = ctx.me, P = S.p[me], it = st.items[id];
     var mine = !!it && (S.items[id] === me || (!!ctx.W && !!it.w && ctx.W.reach(S, me, id) === 'me'));
     if (!mine) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
-    if (to === 'partner' || to === ctx.them) {
-      var Q = S.p[ctx.them];
+    if (to === 'partner' || to === ctx.them || (S.lanes && S.p[to] && to !== me)) {
+      var o = S.lanes && S.p[to] ? to : ctx.them, Q = S.p[o];
       if (!Q.joined) { sys(ctx, S.solo ? uiText(st, 'alone', 'There’s no one with you.') : 'Your partner isn’t here yet.'); ctx.ok = false; return; }
       if (Q.room !== P.room) { sys(ctx, Q.name + ' isn’t here. (' + uiText(st, 'sendHint', 'You can *send* it to them.') + ')'); ctx.ok = false; return; }
       if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
-      S.items[id] = ctx.them;
+      S.items[id] = o;
       say(ctx, 'You hand ' + theName(it) + ' to ' + Q.name + '.');
-      msgTo(ctx, ctx.them, 'act', P.name + ' hands you ' + theName(it) + '.', { item: id });
-      msgTo(ctx, 'both', 'fx', '', { sfx: 'pickup' });
-      msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'hand' });
+      msgTo(ctx, o, 'act', P.name + ' hands you ' + theName(it) + '.', { item: id });
+      if (S.lanes) [me, o].forEach(function (x) { msgTo(ctx, x, 'fx', '', { sfx: 'pickup' }); msgTo(ctx, x, 'xfer', it.name, { by: me, to: o, item: id, how: 'hand' }); });
+      else {
+        msgTo(ctx, 'both', 'fx', '', { sfx: 'pickup' });
+        msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'hand' });
+      }
       return;
     }
     var npc = st.npcs[to];
@@ -1566,17 +1691,19 @@
     }
     sys(ctx, 'Give it to whom?'); ctx.ok = false;
   }
-  function sendItem(ctx, id) {
-    var S = ctx.S, st = ctx.story, me = ctx.me, it = st.items[id], Q = S.p[ctx.them];
+  function sendItem(ctx, id, to) {
+    var S = ctx.S, st = ctx.story, me = ctx.me, it = st.items[id], o = S.lanes && to && S.p[to] && to !== me ? to : ctx.them, Q = S.p[o];
     if (!it || S.items[id] !== me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
+    if (!to && S.lanes && others(S, me).length > 1) { sys(ctx, 'Send it to whom? (' + listText(others(S, me).map(function (x) { return S.p[x].name; }), true) + ')'); ctx.ok = false; return; }
     if (!Q.joined) { sys(ctx, S.solo ? uiText(st, 'alone', 'There’s no one with you.') : 'There’s no one to send it to yet.'); ctx.ok = false; return; }
     if (it.keep) { runRules(ctx, it.keep); ctx.ok = false; return; }
     if (st.noSend && cond(ctx, st.noSend.if)) { runRules(ctx, st.noSend); ctx.ok = false; return; }
-    S.items[id] = ctx.them;
+    S.items[id] = o;
     say(ctx, st.sendText ? fmt(ctx, st.sendText).replace('{item}', theName(it)) : 'You let ' + theName(it) + ' go. It will find ' + Q.name + '.');
-    msgTo(ctx, ctx.them, 'act', (st.recvText || '{item} turns up in your coat pocket — from {me}.').replace('{item}', cap(theName(it))).replace('{me}', S.p[me].name), { item: id });
-    msgTo(ctx, ctx.them, 'fx', '', { sfx: 'whoosh' });
-    msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'send' });
+    msgTo(ctx, o, 'act', (st.recvText || '{item} turns up in your coat pocket — from {me}.').replace('{item}', cap(theName(it))).replace('{me}', S.p[me].name), { item: id });
+    msgTo(ctx, o, 'fx', '', { sfx: 'whoosh' });
+    if (S.lanes) [me, o].forEach(function (x) { msgTo(ctx, x, 'xfer', it.name, { by: me, to: o, item: id, how: 'send' }); });
+    else msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'send' });
   }
 
   // ---------------------------------------------------------------- verbs
@@ -1607,7 +1734,8 @@
     var e1 = entity(st, o), e2 = entity(st, o2);
     // Validate scope at replay time (things move while you type).
     if (o && !inScope(ctx, o, v)) {
-      if (o.t === 'item' && S.items[o.id] === ctx.them && (P.peek === o.id || S.p[ctx.them].room === P.room)) sys(ctx, 'That’s ' + S.p[ctx.them].name + '’s. You can read it, but to use it, ask them to pass it over.');
+      var kp = o.t === 'item' ? keeperOf(S, me, o.id) : null;
+      if (kp && (P.peek === o.id || S.p[kp].room === P.room)) sys(ctx, 'That’s ' + S.p[kp].name + '’s. You can read it, but to use it, ask them to pass it over.');
       else sys(ctx, 'You don’t see that here.');
       ctx.ok = false; return;
     }
@@ -1666,7 +1794,8 @@
         if (!o) { sys(ctx, 'Take what?'); ctx.ok = false; return; }
         if (o.t === 'item') {
           if (S.items[o.id] === me) { sys(ctx, 'You already have it.'); return; }
-          if (S.items[o.id] === ctx.them) { sys(ctx, S.p[ctx.them].name + ' has it. Ask them to give it to you.'); ctx.ok = false; return; }
+          var kt = keeperOf(S, me, o.id);
+          if (kt) { sys(ctx, S.p[kt].name + ' has it. Ask them to give it to you.'); ctx.ok = false; return; }
           var tk = e1.take;
           if (tk === false) { say(ctx, e1.fixedText || 'That stays where it is.'); ctx.ok = false; return; }
           if (tk && typeof tk !== 'boolean') { if (runRules(ctx, tk)) { if (S.items[o.id] !== me) return; } }
@@ -1695,11 +1824,11 @@
       }
       case 'give': {
         if (!o) { sys(ctx, 'Give what?'); ctx.ok = false; return; }
-        if (o2 && o2.t === 'partner') { giveItem(ctx, o.id, ctx.them); return; }
+        if (o2 && o2.t === 'partner') { giveItem(ctx, o.id, mate(ctx, o2)); return; }
         if (o2 && o2.t === 'npc') { giveItem(ctx, o.id, o2.id); return; }
         sys(ctx, 'Give it to whom?'); ctx.ok = false; return;
       }
-      case 'send': { if (o && o.t === 'item') { sendItem(ctx, o.id); return; } sys(ctx, 'Send what?'); ctx.ok = false; return; }
+      case 'send': { if (o && o.t === 'item') { sendItem(ctx, o.id, o2 && o2.t === 'partner' ? mate(ctx, o2) : null); return; } sys(ctx, 'Send what?'); ctx.ok = false; return; }
       case 'examine': case 'read': case 'search': {
         // what is written on a thing comes out marked as writing (see docOf); what looking at
         // something closely tells you is read aloud, like what a place is like
@@ -1711,7 +1840,7 @@
             if (v === 'search' && rr2.search && runRules(ctx, rr2.search)) return;
             describe(ctx, me, 'look'); return;
           }
-          if (o.t === 'partner') { var Q = S.p[ctx.them]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
+          if (o.t === 'partner') { var Q = S.p[mate(ctx, o)]; say(ctx, Q.name + ' is ' + (Q.room === P.room ? 'right here' : 'in ' + st.rooms[Q.room].name) + (Q.talking ? ', talking with ' + st.npcs[Q.talking].name : '') + '.'); return; }
           if (o.t === 'room') { describe(ctx, me, 'look'); return; }
           if (o.t === 'clue') { var cl = st.clues[o.id]; msgTo(ctx, me, 'narr', '“' + cl.title + '” — ' + (cl.text || ''), { clue: o.id }); return; }
           var r = verbRules(e1, v) || (v !== 'examine' ? verbRules(e1, 'examine') : null);
@@ -1776,7 +1905,7 @@
     feel: 'You feel around. Nothing unusual.'
   };
   function playful(ctx, v, o, e1, text) {
-    var S = ctx.S, st = ctx.story, P = S.p[ctx.me], Q = S.p[ctx.them];
+    var S = ctx.S, st = ctx.story, P = S.p[ctx.me], Q = S.p[mate(ctx, o)];
     var w0 = words(text || '')[0] || '';
     var nm = e1 ? theName(e1) : o && o.t === 'partner' ? Q.name : 'it';
     if (o && o.t === 'partner') {
@@ -1790,7 +1919,7 @@
       if (!pair) return false;
       if (Q.room !== P.room) { say(ctx, Q.name + ' isn’t here. Try the Chat tab.'); return true; }
       say(ctx, pair[0].replace('{them}', Q.name));
-      msgTo(ctx, ctx.them, 'act', pair[1].replace('{me}', P.name));
+      msgTo(ctx, mate(ctx, o), 'act', pair[1].replace('{me}', P.name));
       return true;
     }
     if (o && o.t === 'npc') {
@@ -1823,9 +1952,9 @@
   function inScope(ctx, o, v) {
     var S = ctx.S, st = ctx.story, P = S.p[ctx.me];
     if (o.t === 'item') {
-      var at = S.items[o.id], it = st.items[o.id];
+      var at = S.items[o.id], it = st.items[o.id], kp = keeperOf(S, ctx.me, o.id);
       if (at === 'room:' + P.room && it && it.hidden && cond(ctx, it.hidden)) return false;
-      if (at === ctx.me || at === 'room:' + P.room || ((v === 'examine' || v === 'read') && at === ctx.them && (S.p[ctx.them].room === P.room || P.peek === o.id))) return true;
+      if (at === ctx.me || at === 'room:' + P.room || ((v === 'examine' || v === 'read') && kp && (S.p[kp].room === P.room || P.peek === o.id))) return true;
       // in something open, or in someone's keeping
       return !!ctx.W && !!it && typeof at === 'string' && (at.indexOf('in:') === 0 || at.indexOf('npc:') === 0) && !!ctx.W.reach(S, ctx.me, o.id);
     }
@@ -1845,7 +1974,7 @@
       else if (P.talking) o = { t: 'npc', id: P.talking };
       else { sys(ctx, here.length ? 'Talk to whom? (' + here.map(function (id) { return st.npcs[id].name; }).join(', ') + ')' : 'There’s no one here to talk to.'); ctx.ok = false; return; }
     }
-    if (o.t === 'partner') { sys(ctx, 'Use the chat to talk with ' + S.p[ctx.them].name + '.'); ctx.ok = false; return; }
+    if (o.t === 'partner') { sys(ctx, 'Use the chat to talk with ' + S.p[mate(ctx, o)].name + '.'); ctx.ok = false; return; }
     if (o.t !== 'npc') { sys(ctx, 'It doesn’t answer.'); ctx.ok = false; return; }
     var npc = st.npcs[o.id];
     if (npc.talk && npc.talk.if && !cond(ctx, npc.talk.if)) { runRules(ctx, npc.talk.no || (npc.name + ' isn’t able to talk right now.')); ctx.ok = false; return; }
@@ -1877,7 +2006,7 @@
       var tp = npc.topics[k];
       if (tp.if && !cond(ctx, tp.if)) return;
       if (tp.hidden && !all && !(W && W.topicShown(ctx.S, ctx.me, npcId, k, tp))) return;
-      out.push({ hidden: !!tp.hidden, key: k, label: tp.label || k, words: words([k.replace(/_/g, ' '), tp.label || '', tp.nouns || ''].join(' ')), asked: !!ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] || !!ctx.S.pf[ctx.them]['asked:' + npcId + ':' + k], fresh: !ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] });
+      out.push({ hidden: !!tp.hidden, key: k, label: tp.label || k, words: words([k.replace(/_/g, ' '), tp.label || '', tp.nouns || ''].join(' ')), asked: lanes(ctx.S).some(function (x) { return !!ctx.S.pf[x]['asked:' + npcId + ':' + k]; }), fresh: !ctx.S.pf[ctx.me]['asked:' + npcId + ':' + k] });
     });
     return out;
   }
@@ -1923,27 +2052,27 @@
     S.pf[ctx.me]['asked:' + npcId + ':' + topic] = 1;
     S.flags['asked:' + npcId + ':' + topic] = 1;
     seePartner(ctx, '{me} asks ' + npc.name + ' about ' + (tp.label || topic).toLowerCase().replace(/[?.]$/, '') + '.');
-    // The partner, if in the room, hears the answer too.
-    var them = S.p[ctx.them];
-    var shared = them.joined && them.room === P.room;
+    // The partner, if in the room, hears the answer too (and so does everyone else who is there).
+    var ears = present(S, ctx.me);
     var before = ctx.out.length;
     // A topic the world added is read aloud whole: its people's words, and what they do as they say them.
     // How they feel about you: a hostile one won't talk of what is only talk, a wary one says the least of it
     var md = W && W.mood ? W.mood(ctx, npcId, topic, tp) : null;
-    if (md && md.refuse) { runRules(ctx, md.refuse); if (shared) overhear(ctx, before); return; }
+    if (md && md.refuse) { runRules(ctx, md.refuse); overhear(ctx, before, ears); return; }
     var v0 = ctx.vo; if (tp.w) ctx.vo = SCENE;
     try { runRules(ctx, md && md.say ? md.say : tp.say != null || tp.do || tp.lie ? tp : tp.rules); } finally { ctx.vo = v0; }
     // a warm one has more to tell
     if (W && W.volunteer) W.volunteer(ctx, npcId, false);
-    if (shared) overhear(ctx, before);
+    overhear(ctx, before, ears);
   }
   // The partner standing by hears what was said, each line just after it is said (so a tell
   // the watcher sees comes after the words it gives the lie to).
-  function overhear(ctx, before) {
+  function overhear(ctx, before, ears) {
+    if (!ears.length) return;
     var tail = ctx.out.splice(before);
     tail.forEach(function (m) {
       ctx.out.push(m);
-      if (m.to === ctx.me && (m.k === 'npc' || m.k === 'narr')) { var c = {}; for (var x in m) c[x] = m[x]; c.to = ctx.them; c.overheard = 1; ctx.out.push(c); }
+      if (m.to === ctx.me && (m.k === 'npc' || m.k === 'narr')) ears.forEach(function (who) { var c = {}; for (var x in m) c[x] = m[x]; c.to = who; c.overheard = 1; ctx.out.push(c); });
     });
   }
   // the little words that join a name together ("book of arrivals", "salt and pepper") are no reason
@@ -1973,10 +2102,11 @@
     if (item.t === 'item' && S.items[item.id] !== ctx.me) { sys(ctx, 'You don’t have that.'); ctx.ok = false; return; }
     if (!who) { sys(ctx, 'Show it to whom?'); ctx.ok = false; return; }
     if (who.t === 'partner') {
-      var tgt = { t: item.t, id: item.id };
-      if (item.t === 'item') S.p[ctx.them].peek = item.id;
-      msgTo(ctx, ctx.them, 'ping', 'look', { by: ctx.me, target: tgt, room: P.room });
-      say(ctx, 'You hold it up for ' + S.p[ctx.them].name + ' to see.' + (item.t === 'item' ? ' They can read it until they move on.' : ''));
+      var tgt = { t: item.t, id: item.id }, see = mate(ctx, who);
+      if (st.noShow && cond(ctx, st.noShow.if)) { runRules(ctx, st.noShow); ctx.ok = false; return; }
+      if (item.t === 'item') S.p[see].peek = item.id;
+      msgTo(ctx, see, 'ping', 'look', { by: ctx.me, target: tgt, room: P.room });
+      say(ctx, 'You hold it up for ' + S.p[see].name + ' to see.' + (item.t === 'item' ? ' They can read it until they move on.' : ''));
       return;
     }
     var npc = st.npcs[who.id];
@@ -1985,13 +2115,13 @@
     ctx.with = item.id;
     var nm = item.t === 'item' ? theName(st.items[item.id]) : '“' + st.clues[item.id].title + '”';
     seePartner(ctx, '{me} shows ' + npc.name + ' ' + nm + '.');
-    var them = S.p[ctx.them], shared = them.joined && them.room === P.room, before = ctx.out.length;
+    var ears = present(S, ctx.me), before = ctx.out.length;
     S.pf[ctx.me]['showed:' + who.id + ':' + item.id] = 1;
     S.flags['showed:' + who.id + ':' + item.id] = 1;
     var wi = item.t === 'item' && st.items[item.id].w;
     var r = npc.shows && (npc.shows[item.id] || (wi ? null : npc.shows['*']));
     if (!(r && runRules(ctx, r)) && !(wi && ctx.W && ctx.W.show(ctx, item.id, who.id))) say(ctx, '@' + who.id + ': ' + (npc.shrug || 'I’m afraid that doesn’t mean anything to me.'));
-    if (shared) overhear(ctx, before);
+    overhear(ctx, before, ears);
   }
 
   // ---------------------------------------------------------------- parser
@@ -2004,19 +2134,24 @@
       if (e.w) out[out.length - 1].w = e.low ? 2 : 1;
     };
     for (var id in S.items) {
-      var at = S.items[id], it = st.items[id];
+      var at = S.items[id], it = st.items[id], kp = null;
       if (!it) continue;
-      if (at === pl || (at === 'room:' + P.room && !(it.hidden && condS(S, st, ctx, it.hidden))) || (P.peek === id && at === OTHER[pl])) addE('item', id, it);
+      if (at === pl || (at === 'room:' + P.room && !(it.hidden && condS(S, st, ctx, it.hidden))) || ((kp = keeperOf(S, pl, id)) && P.peek === id)) addE('item', id, it);
       // What your partner holds, standing beside you: you can read it (and are told why you can't use it);
       // it loses every tie to anything of your own or in the room.
-      else if (at === OTHER[pl] && S.p[OTHER[pl]].room === P.room) { addE('item', id, it); out[out.length - 1].far = true; }
+      else if (kp && S.p[kp].room === P.room) { addE('item', id, it); out[out.length - 1].far = true; }
       // in something open here, or in the keeping of someone here
       else if (W && typeof at === 'string' && (at.indexOf('in:') === 0 || at.indexOf('npc:') === 0) && W.reach(S, pl, id)) addE('item', id, it);
     }
     roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
     npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
-    var Q = S.p[OTHER[pl]];
-    if (Q.joined) out.push({ t: 'partner', id: OTHER[pl], names: [words(Q.name), ['partner'], ['colleague']].concat(((st.ui && st.ui.partnerWords) || []).map(function (w) { return words(w); })), label: Q.name });
+    var mates = others(S, pl);
+    mates.forEach(function (x) {
+      // one partner is "partner" too; one of several goes by their name, and by what they are (the Viola)
+      var alone = mates.length < 2 ? [['partner'], ['colleague']].concat(((st.ui && st.ui.partnerWords) || []).map(function (w) { return words(w); })) : [];
+      var seat = S.lanes ? [seatOf(st, x).role].concat(String(seatOf(st, x).nouns || '').split(/\s*,\s*/)).filter(Boolean).map(function (n) { return words(n).filter(function (w) { return !ARTICLES[w]; }); }) : [];
+      out.push({ t: 'partner', id: x, names: [words(S.p[x].name)].concat(alone, seat), label: S.p[x].name });
+    });
     if (withClues) Object.keys(S.clues).forEach(function (cid) { var c = st.clues[cid]; if (c && c.kind !== 'person') { addE('clue', cid, { name: c.title.replace(/^The\s+/i, ''), nouns: c.nouns || '' }); out[out.length - 1].label = c.title; } });
     return out;
   }
@@ -2276,7 +2411,7 @@
   }
   function parse1(game, pl, text, depth) {
     var S = game.state, st = game.story, W = game.world, P = S.p[pl];
-    var ctx = { g: game, W: W, S: S, story: st, me: pl, them: OTHER[pl], out: [] };
+    var ctx = { g: game, W: W, S: S, story: st, me: pl, them: otherOf(S, pl), out: [] };
     var raw = String(text || '').trim();
     if (!raw) return { error: '' };
     var t = raw.toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, '').trim();
@@ -2577,9 +2712,10 @@
     var best = null, bs = 0;
     // the places you can see the way to from here count as known, though you haven't been in
     var next = {};
-    exitsOf(S, st, S.p[pl].room, { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }).forEach(function (x) { next[x.to] = 1; });
+    exitsOf(S, st, S.p[pl].room, { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) }).forEach(function (x) { next[x.to] = 1; });
     for (var rid in st.rooms) {
-      var rm = st.rooms[rid], seenRm = S.p.A.seen[rid] || S.p.B.seen[rid];
+      if (!ofMine(st, pl, rid)) continue;
+      var rm = st.rooms[rid], seenRm = known(S, st, rid, pl);
       var full = words(rm.name).filter(function (w) { return !ARTICLES[w]; });
       var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
       var ws = spread(spread(ws0, full), nm);
@@ -2600,9 +2736,10 @@
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function hm(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
   function isoDate(d) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; }
-  function clockOf(S, st) {
-    var c = (st.chapters || [])[S.ch] || {}, start = hm(c.clock), day0 = isoDate(c.date);
-    var out = { time: null, day: null, date: null, label: c.sub || '', dateText: null };
+  // (pl: whose clock; the players of a story may be in different years: date: { A: '1893-12-31', B: … })
+  function clockOf(S, st, pl) {
+    var c = (st.chapters || [])[S.ch] || {}, start = hm(c.clock), day0 = isoDate(pick(c.date, pl || 'A'));
+    var out = { time: null, day: null, date: null, label: pick(c.sub, pl || 'A') || '', dateText: null };
     if (start == null && day0 == null) return out;
     var mins = 0;
     if (start != null) {
@@ -2694,7 +2831,7 @@
     'smell', 'feel', 'taste', 'weigh', 'measure', 'wear', 'take off', 'find', 'shake', 'throw', 'dig', 'eat', 'drink', 'sit on', 'close', 'thank', 'count', 'weather', 'time', 'score',
     'distract', 'trade', 'ask for', 'who owns'];
   function suggest(game, pl, text) {
-    var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] };
+    var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) };
     var raw = String(text || ''), low = raw.toLowerCase().replace(/^\s+/, '');
     if (/\s/.test(low)) low = unjoin(low) || low;   // "goto " reads as "go to "
     var endsSpace = /\s$/.test(low);
@@ -2780,7 +2917,7 @@
     }
     if (v === 'go') {
       exitsOf(S, st, P.room, ctx).forEach(function (x) { var d = DIRN[x.dir]; if (!partial || d.indexOf(partial) === 0 || x.name.toLowerCase().indexOf(partial) >= 0) add(d + (x.known ? ' · ' + x.name : ''), 'go ' + d, 'dir'); });
-      for (var rid in st.rooms) if ((S.p.A.seen[rid] || S.p.B.seen[rid]) && rid !== P.room && partial && st.rooms[rid].name.toLowerCase().indexOf(partial) >= 0) add(st.rooms[rid].name, 'go to ' + st.rooms[rid].name.toLowerCase(), 'place');
+      for (var rid in st.rooms) if (known(S, st, rid, pl) && rid !== P.room && partial && st.rooms[rid].name.toLowerCase().indexOf(partial) >= 0) add(st.rooms[rid].name, 'go to ' + st.rooms[rid].name.toLowerCase(), 'place');
       return out;
     }
     var sc = scope(S, st, pl, ctx);
@@ -2804,7 +2941,7 @@
       if (c.t !== 'item') return null;
       var at = S.items[c.id];
       if (at === pl || (W && typeof at === 'string' && at.indexOf('in:') === 0 && W.reach(S, pl, c.id) === 'me')) return 'mine';
-      return at === OTHER[pl] ? 'theirs' : 'here';
+      return keeperOf(S, pl, c.id) ? 'theirs' : 'here';
     };
     var W = game.world;
     sc.filter(want).forEach(function (c) {
@@ -2841,7 +2978,7 @@
     return ['Try ' + String(pz.title || 'the puzzle').replace(/^\w/, function (ch) { return ch.toLowerCase(); }), 'solve ' + nm];
   }
   function chips(game, pl) {
-    var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl];
+    var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) }, P = S.p[pl];
     var out = [];
     var add = function (label, insert, kind, send) { if (out.length < 14) out.push({ label: label, insert: insert, kind: kind, send: !!send }); };
     if (P.talking && npcRoom(S, st, P.talking) === P.room) {
@@ -2868,13 +3005,13 @@
   }
   // Everything the UI needs about one player's situation.
   function view(game, pl) {
-    var S = game.state, st = game.story, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] }, P = S.p[pl], Q = S.p[OTHER[pl]];
+    var S = game.state, st = game.story, o = otherOf(S, pl), ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: o }, P = S.p[pl], Q = S.p[o];
     var goals = (st.goals || []).filter(function (gl) { return (!gl.if || cond(ctx, gl.if)); }).map(function (gl) { return { id: gl.id, text: fmt(ctx, pick(gl.text, pl) || ''), done: !!gl.done && cond(ctx, gl.done) }; });
-    return {
-      me: pl, them: OTHER[pl], room: P.room, roomName: st.rooms[P.room].name, area: st.rooms[P.room].area,
+    var out = {
+      me: pl, them: o, room: P.room, roomName: st.rooms[P.room].name, area: st.rooms[P.room].area,
       ch: S.ch, chapter: (st.chapters || [])[S.ch] || null,
       items: Object.keys(S.items).filter(function (id) { return S.items[id] === pl; }),
-      partnerItems: Object.keys(S.items).filter(function (id) { return S.items[id] === OTHER[pl]; }),
+      partnerItems: Object.keys(S.items).filter(function (id) { return S.items[id] === o; }),
       roomItems: visibleItems(S, st, P.room, ctx).filter(function (id) { return !(game.world && st.items[id].w && game.world.isScenery(S, id)); }),
       features: roomFeatures(S, st, P.room, ctx).filter(function (id) { return !st.features[id].w; }), npcs: npcsIn(S, st, P.room),
       exits: exitsOf(S, st, P.room, ctx), talking: P.talking, watching: P.watching, hold: P.hold,
@@ -2885,11 +3022,33 @@
       // the open world: weather, footing, what you can carry, tools in hand, what people think of you
       world: game.world ? game.world.view(S, pl) : null
     };
+    if (S.lanes) {
+      // everyone else, in the order of their seats: { lane, name, role, room, roomName, joined, talking, hold, same, co, items }
+      out.others = rest(S, pl).map(function (x) {
+        var q = S.p[x], sq = seatOf(st, x);
+        return {
+          lane: x, name: q.name, role: sq.role || '', room: q.room, roomName: st.rooms[q.room] ? st.rooms[q.room].name : '', mine: ofMine(st, pl, q.room),
+          joined: q.joined, talking: q.talking, hold: q.hold, same: q.joined && q.room === P.room, co: q.co || null,
+          items: Object.keys(S.items).filter(function (id) { return S.items[id] === x; })
+        };
+      });
+      out.lanes = S.lanes.slice();
+      out.gather = gathering(ctx);
+    }
+    return out;
+  }
+  // What everyone has to have done before the story goes on (story.gather: [{ id, if, flag, label, hint }], the first
+  // that is on): { id, label, hint, done: [lanes], left: [lanes] }; left includes the seats nobody has taken.
+  function gathering(ctx) {
+    var S = ctx.S, g = (ctx.story.gather || []).filter(function (x) { return !x.if || cond(ctx, x.if); })[0];
+    if (!g) return null;
+    var done = S.lanes.filter(function (x) { return S.p[x].joined && !!S.pf[x][g.flag]; });
+    return { id: g.id, label: fmt(ctx, pick(g.label, ctx.me) || ''), hint: g.hint ? fmt(ctx, pick(g.hint, ctx.me) || '') : '', done: done, left: S.lanes.filter(function (x) { return done.indexOf(x) < 0; }) };
   }
   // Map: rooms seen by either player, with exits between them.
   function mapData(game, pl) {
-    var S = game.state, st = game.story, rooms = [], links = [], ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: OTHER[pl] };
-    var known = function (r) { return !!(S.p.A.seen[r] || (S.p.B.joined && S.p.B.seen[r])); };
+    var S = game.state, st = game.story, rooms = [], links = [], o = otherOf(S, pl), ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: o };
+    var known = function (r) { return here4(S).some(function (x) { return !!S.p[x].seen[r]; }) && ofMine(st, pl, r); };
     for (var rid in st.rooms) {
       var rm = st.rooms[rid];
       if (!known(rid) || !rm.pos) continue;
@@ -2901,11 +3060,15 @@
         if (rid < to || !(st.rooms[to].exits && Object.keys(st.rooms[to].exits).some(function (k) { var y = st.rooms[to].exits[k]; return (typeof y === 'string' ? y : y.to) === rid; }))) links.push({ a: rid, b: to, d: d, known: known(to) });
       });
     }
-    return { rooms: rooms, links: links, me: S.p[pl].room, them: S.p[OTHER[pl]].joined ? S.p[OTHER[pl]].room : null, area: st.rooms[S.p[pl].room].area };
+    var out = { rooms: rooms, links: links, me: S.p[pl].room, them: S.p[o].joined ? S.p[o].room : null, area: st.rooms[S.p[pl].room].area };
+    if (S.lanes) out.who = others(S, pl).filter(function (x) { return ofMine(st, pl, S.p[x].room); }).map(function (x) { return { lane: x, name: S.p[x].name, room: S.p[x].room }; });
+    return out;
   }
   function stats(game) {
     var S = game.state;
-    return { A: S.p.A.st, B: S.p.B.st, names: { A: S.p.A.name, B: S.p.B.name }, ms: (S.endT || S.t) - S.startT, solved: S.solved, clues: S.clues, accuse: S.accuse, choice: S.choice };
+    var out = {}, names = {};
+    lanes(S).forEach(function (x) { out[x] = S.p[x].st; names[x] = S.p[x].name; });
+    return Object.assign(out, { names: names, ms: (S.endT || S.t) - S.startT, solved: S.solved, clues: S.clues, accuse: S.accuse, choice: S.choice });
   }
 
   Game.prototype.parse = function (pl, text) { return parse(this, pl, text, 0); };
@@ -2914,22 +3077,22 @@
   Game.prototype.puzzleAct = function (id) { return puzzleAct(this, id, true); };
   // how many things there are to ask a person that you have not asked yet
   Game.prototype.fresh = function (pl, npc) {
-    return topicsOf({ g: this, W: this.world, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, npc).filter(function (t) { return t.fresh; }).length;
+    return topicsOf({ g: this, W: this.world, S: this.state, story: this.story, me: pl, them: otherOf(this.state, pl) }, npc).filter(function (t) { return t.fresh; }).length;
   };
   Game.prototype.view = function (pl) { return view(this, pl); };
   // Everything a player could handle right now: [{ t: 'item' | 'feat', id, label, w }] (w: the world's own; 2 = the room itself).
   Game.prototype.things = function (pl) {
-    var ctx = { g: this, W: this.world, S: this.state, story: this.story, me: pl, them: OTHER[pl] };
+    var ctx = { g: this, W: this.world, S: this.state, story: this.story, me: pl, them: otherOf(this.state, pl) };
     return scope(this.state, this.story, pl, ctx).filter(function (x) { return (x.t === 'item' || x.t === 'feat') && !x.far; }).map(function (x) { return { t: x.t, id: x.id, label: x.label, w: x.w || 0 }; });
   };
   Game.prototype.map = function (pl) { return mapData(this, pl); };
   Game.prototype.plan = function (pl, room) { return planData(this, pl, room); };
   Game.prototype.around = function (pl) { return planData(this, pl, null, true); };
   // The in-game time: the chapter's starting clock plus a few minutes per world-changing action.
-  Game.prototype.clock = function () { return clockOf(this.state, this.story); };
+  Game.prototype.clock = function (pl) { return clockOf(this.state, this.story, pl); };
   Game.prototype.stats = function () { return stats(this); };
   Game.prototype.path = function (pl, to) { return pathTo(this.state, this.story, pl, to); };
-  Game.prototype.cond = function (pl, c) { return condS(this.state, this.story, { g: this, S: this.state, story: this.story, me: pl, them: OTHER[pl] }, c); };
+  Game.prototype.cond = function (pl, c) { return condS(this.state, this.story, { g: this, S: this.state, story: this.story, me: pl, them: otherOf(this.state, pl) }, c); };
   Game.prototype.msgsFor = function (pl) { return this.log.filter(function (m) { return m.to === pl; }); };
   // Pick a per-player puzzle spec: puzzle.spec, or the first of puzzle.specs whose `if` holds.
   // Words, pieces, cards and notes in a spec may carry an `if`: only what you know (or have) by now is on the table.
@@ -2984,6 +3147,7 @@
           m = x.match(/^(talking|ttalking|watching|here):(.+)$/); if (m && !N[m[2]]) errs.push(where + ': unknown npc ' + m[2]);
           m = x.match(/^(?:solved|theory):(.+)$/); if (m && !Pz[m[1]]) errs.push(where + ': unknown puzzle ' + m[1]);
           if (/^clock\b/.test(x) && !/^clock(>=|<=|!=|=|<|>)\d{1,2}:\d{2}$/.test(x)) errs.push(where + ': bad clock ' + x);
+          m = x.match(/^[A-D]\.((?:in|has|meseen|talking|watching|here):.+)$/); if (m) condTok(where, m[1]);
           m = x.match(/^clue:(.+)$/); if (m && !C[m[1]]) errs.push(where + ': unknown clue ' + m[1]);
           m = x.match(/^at:([^:]+):(.+)$/); if (m && (!I[m[1]] || !R[m[2]])) errs.push(where + ': bad at ' + x);
           m = x.match(/^npc:([^:]+):(.+)$/); if (m && (!N[m[1]] || (m[2] !== 'none' && !R[m[2]]))) errs.push(where + ': bad npc ' + x);
@@ -3004,9 +3168,11 @@
         if ((k === 'note' || k === 'tnote' || k === 'bnote') && !(story.notes && story.notes[v])) errs.push(where + ': unknown note ' + v);
         if (k === 'hold' && !(story.holds && story.holds[p[0]])) errs.push(where + ': unknown hold ' + v);
         if (k === 'run' && !(story.scripts && story.scripts[v])) errs.push(where + ': unknown script ' + v);
-        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'counts', 'wear', 'unwear', 'body', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'theory', 'until', 'rewind', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally', 'att', 'reveal'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
-        if (k === 'hand' && (!/^[AB]$/.test(p[0]) || !I[p[1]])) errs.push(where + ': bad hand ' + t);
-        if (k === 'notefor' && (!/^[AB]$/.test(p[0]) || !(story.notes && story.notes[p[1]]))) errs.push(where + ': bad notefor ' + t);
+        if (['set', 'clr', 'pset', 'pclr', 'tset', 'bset', 'give', 'tgive', 'take', 'remove', 'place', 'go', 'tgo', 'bothgo', 'npc', 'npcfree', 'ch', 'clue', 'puzzle', 'tpuzzle', 'count', 'counts', 'wear', 'unwear', 'body', 'sfx', 'bsfx', 'note', 'tnote', 'bnote', 'hold', 'unhold', 'solve', 'theory', 'until', 'rewind', 'end', 'stoptalk', 'halt', 'fire', 'run', 'hand', 'notefor', 'tally', 'att', 'reveal', 'bclr', 'lset', 'lclr', 'move'].indexOf(k) < 0) errs.push(where + ': unknown action ' + t);
+        if (k === 'hand' && (lanesOf(story).indexOf(p[0]) < 0 || !I[p[1]])) errs.push(where + ': bad hand ' + t);
+        if (k === 'notefor' && (lanesOf(story).indexOf(p[0]) < 0 || !(story.notes && story.notes[p[1]]))) errs.push(where + ': bad notefor ' + t);
+        if ((k === 'lset' || k === 'lclr') && (lanesOf(story).indexOf(p[0]) < 0 || p.length < 2)) errs.push(where + ': bad ' + t);
+        if (k === 'move' && (lanesOf(story).indexOf(p[0]) < 0 || !R[p[1]])) errs.push(where + ': bad move ' + t);
         if (k === 'tally' && p.length < 2) errs.push(where + ': bad tally ' + t);
       });
     };
@@ -3077,7 +3243,15 @@
     (story.hints || []).forEach(function (h) { condTok('hint ' + h.id, h.if); });
     (story.goals || []).forEach(function (g) { condTok('goal ' + g.id, g.if); condTok('goal ' + g.id + '.done', g.done); });
     Object.keys(story.scripts || {}).forEach(function (s) { walk('script ' + s, story.scripts[s]); });
-    if (story.players != null && story.players !== 1 && story.players !== 2) errs.push('players must be 1 or 2');
+    if (story.players != null && [1, 2, 3, 4].indexOf(story.players) < 0) errs.push('players must be 1 to 4');
+    if (playersOf(story) > 2) lanesOf(story).forEach(function (pl) {
+      var seat = seatOf(story, pl);
+      if (!seat.role || !seat.line) errs.push('seats.' + pl + ': needs a role and a line');
+      if (!story.start || !R[story.start[pl]]) errs.push('start.' + pl + ': unknown room');
+      arr(story.startItems && story.startItems[pl]).forEach(function (id) { if (!I[id]) errs.push('startItems.' + pl + ': unknown item ' + id); });
+    });
+    (story.gather || []).forEach(function (g, i) { condTok('gather ' + (g.id || i), g.if); if (!g.id || !g.flag || !g.label) errs.push('gather ' + (g.id || i) + ': needs an id, a flag and a label'); });
+    Object.keys(R).forEach(function (rid) { arr(R[rid].of).forEach(function (pl) { if (lanesOf(story).indexOf(pl) < 0) errs.push('room ' + rid + ': of unknown player ' + pl); }); });
     if (isSolo(story)) {
       // Nobody else will ever join a solo story: nothing may need a second pair of hands.
       if (story.holds && Object.keys(story.holds).length) errs.push('solo story: holds need two players');
@@ -3101,7 +3275,7 @@
 
   var api = {
     Game: Game, order: order, isOrder: isOrder, lint: lint, DIRN: DIRN, DIRW: DIRW, words: words, OTHER: OTHER,
-    players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST, sayMarks: sayMarks, SAY_MARK: SAY_MARK,
+    lanes: lanesOf, seat: seatOf, players: playersOf, isSolo: isSolo, verbs: VERB_SRC, free: FREE, docOf: docOf, here: here, unmark: unmark, MARK: MARK, LIST: LIST, sayMarks: sayMarks, SAY_MARK: SAY_MARK,
     _cond: condS, _npcRoom: npcRoom, _clock: clockOf
   };
   // The case board's geometry and sanitizers, for keepers-board.js and the tools.

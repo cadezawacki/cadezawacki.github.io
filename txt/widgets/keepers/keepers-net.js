@@ -1,4 +1,4 @@
-/* The Keepers — keeping two players' games in step (no DOM).
+/* The Keepers — keeping the players' games in step (no DOM).
  *
  * A game lives at rooms/__cade_keepers_<id> in the HOST's database (the
  * existing rules cover rooms/*, like self-destructing links). <id> is 128
@@ -8,7 +8,11 @@
  *   meta      { v, at (server time), h: sealed { story, mode, created } }   (AAD …/meta)
  *   ev/A/<n>  sealed event of player A (the host)                        (AAD …/ev/A/<n>)
  *   ev/B/<n>  sealed event of player B (whoever opens the link)          (AAD …/ev/B/<n>)
- *   pres/<A|B> { on, at }  present now / last seen (set off on disconnect)
+ *             (a story for three or four has lanes C and D as well)
+ *   pres/<lane> { on, at }  present now / last seen (set off on disconnect)
+ *   seat/<lane> { w, at }   three or four: who has that seat, w being a random word of their device's
+ *             for this game. Whoever opens the link takes a free one (a transaction, so two people
+ *             never sit down in the same), or one whose player has gone.
  *   tomb      { why: 'cancelled', at }  the host ended the game; events are gone
  *
  * Each player only ever appends to their own lane, so two people (or one
@@ -188,17 +192,31 @@
    *           onEvents(evs, src), onStatus(status), onPresence(partner), onGone(tomb), onMeta(meta) })
    *   src: 'cache' | 'self' | 'net'. status: 'connecting' | 'online' | 'offline'.
    *   partner: { on: bool, at: ms }.
-   * → session { start() → Promise, push(ev) → ev, status, partner, pendingCount(), close() } */
+   * → session { start() → Promise, push(ev) → ev, status, partner, pendingCount(), close() }
+   *
+   * For three or four: connect({ …, lanes: ['A', 'B', 'C'], mine: ['A'], who: 'x7…', onSeats(seats) }),
+   * mine being the seats this device plays (none yet, for somebody who has just opened the link), and
+   * who the word its seats are marked with. onPresence(presence, lane) tells of each of the others.
+   *   session.seats                  { A: { w, at }, … } as the node has them
+   *   session.claim(lane, force)     → Promise: true (it is ours), false (somebody has it), null (no connection);
+   *                                  force takes a seat whose player has gone
+   *   session.sit(lanes)             the seats this device plays from now on
+   *   session.pres                   { B: { on, at }, … }
+   *   session.push(ev, lane)         an event of one of our seats (the first, if not said) */
   function connect(o) {
+    var many = Array.isArray(o.lanes) && o.lanes.length > 2, LN = many ? o.lanes.slice() : ['A', 'B'];
     var S = {
-      id: o.id, key: o.key, role: o.role === 'B' ? 'B' : 'A', db: o.db,
-      other: o.role === 'B' ? 'A' : 'B',
+      id: o.id, key: o.key, role: many ? null : o.role === 'B' ? 'B' : 'A', db: o.db,
+      mine: many ? (o.mine || []).filter(function (x) { return LN.indexOf(x) >= 0; }) : [o.role === 'B' ? 'B' : 'A'],
+      who: String(o.who || ''), seats: {}, pres: {},
       known: {}, evs: [], pending: {}, status: 'connecting', partner: { on: false, at: 0 }, gone: null,
       salt: (function () { var r = rand(2); return ((r[0] << 8) | r[1]) % 1000; })(),
       clock: new Clock(+(lsGet('cade-keepers-off') || 0) || 0),
       closed: false, offs: [], store: o.store || defaultStore(),
       cacheKey: 'cade-keepers-cache-' + o.id, saveT: null, syncedRes: null
     };
+    if (many) S.role = S.mine[0] || null;
+    function theirs() { return LN.filter(function (x) { return S.mine.indexOf(x) < 0; }); }
     S.syncedP = new Promise(function (res) { S.syncedRes = res; });
     // Resolves once the events already in the database have been read and applied.
     function settle() {
@@ -210,7 +228,10 @@
       })();
     }
     var cb = function (name) { var f = o[name]; return typeof f === 'function' ? f : function () {}; };
-    var onEvents = cb('onEvents'), onStatus = cb('onStatus'), onPresence = cb('onPresence'), onGone = cb('onGone'), onMeta = cb('onMeta');
+    var onEvents = cb('onEvents'), onStatus = cb('onStatus'), onPresence = cb('onPresence'), onGone = cb('onGone'), onMeta = cb('onMeta'), onSeats = cb('onSeats');
+    // one of the others is there, or has gone
+    function presence(lane, p) { S.pres[lane] = p; if (!many) S.partner = p; onPresence(p, lane); }
+    function seated(v) { S.seats = v && typeof v === 'object' ? v : {}; onSeats(S.seats); }
 
     function setStatus(s) { if (S.status !== s) { S.status = s; onStatus(s); } }
     function remember(ev) {
@@ -232,7 +253,7 @@
     // ---- incoming: a sealed event from lane / slot n
     var inbox = [], inflight = 0, flushT = null;
     function incoming(lane, n, ct) {
-      if (S.closed || (lane !== 'A' && lane !== 'B') || S.known[lane + ':' + n]) return;
+      if (S.closed || LN.indexOf(lane) < 0 || S.known[lane + ':' + n]) return;
       inflight++;
       open(S.key, S.id, 'ev/' + lane + '/' + n, ct).then(function (ev) {
         inflight--;
@@ -261,8 +282,33 @@
     var T = null;
     function fbTransport() {
       var rootP = o.root ? Promise.resolve(o.root).then(function (r) { return r || ownRoot(S.db); }) : ownRoot(S.db);
-      var node = null, live = true;
+      var node = null, live = true, up = false, told = {};
+      // say we are there, in each of our seats, and that we are not as soon as the connection goes
+      function here() {
+        if (!node || !up) return;
+        S.mine.forEach(function (lane) {
+          var me = node.child('pres/' + lane);
+          me.onDisconnect().set({ on: false, at: TS() });
+          me.set({ on: true, at: TS() });
+          told[lane] = 1;
+        });
+      }
+      function away(lane) {
+        try { node.child('pres/' + lane).set({ on: false, at: TS() }); } catch (e) { /* ignore */ }
+        try { node.child('pres/' + lane).onDisconnect().cancel(); } catch (e) { /* ignore */ }
+        delete told[lane];
+      }
       var t = {
+        seats: function () { Object.keys(told).forEach(function (lane) { if (S.mine.indexOf(lane) < 0) { delete told[lane]; try { node.child('pres/' + lane).onDisconnect().cancel(); } catch (e) { /* ignore */ } } }); here(); },
+        claim: function (lane, force) {
+          if (!node || !up) return Promise.resolve(null);
+          return new Promise(function (res) {
+            node.child('seat/' + lane).transaction(function (v) {
+              if (v && v.w && v.w !== S.who && !force) return;      // somebody sits there
+              return { w: S.who, at: TS() };
+            }, function (err, ok, snap) { var v = snap && snap.val(); res(err ? null : !!ok && !!v && v.w === S.who); }, false);
+          });
+        },
         start: function () {
           return rootP.then(function (dbRoot) {
             if (!live) return;
@@ -270,36 +316,41 @@
             var base = dbRoot.root;
             var conn = base.child('.info/connected'), off = base.child('.info/serverTimeOffset');
             var onConn = conn.on('value', function (s) {
-              if (s.val() === true) {
+              up = s.val() === true;
+              if (up) {
                 setStatus('online');
-                var me = node.child('pres/' + S.role);
-                me.onDisconnect().set({ on: false, at: TS() });
-                me.set({ on: true, at: TS() });
+                here();
                 flushPending();
               } else setStatus('offline');
             });
             var onOff = off.on('value', function (s) { var v = +s.val() || 0; S.clock.off = v; lsSet('cade-keepers-off', String(v)); });
             S.offs.push(function () { conn.off('value', onConn); off.off('value', onOff); });
-            var lanes = ['A', 'B'].map(function (lane) {
+            var lanes = LN.map(function (lane) {
               var ref = node.child('ev/' + lane);
               var add = ref.on('child_added', function (s) { incoming(lane, s.key, s.val()); }, function () {});
               S.offs.push(function () { ref.off('child_added', add); });
               return ref.once('value');
             });
             Promise.all(lanes).then(settle, function () {});
-            var pref = node.child('pres/' + S.other);
-            var onP = pref.on('value', function (s) {
-              var v = s.val() || {};
-              S.partner = { on: !!v.on, at: +v.at || 0 };
-              onPresence(S.partner);
-            }, function () {});
+            (many ? LN : theirs()).forEach(function (lane) {
+              var pref = node.child('pres/' + lane);
+              var onP = pref.on('value', function (s) {
+                var v = s.val() || {};
+                if (S.mine.indexOf(lane) < 0) presence(lane, { on: !!v.on, at: +v.at || 0 });
+              }, function () {});
+              S.offs.push(function () { pref.off('value', onP); });
+            });
+            if (many) {
+              var sref = node.child('seat'), onS = sref.on('value', function (s) { seated(s.val()); }, function () {});
+              S.offs.push(function () { sref.off('value', onS); });
+            }
             var tref = node.child('tomb');
             var onT = tref.on('value', function (s) { var v = s.val(); if (v && !S.gone) { S.gone = v; onGone(v); } }, function () {});
             node.child('meta').once('value').then(function (s) {
               var m = s.val();
               if (m && m.h) open(S.key, S.id, 'meta', m.h).then(function (h) { if (h) onMeta(h); });
             }).catch(function () {});
-            S.offs.push(function () { pref.off('value', onP); tref.off('value', onT); });
+            S.offs.push(function () { tref.off('value', onT); });
           });
         },
         write: function (lane, n, ct, done) {
@@ -308,10 +359,7 @@
         },
         stop: function () {
           live = false;
-          if (node) {
-            try { node.child('pres/' + S.role).set({ on: false, at: TS() }); } catch (e) { /* ignore */ }
-            try { node.child('pres/' + S.role).onDisconnect().cancel(); } catch (e) { /* ignore */ }
-          }
+          if (node) S.mine.forEach(away);
         }
       };
       return t;
@@ -321,17 +369,28 @@
       var key = 'cade-keepers-local-' + S.id, bc = null;
       function db() { try { return JSON.parse(lsGet(key) || '{}') || {}; } catch (e) { return {}; } }
       function post(m) { try { if (bc) bc.postMessage(m); } catch (e) { /* ignore */ } }
-      function presence(on) { post({ k: 'pres', role: S.role, on: on, at: Date.now() }); }
+      function tell(on, ask) { S.mine.forEach(function (lane) { var m = { k: 'pres', role: lane, on: on, at: Date.now() }; if (ask) m.ask = true; post(m); }); if (ask && !S.mine.length) post({ k: 'pres', role: null, ask: true }); }
       // Tests simulate the Hush with cade-keepers-local-offline (everyone) or …-offline-<A|B> (one player).
       function offline() { return lsGet('cade-keepers-local-offline') === '1' || lsGet('cade-keepers-local-offline-' + S.role) === '1'; }
       function pull() {
         var d = db();
         if (d.tomb && !S.gone) { S.gone = d.tomb; onGone(d.tomb); }
-        ['A', 'B'].forEach(function (lane) { var l = (d.ev && d.ev[lane]) || {}; Object.keys(l).forEach(function (n) { incoming(lane, n, l[n]); }); });
+        if (many) seated(d.seat);
+        LN.forEach(function (lane) { var l = (d.ev && d.ev[lane]) || {}; Object.keys(l).forEach(function (n) { incoming(lane, n, l[n]); }); });
         return d;
       }
-      var hb = null, seen = 0, wasOff = false;
+      var hb = null, seen = {}, wasOff = false;
       return {
+        seats: function () { tell(true); },
+        claim: function (lane, force) {
+          if (offline()) return Promise.resolve(null);
+          var d = db(), v = d.seat && d.seat[lane];
+          if (v && v.w && v.w !== S.who && !force) { seated(d.seat); return Promise.resolve(false); }
+          d.seat = d.seat || {}; d.seat[lane] = { w: S.who, at: Date.now() };
+          lsSet(key, JSON.stringify(d));
+          seated(d.seat); post({ k: 'seat' });
+          return Promise.resolve(true);
+        },
         start: function () {
           if (typeof BroadcastChannel === 'function') {
             bc = new BroadcastChannel('cade-keepers-' + S.id);
@@ -339,12 +398,13 @@
               var m = e.data || {};
               if (offline()) return;
               if (m.k === 'ev') incoming(m.lane, m.n, m.ct);
-              else if (m.k === 'pres' && m.role === S.other) {
-                seen = Date.now();
-                S.partner = { on: !!m.on, at: m.at || Date.now() };
-                onPresence(S.partner);
-                if (m.on && m.ask) presence(true);
-              } else if (m.k === 'tomb' && !S.gone) { S.gone = { why: 'cancelled', at: Date.now() }; onGone(S.gone); }
+              else if (m.k === 'pres' && m.role == null && m.ask) tell(true);
+              else if (m.k === 'pres' && theirs().indexOf(m.role) >= 0) {
+                seen[m.role] = Date.now();
+                presence(m.role, { on: !!m.on, at: m.at || Date.now() });
+                if (m.on && m.ask) tell(true);
+              } else if (m.k === 'seat') seated(db().seat);
+              else if (m.k === 'tomb' && !S.gone) { S.gone = { why: 'cancelled', at: Date.now() }; onGone(S.gone); }
             };
           }
           wasOff = offline();
@@ -352,16 +412,16 @@
           if (!wasOff) settle();
           if (d.meta && d.meta.h) open(S.key, S.id, 'meta', d.meta.h).then(function (h) { if (h) onMeta(h); });
           setStatus(wasOff ? 'offline' : 'online');
-          if (!wasOff) post({ k: 'pres', role: S.role, on: true, at: Date.now(), ask: true });
+          if (!wasOff) tell(true, true);
           hb = setInterval(function () {
             var offl = offline();
             setStatus(offl ? 'offline' : 'online');
             if (!offl) {
-              if (wasOff) { pull(); settle(); post({ k: 'pres', role: S.role, on: true, at: Date.now(), ask: true }); }
-              presence(true); flushPending();
+              if (wasOff) { pull(); settle(); tell(true, true); }
+              tell(true); flushPending();
             }
             wasOff = offl;
-            if (S.partner.on && (offl || Date.now() - seen > 7000)) { S.partner = { on: false, at: seen }; onPresence(S.partner); }
+            theirs().forEach(function (lane) { var p = S.pres[lane]; if (p && p.on && (offl || Date.now() - (seen[lane] || 0) > 7000)) presence(lane, { on: false, at: seen[lane] || 0 }); });
           }, 1500);
           return Promise.resolve();
         },
@@ -374,7 +434,7 @@
           post({ k: 'ev', lane: lane, n: String(n), ct: ct });
           done(true);
         },
-        stop: function () { clearInterval(hb); presence(false); try { if (bc) bc.close(); } catch (e) { /* ignore */ } }
+        stop: function () { clearInterval(hb); tell(false); try { if (bc) bc.close(); } catch (e) { /* ignore */ } }
       };
     }
 
@@ -394,6 +454,15 @@
       get partner() { return S.partner; },
       get gone() { return S.gone; },
       get role() { return S.role; },
+      get mine() { return S.mine.slice(); },
+      get seats() { return S.seats; },
+      get pres() { return S.pres; },
+      claim: function (lane, force) { return S.closed || !T || LN.indexOf(lane) < 0 ? Promise.resolve(null) : T.claim(lane, !!force); },
+      sit: function (list) {
+        S.mine = (list || []).filter(function (x) { return LN.indexOf(x) >= 0; }); S.role = S.mine[0] || null;
+        S.mine.forEach(function (x) { delete S.pres[x]; });
+        if (T && T.seats) T.seats();
+      },
       now: function () { return S.clock.now(); },
       pendingCount: function () { return Object.keys(S.pending).length; },
       // → Promise<bool>: true once the database's events are in, false after ms (offline).
@@ -406,7 +475,7 @@
           var c = null;
           try { c = raw ? JSON.parse(raw) : null; } catch (e) { c = null; }
           var evs = [];
-          if (c && Array.isArray(c.evs)) c.evs.forEach(function (ev) { if (ev && (ev.by === 'A' || ev.by === 'B') && validEvent(ev, ev.by, ev.n) && remember(ev)) evs.push(ev); });
+          if (c && Array.isArray(c.evs)) c.evs.forEach(function (ev) { if (ev && LN.indexOf(ev.by) >= 0 && validEvent(ev, ev.by, ev.n) && remember(ev)) evs.push(ev); });
           if (c && c.pending) {
             Object.keys(c.pending).forEach(function (k) {
               var ev = null;
@@ -419,11 +488,11 @@
         });
       },
       // Append an event to my lane. It is applied locally at once (onEvents 'self').
-      push: function (partial) {
-        if (S.closed) return null;
+      push: function (partial, lane) {
+        if (S.closed || (many && S.mine.indexOf(lane || S.role) < 0)) return null;
         var ev = {};
         for (var x in partial) if (Object.prototype.hasOwnProperty.call(partial, x)) ev[x] = partial[x];
-        ev.by = S.role;
+        ev.by = (many && lane) || S.role;
         ev.t = S.clock.next();
         ev.n = ev.t * 1000 + S.salt;
         var k = evKey(ev);
