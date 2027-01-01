@@ -59,6 +59,8 @@ async function sha256(buf) {
 // Download one file with live progress into a single pre-sized buffer
 // (sizes are known up front, so no chunk list + copy doubling the peak).
 async function fetchFrom(url, f, onBytes) {
+  // the app's GitLab address never loads anything from GitHub
+  if (/(^|\.)gitlab\.io$/i.test((self.location && self.location.hostname) || '') && /^https:\/\/([\w-]+\.)*github(usercontent)?\.(io|com)\//i.test(url)) throw new Error('Not available in this version of the app');
   var res = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
   if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url.split('/').pop());
   if (!res.body || !res.body.getReader) { var whole = await res.arrayBuffer(); onBytes(whole.byteLength); return whole; }

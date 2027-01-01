@@ -1219,7 +1219,7 @@
     var st = P, det = q('.dl-tr-det'), stat = q('.dl-tr-status'), go = q('.dl-tr-go');
     if (!det || !stat) return;
     var d = P.tr.det, code = trFrom(), to = trTo();
-    det.textContent = P.tr.forced ? 'Detected: ' + TR.name(P.tr.forced) : d && d.code ? 'Detected: ' + TR.name(d.code) + (d.conf ? ' (' + Math.round(d.conf * 100) + '%)' : '') : (P.tr.text || '').trim() ? 'Language not recognised — pick it' : '';
+    det.textContent = P.tr.forced ? 'Detected: ' + TR.name(P.tr.forced) : d && d.code ? 'Detected: ' + TR.name(d.code) + (d.conf ? ' (' + Math.round(d.conf * 100) + '%)' : '') : (P.tr.text || '').trim() ? 'Language not recognized — pick it' : '';
     if (P.tr.busy) return;
     if (!code) { stat.textContent = ''; go.disabled = !(P.tr.text || '').trim(); return; }
     if (code === to) { stat.textContent = 'Already ' + TR.name(to) + '.'; go.disabled = true; return; }
@@ -1285,6 +1285,7 @@
     var prog = P.tr.dl[key], err = P.tr.dlErr[key];
     var label = dir === 'from' ? L.name + ' → English' : 'English → ' + L.name + (m.pre ? ' (preview model)' : '');
     if (prog != null) return '<span class="dl-lst" data-k="' + key + '">' + Math.round(prog * 100) + '%</span>';
+    if (!have && m.shut) return '<span class="dl-lst" title="' + esc(label) + ' can only be downloaded in the GitHub version of the app">–</span>';
     if (have) return '<button class="dl-sbtn dl-lhave" data-trm="' + dir + '" data-code="' + L.code + '" title="Remove ' + esc(label) + ' (' + fmtMB(m.size) + ')">✓ Remove</button>';
     return '<button class="dl-sbtn dl-solve' + (err ? ' dl-lerr' : '') + '" data-tdl="' + dir + '" data-code="' + L.code + '" title="' + esc(err ? '⚠ ' + err : 'Download ' + label) + '"' +
       (TR.simd && TR.storage ? '' : ' disabled') + '>' + (err ? '⚠ ' : '↓ ') + fmtMB(m.size) + '</button>';

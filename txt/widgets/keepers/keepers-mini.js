@@ -695,6 +695,12 @@
     root.tabIndex = -1;
     if (spec.title) root.appendChild(h('div', 'kpm-title', spec.title));
     if (spec.prompt) root.appendChild(h('p', 'kpm-prompt', spec.prompt));
+    // pic: { w, h, svg, label, max }, something to go by, above any kind of puzzle
+    if (spec.pic) {
+      var pic = root.appendChild(h('div', 'kpm-pic'));
+      pic.innerHTML = '<svg viewBox="0 0 ' + spec.pic.w + ' ' + spec.pic.h + '" role="img" aria-label="' + esc(spec.pic.label || spec.title || '') + '">' + spec.pic.svg + '</svg>';
+      if (spec.pic.max) pic.style.maxWidth = spec.pic.max + 'px';
+    }
     ctx.body = root.appendChild(h('div', 'kpm-body'));
     ctx.foot = root.appendChild(h('div', 'kpm-foot'));
     ctx.footL = ctx.foot.appendChild(h('div', 'kpm-foot-l'));
@@ -1647,7 +1653,9 @@
       li.tabIndex = 0;
       li.appendChild(h('span', 'kpm-onum'));
       var txt = li.appendChild(h('span', 'kpm-otxt'));
-      txt.appendChild(h('span', 'kpm-olab', it.label != null ? it.label : id));
+      // svg (w × h) with say: a row that is a picture, a strip of paper
+      if (it.svg) txt.appendChild(h('span', 'kpm-opic')).innerHTML = '<svg viewBox="0 0 ' + (it.w || 200) + ' ' + (it.h || 60) + '" role="img" aria-label="' + esc(it.say || it.label || '') + '">' + it.svg + '</svg>';
+      if (!it.svg || it.label) txt.appendChild(h('span', 'kpm-olab', it.label != null ? it.label : id));
       if (it.sub) txt.appendChild(h('span', 'kpm-osub', it.sub));
       var grip = li.appendChild(h('span', 'kpm-grip'));
       grip.innerHTML = ICONS.grip;
@@ -2239,9 +2247,11 @@
   /* ------------------------------------------------------------------ */
   B.pick = function (ctx, spec) {
     var items = spec.items || [], answer = (spec.answer || []).map(String);
-    var count = spec.count || answer.length || 1;
+    // free: how many to choose is for you to find out; tally: what the chosen ones come to (each item's n), and of what
+    var count = spec.count || answer.length || 1, free = !!spec.free;
     var chosen = [];
-    var grid = ctx.body.appendChild(h('div', 'kpm-pgrid'));
+    var grid = ctx.body.appendChild(h('div', 'kpm-pgrid' + (spec.wide ? ' is-wide' : '')));
+    function total() { return items.reduce(function (n, it) { return n + (chosen.indexOf(String(it.id)) >= 0 ? it.n || 0 : 0); }, 0); }
     var cols = spec.cols || Math.min(4, items.length);
     grid.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
     var cards = {};
@@ -2263,22 +2273,23 @@
         cards[id].classList.toggle('is-on', on);
         cards[id].setAttribute('aria-pressed', on ? 'true' : 'false');
       });
-      ctx.status(chosen.length + ' of ' + count + ' chosen');
+      ctx.status(spec.tally ? total() + ' ' + spec.tally : free ? (chosen.length ? chosen.length + ' chosen' : 'None chosen') : chosen.length + ' of ' + count + ' chosen');
     }
     ctx.on(grid, 'click', function (e) {
       var b = e.target.closest ? e.target.closest('.kpm-pcard') : null;
       if (!b || ctx.locked) return;
       var id = b.getAttribute('data-id'), k = chosen.indexOf(id);
       if (k >= 0) chosen.splice(k, 1);
-      else if (chosen.length >= count) { ctx.status('That is ' + count + '. Let one go first.'); ctx.sfx('tick'); return; }
+      else if (!free && chosen.length >= count) { ctx.status('That is ' + count + '. Let one go first.'); ctx.sfx('tick'); return; }
       else chosen.push(id);
       ctx.sfx('click'); ctx.haptic(4);
       render();
     });
     ctx.checkBtn('Check', function () {
-      if (chosen.length < count) { ctx.status('Choose ' + count + '.'); return; }
+      if (free ? !chosen.length : chosen.length < count) { ctx.status(free ? 'Choose some.' : 'Choose ' + count + '.'); return; }
       var right = chosen.filter(function (id) { return answer.indexOf(id) >= 0; }).length;
       if (right === answer.length && chosen.length === answer.length) ctx.win();
+      else if (free || spec.failText) ctx.fail(spec.failText || 'Not those.', grid);
       else ctx.fail(spec.score === false || count === 1 ? (count === 1 ? 'Not that one.' : 'Not those.') : right + ' of ' + count + ' are right.', grid);
     });
     render();
