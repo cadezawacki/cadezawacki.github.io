@@ -223,7 +223,7 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
 // a thing that came only in other views stands in one of them: its own view, never a look into or
 // out of it, and its bytes are counted once (under the view)
 (function () {
-  var stood = Object.keys(idx.files || {}).filter(function (k) { return idx.files[k].indexOf(k + '.') !== 0 && !(LENT.all[k] && idx.files[k].indexOf(LENT.all[k] + '.') === 0); });
+  var stood = Object.keys(idx.files || {}).filter(function (k) { return idx.files[k].indexOf(k + '.') !== 0 && !(LENT.all[k] && idx.files[k] === idx.files[LENT.all[k]]); });
   stood.forEach(function (k) {
     var f = idx.files[k].split('?')[0].replace(/\.webp$/, ''), v = f.slice(k.length + 1);
     ok(f.indexOf(k + '_') === 0 && /\/things\//.test(k) && /^(full|closed|free|folded|capped|upright|open|unfolded|partial|blank|single)$/.test(v) && idx.files[f] === idx.files[k] && !(k in (idx.bytes || {})),
@@ -278,7 +278,7 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   t = B.block([], all);
   ok(ask(t).sort().join() === due.slice().sort().join(), 'block.js --all asks for the same');
   var again = got.changed.split('\n').filter(function (l) { return /\.png — /.test(l); });
-  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
+  ok(!/ — when: /.test(t) && again.every(function (l) { return / — Same view as \S+\.png(?: \(open \S+\.png\))?, /.test(l); }) && got.main.indexOf('Same view as') < 0, 'block.js: a changed room is asked for as a change of its room, without the game’s own condition');
   ok(ask(B.block(['nutshell'], all)).every(function (k) { return k.indexOf('nutshell/') === 0; }) && ask(B.block(['nutshell'], all)).length === due.filter(function (k) { return k.indexOf('nutshell/') === 0; }).length, 'block.js: one story alone');
   // SKETCH.txt: the changed rooms the game draws itself until then
   var sk = fs.readFileSync(path.join(HERE, 'SKETCH.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; });

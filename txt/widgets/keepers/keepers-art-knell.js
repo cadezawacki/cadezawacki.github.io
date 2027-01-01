@@ -645,5 +645,103 @@
     s += glint(110, '#ffcf7d', 5) + glint(264, '#f8f0c8', 9) + glint(237, '#ffb98a', 12, 0.7) + el(180, 139.5, 30, 2.6, '#c98d4a', 'opacity=".4"') + el(181, 146, 22, 2, '#c98d4a', 'opacity=".28"') + el(179, 152, 15, 1.6, '#c98d4a', 'opacity=".2"');
     return s;
   }
-  Scene.add('knell', { cover: { wall: '#0c1229', paper: 'none', floor: 'none', floorc: '#070c1a', y: 133, skirt: '#070c1a', night: 0.001, put: [['svg', 0, 0, 360, 200, { svg: cover() }]], ways: {}, stand: [[110, 176]] } });
+  // ================================================================ TWO ROOMS NOBODY HAS PAINTED YET
+  // the fourth house: a wall of ledgers, a stove, a bed pulled up to it, and a candle in the window
+  function ledgers() {
+    var r = dice(77), s = bx(62, 12, 212, 104, '#2a1c12') , j, x;
+    for (j = 0; j < 6; j++) {
+      var base = 114 - j * 17;
+      s += bx(64, base, 208, 2, '#5d4228');
+      for (x = 268; x > 66;) {
+        var age = (j * 208 + (268 - x)) / 1248, w, h, c, gap = j === 5 && x < 118 && x > 108;
+        if (age < 0.12) { w = 1.3 + r() * 0.9; h = 9 + r() * 1.4; c = ['#b79a68', '#a5875a', '#c4aa7c', '#8f7a58'][Math.floor(r() * 4)]; }
+        else if (age < 0.5) { w = 3.4 + r() * 1.8; h = 12 + r() * 2; c = ['#8c9290', '#7d8482', '#9aa09c', '#747b7a'][Math.floor(r() * 4)]; }
+        else { w = 3.6 + r() * 2; h = 12.4 + r() * 2; c = ['#4f7c64', '#456f59', '#5b8a70', '#3d6350'][Math.floor(r() * 4)]; }
+        if (j === 5 && x < 84) break;                         // the last row isn't full yet
+        if (!gap) s += bx(x - w, base - h, w - 0.35, h, c) + (age >= 0.12 ? li('M' + n1(x - w / 2 - 0.2) + ' ' + n1(base - h + 3) + 'v' + n1(h * 0.34), '#f1efe4', 0.7, 'opacity=".75"') : '');
+        x -= w;
+      }
+    }
+    return s + li('M62 12V116M274 12V116M168 12V116', '#6b4d30', 2);
+  }
+  function quilt() {
+    var r = dice(41), s = '', i, j, C = ['#b85a4c', '#5b7fa6', '#d8b56a', '#7a9a74', '#8d6a94', '#d9cdb4', '#3f5f78', '#a8553f'];
+    for (i = 0; i < 9; i++) for (j = 0; j < 3; j++) s += pa('M' + (198 + i * 8.2) + ' ' + n1(130 + j * 7 + i * 0.1) + 'h8.200v7h-8.200z', C[Math.floor(r() * C.length)], 'opacity=".92"');
+    return s + li('M198 137H272M198 144H272' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { return 'M' + n1(206.2 + k * 8.2) + ' 130V151'; }).join(''), '#f3e6cc', 0.45, 'opacity=".6"');
+  }
+  // a piece that can be tapped: drawn where it stands, and no bigger than it is
+  function own(x, y, w, h, o) { o.svg = '<g transform="translate(' + -x + ' ' + -y + ')">' + o.svg + '</g>'; return ['svg', x, y, w, h, o]; }
+  var HOUSE = {
+    wall: '#5b4633', paper: 'none', floor: 'none', floorc: '#3b2c20', y: 150, skirt: '#3b2c20', night: 0.3, nightc: '#1a0f08',
+    glow: [[42, 104, 62, '#ffd48a'], [170, 130, 64, '#ff9a4e', '!old_gone'], [170, 136, 26, '#ff7a3a', 'old_gone'], [306, 88, 30, '#ffdf9a']],
+    put: [
+      ['svg', 0, 0, 360, 200, { svg: bx(-360, -200, 1080, 211, '#241910') + [-200, -80, 40, 160, 280, 400].map(function (x) { return pa('M' + x + ' -10h16l4 21h-24z', '#37271a'); }).join('') + bx(-360, 150, 1080, 90, '#3b2c20') +
+        li('M-360 162H720M-360 178H720M20 150V162M96 150V162M172 150V162M248 150V162M322 150V162M-6 162V178M62 162V178M140 162V178M216 162V178M292 162V178M30 178V200M110 178V200M190 178V200M270 178V200M350 178V200', '#2a1e14', 1) }],
+      own(62, 12, 212, 76, { id: 'ledgerwall', svg: ledgers() }),
+      // the stove, its pipe and the shelf over it
+      ['svg', 0, 0, 360, 200, { svg: bx(166, -200, 8, 300, '#17120f') + bx(144, 92, 52, 3, '#7a5634') + li('M150 95v4M190 95v4', '#5d4228', 2) }],
+      own(176, 75, 16, 18, { id: 'w_c_house_clock', if: '!old_gone', svg: pa('M178 92v-9q0-5.500 6-5.500t6 5.500v9z', '#8a5f38') + '<circle cx="184" cy="84.500" r="3.800" fill="#f5ecd4"/>' + li('M184 84.500v-2.600M184 84.500l1.800 1', '#2a1c12', 0.8) }),
+      own(176, 75, 16, 18, { id: 'w_c_house_clock', if: 'old_gone', svg: pa('M178 92v-9q0-5.500 6-5.500t6 5.500v9z', '#6d4a2b') + bx(180.5, 82, 7, 7, '#5a3c22') + li('M184 83.500v3', '#8a6a48', 0.7) }),
+      own(147, 105, 46, 48, { id: 'w_c_house_iron_stove', svg: bx(150, 108, 40, 38, '#1d1815', 'rx="2"') + bx(147, 105, 46, 4, '#2c2521', 'rx="1"') + li('M154 146v6M186 146v6', '#1d1815', 3) + bx(155, 114, 24, 22, '#0d0a09', 'rx="1"') + pa('M179 114l11 3v22l-11-3z', '#2c2521') }),
+      ['svg', 0, 0, 360, 200, { if: '!old_gone', svg: pa('M156 136Q157 122 162 125Q164 116 168 122Q172 114 173 124Q178 122 178 136Z', '#ff8b3d', 'class="kps-fire"') + pa('M160 136Q161 128 165 129Q168 122 170 129Q174 128 174 136Z', '#ffd37a', 'class="kps-fire"') }],
+      ['svg', 0, 0, 360, 200, { if: 'old_gone', svg: pa('M156 136Q162 131 167 133Q173 130 178 136Z', '#c8442a', 'class="kps-fire"') }],
+      own(152, 88, 26, 17, { id: 'w_c_house_kettle', svg: el(163, 100, 8, 5.6, '#c9793f') + pa('M170 99l7-4 1 1.500-6 5z', '#c9793f') + li('M156 97q7-8 14 0', '#8a4d24', 1.3) + el(163, 95, 3, 1.1, '#e7a56c') + li('M158 98q2-2.500 5-2.500', '#f7d3a8', 0.8) }),
+      // the bed, pulled up to it
+      own(194, 110, 88, 52, { id: 'w_c_house_low_bed', svg: bx(194, 149, 84, 8, '#5d4228', 'rx="1"') + bx(194, 138, 4, 24, '#6f5032') + bx(276, 112, 5, 50, '#6f5032', 'rx="1"') + bx(197, 133, 80, 17, '#e9e0cc') + pa('M252 130q2-18 12-19t13 4v17h-25z', '#f2ebda') + pa('M248 132q1-11 10-12t12 12z', '#fbf6ea') + quilt() }),
+      ['svg', 0, 0, 360, 200, { svg: li('M288 158V124M302 158V138M288 140H302M288 126v14', '#7a5634', 2.2) + li('M288 128h-.5M286 124v16', '#8f6840', 1.4) + bx(285, 138, 19, 3, '#8f6840', 'rx="1"') }],
+      // the table, with what she keeps on it
+      own(6, 128, 78, 34, { id: 'w_c_house_table', svg: bx(6, 128, 78, 4, '#a47c50', 'rx="1"') + li('M12 132v30M78 132v30', '#7a5634', 3) + li('M12 138H78', '#7a5634', 1.6) }),
+      own(14, 96, 26, 32, { id: 'w_c_house_lamp', svg: pa('M20 128h14l-3-6q4-2 4-5H19q0 3 4 5z', '#d5a24e') + pa('M21 117q-3-9 3-13v-6h6v6q6 4 3 13z', '#fff0c4', 'opacity=".72"') + pa('M24.500 117q-1-7 2.500-10 3.500 3 2.500 10z', '#ffb84d', 'class="kps-fire"') }),
+      own(41, 112, 34, 17, { id: 'letterbox', svg: bx(42, 116, 32, 12, '#7d4f2b', 'rx="1"') + bx(42, 116, 32, 3.4, '#96633a', 'rx="1"') + bx(50, 120.5, 16, 4.6, '#d9b15e', 'rx="1"') + li('M53.200 120.500v4.600M56.400 120.500v4.600M59.600 120.500v4.600M62.800 120.500v4.600', '#7d5a22', 0.6) }),
+      own(76, 114, 9, 15, { id: 'w_c_house_pen_jar', svg: bx(78, 121, 5, 7, '#cfe0da', 'rx="1" opacity=".8"') + li('M80.500 126l1.600-10', '#20242a', 1.4) }),
+      // the way out, and the window beside it
+      own(282, 60, 42, 42, { id: 'sill_c', svg: bx(286, 62, 34, 36, '#3c2d20', 'rx="1"') + bx(290, 65, 26, 29, '#0d1630') + [[294, 70], [300, 76], [311, 69], [306, 82], [297, 85], [313, 79]].map(function (p) { return el(p[0], p[1], 0.6, 0.6, '#f4efdf'); }).join('') + li('M303 65v29M290 79h26', '#4f3b28', 1.6) + bx(283, 96, 40, 4, '#8f6840', 'rx="1"') + pa('M289 96q-3-7 1-10v-3h6v3q4 3 1 10z', '#4a7cb8') + li('M297 87q3.500 1 1 5', '#4a7cb8', 1.2) + li('M291 86h5', '#86b0dc', 0.9) + bx(308, 88, 3.4, 8, '#f3ead2') + pa('M309.700 81q-2.600 4.200 0 6.400 2.600-2.200 0-6.400z', '#ffc35c', 'class="kps-fire"') }),
+      ['svg', 0, 0, 360, 200, { svg: bx(328, 66, 30, 86, '#3c2d20', 'rx="1"') + bx(331, 69, 27, 83, '#6b4b2e') + li('M340 69v83M349 69v83', '#4d3520', 1) + li('M331 84h27M331 134h27', '#3c2d20', 2.4) + bx(333, 108, 5, 2.2, '#1d1815') }]
+    ],
+    ways: { e: [344, 116] }, stand: [[120, 184]],
+    at: { w_c_house_rag_rug: [226, 170], w_c_house_cup: [38, 126] }
+  };
+  // the street of old Skarth: doorsteps, knee-high walls, and a bell with its mouth to the sky
+  function row(side) {
+    var s = '', i;
+    for (i = 5; i >= 0; i--) {                                  // the farthest first
+      var k = Math.pow(0.64, i), y = 88 + 104 * k, x = 180 + side * (14 + 128 * k), w = 66 * k, h = 24 * k, d = side * w;
+      s += pa('M' + n1(x) + ' ' + n1(y) + 'v' + n1(-h) + 'L' + n1(x + d * 1.7) + ' ' + n1(y - h * 1.05) + 'V' + n1(y) + 'Z', i % 2 ? '#26313c' : '#2b3742');
+      s += pa('M' + n1(x) + ' ' + n1(y - h) + 'L' + n1(x + d * 1.7) + ' ' + n1(y - h * 1.05) + 'l' + n1(-side * 3 * k) + ' ' + n1(-3.4 * k) + 'L' + n1(x + d * 0.05) + ' ' + n1(y - h - 3 * k) + 'Z', '#46586a');
+      // the doorway, its hearth behind it, and the step
+      s += pa('M' + n1(x + d * 0.34) + ' ' + n1(y) + 'v' + n1(-h * 1.1) + 'h' + n1(d * 0.34) + 'v' + n1(h * 1.1) + 'z', '#111a24');
+      s += pa('M' + n1(x + d * 0.24) + ' ' + n1(y + 5 * k) + 'q' + n1(d * 0.27) + ' ' + n1(-3 * k) + ' ' + n1(d * 0.54) + ' 0l' + n1(d * 0.04) + ' ' + n1(5 * k) + 'h' + n1(-d * 0.62) + 'z', '#8fa0ad');
+      s += li('M' + n1(x + d * 0.3) + ' ' + n1(y + 6.4 * k) + 'q' + n1(d * 0.21) + ' ' + n1(2.4 * k) + ' ' + n1(d * 0.42) + ' 0', '#5e7080', Math.max(0.5, 1.3 * k));
+      if (i < 4) s += li('M' + n1(x + d * 0.9) + ' ' + n1(y - h) + 'q' + n1(side * 3 * k) + ' ' + n1(9 * k) + ' 0 ' + n1(15 * k) + 'M' + n1(x + d * 1.2) + ' ' + n1(y - h) + 'q' + n1(-side * 3 * k) + ' ' + n1(7 * k) + ' ' + n1(side * k) + ' ' + n1(12 * k), '#3c5a48', 2.2 * k);
+    }
+    return s;
+  }
+  function setts() {
+    var r = dice(9), s = '', i, j;
+    for (i = 0; i < 9; i++) for (j = 0; j < 9; j++) { var k = Math.pow(0.74, i), y = 90 + 108 * k, half = 10 + 118 * k, x = 180 - half + (j + (i % 2) * 0.5) * half * 0.235; s += li('M' + n1(x) + ' ' + n1(y) + 'h' + n1(half * 0.16), r() > 0.5 ? '#3d4d5b' : '#2c3945', Math.max(0.5, 1.8 * k)); }
+    return s;
+  }
+  var STREET = {
+    wall: '#080e20', paper: 'none', floor: 'none', floorc: '#151f2a', y: 92, skirt: '#151f2a', night: 0.001,
+    put: [
+      ['svg', 0, 0, 360, 200, { svg: bx(-360, -200, 1080, 300, '#080e20') + el(180, 92, 320, 70, '#152449', 'opacity=".6"') + el(180, 94, 220, 30, '#2a4070', 'opacity=".5"') + stars(61, 300) + bx(-360, 92, 1080, 200, '#151f2a') }],
+      own(110, 80, 140, 13, { id: 'w_c_street_tide_edge', svg: bx(-360, 84, 1080, 9, '#050a18') + li('M-360 84H720', '#6f86b4', 0.7, 'opacity=".7"') + li('M150 88h18M186 87.500h26M120 89.500h12', '#9db2da', 0.6, 'opacity=".6"') }),
+      ['svg', 0, 0, 360, 200, { svg: pa('M170 92H190L322 204H38Z', '#1c2833') + setts() + el(180, 206, 150, 34, '#ffcf7d', 'opacity=".07"') + el(180, 206, 96, 22, '#ffcf7d', 'opacity=".08"') }],
+      ['svg', 0, 0, 360, 200, { svg: row(1) }],
+      own(8, 130, 80, 54, { id: 'doorstep', svg: row(-1) }),
+      own(110, 122, 28, 26, { id: 'w_c_street_well', svg: pa('M112 128v13q12 6 24 0v-13z', '#5a6b79') + li('M112 134q12 6 24 0M118 131v11M127 131.500v11', '#3b4955', 0.9) + el(124, 128, 12, 3.6, '#7d8f9d') + el(124, 128, 9, 2.3, '#0a1428') + li('M114 127.500h20', '#a0705a', 1.3) + el(122, 128.4, 0.7, 0.5, '#f4efdf') }),
+      own(214, 118, 58, 34, { id: 'w_c_street_cart', svg: pa('M232 132l30-3 8 9-33 4z', '#3a3128') + pa('M232 132l5 10v5l-5-9zM237 142l33-4v5l-33 4z', '#2a231c') + li('M232 133l-15-11M235 139l-17-9', '#4a3f33', 1.8) + li('M240 135l24-2.500M244 139l22-2.500', '#2a231c', 0.8) + li('M248 142q1 4-1 6M258 141q-1 3 1 5', '#3c5a48', 1.4) }),
+      // the bell, as it came down
+      own(142, 126, 76, 42, { id: 'bell_c', svg: el(180, 163, 44, 8, '#46525a') + el(180, 161, 38, 6, '#59666c') + pa('M150 138Q150 141.500 154 143C160 146 162.500 151 163 162H197C197.500 151 200 146 206 143Q210 141.500 210 138Z', '#4f7f6c') + pa('M186 138H210Q210 141.500 206 143C200 146 197.500 151 197 162H188Z', '#386052') + li('M161 149Q180 155 199 149M162.500 154Q180 160 197.500 154', '#2c4d42', 1) + el(180, 138, 30, 7.6, '#7fb49a') + el(180, 138.4, 25.5, 5.8, '#0a141c') + li('M153 138q-4 8-1 17M160 142q-3 7 0 15M200 142q4 7 1 15M207 138q3 6 1 13', '#2f4d33', 2) + li('M166 134.500Q180 131.500 194 134.500', '#cfe8da', 0.9, 'opacity=".8"') }),
+      own(56, 160, 20, 17, { id: 'w_c_street_starfish', svg: li('M66 168l-5-4M66 168l5-4M66 168l6 3M66 168l0 6M66 168l-6 3', '#e08a4c', 2.6) }),
+      // the harbor's up there, where the weed stops
+      ['svg', 0, 0, 360, 200, { svg: pa('M318 150L372 92H480V210H300Z', '#1a252e') + li('M324 148l10-3M332 139l11-3M340 130l11-3M348 121l11-3M356 112l11-3', '#4a5c69', 2) + li('M330 160q6-4 3-10M346 146q5-4 2-9', '#3c5a48', 1.8) }],
+      // and the water, coming home
+      ['svg', 0, 0, 360, 200, { if: 'solved:ring_c', svg: bx(-360, 93, 1080, 66, '#0a1530', 'opacity=".86"') + el(180, 160, 240, 7, '#0a1530', 'opacity=".8"') + li('M-40 120h60M90 112h44M214 109h60M276 131h60M20 143h50M118 152h40M214 151h56', '#8fa6d4', 0.8, 'opacity=".6"') }],
+      own(142, 126, 76, 42, { id: 'bell_c', if: 'solved:ring_c', svg: pa('M150 138Q150 141.500 154 143C159 145.500 161.500 149 162.500 154H197.500C198.500 149 201 145.500 206 143Q210 141.500 210 138Z', '#b97a3b') + pa('M186 138H210Q210 141.500 206 143C201 145.500 198.500 149 197.500 154H188Z', '#7f4d25') + li('M161 149Q180 155 199 149', '#5e3819', 1) + el(180, 138, 30, 7.6, '#f1c987') + el(180, 138.4, 25.5, 5.8, '#1b0f08') + el(180, 154, 34, 3.4, '#142547') + li('M150 155h60', '#f1c987', 0.8, 'opacity=".6"') })
+    ],
+    ways: { u: [338, 126] }, stand: [[96, 186]],
+    at: { w_c_street_crabs: [290, 176], w_c_street_sand: [214, 180], w_c_street_rock_pools: [44, 186], w_c_street_gatepost: [20, 150], w_c_street_kettle: [320, 176] }
+  };
+  Scene.add('knell', { c_house: HOUSE, c_street: STREET, cover: { wall: '#0c1229', paper: 'none', floor: 'none', floorc: '#070c1a', y: 133, skirt: '#070c1a', night: 0.001, put: [['svg', 0, 0, 360, 200, { svg: cover() }]], ways: {}, stand: [[110, 176]] } });
 })(typeof window !== 'undefined' ? window : globalThis);
