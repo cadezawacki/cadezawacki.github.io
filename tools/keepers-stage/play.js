@@ -152,10 +152,26 @@ const TESTS = {
   async frame(browser) {
     const p = await phone(browser, { home: true, speed: 'instant' }); await p.go(); await p.story('meridian');
     const tall = () => p.page.evaluate(() => { const r = document.querySelector('.kp').getBoundingClientRect(), b = document.querySelector('.kp-nav').getBoundingClientRect(); return [innerHeight, Math.round(r.top), Math.round(r.height), Math.round(b.bottom)]; });
+    // what stands at the lower edge, how far up its words end, and the color of the page below the window, where nothing else can be drawn
+    const foot = sel => p.page.evaluate(s => {
+      const c = e => getComputedStyle(e).backgroundColor, e = [...document.querySelectorAll(s)].filter(x => x.offsetHeight).pop(), words = [...e.querySelectorAll('button, p, input')].filter(x => x.offsetHeight).pop();
+      return { end: Math.round(innerHeight - e.getBoundingClientRect().bottom), words: words ? Math.round(innerHeight - words.getBoundingClientRect().bottom) : null, same: [document.documentElement, document.body].every(x => c(x) === c(e)), low: document.documentElement.classList.contains('kp-low') };
+    }, sel);
+    const size = async h => { await p.page.setViewportSize({ width: 402, height: h }); await p.page.waitForTimeout(1900); };
     eq(await tall(), [874, 0, 874, 874], 'the whole window');
-    await p.page.setViewportSize({ width: 402, height: 812 }); await p.page.waitForTimeout(1900);
-    eq(await tall(), [812, 0, 874, 874], 'and the whole screen, when the phone says that less is there');
-    await p.page.setViewportSize({ width: 402, height: 874 }); await p.page.waitForTimeout(1200); eq(await tall(), [874, 0, 874, 874], 'and again');
+    eq(await foot('.kp-nav'), { end: 0, words: 36, same: false, low: false }, 'the tabs over the line of the phone');
+    await size(812);
+    eq(await tall(), [812, 0, 812, 812], 'and no more than the window, when the phone says that less is there');
+    const low = async (sel, what) => { const f = await foot(sel); ok(f.end === 0 && f.same && f.low, what + ': ' + JSON.stringify(f)); return f; };
+    eq((await low('.kp-nav', 'the tabs')).words, 12, 'the tabs, just over the edge');
+    for (const tab of ['map', 'bag', 'board', 'notes', 'tools']) { await p.tap('.kp-nav [data-tab="' + tab + '"]'); await p.page.waitForTimeout(450); await low('.kp-nav', tab); }
+    await p.tap('.kp-nav [data-tab="story"]'); await p.page.waitForTimeout(400); await p.tap('.kp-dk-type'); await p.page.waitForTimeout(400); await low('.kp-kbd', 'the keys');
+    await p.tap(await p.key('hide')); await p.page.waitForTimeout(300); await p.tap('.kp-top [data-a="lobby"]'); await p.page.waitForTimeout(700); await low('.kp-sheet', 'a sheet');
+    await p.page.evaluate(() => [...document.querySelectorAll('.kp-sheet button')].find(x => x.textContent.trim() === 'Leave').click()); await p.page.waitForTimeout(700);
+    const lobby = await p.page.evaluate(() => { const c = e => getComputedStyle(e).backgroundColor; let a = document.elementFromPoint(201, 810); while (/, 0\)$/.test(c(a))) a = a.parentElement; return [c(a) === c(document.body), Math.round(document.querySelector('.kp').getBoundingClientRect().bottom)]; });
+    eq(lobby, [true, 812], 'the stories go on in the same color');
+    await p.story('meridian'); await size(874); eq(await tall(), [874, 0, 874, 874], 'and again');
+    eq(await foot('.kp-nav'), { end: 0, words: 36, same: false, low: false }, 'the page has its own color again');
     await p.page.setViewportSize({ width: 874, height: 402 }); await p.page.waitForTimeout(1200); eq((await tall()).slice(0, 3), [402, 0, 402], 'on its side');
     await p.end('frame');
   },

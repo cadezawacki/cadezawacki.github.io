@@ -127,15 +127,18 @@
 
   // ---- what there is to see of the page, and where the game goes in it (pure: tested in node)
   // m: { ih: the window's height; vh, vt, scale: what is seen of it (the visual viewport); tall: how tall the
-  //   window is when nothing is wrong with it, if known; typing: a box has the phone's own keyboard }
-  // → { kb: the phone's keyboard is up; h: the game's height in px (0: the page's own, by CSS); top: how far down it goes }
-  // On the Home Screen an iPhone may take its window for as much too low as the clock is high, once a keyboard
-  // was there, and keep to that until the app is closed: everything then sits too high, over an empty strip.
+  //   window is when nothing is wrong with it, if known; app: opened from the Home Screen; typing: a box has the
+  //   phone's own keyboard }
+  // → { kb: the phone's keyboard is up; h: the game's height in px (0: the window's, by CSS); top: how far down it
+  //     goes; low: how much of the screen is left empty under the window }
+  // On the Home Screen an iPhone may take its window for as much too low as the clock is high, once a keyboard was
+  // there or another app, and keep to that until the app is closed. Whatever is made taller than the window is cut
+  // off at its edge then, and can't be tapped there: below it there is only the page's own color.
   // (Zoomed in on, what is seen of it says nothing about the keyboard.)
   function frame(m) {
     var full = Math.max(m.ih, m.tall || 0), seen = m.scale > 1.05 ? full : m.vh, short = full - m.ih;
-    if (m.typing && full - seen > 120) return { kb: true, h: Math.round(seen), top: Math.max(0, Math.round(m.vt)) };
-    return { kb: false, h: short > 4 && short <= 120 ? Math.round(full) : 0, top: 0 };
+    if (m.typing && full - seen > 120) return { kb: true, h: Math.round(seen), top: Math.max(0, Math.round(m.vt)), low: 0 };
+    return { kb: false, h: 0, top: 0, low: m.app && short > 4 && short <= 120 ? Math.round(short) : 0 };
   }
 
   // How a key can be felt here. 'buzz': the browser vibrates (Android), as the key goes down.

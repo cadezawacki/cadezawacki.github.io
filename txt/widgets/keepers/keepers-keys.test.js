@@ -101,22 +101,26 @@ test('which letter may come next', function () {
   assert.strictEqual(K.likely([], ''), null);
 });
 
-test('the game fills the window, whatever the phone says it has', function () {
-  var at = function (m) { return K.frame(Object.assign({ ih: 874, vh: 874, vt: 0, scale: 1, tall: 874, typing: false }, m)); };
-  assert.deepStrictEqual(at({}), { kb: false, h: 0, top: 0 });
-  // an iPhone that lost a strip once its keyboard was there, in all its amounts
-  [815, 812, 850].forEach(function (h) { assert.deepStrictEqual(at({ ih: h, vh: h }), { kb: false, h: 874, top: 0 }); });
-  assert.deepStrictEqual(at({ ih: 812, vh: 812, vt: 24 }), { kb: false, h: 874, top: 0 });
+test('the game is as tall as the window, never taller', function () {
+  var at = function (m) { return K.frame(Object.assign({ ih: 874, vh: 874, vt: 0, scale: 1, tall: 874, app: true, typing: false }, m)); };
+  var all = { kb: false, h: 0, top: 0, low: 0 };
+  assert.deepStrictEqual(at({}), all);
+  // an iPhone that lost a strip once its keyboard was there, in all its amounts: nothing is drawn or tapped in that
+  [815, 812, 850].forEach(function (h) { assert.deepStrictEqual(at({ ih: h, vh: h }), { kb: false, h: 0, top: 0, low: 874 - h }); });
+  assert.deepStrictEqual(at({ ih: 812, vh: 812, vt: 24 }), { kb: false, h: 0, top: 0, low: 62 });
+  // in a browser it is the browser's own bar that takes it, and there is no strip
+  assert.deepStrictEqual(at({ ih: 812, vh: 812, app: false }), all);
   // its keyboard, while a box has it: what is left above it, wherever the phone moved the page to
-  assert.deepStrictEqual(at({ vh: 494, typing: true }), { kb: true, h: 494, top: 0 });
-  assert.deepStrictEqual(at({ vh: 494, vt: 130.4, typing: true }), { kb: true, h: 494, top: 130 });
+  assert.deepStrictEqual(at({ vh: 494, typing: true }), { kb: true, h: 494, top: 0, low: 0 });
+  assert.deepStrictEqual(at({ vh: 494, vt: 130.4, typing: true }), { kb: true, h: 494, top: 130, low: 0 });
+  assert.deepStrictEqual(at({ ih: 812, vh: 432, typing: true }), { kb: true, h: 432, top: 0, low: 0 });
   // nobody types: then it is no keyboard, whatever is missing
-  assert.deepStrictEqual(at({ vh: 494 }), { kb: false, h: 0, top: 0 });
+  assert.deepStrictEqual(at({ vh: 494 }), all);
   // leaning in with two fingers
-  assert.deepStrictEqual(at({ vh: 437, vt: 200, scale: 2, typing: true }), { kb: false, h: 0, top: 0 });
-  // a window that is really smaller (the phone on its side, half a tablet): never taller than it is
-  assert.deepStrictEqual(at({ ih: 402, vh: 402 }), { kb: false, h: 0, top: 0 });
-  assert.deepStrictEqual(at({ ih: 815, vh: 815, tall: 0 }), { kb: false, h: 0, top: 0 });
+  assert.deepStrictEqual(at({ vh: 437, vt: 200, scale: 2, typing: true }), all);
+  // a window that is really smaller (the phone on its side, half a tablet)
+  assert.deepStrictEqual(at({ ih: 402, vh: 402 }), all);
+  assert.deepStrictEqual(at({ ih: 815, vh: 815, tall: 0 }), all);
 });
 
 test('mount needs a DOM', function () {

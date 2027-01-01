@@ -270,7 +270,7 @@
 .kp-game.is-side .kp-top { grid-area: top; min-height: 38px; }
 .kp-game.is-side .kp-canvas { grid-area: canvas; border-radius: 14px 0 0 0; padding-right: env(safe-area-inset-right, 0px); }
 .kp-game.is-side .kp-kbd { grid-area: kbd; }
-.kp-game.is-side .kp-nav { grid-area: nav; flex-direction: column; justify-content: space-evenly; padding: 4px 0 calc(4px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px); }
+.kp-game.is-side .kp-nav { grid-area: nav; flex-direction: column; justify-content: space-evenly; padding: 4px 0 calc(4px + var(--kp-foot)) env(safe-area-inset-left, 0px); }
 .kp-game.is-side .kp-nav button { flex: 0 1 auto; width: 58px; padding: 5px 2px; font-size: 9px; }
 .kp-game.is-side .kp-nav button.is-on::before { top: 20%; bottom: 20%; left: 0; right: auto; width: 2px; height: auto; }
 .kp-game.is-side .kp-top { padding-left: 4px; }

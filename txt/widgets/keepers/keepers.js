@@ -808,7 +808,7 @@
     // while after each, and now and then.
     var vv = window.visualViewport;
     if (vv) {
-      var raf = 0, was = '', later = [];
+      var raf = 0, was = '', later = [], low = 0;
       var apply = function () {
         raf = 0;
         var K = window.__KeepersKeys, a = document.activeElement;
@@ -816,7 +816,8 @@
         var f = K.frame({ ih: window.innerHeight, vh: vv.height, vt: vv.offsetTop, scale: vv.scale, tall: tallest(vv, el), app: HOME, typing: !!a && el.contains(a) && takesText(a) });
         // (nothing on the page is there to be scrolled to: where it has moved, that was for a keyboard, and it may stay like that)
         if (!f.kb && vv.scale < 1.05 && (window.scrollY > 0.5 || vv.offsetTop > 0.5)) window.scrollTo(0, 0);
-        var sig = [f.kb, f.h, f.top, window.innerWidth, window.innerHeight].join();
+        if (!f.kb && (f.low || low)) under(el, low = f.low);
+        var sig = [f.kb, f.h, f.top, f.low, window.innerWidth, window.innerHeight].join();
         if (sig === was) return;
         was = sig;
         el.style.height = f.h ? f.h + 'px' : '';
@@ -830,9 +831,11 @@
       vv.addEventListener('resize', fits); vv.addEventListener('scroll', fit); window.addEventListener('resize', fits);
       document.addEventListener('visibilitychange', fits); el.addEventListener('focusin', fits); el.addEventListener('focusout', fits);
       L.fit = fits; fits();
+      el.addEventListener('click', function () { if (low) { fit(); setTimeout(fit, 260); } });   // (another page, a sheet: another color under it)
       L.offs.push(function () {
         vv.removeEventListener('resize', fits); vv.removeEventListener('scroll', fit); window.removeEventListener('resize', fits); document.removeEventListener('visibilitychange', fits);
         clearInterval(beat); later.forEach(clearTimeout); if (raf) cancelAnimationFrame(raf);
+        under(el, 0);
       });
     }
     // The boxes the page is made of have nothing to scroll to either; the browser can move what is in them all the same, to show a field.
@@ -878,6 +881,21 @@
     var t = Math.max(TALL[w] || h, (window.__cadeTall || {})[w] || 0);
     if (HOME && Math.abs(w - a) < 2 && parseFloat(getComputedStyle(el).getPropertyValue('--kp-clock')) > 20) t = Math.max(t, b);
     return t;
+  }
+
+  // Under a window that is too low (by so much) the phone shows the page's own color, and nothing else: it gets the one
+  // of what stands at the game's lower edge, the tabs or a sheet, so that this goes on down to the edge of the screen.
+  function under(el, by) {
+    var d = document.documentElement, c = '';
+    d.classList.toggle('kp-low', !!by);
+    if (!by) { el.style.removeProperty('--kp-low'); d.style.removeProperty('--kp-under'); return; }
+    el.style.setProperty('--kp-low', by + 'px');
+    for (var a = document.elementFromPoint(window.innerWidth / 2, window.innerHeight - 2); a && el.contains(a); a = a.parentElement) {
+      var b = getComputedStyle(a).backgroundColor;
+      if (/^rgb\(/.test(b) && b.indexOf('/') < 0) { c = b; break; }
+    }
+    c = c || getComputedStyle(el).backgroundColor;
+    if (d.style.getPropertyValue('--kp-under') !== c) d.style.setProperty('--kp-under', c);
   }
 
   // ---------------------------------------------------------------- the browser's Back, and full screen

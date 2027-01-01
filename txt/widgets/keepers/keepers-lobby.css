@@ -22,7 +22,7 @@
 .kp .kp-jar:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kp-chrome), 0 0 0 4px var(--kp-accent-2); }
 
 /* ---------------------------------------------------------------- the lobby */
-.kp-lobby, .kp-night, .kp-cab { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px calc(14px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px)); }
+.kp-lobby, .kp-night, .kp-cab { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px calc(14px + env(safe-area-inset-right, 0px)) calc(24px + var(--kp-foot)) calc(14px + env(safe-area-inset-left, 0px)); }
 .kp-lobby > section { max-width: 1080px; margin: 0 auto 22px; }
 .kp-front { display: grid; gap: 12px; }
 .kp-now-w { position: relative; display: flex; min-width: 0; }

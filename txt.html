@@ -27381,7 +27381,7 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
   // leave the page moved up when the keyboard is long gone. So it is looked at again for a while: what was
   // told too early is told once more, and a page that is still moved up is put back.
   const measures = () => [window.innerWidth, window.innerHeight, Math.round(vv.height), Math.round(vv.offsetTop), Math.round(vv.scale * 100)].join();
-  let told = measures(), looks = [], tries = 0, nudged = 0;
+  let told = measures(), looks = [], tries = 0, nudges = 0, nudged = 0;   // nudges: tried since the page was last as tall as it can be; the last one: when
   function look() {
     const typing = typedIn(focused()), note = typing && inEditor(focused());
     if (!typing) tries = 0;
@@ -27389,10 +27389,14 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
     if (measures() !== told) vv.dispatchEvent(new Event('resize'));
     // (On the Home Screen the page may stay as much too low as the clock is high, once a keyboard was there. Something as
     // tall as the page that goes and comes back within one moment makes iOS measure anew, and nothing of that is seen;
-    // another height of the document is a second way.)
-    const lost = IOS && navigator.standalone && !typing && vv.scale < 1.05 ? (tall[Math.round(window.innerWidth)] || 0) - window.innerHeight : 0;
-    if (lost > 4 && lost <= 120 && nudged < 4) {
-      if (nudged++ % 2) {
+    // another height of the document is a second way. Four tries, further and further apart, for the keyboard may still
+    // be on its way out; if none of them helps, none will: the page is left alone until it is whole again.)
+    if (!IOS || !navigator.standalone || typing || vv.scale >= 1.05) return;
+    const lost = (tall[Math.round(window.innerWidth)] || 0) - window.innerHeight;
+    if (lost <= 4) nudges = 0;
+    else if (lost <= 120 && nudges < 4 && performance.now() - nudged > [0, 250, 500, 900][nudges]) {
+      nudged = performance.now();
+      if (nudges++ % 2) {
         html.style.position = 'relative'; html.style.height = 'calc(100% + 1px)';
         requestAnimationFrame(() => requestAnimationFrame(() => { html.style.position = html.style.height = ''; watchPage(); }));
       } else {
@@ -27407,10 +27411,11 @@ window.__mkPanel = _mkPanel; // exposed for feature modules (window.Cade.mkPanel
     looks.forEach(clearTimeout);
     looks = [0, 60, 160, 350, 700, 1200, 2000].map(ms => setTimeout(look, ms));
   }
-  const heard = () => { const m = measures(); if (m !== told) { told = m; watchPage(); } };
+  // (a change that brings no new measures: they are on their way)
+  const heard = (e) => { const m = measures(); if (m !== told || e.type === 'resize') { told = m; watchPage(); } };
   if (navigator.maxTouchPoints > 0) {
     vv.addEventListener('resize', heard); vv.addEventListener('scroll', heard); window.addEventListener('resize', heard);
-    document.addEventListener('focusin', () => { nudged = 0; watchPage(); });
+    document.addEventListener('focusin', watchPage);
     document.addEventListener('focusout', watchPage);
   }
   // (moved by hand, it stays where it was moved to)
