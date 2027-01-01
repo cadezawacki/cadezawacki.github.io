@@ -264,10 +264,10 @@
     b_stair: {
       name: 'The Stair Foot', short: 'Stair foot', of: 'B', area: 'fennick', pos: [2.9, 0.6], amb: 'tower', surface: 'stone',
       nouns: 'stair, stair foot, tower, foot of the stair, stairs',
-      desc: 'The bottom of the tower: wet granite, two paraffin tanks with brass taps, a red bucket of sand, and the iron stair winding up into the noise of the clockwork. Along the passage there’s a row of hooks, with oilskins on most of them, and hand lamps on the rest. The watch room is up. The yard is south.',
+      desc: 'The bottom of the tower: wet granite, two oil tanks with brass taps, a red bucket of sand, and the iron stair winding up into the noise of the clockwork. Along the passage there’s a row of hooks, with oilskins on most of them, and hand lamps on the rest. The watch room is up. The yard is south.',
       exits: { s: 'b_yard', u: 'b_watch' }, noexit: NO_B,
       listen: 'A hundred and twelve iron steps, humming with the turning of the lens.',
-      smell: 'Paraffin and cold stone.'
+      smell: 'Lamp oil and cold stone.'
     },
     b_watch: {
       name: 'The Watch Room', short: 'Watch room', of: 'B', area: 'fennick', pos: [1.4, 0.6], amb: 'tower', surface: 'wood',
@@ -478,7 +478,7 @@
     out.push('THE IRON. ' + (F.chg_shackle ? 'The shackle, which the junior keeper had that evening changed for one of ten hundredweight, held. The strop above it did not. ' + (F.chg_knives ? 'It had been chopped through. An ax is missing from the boathouse.' : 'It was parted in one clean line, as by an edge. Every man on the rock carries a knife. Every knife was clean.') : 'The shackle was stamped for five hundredweight. The bell weighs six. The shackle was found broken. The Board regrets it.' + (F.chg_knives ? ' (An ax is also missing from the boathouse. Nothing is made of this.)' : '')));
     out.push('THE LIGHT. ' + (F.chg_lamp ? 'The junior keeper had hung a lamp at the gully head. By it, at ten minutes to eleven, from the engine-room window, Mr. Strake saw somebody in oilskins, standing by the bell with one hand on it, and thought that it was the keeper. It was not the keeper.' : 'There was none at the head of the gully. Nobody saw anything.'));
     out.push('THE DECEASED. ' + (F.chg_stay ? 'The junior keeper had asked her to stay in the kitchen that night, and had been thanked for it. At five past eleven she went out by the yard door. She left a note on the table: I am sorry. One doesn’t leave a column open.' : 'It is not known why she was out of doors. She had been asked nothing, and had told nobody.'));
-    out.push('WHERE EVERYBODY WAS. At 10.50 cocoa went up to the watch room by the line, and a note with it from Miss Loam: Quite alone down here, and getting on nicely. At 11.00 a biscuit went up, and a second note: We are two to tea now. At 11.00 the lamp in the engine room was seen to go out. Nobody was there to light it again. At 11.09 the bell fell. Mr. Tregar was down inside the minute. The kitchen was empty, the door was open, and the tea was hot.');
+    out.push('WHERE EVERYBODY WAS. At 10.50 cocoa went up to the watch room by the line, and a note with it from Miss Loam: Quite alone down here, and getting on nicely. At 11.00 a biscuit went up, and a second note: We are two to tea now, and I am being told about tenor bells. At 11.00 the lamp in the engine room was seen to go out. Nobody was there to light it again. At 11.09 the bell fell. Mr. Tregar was down inside the minute. The kitchen was empty, the door was open, and the tea was hot.');
     out.push('Mr. HALE, boatswain of the tender, states: that he was in the engine room, getting warm, at ten to eleven; and that he was in the kitchen at eleven.');
     out.push('FOUND: an accident.');
     ctx.say(out.join('\n'));
@@ -963,7 +963,7 @@
       greet: [
         { if: 'ch>=4', say: 'He doesn’t turn round.\n@amos: I’ve opened the window. I’ve no idea why. It’ll go in the log as airing.' },
         { if: 'ch=3', say: '@amos: I’ve put: “23.09, loud noise, gully.” I’ve put: “Seen to.” Is there any more that I want to know?\nHe looks at you for a good while.\n@amos: No. I didn’t think so.' },
-        { if: 'ch=2', say: '@amos: Is our Inspector comfortable? She’s found ninepence. In the paraffin. I’ve been looking for that ninepence since 1929.' },
+        { if: 'ch=2', say: '@amos: Is our Inspector comfortable? She’s found ninepence. In the lamp oil. I’ve been looking for that ninepence since 1929.' },
         { say: '@amos: You’ve no need to come up. I’ve the watch till one. What is it? You look as if you’d trodden on a stair that wasn’t there.' }
       ],
       topics: {
@@ -1428,7 +1428,7 @@
           { by: 'Mr. Strake:', who: 'strake', if: 'isB me.plan_strake', text: '“In the engine room, alone, at ten to eleven. Tea with Miss Loam at eleven. Then in the engine room again, alone.”', is: ['all', [['only', 'strake', 't1', 'engine'], ['with', 'strake', 'loam', 't2'], ['only', 'strake', 't3', 'engine']]] },
           { by: 'Mr. Hale:', who: 'hale', if: 'isC me.read37', text: '“In the engine room at ten to eleven, getting warm. In the kitchen at eleven.”', is: ['all', [['at', 'hale', 't1', 'engine'], ['at', 'hale', 't2', 'kitchen']]] },
           { by: 'The report:', if: 'isC me.read37', text: 'A note at 10:50, in Miss Loam’s writing: quite alone down here.', is: ['only', 'loam', 't1', 'kitchen'] },
-          { by: 'The report:', if: 'isC me.read37', text: 'A second note, at 11:00: we are two to tea.', is: ['all', [['at', 'loam', 't2', 'kitchen'], ['count', 'kitchen', 't2', 2]]] },
+          { by: 'The report:', if: 'isC me.read37', text: 'A second note, at 11:00: we are two to tea now, and I am being told about tenor bells.', is: ['all', [['at', 'loam', 't2', 'kitchen'], ['with', 'strake', 'loam', 't2'], ['count', 'kitchen', 't2', 2]]] },
           { by: 'The report:', if: 'isC me.read37', text: 'At 11:00 there was nobody in the engine room.', is: ['empty', 'engine', 't2'] },
           { by: 'The report:', if: 'isC me.read37', text: 'At 11:09 the kitchen was empty.', is: ['empty', 'kitchen', 't3'] }
         ],
