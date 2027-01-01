@@ -231,21 +231,23 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
   });
   ok(stood.length > 40, 'the things with only other views stand in one: ' + stood.length);
 })();
-// BORROWED.txt: the other story has the picture, both names lead to one file, and a scene keeps its condition
+// BORROWED.txt: the picture is there, or is asked for where it comes from; both names lead to one file, and a scene keeps
+// its condition
 (function () {
-  var src = fs.readFileSync(path.join(HERE, 'BORROWED.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }), seen = {};
+  var src = fs.readFileSync(path.join(HERE, 'BORROWED.txt'), 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }), seen = {}, waits = 0;
   src.forEach(function (l) {
     var m = /^(([a-z]+)\/([a-z]+)\/[a-z0-9_-]+) = (([a-z]+)\/([a-z]+)\/[a-z0-9_-]+)(?: when (.+))?$/.exec(l);
-    ok(!!m && m[2] !== m[5] && m[3] === m[6], 'BORROWED.txt: a line is "<story>/<kind>/<name> = <another story>/<the same kind>/<name> [when <condition>]": ' + l);
+    ok(!!m && m[1] !== m[4] && m[3] === m[6], 'BORROWED.txt: a line is "<story>/<kind>/<name> = <story>/<the same kind>/<another name> [when <condition>]": ' + l);
     if (!m) return;
     ok(!seen[m[1]], m[1] + ': borrowed once'); seen[m[1]] = 1;
-    ok(!!idx.files[m[4]] && !LENT.all[m[4]], m[1] + ': ' + m[4] + ' is a picture there is, and that story’s own');
-    ok(!!idx.files[m[1]], m[1] + ' is in the game’s list (python3 tools/keepers-images/build.py --index)');
+    ok(!LENT.all[m[4]] && (!!idx.files[m[4]] || names.indexOf(m[4]) >= 0), m[1] + ': ' + m[4] + ' is a picture there is, or one that is asked for, and not borrowed itself');
     var own = idx.files[m[1]] && idx.files[m[1]].indexOf(m[1] + '.') === 0;
+    if (!idx.files[m[4]]) { waits++; ok(own || !idx.files[m[1]], m[1] + ' waits for ' + m[4]); return; }
+    ok(!!idx.files[m[1]], m[1] + ' is in the game’s list (python3 tools/keepers-images/build.py --index)');
     ok(own || idx.files[m[1]] === idx.files[m[4]], m[1] + ' is the same file as ' + m[4]);
     if (m[7] && !own) ok((idx.when || {})[m[1]] === m[7], m[1] + ' has its condition: ' + m[7]);
   });
-  ok(src.length > 30, 'pictures shown in two stories: ' + src.length);
+  ok(src.length > 30 && waits < src.length / 2, 'pictures shown in two stories: ' + src.length + ', ' + waits + ' of them still to be painted');
 })();
 
 // the world gives a picture its states by these words (keepers-world.js looks and show, Light, Portions, forms)
@@ -271,7 +273,8 @@ Object.keys(idx.files || {}).forEach(function (k) { var v = names.indexOf(k) < 0
     ok(as.length, 'FIXTURES.txt: ' + k + ' is painted already, one way or another');
     if (!drawn[k]) there[k] = 1;
   });
-  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && !there[k] && !/^shared\//.test(k); });
+  // (nor under a second name for what is asked for under its first)
+  var due = names.filter(function (k) { return (!idx.files[k] || drawn[k]) && !there[k] && !LENT.paid(k) && !/^shared\//.test(k); });
   var got = {}, t = '', once = [];
   all.forEach(function (g) { got[g] = B.block([], [g]); once = once.concat(ask(got[g])); });
   ok(once.length === new Set(once).size && once.slice().sort().join() === due.slice().sort().join(), 'block.js: the groups together ask for everything that is missing, once: ' + once.length + ' of ' + due.length);

@@ -350,7 +350,7 @@
         id: 'flashes', by: 'hallam', title: 'Three lights', worth: 30,
         ask: 'The Board puts this to every man who applies. From the lamp room you can see three other lights. One flashes every eight seconds, one every twelve, one every fifteen. They have just flashed together.',
         spec: {
-          kind: 'answer', type: 'number', max: 999, answer: 120, unit: 'seconds', ask: 'How long until they do it again, all three?', w: 340, h: 130,
+          kind: 'answer', type: 'number', max: 1999, answer: 120, unit: 'seconds', ask: 'How long until they do it again, all three?', w: 340, h: 130,
           svg: rect(0, 0, 340, 130, '#1f2d3a') + rect(0, 92, 340, 38, '#16202a') + [[62, 8], [172, 12], [280, 15]].map(function (l) { return path('M' + l[0] + ' 46L' + (l[0] - 56) + ' 20v34zM' + l[0] + ' 46l56 -26v34z', '#f6d98a', 'opacity=".28"') + circ(l[0], 46, 16, '#f6d98a', 'opacity=".35"') + circ(l[0], 46, 6, '#fff2c4') + path('M' + (l[0] - 7) + ' 92l3-38h8l3 38z', '#d9d4c6') + text(l[0], 116, l[1] + ' s', 14, '#f0e6c8', 'font-weight="700"'); }).join(''),
           near: { 24: 'The first two do. The third is early.', 60: 'Twelve and fifteen agree by then. Eight doesn’t.', 35: 'Adding them up won’t help. Try the times at which each one flashes.', 40: 'Eight goes into it, but neither of the others does.', 240: 'They will, but that isn’t the first time.', 360: 'They will, but that isn’t the first time.', 1440: 'They will, but that isn’t the first time.' }
         },

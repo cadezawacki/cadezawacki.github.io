@@ -116,7 +116,7 @@
         var nm = joined ? o.name(x) : seat(o.story, x).short || seat(o.story, x).role || x, full = on ? 'You are ' + nm : !joined ? nm + ': nobody plays this part yet' : own ? 'Be ' + nm + ', ' + w : nm + ', ' + w;
         return '<button type="button" class="kp-seat' + (on ? ' is-on' : '') + (own ? ' is-mine' : '') + (!joined ? ' is-free' : '') + (away ? ' is-away' : '') + (q && q.same ? ' is-here' : '') + '" data-seat="' + x + '" style="--c:' + esc(seat(o.story, x).color || COLORS[x]) + '" title="' + esc(full) + '" aria-label="' + esc(full) + '"' + (own ? ' aria-pressed="' + on + '"' : '') + '>' +
           '<span class="kp-seat-d">' + disc(o.story, x) + (done ? '<i class="kp-seat-ok">' + K.icon('check', 10) + '</i>' : '') + '</span>' +
-          '<span class="kp-seat-t"><b>' + esc(nm) + '</b><span>' + esc(w) + '</span></span>' + (news ? '<i class="kp-badge">' + Math.min(9, news) + '</i>' : '') + '</button>';
+          '<span class="kp-seat-t"><b>' + esc(nm.length > 9 && nm === seat(o.story, x).name && seat(o.story, x).short || nm) + '</b><span>' + esc(w) + '</span></span>' + (news ? '<i class="kp-badge">' + Math.min(9, news) + '</i>' : '') + '</button>';
       }).join('') + (o.tip() ? '<span class="kp-seat-tip">Tap a part to play it</span>' : '');
       if (html === was) return;
       was = html;

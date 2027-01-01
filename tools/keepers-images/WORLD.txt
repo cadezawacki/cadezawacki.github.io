@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — THE OPEN WORLD’S THINGS
-1185 images: 1140 things, 45 pictures (practice 57, ambry 129, linden 123, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111, knell 51)
+1235 images: 1188 things, 47 pictures (practice 57, ambry 129, linden 123, aurelia 95, vigil 62, deadair 90, beacon 65, numbers 98, likeness 28, longquiet 93, meridian 80, nutshell 103, vanishing 111, knell 51, quartet 50)
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors,
 gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering in a
@@ -1223,3 +1223,55 @@ knell/things/w_c_light_dagnys_pencil.png — stub of pencil: A pencil stub by th
 knell/things/w_c_light_weather_house.png — weather house: A little wooden weather house on the windowsill with two doors, a man with an umbrella in one and a woman with a basket in the other, on a twist of gut that turns them in and out with the damp.
 knell/things/w_c_village_egg.png — hen’s egg: A brown hen’s egg, laid in the peat stack by some hen of Halvard’s who has opinions about the henhouse. In December, on Skarth, that is a small miracle, and the hen knows it.
 knell/pictures/w_c_light_photographs.png — wedding portraits: Photographs along the dresser in frames: a big man laughing on the gallery of the light in a jersey; the same man, younger, in a suit, looking as if the suit had been his idea of a joke; a wedding party on the rocks in a wind; the light itself, new-p
+
+== Quartet for an Empty House — the same London variety theater as in The Vanishing Act, shut and empty on a wet Sunday night, November 1912; one gas lamp on a dark stage, worn red plush and old gilt at the edge of the light, candle flames, rain, and a few dried orange marigolds
+quartet/things/w_apron_rosin.png — cake of rosin: A cake of amber rosin in a twist of blue paper, a groove worn across the middle of it by a bow.
+quartet/things/w_apron_sequins.png — sequins: A palmful of gold sequins, each with its little hole, scattered off somebody’s costume.
+quartet/things/w_band_room_iou.png — IOU: A folded scrap of music paper with a few words in pencil on the back of it, too small to read.
+quartet/things/w_band_room_lozenges.png — lozenges: A flat round tin of black currant pastilles, open, half of them gone, its lid beside it.
+quartet/things/w_band_room_racing_tip.png — twist of newspaper: A torn-off corner of an old newspaper twisted into a spill, gone soft, a pencil ring around one line of print too small to read.
+quartet/things/w_bar_cuff_link.png — cuff link: One mother-of-pearl cuff link on a little gold chain.
+quartet/things/w_box_office_farthing.png — farthing: One small copper farthing of 1897, gone brown, with the old Queen in her veil and little crown.
+quartet/things/w_box_office_pencil.png — pencil: A short pencil sharpened at both ends, on a length of string that has been bitten through.
+quartet/things/w_box_office_peppermints.png — bag of peppermints: A twist of white paper, half open, with four striped peppermints stuck together in it.
+quartet/things/w_box_office_torn_ticket.png — torn stalls ticket: An orange theater ticket torn across, its two halves side by side, “SPOILED” in ink across the back of one.
+quartet/things/w_box_office_wastebasket.png — wastebasket: A wicker wastebasket under the counter, with an apple core in it going brown, and some scraps of orange ticket.
+quartet/things/w_box_op_glass_case.png — opera glass case: An open opera glass case in black morocco leather, lined with violet silk, quite empty.
+quartet/things/w_box_op_jujube.png — jujube: One dark fruit jujube, old and dull, in an unwrapped twist of paper.
+quartet/things/w_box_ps_fan_stick.png — ivory fan stick: One single stick of an ivory fan, a painted rose at the top of it, a small hole at the foot where the pin went, snapped off short.
+quartet/things/w_circle_lead_soldier.png — lead soldier: A lead Highlander two inches high, in a red coat and a kilt, the paint worn off half of his face, his rifle bent.
+quartet/things/w_dock_brushes.png — jar of brushes: A stone jar full of scene painter’s brushes, from a few hairs on a thin stick to one as wide as a hand, their handles crusted with paint.
+quartet/things/w_dock_moon_stick.png — moon on a stick: A round wooden moon painted silver, with a mild face on it, on the end of a stick.
+quartet/things/w_dock_sketchbook.png — sketchbook: A fat sketchbook in a soft black cover, open at a small watercolor of a garden by moonlight with a few notes in pencil beside it.
+quartet/things/w_fly_floor_dinner_basket.png — dinner basket: A little wicker basket with a red checked napkin over it, the napkin turned back on two neat crusts of bread.
+quartet/things/w_fly_floor_errand_slip.png — slip of paper: A slip of paper that has been folded into four, a butter stain at one corner, a short list in pencil too small to read.
+quartet/things/w_fly_floor_fly_chair.png — sawn-off chair: A plain kitchen chair with its back sawn off.
+quartet/things/w_fly_floor_fly_mug.png — china mug: A big white china mug with “I.C.” painted on it in blue, a saucer laid over the top of it.
+quartet/things/w_fly_floor_knots.png — practice knots: A length of old rope hanging from a nail, with a row of different sailor’s knots tied in it, one under the other.
+quartet/things/w_gallery_cushion_left.png — embroidered cushion: A little flat cushion embroidered in wool: a thatched cottage in cross-stitch, and “HOME SWEET HOME” over it.
+quartet/things/w_gallery_song_sheet.png — song sheet: A penny song sheet as soft as a handkerchief with folding, a small woodcut of a girl with a parasol at the top, the words under it too small to read.
+quartet/things/w_office_draft_letter.png — crumpled letter: A letter that has been crumpled into a ball and half smoothed out again, big round handwriting crossed out and written over, too small to read.
+quartet/things/w_office_florist_bill.png — florist’s receipt: A small florist’s receipt gone yellow, a printed wreath at the head of it, one line of ink too small to read.
+quartet/things/w_office_slipper.png — tartan slipper: One enormous carpet slipper in red tartan, worn right through at the big toe.
+quartet/things/w_pit_baton.png — baton: A white conductor’s baton with a cork grip.
+quartet/things/w_pit_comic_song.png — comic song: Two sheets of handwritten music with a cover lettered in red ink, tied with a bit of ribbon.
+quartet/things/w_pit_fan.png — paper fan: A paper fan of the kind given away on hot nights, half open, a glass of stout printed on it, its edges torn.
+quartet/things/w_pit_playbill.png — dropped bill: A printed playbill with a marigold in each corner, creased, the print of a large wet boot across the middle of it.
+quartet/things/w_pit_stand_pencil.png — stub of pencil: Two inches of pencil, sharp at one end and chewed flat at the other.
+quartet/things/w_pit_timpani_sticks.png — timpani sticks: A pair of kettledrum sticks with soft gray felt heads, lying crossed.
+quartet/things/w_prompt_cracked_record.png — cracked record: A black gramophone record with a cream paper label, one crack straight across it from the rim to the hole.
+quartet/things/w_prompt_peppermints.png — bag of peppermints: A small white paper bag screwed shut at the neck, “W.H.” on it in pencil, one striped peppermint beside it.
+quartet/things/w_stage_brace.png — stage brace: A hinged wooden stage brace lying on its side, with an iron hook at one end and a flat iron weight on its foot.
+quartet/things/w_stage_door_calendar.png — coal merchant’s calendar: A coal merchant’s wall calendar for November 1912, a colored picture of a collie looking at a sunset over the block of days, the Sundays marked in pencil.
+quartet/things/w_stage_door_onions.png — jar of pickled onions: A big glass jar of pickled onions, a fork tied to its lid with a bit of string.
+quartet/things/w_stage_door_postcard.png — picture postcard: A colored picture postcard of the Brooklyn Bridge under a very blue sky, one corner bent.
+quartet/things/w_stage_door_supper.png — bread and dripping: Two thick slices of bread and dripping on a square of newspaper, and a third slice set a little apart.
+quartet/things/w_stage_tin_trumpet.png — tin trumpet: A child’s tin trumpet with a faded red tassel and a dent in its bell.
+quartet/things/w_stalls_earring.png — green earring: One drop earring: a green glass stone the size of a grape on a silver hook.
+quartet/things/w_stalls_orange_peel.png — orange peel: A whole orange peel in one long spiral.
+quartet/things/w_street_tram_ticket.png — tram ticket: A tiny printed tram ticket that has been folded into sixteen and opened out again, one round hole punched in it.
+quartet/things/w_trap_room_glass_slipper.png — glass slipper: A small slipper of pressed glass, a star cut in the toe of it, dusty, one chip out of the heel.
+quartet/things/w_trap_room_mousetrap.png — mousetrap: An old wooden mousetrap, set, with a dried bit of cheese rind in it.
+quartet/things/w_trap_room_rule.png — carpenter’s rule: A folding boxwood carpenter’s rule with brass joints, half open, the numbers at one end rubbed away by a thumb.
+quartet/pictures/w_box_office_seating_plan.png — seating plan: A printed plan of the house pinned to the wall: stalls, circle, boxes and gods, each seat a little square. Seat K 14 in the stalls has been crossed out in red, and the cross has been done over so often that the card has worn through.
+quartet/pictures/w_foyer_poster.png — framed poster: A poster in a gilt frame: a black top hat, on red, in the middle of the air, and a bunch of marigolds under it where you’d expect a man. GRAND OPENING, BOXING NIGHT 1890. THE MARIGOLD THEATER OF VARIETIES. TWICE NIGHTLY. The hat was Mr. Crisp’s own.

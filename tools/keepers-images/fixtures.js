@@ -31,7 +31,8 @@ var STORIES = [
   ['meridian', 'a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out'],
   ['nutshell', 'a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows'],
   ['vanishing', 'a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes'],
-  ['knell', 'one New Year’s Eve in three places and three years: an English fen parish in hard frost, 1893; a lighthouse rock in the rain, 1936; a drowned village on a gray North Sea island under the stars, 1974; black water, lamplight and old green bronze']
+  ['knell', 'one New Year’s Eve in three places and three years: an English fen parish in hard frost, 1893; a lighthouse rock in the rain, 1936; a drowned village on a gray North Sea island under the stars, 1974; black water, lamplight and old green bronze'],
+  ['quartet', 'the same London variety theater as in The Vanishing Act, shut and empty on a wet Sunday night, November 1912; one gas lamp on a dark stage, worn red plush and old gilt at the edge of the light, candle flames, rain, and a few dried orange marigolds']
 ];
 var STYLE = 'A hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless described, no border, no signature.';
 var FRAME = {
@@ -70,13 +71,61 @@ var NOT = {
   longquiet: ['body', 'w_captain_screw_holes', 'frontrow', 'w_spine_ceiling_lamps'],
   meridian: ['harborline', 'sheriff', 'casenail', 'w_gallery_bigdial'],
   // (the whole model is seen by leaning in on it: that has a painting of its own)
-  nutshell: ['w_passage_chest_gap', 'model']
+  nutshell: ['w_passage_chest_gap', 'model'],
+  // (a tune, a draft, a saw cut, a mark on a wall; and the taps are on the gas table)
+  quartet: ['w_street_fiddle_tune', 'w_apron_draft', 'trapline', 'tap1', 'tap2', 'tap3', 'tap4', 'tap5', 'w_box_op_pomade_mark', 'w_pit_water_patch', 'w_pit_ladder_holes', 'w_apron_nail_holes']
 };
 // what a picture of it should show, where the story tells it otherwise or leaves it to a puzzle ('(place) …' as above)
 var CRADLE = 'One of the tall white steel cradles at the front of the hall: a rounded door of frosted glass with a green lamp over it, a small hand wheel, and a strip of gummed paper across the crack of the door. Through the frost, dimly, ';
 var CARD = 'A plain white card with a few lines of small upright handwriting on it, ';
 var PRINT = 'A black-and-white photograph the size of a playing card, with a white edge: ';
 var SAY = {
+  'quartet/wagerboard': 'A tall green iron weighing machine with a big round brass dial for a face, its one pointer at nought, a small platform to stand on, and a slip of paper pasted over its coin slot.',
+  'quartet/slate': 'A school slate in a wooden frame hanging by its string from the end of a banister, a stub of chalk tied to it, a few chalk numbers on it too smudged to read.',
+  'quartet/fiddlecase': 'An open violin case lying on a wet sidewalk, its red plush lining worn down to the string, a few copper coins and one small silver one in it.',
+  'quartet/areagate': '(place) An iron gate standing open in a row of street railings at night in the rain, iron steps going down into a narrow brick area with two ash cans, a round iron coal lid in the sidewalk beside it.',
+  'quartet/ledger': 'A big cash book bound in green cloth with leather corners, open at a page ruled in red, a column of figures too small to read, a pen lying in the fold.',
+  'quartet/stamps': 'A perforated sheet of small red postage stamps, each with the same king’s head in profile, a corner of it curling up off a counter.',
+  'quartet/cashier': 'A tall brass grille like a birdcage standing on a counter, an arched top, a gap at the foot to pass money through, and “CASHIER” on a plate across it.',
+  'quartet/glassrack': 'A wooden rack with brass rails that holds six pairs of small black and brass opera glasses, each held down by its own little brass arm, and a coin slot at the foot of it.',
+  'quartet/giltface': '(place) A fat gilded plaster cherub asleep on the top of a theater’s great gold arch, its chin on its folded arms, one wing chipped.',
+  'quartet/violin1': 'An old violin with dark red varnish worn blond where hands go, lying on its back with its bow beside it.',
+  'quartet/violin2': 'A plain brown violin, a little small in the shoulders, the back of its neck worn smooth, lying on its back with its bow beside it.',
+  'quartet/viola': 'A viola, broader and darker than a violin, its varnish dull and a little weathered, standing upright with its bow.',
+  'quartet/cello': 'A dark old cello with a long crack down its front that somebody has mended beautifully, standing on its spike with its bow beside it.',
+  'quartet/chair': 'A plain bentwood chair with a cane seat and a small felt pad on each of its feet.',
+  'quartet/stand': 'A wooden music stand with a candle burning in a brass bracket at each end of its ledge, and one small white card on it.',
+  'quartet/ironfront': 'A theater’s iron safety curtain seen from the seats: a flat gray wall of riveted plates from side to side, “SAFETY CURTAIN” across it in tall plain letters, lit from below by gas footlights.',
+  'quartet/wetcard': 'A piece of white card folded in half so that it stands up by itself on a red carpet, “WET FLOOR” on it in clear upright letters, none of them joined to the next.',
+  'quartet/photos': 'A wall of framed brown group photographs in rows, people in hats in front of a brick wall in every one of them, too small to make out the faces.',
+  'quartet/hirebook': 'Three papers run through on a brass bill spike on a desk: a letter on good cream paper, a white card, and a bill.',
+  'quartet/parrotcage': 'A large brass parrot cage, empty and clean, hanging on a chain, its little door wired open.',
+  'quartet/rail': 'The round iron rail of a gallery, painted many times over, from close to, with five long scratches side by side in the paint and a row of small nicks cut across them.',
+  'quartet/topstep': 'The top stone step of a long, bare stair in the light of one naked gas flame, a smooth hollow worn in the middle of it.',
+  'quartet/farbox': '(place) A curtained theater box far across a dark house: a red velvet curtain nearly drawn, a black shape behind it, and the one small red point of a cigar.',
+  'quartet/lamp': 'One bare gas flame at the top of an iron pipe as tall as a person, standing on a heavy round foot on empty boards.',
+  'quartet/monday': 'Something tall as a wardrobe under a dusty gray cloth, roped both ways like a parcel, with a red label tied to the rope.',
+  'quartet/ironback': 'The back of an iron safety curtain from close to: rust, rivets, iron ribs, the ends of two thick wire ropes, and a line of old chalk writing, half washed away.',
+  'quartet/handle': 'A plain iron handle low down at the corner of an iron curtain, painted over so often that it has gone round.',
+  'quartet/owncello': 'A cello sitting upright in a green armchair, wrapped to the neck in a red and green plaid blanket, a large tabby cat asleep in its lap.',
+  'quartet/gianthead': 'A giant’s head of papier-mâché on a wicker frame, as tall as a person, painted for a pantomime: red cheeks, a shaggy beard, one eye shut and the other wide open, a wire gauze in the mouth to see out of.',
+  'quartet/oldcage': 'An old iron trap cage as big as a cab, open at the top, rusted, one of its barred sides bent outward, a foot deep in dried marigolds, brown and dark orange, crushed flat in the middle.',
+  'quartet/flywall': 'A whitewashed brick wall with a few lines of writing on it in blue chalk, gone over so often that they are cut into the brick, too smudged to read.',
+  'quartet/lid': 'The underside of a square oak trap lid four feet across, let into the boards of a stage overhead, held by two iron bolts as thick as a wrist.',
+  'quartet/weights': 'A low wooden chest full of old flat iron stage weights with a slot in each and a number cast in the top, stacked like dominoes.',
+  'quartet/sandbags': 'Twelve canvas sandbags sitting in a row along the foot of a brick wall, each with a number on it, and a balance with two pans hanging from a hook above them.',
+  'quartet/beads': 'A curtain of glass beads on strings in a low brick doorway, brown, green and old gold, a little lamplight behind it.',
+  'quartet/casestack': 'A deep wooden shelf crowded with black instrument cases of every size, and right at the back, half hidden, one small old violin case.',
+  'quartet/hooks': 'A row of fourteen numbered brass hooks on a whitewashed wall, all of them bare but the fourth, where a woman’s old straw hat with a brown ribbon hangs, clean and dusted.',
+  'quartet/bust': 'A large white plaster bust of a composer in a wig, two chins and a cross look, wearing a black bowler hat.',
+  'quartet/mustable': 'A long deal table with fourteen neat heaps of written-out music on it, the fourth squared up more neatly than any of the others, a pencil and a flat tin of lozenges beside it.',
+  'quartet/sinkstands': 'A dozen folded iron music stands leaned up in an untidy bunch beside a stone sink, a zinc bucket in the sink.',
+  'quartet/piano': 'An old upright piano with its front taken off so that its hammers show like teeth, yellowed keys with small penciled marks on a few of them, two candle brackets.',
+  'quartet/w_office_mantel_clock': 'A dark, round-shouldered wooden mantel clock with a small brass plate under its dial. The dial is cream with plain black strokes and has no hands.',
+  'quartet/w_foyer_bucket': 'A zinc bucket half full of gray water, with a floor cloth folded over its rim, on black and white tiles that are still wet.',
+  'quartet/w_bar_counter': 'A theater bar counter: a long zinc top on dark paneled wood, a polished brass footrail along the floor.',
+  'quartet/w_street_bills': 'A row of theater bills pasted on boards, the top name on every one of them in red letters a foot high, “ZEPHYRIN”, the rest too small to read, all wet with rain.',
+  'quartet/w_trap_room_lever': 'An iron lever as long as an oar standing up out of a slot in a stone floor, tied back to an oak post with rope, a new label on it.',
   'knell/window_a': '(place) A small deep attic window at night, frost ferns in the corners of the old panes, and through them a black fen flat to the horizon under half a moon; a line of salt along the sill.',
   'knell/tansybox': 'An old wooden orange crate with a label half soaked off, lined with a folded gray shawl, a few small treasures in it: a feather, a candle end, a penny exercise book.',
   'knell/stool': 'A low three-legged milking stool, much too small for anybody but a child, its seat worn to a shine.',

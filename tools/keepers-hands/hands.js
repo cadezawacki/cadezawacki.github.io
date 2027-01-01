@@ -14,6 +14,25 @@ const P = Mini._pure;
 const mod = (a, n) => ((a % n) + n) % n;
 const letters = t => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+// The next weighing, such that whichever way it tips the rest can still be told apart: [left, right]. It goes by how many
+// may be either, how many are heavy if anything, and how many are light if anything; the sound ones fill up the pans.
+function weighing(all, n, tries) {
+  const ids = [...new Set(all.map(x => x[0]))], kind = i => { const s = all.filter(x => x[0] === i); return s.length > 1 ? 0 : s[0][1] > 0 ? 1 : 2; }, seen = {};
+  const find = (c, t) => {
+    const sum = c[0] + c[1] + c[2];
+    for (let b = 0; b <= c[0]; b++) for (let B = 0; B + b <= c[0]; B++) for (let h = 0; h <= c[1]; h++) for (let H = 0; H + h <= c[1]; H++) for (let l = 0; l <= c[2]; l++) for (let L = 0; L + l <= c[2]; L++) {
+      if (!(b + h + l + B + H + L) || Math.abs(b + h + l - B - H - L) > n - sum) continue;
+      if (can([0, b + h, B + L], t - 1) && can([0, B + H, b + l], t - 1) && can([c[0] - b - B, c[1] - h - H, c[2] - l - L], t - 1)) return [[b, h, l], [B, H, L]];
+    }
+    return null;
+  };
+  const can = (c, t) => { const k = c + ':' + t; return c[0] + c[1] + c[2] <= 1 || (t > 0 && (k in seen ? seen[k] : (seen[k] = !!find(c, t)))); };
+  const pool = [0, 1, 2].map(k => ids.filter(i => kind(i) === k)), sound = Array.from({ length: n }, (_, i) => i).filter(i => !ids.includes(i)), how = find(pool.map(p => p.length), tries);
+  const pans = how.map(c => c.flatMap((m, k) => pool[k].splice(0, m)));
+  while (pans[0].length !== pans[1].length) pans[pans[0].length < pans[1].length ? 0 : 1].push(sound.shift());
+  return pans;
+}
+
 module.exports = async function hands(page, o) {
   o = o || {};
   const touch = !!o.touch, way = o.way || 'drag', root = o.root || '.kpm';
@@ -466,6 +485,11 @@ module.exports = async function hands(page, o) {
       if (type === 'spot') await tap('.kpm-ans-spot[data-s="' + a + '"]');
       await go();
     },
+    async keys(s) {
+      for (const c of letters([].concat(s.answer == null ? 'moon' : s.answer)[0])) await tap({ sel: '.kpm-ky-k', text: c });
+      if (s.answer != null) await go();
+    },
+    async walk(s) { for (const k of P.walkSolve(s, 1)[0].slice(1)) await tap('.kpm-wk-c[data-k="' + k + '"]'); },
     async matches(s) {
       const k = P.matchesOff(s).findIndex(n => n != null && n <= s.moves), goal = s.goals[k], off = s.on.filter(i => !goal.includes(i)), to = goal.filter(i => !s.on.includes(i));
       const mid = i => ({ svg: '.kpm-mt', x: (s.slots[i][0] + s.slots[i][2]) / 2, y: (s.slots[i][1] + s.slots[i][3]) / 2 });
@@ -490,17 +514,17 @@ module.exports = async function hands(page, o) {
       }
       await rest();
     },
-    async weigh(s) {   // one that is light (or heavy): thirds
-      let c = P.weighAll(s).map(x => x[0]), all = P.weighAll(s);
-      for (let t = 0; t < s.tries; t++) {
-        const n = Math.ceil(c.length / 3) * 3 - c.length > 1 ? Math.floor(c.length / 3) : Math.ceil(c.length / 3), L = c.slice(0, n), R = c.slice(n, 2 * n);
-        for (let i = 0; i < n; i++) for (const [k, w] of [[L[i], 'L'], [R[i], 'R']]) { const coin = '.kpm-wg-c[data-c="' + k + '"]'; if (drags()) await drag(coin, '.kpm-wg-pan[data-w="' + w + '"]'); else await tap(coin); }
+    async weigh(s) {
+      let all = P.weighAll(s);
+      for (let t = s.tries; t; t--) {
+        const [L, R] = weighing(all, s.n, t), put = (k, w) => { const coin = '.kpm-wg-c[data-c="' + k + '"]'; return drags() ? drag(coin, '.kpm-wg-pan[data-w="' + w + '"]') : tap(coin); };
+        for (let i = 0; i < L.length; i++) { await put(L[i], 'L'); await put(R[i], 'R'); }
         const pans = await ask(() => ['L', 'R'].map(w => window.__hands.R().querySelectorAll('.kpm-wg-pan[data-w="' + w + '"] .kpm-wg-c').length));
-        if (pans[0] !== n || pans[1] !== n) notes.push('in the pans: ' + pans + ', not ' + n + ' and ' + n);
+        if (pans[0] !== L.length || pans[1] !== R.length) notes.push('in the pans: ' + pans + ', not ' + L.length + ' and ' + R.length);
         await go(); await sleep(1500);
-        all = P.weighTry(all, L, R).cands; c = all.map(x => x[0]);
+        all = P.weighTry(all, L, R).cands;
       }
-      await tap('.kpm-wg-c[data-c="' + c[0] + '"]'); await go();
+      await tap('.kpm-wg-c[data-c="' + all[0][0] + '"]'); await go();
     },
     async divide(s) {
       const map = P.divSolve(s, 1)[0], by = {};

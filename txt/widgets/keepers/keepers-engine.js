@@ -52,8 +52,12 @@
   function keeperOf(S, pl, id) { var at = S.items[id]; return at !== pl && typeof at === 'string' && S.p[at] ? at : null; }
   // the player a command names ({ t: 'partner', id })
   function mate(ctx, o) { return ctx.S.lanes && o && o.id !== ctx.me && ctx.S.p[o.id] ? o.id : ctx.them; }
-  // Where the players are in different places (a room says whose it is: of: 'A'), each knows only their own.
-  function ofMine(st, pl, rid) { var o = st.rooms[rid] && st.rooms[rid].of; return !o || arr(o).indexOf(pl) >= 0; }
+  // Where the players are in different places (a room says whose it is: of: 'A', of: ['A', 'B']), each knows only
+  // their own, and wherever they have been themselves; from the chapter story.open on, all of it is everybody's.
+  function ofMine(S, st, pl, rid) {
+    var o = st.rooms[rid] && st.rooms[rid].of;
+    return !o || arr(o).indexOf(pl) >= 0 || !!S.p[pl].seen[rid] || (st.open != null && S.ch >= st.open);
+  }
   function seatOf(st, pl) { return (st.seats && st.seats[pl]) || {}; }
   // Story-supplied wording for the few engine lines that speak in the story's voice.
   function uiText(st, k, d) { return (st && st.ui && typeof st.ui[k] === 'string') ? st.ui[k] : d; }
@@ -1261,7 +1265,7 @@
     return W.plan(S, room, ids, roomFeatures(S, st, room, ctx), { name: st.rooms[room].name, now: now, doors: doors, people: people });
   }
   // a room somebody has been in (of those that are this player's to know)
-  function known(S, st, rid, pl) { return lanes(S).some(function (x) { return !!S.p[x].seen[rid]; }) && (!pl || ofMine(st, pl, rid)); }
+  function known(S, st, rid, pl) { return lanes(S).some(function (x) { return !!S.p[x].seen[rid]; }) && (!pl || ofMine(S, st, pl, rid)); }
   function exitsOf(S, st, room, ctx) {
     var rm = st.rooms[room], out = [];
     if (!rm || !rm.exits) return out;
@@ -1372,6 +1376,9 @@
         if (ev.to) {
           if (ev.to === P.room) { sys(ctx, 'You’re already here.'); ctx.ok = false; return; }
           var path = pathTo(S, st, me, ev.to, ctx);
+          // (three or four players: of a door right here, the story says itself why it doesn’t open)
+          var shut = !path && S.lanes ? exitsOf(S, st, P.room, ctx).filter(function (x) { return x.to === ev.to && !x.open; })[0] : null;
+          if (shut) { tryGo(ctx, shut.dir); return; }
           if (!path) { sys(ctx, 'You can’t get there from here right now — the way is closed.'); ctx.ok = false; return; }
           // Straight there: the rooms in between aren't entered.
           if (path.length === 1) tryGo(ctx, path[0]);
@@ -2197,7 +2204,8 @@
       else if (W && typeof at === 'string' && (at.indexOf('in:') === 0 || at.indexOf('npc:') === 0) && W.reach(S, pl, id)) addE('item', id, it);
     }
     roomFeatures(S, st, P.room, ctx).forEach(function (fid) { addE('feat', fid, st.features[fid]); });
-    npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') }); });
+    // aka: {if, nouns} are names that somebody answers to only once they are known by them
+    npcsIn(S, st, P.room).forEach(function (nid) { var n = st.npcs[nid]; addE('npc', nid, { name: n.name, nouns: (n.nouns || '') + ',' + (n.title || '') + (n.aka && condS(S, st, ctx, n.aka.if) ? ',' + n.aka.nouns : '') }); });
     var mates = others(S, pl);
     mates.forEach(function (x) {
       // one partner is "partner" too; one of several goes by their name, and by what they are (the Viola)
@@ -2664,6 +2672,9 @@
       var who = mm ? mm[1] : '', what = mm ? mm[2] : rest;
       var o = null;
       if (who) { var r1 = resolveP(who); if (r1.o && r1.o.t === 'npc') o = strip(r1.o); else what = rest; }
+      // "ask Ignatius who let down the iron": whom, and then the question itself
+      var mq = mm ? null : rest.match(/^(.+?)[,:]?\s+((?:who|whom|whose|what|when|where|why|how|which|if|whether|did|does|is|was|were|are|can|could)\b.+)$/);
+      if (mq) { var rq = resolve(S, st, pl, mq[1], ctx, null, false, true); if (rq.o && rq.o.t === 'npc') return { ev: { type: 'act', v: 'ask', o: strip(rq.o), x: mq[2], text: raw } }; }
       if (!o && !mm) { var r2 = resolve(S, st, pl, rest, ctx); if (r2.o && r2.o.t === 'npc') return { ev: { type: 'act', v: 'talk', o: strip(r2.o), text: raw } }; }
       return { ev: { type: 'act', v: 'ask', o: o, x: what, text: raw } };
     }
@@ -2773,19 +2784,23 @@
     if (!ws0.length) return null;
     var best = null, bs = 0;
     // the places you can see the way to from here count as known, though you haven't been in
-    var next = {};
-    exitsOf(S, st, S.p[pl].room, { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) }).forEach(function (x) { next[x.to] = 1; });
+    var next = {}, far = {}, ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: otherOf(S, pl) };
+    exitsOf(S, st, S.p[pl].room, ctx).forEach(function (x) { next[x.to] = 1; });
+    // (and for three or four, who have a whole house between them, those you have passed the door of)
+    if (S.lanes) Object.keys(S.p[pl].seen).forEach(function (r) { if (st.rooms[r]) exitsOf(S, st, r, ctx).forEach(function (x) { far[x.to] = 1; }); });
     for (var rid in st.rooms) {
-      if (!ofMine(st, pl, rid)) continue;
+      if (!ofMine(S, st, pl, rid)) continue;
       var rm = st.rooms[rid], seenRm = known(S, st, rid, pl);
       var full = words(rm.name).filter(function (w) { return !ARTICLES[w]; });
-      var nm = words(rm.name + ' ' + (rm.nouns || '')).filter(function (w) { return !ARTICLES[w]; });
+      var nm = words(rm.name + ' ' + (rm.nouns || '') + (S.lanes && rm.short ? ' ' + rm.short : '')).filter(function (w) { return !ARTICLES[w]; });
       var ws = spread(spread(ws0, full), nm);
-      if (loose) { if (!seenRm && !next[rid]) continue; ws = ws.map(function (w) { return nm.indexOf(w) >= 0 ? w : nearest(w, nm) || w; }); }
+      if (loose) { if (!seenRm && !next[rid] && !far[rid]) continue; ws = ws.map(function (w) { return nm.indexOf(w) >= 0 ? w : nearest(w, nm) || w; }); }
       var s = 0;
       if (full.join(' ') === ws.join(' ') || full.join('') === ws0.join('')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
-      if (s && seenRm) s += 20;
+      // (of two offices: the one that is called just that, then the one you have been in, then the one next door)
+      if (S.lanes && s) s = (s < 90 && rm.short && words(rm.short).join(' ') === ws.join(' ') ? 90 : s) + (S.p[pl].seen[rid] ? 20 : next[rid] ? 15 : seenRm ? 10 : far[rid] ? 5 : s < 100 ? -s : 0);
+      else if (s && seenRm) s += 20;
       else if (s && next[rid]) s += 10;
       else if (s && s < 100) s = 0;   // an unseen place farther off only by its full name
       if (s > bs) { bs = s; best = rid; }
@@ -3089,7 +3104,7 @@
       out.others = rest(S, pl).map(function (x) {
         var q = S.p[x], sq = seatOf(st, x);
         return {
-          lane: x, name: q.name, role: sq.role || '', room: q.room, roomName: st.rooms[q.room] ? st.rooms[q.room].name : '', mine: ofMine(st, pl, q.room),
+          lane: x, name: q.name, role: sq.role || '', room: q.room, roomName: st.rooms[q.room] ? st.rooms[q.room].name : '', mine: ofMine(S, st, pl, q.room),
           joined: q.joined, talking: q.talking, hold: q.hold, same: q.joined && q.room === P.room, co: q.co || null,
           items: Object.keys(S.items).filter(function (id) { return S.items[id] === x; })
         };
@@ -3110,7 +3125,7 @@
   // Map: rooms seen by either player, with exits between them.
   function mapData(game, pl) {
     var S = game.state, st = game.story, rooms = [], links = [], o = otherOf(S, pl), ctx = { g: game, W: game.world, S: S, story: st, me: pl, them: o };
-    var known = function (r) { return here4(S).some(function (x) { return !!S.p[x].seen[r]; }) && ofMine(st, pl, r); };
+    var known = function (r) { return here4(S).some(function (x) { return !!S.p[x].seen[r]; }) && ofMine(S, st, pl, r); };
     for (var rid in st.rooms) {
       var rm = st.rooms[rid];
       if (!known(rid) || !rm.pos) continue;
@@ -3118,12 +3133,16 @@
       DIR_ORDER.forEach(function (d) {
         var x = rm.exits && rm.exits[d]; if (!x) return;
         var to = typeof x === 'string' ? x : x.to;
-        if (typeof x !== 'string' && x.hidden && condS(S, st, ctx, x.hidden)) return;
-        if (rid < to || !(st.rooms[to].exits && Object.keys(st.rooms[to].exits).some(function (k) { var y = st.rooms[to].exits[k]; return (typeof y === 'string' ? y : y.to) === rid; }))) links.push({ a: rid, b: to, d: d, known: known(to) });
+        if (typeof x !== 'string' && (x.noMap || (x.hidden && condS(S, st, ctx, x.hidden)))) return;
+        if (rid < to || !(st.rooms[to].exits && Object.keys(st.rooms[to].exits).some(function (k) { var y = st.rooms[to].exits[k]; return (typeof y === 'string' ? y : y.to) === rid; }))) {
+          links.push({ a: rid, b: to, d: d, known: known(to) });
+          // (between three or four, who may be on either side of it: a way that’s shut just now, if both ends of it are known)
+          if (S.lanes && typeof x !== 'string' && x.if && known(to) && !condS(S, st, ctx, x.if)) links[links.length - 1].shut = true;
+        }
       });
     }
     var out = { rooms: rooms, links: links, me: S.p[pl].room, them: S.p[o].joined ? S.p[o].room : null, area: st.rooms[S.p[pl].room].area };
-    if (S.lanes) out.who = others(S, pl).filter(function (x) { return ofMine(st, pl, S.p[x].room); }).map(function (x) { return { lane: x, name: S.p[x].name, room: S.p[x].room }; });
+    if (S.lanes) out.who = others(S, pl).filter(function (x) { return ofMine(S, st, pl, S.p[x].room); }).map(function (x) { return { lane: x, name: S.p[x].name, room: S.p[x].room }; });
     return out;
   }
   function stats(game) {

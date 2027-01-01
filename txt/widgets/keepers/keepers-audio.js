@@ -240,7 +240,7 @@
   var SFX_NAMES = ['step', 'door', 'creak', 'page', 'paper', 'pickup', 'drop', 'chime', 'bell', 'bells2',
     'click', 'tick', 'unlock', 'lock', 'fail', 'success', 'solve', 'ping', 'chat', 'send', 'key', 'clock',
     'water', 'splash', 'whoosh', 'thunder', 'glass', 'cork', 'coin', 'whistle', 'hint', 'hush', 'reveal',
-    'pin', 'string', 'stamp', 'slide', 'dial', 'gate', 'rain', 'note'];
+    'pin', 'string', 'stamp', 'slide', 'dial', 'gate', 'rain', 'note', 'bow_c', 'bow_a', 'bow_d', 'bow_e', 'bow_chord'];
 
   /* ------------------------------------------------------------- constants */
   var FADE = 2.5;          // music crossfade, seconds
@@ -573,12 +573,27 @@
     },
     whistle: function (k, t, f, dur, vel, o) {
       whistlePhrase(k, [{ f: f, t: t, d: Math.max(dur, 0.08) }], vel, o.wet != null ? o.wet : 0.25);
+    },
+    bow: function (k, t, f, dur, vel, o) { // a bowed string: a saw in a wooden box, and a hand that begins to shake after a while
+      var V = new Voice(k), a = o.attack || 0.07, hold = Math.max(dur, a + 0.12), end = t + hold + 0.5;
+      var s1 = V.osc('sawtooth', f, t, end, o.det), s2 = V.osc('sawtooth', f * 1.0015, t, end, o.det), g2 = V.gain(0.45);
+      var vib = V.osc('sine', f < 200 ? 4.7 : 5.5, t, end), deep = V.gain(0);
+      deep.gain.setValueAtTime(0, t + a); deep.gain.linearRampToValueAtTime(f < 200 ? 7 : 11, t + Math.max(a + 0.35, Math.min(hold, 0.9)));
+      vib.connect(deep); deep.connect(s1.detune); deep.connect(s2.detune); s2.connect(g2);
+      var g = V.gain(0), lp = V.filter('lowpass', clamp(f * 7, 1500, 5200), 0.4);
+      [[290, 2.2, 0.7], [520, 1.8, 0.6], [1050, 1.3, 0.34], [2500, 1.1, 0.2]].forEach(function (b) { // the box
+        var bp = V.filter('bandpass', b[0], b[1]), bg = V.gain(b[2]); s1.connect(bp); g2.connect(bp); bp.connect(bg); bg.connect(lp);
+      });
+      var dry = V.gain(0.22); s1.connect(dry); dry.connect(lp); lp.connect(g);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.75, t + a); g.gain.linearRampToValueAtTime(vel, t + Math.max(a + 0.05, hold * 0.45));
+      g.gain.linearRampToValueAtTime(vel * 0.7, t + hold); g.gain.setTargetAtTime(0, t + hold, 0.09);
+      V.out(g, o.wet != null ? o.wet : 0.3, o.pan); V.end();
     }
   };
   VOICES.musicbox = VOICES['music-box'];
   var VOICE_NAMES = Object.keys(VOICES);
   var TUNE_VEL = { whistle: 0.17, chime: 0.2, bell: 0.22, 'music-box': 0.26, musicbox: 0.26, celesta: 0.24,
-    glass: 0.2, pluck: 0.26, harp: 0.26, pizz: 0.3, piano: 0.24, pad: 0.12, swell: 0.12, drone: 0.12, bass: 0.25, pulse: 0.3 };
+    glass: 0.2, pluck: 0.26, harp: 0.26, pizz: 0.3, piano: 0.24, pad: 0.12, swell: 0.12, drone: 0.12, bass: 0.25, pulse: 0.3, bow: 0.3 };
 
   // One continuous whistled line: a single sine that glides between notes,
   // with breath noise and vibrato that blooms on longer notes.
@@ -863,6 +878,14 @@
     },
     string: function (k, t) {
       VOICES.harp(k, t, hz(pick(['D3', 'E3', 'G3', 'A3'])), 1, 0.3, { wet: 0.2, bend: 0.012 });
+    },
+    // One long note of each of four players, and all of them together.
+    bow_c: function (k, t) { VOICES.bow(k, t, hz('C5'), 2.4, 0.26, { wet: 0.5, attack: 0.16, pan: -0.3 }); },
+    bow_a: function (k, t) { VOICES.bow(k, t, hz('A4'), 2.4, 0.27, { wet: 0.5, attack: 0.16, pan: -0.1 }); },
+    bow_d: function (k, t) { VOICES.bow(k, t, hz('D4'), 2.6, 0.29, { wet: 0.5, attack: 0.18, pan: 0.1 }); },
+    bow_e: function (k, t) { VOICES.bow(k, t, hz('E2'), 3, 0.4, { wet: 0.45, attack: 0.2, pan: 0.25 }); },
+    bow_chord: function (k, t) {
+      [['E2', 0.34, 0.25], ['D4', 0.19, 0.1], ['A4', 0.17, -0.1], ['C5', 0.17, -0.3]].forEach(function (n, i) { VOICES.bow(k, t + i * 0.05, hz(n[0]), 5.5, n[1], { wet: 0.6, attack: 0.35, pan: n[2] }); });
     },
     stamp: function (k, t) {
       tone(k, t, { f: 130, f2: 65, glide: 0.06, a: 0.003, d: 0.1, vel: 0.45, lp: 400, wet: 0.1 });

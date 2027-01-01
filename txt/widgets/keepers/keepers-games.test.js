@@ -263,5 +263,29 @@ ok(wks[0].every(function (k) { return Wk.walls.concat(Wk.deep, Wk.closed).indexO
 ok(P.walkSolve(Object.assign({}, Wk, { deep: [] }), 9).length > 1 && P.walkSolve(Object.assign({}, Wk, { walls: [] }), 9).length > 1, 'half of what there is to know is not enough');
 eq(P.walkSolve(Object.assign({}, Wk, { deep: ['A4', 'B5'], walls: [] }), 9).length, 0, 'a road that is cut is cut');
 
+// ---------------------------------------------------------------- what a story asks, a hand can answer
+eq([P.answerMost({ answer: 640, max: 4 }), P.answerMost({ answer: 5, max: 99 }), P.answerMost({ answer: [7, 1200] }), P.answerMost({ answer: 2.5, dot: 1, max: 9 })], [3, 2, 4, 3], 'there is always room for the answer');
+(function () {
+  var fs = require('fs'), R = require('./keepers-riddles.js'), list = function (x) { return Array.isArray(x) ? x : x == null ? [] : [x]; }, figures = function (a) { return String(a).replace(/\D/g, '').length; }, seen = 0;
+  fs.readdirSync(__dirname).filter(function (f) { return /^keepers-story(-[a-z]+)?\.js$/.test(f); }).forEach(function (f) {
+    var S = require('./' + f); if (!S.puzzles) return;
+    var look = function (w, s) {
+      if (!s || typeof s !== 'object' || !/^(answer|keys)$/.test(s.kind)) return;
+      var as = list(s.answer), t = s.kind === 'keys' ? 'keys' : s.type || (s.options ? 'choice' : s.spots ? 'spot' : typeof s.answer === 'number' ? 'number' : 'word'), ids = list(s.options || s.spots).map(function (o) { return String(o.id); }); w = S.id + ', ' + w; seen++;
+      if (t === 'number') {
+        var most = String(s.max || 999).length + (s.dot ? 2 : 0);
+        as.concat(Object.keys(s.near || {})).forEach(function (a) { ok(figures(a) <= most, w + ': there is no room to type ' + a); });
+        ok(as.every(function (a) { return (s.dot || a % 1 === 0) && (s.neg || a >= 0); }), w + ': the signs that it takes are there');
+      }
+      if (t === 'keys' && as.length && !/\{/.test(as.join())) ok(as.some(function (a) { var l = figures(a) + String(a).replace(/[^a-z]/gi, '').length; return l >= (s.min || 3) && l <= (s.max || 14); }), w + ': the word has room');
+      if (t === 'word') ok(/^[a-z]+$/i.test(as[0]), w + ': letters, and nothing else');
+      if (t === 'choice' || t === 'spot') ok(as.every(function (a) { return ids.indexOf(String(a)) >= 0; }), w + ': the answer is there to be tapped');
+    };
+    Object.keys(S.puzzles).forEach(function (k) { look(k, S.puzzles[k].spec); list(S.puzzles[k].specs).forEach(function (q) { look(k, q.spec); }); });
+    list(S.riddles).concat(R.of(S.id) || []).forEach(function (r) { look(r.id, r.spec); });
+  });
+  ok(seen > 80, 'looked at all of them: ' + seen);
+})();
+
 console.log((bad ? bad + ' of ' : 'all ') + n + ' checks ' + (bad ? 'failed' : 'passed') + ' (keepers-games)');
 process.exit(bad ? 1 : 0);

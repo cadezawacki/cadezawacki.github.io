@@ -14,7 +14,7 @@ var t = K.tester();
 var ok = t.ok;
 
 var PICS = require('./img/index.json');   // the pictures there are
-var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet', 'knell'];
+var IDS = ['ambry', 'practice', 'numbers', 'aurelia', 'beacon', 'deadair', 'linden', 'vigil', 'likeness', 'vanishing', 'nutshell', 'meridian', 'longquiet', 'knell', 'quartet'];
 var ONLY = process.argv.slice(2).filter(function (a) { return IDS.indexOf(a) >= 0; });   // node keepers-worlds.test.js knell
 if (ONLY.length) IDS = ONLY;
 var ODD = /undefined|NaN|\[object|\bnull\b|  +|\b(a|an|the) (a|an|the|some)\b|\.\.(?!\.)|\s[.,;]/;

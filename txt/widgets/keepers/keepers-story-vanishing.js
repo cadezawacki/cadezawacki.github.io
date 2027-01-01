@@ -2900,7 +2900,7 @@
 
       { id: 'r_glass', by: 'marguerite', if: 'ch>=1 ch<=3', title: 'Long enough', worth: 40,
         ask: 'Ask me something that isn’t about tonight. No, I’ll ask you. I have never once seen my own shoes in that mirror. Mr. Cole said that he’d cut me one that was long enough, and how long did I want it? I said, as long as me. And he just looked at me.',
-        spec: { kind: 'answer', type: 'number', answer: 31, max: 99, unit: 'inches', w: 340, h: 200, svg: GLASS, ask: 'How tall must the mirror be?',
+        spec: { kind: 'answer', type: 'number', answer: 31, max: 199, unit: 'inches', w: 340, h: 200, svg: GLASS, ask: 'How tall must the mirror be?',
           prompt: 'From the tips of her feathers to the soles of her shoes, Marguerite is 62 inches tall. She stands up straight in front of a flat mirror on the wall. What is the shortest mirror that will show her the whole of herself at once, if it is hung at the right height?',
           near: { 62: 'That would do it. So would a good deal less.', 124: 'That would do for two of her, one on top of the other.', 30: 'Nearly. That would show her sixty inches of herself, and leave out two.', 32: 'That would do it, with an inch to spare.' } },
         hints: ['Never mind how far away she stands. It makes no difference.', 'To see her shoes she looks down into the glass. Where does she look: at the very bottom of the wall, or somewhere higher up?', 'She sees her shoes halfway down between her eyes and the floor. And she sees the tips of her feathers halfway up between her eyes and the feathers.'],

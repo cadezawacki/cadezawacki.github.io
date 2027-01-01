@@ -127,25 +127,35 @@ async function rooms(browser, story, size) {
   eq(miss, [], story + ', ' + size.viewport.width + ' wide: nothing is out of reach'); eq(errors, [], story + ': no errors'); await context.close();
 }
 
-// the map of a story while its rooms are found, one after the other: the names of rooms and areas, side by side
+// the map of a story while its rooms are found, one after the other: the names of rooms and areas, side by side. Where
+// each player has places of their own, each one's map; and, where all of it is everybody's in the end, that map too
 async function map(browser, story) {
   const { page, context, errors } = await begin(browser, story, { context: { viewport: { width: 1280, height: 860 } } }), bad = [];
-  const ids = await page.evaluate(() => { const g = window.__cadeKeepers._current()._game, R = g.story.rooms; return Object.keys(R).filter(r => R[r].pos && !g.state.p.A.seen[r]); });
-  for (let i = -1; i < ids.length; i++) {
-    if (i >= 0) await page.evaluate(r => { window.__cadeKeepers._current()._game.state.p.A.seen[r] = 1; }, ids[i]);
-    await page.click('.kp-tabs [data-tab="bag"]'); await page.click('.kp-tabs [data-tab="map"]');
-    (await page.evaluate(() => {
-      const box = e => { const b = e.getBoundingClientRect(); return { t: e.textContent || e.parentNode.textContent, l: b.left, r: b.right, o: b.top, u: b.bottom }; }, out = [];
-      const areas = [...document.querySelectorAll('.kp-map-area')].map(box), rooms = [...document.querySelectorAll('.kp-mr > rect')].map(box), M = box(document.querySelector('.kp-map'));
-      const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.u, b.u) - Math.max(a.o, b.o) > 1;
-      rooms.forEach((a, k) => rooms.slice(k + 1).forEach(b => { if (hit(a, b)) out.push(a.t + ' on ' + b.t); }));
-      areas.forEach((a, k) => { areas.slice(k + 1).concat(rooms).forEach(b => { if (hit(a, b)) out.push(a.t + ' on ' + b.t); }); if (a.l < M.l - 1 || a.r > M.r + 1 || a.o < M.o - 1) out.push(a.t + ' off the map'); });
-      if (!areas.length || !rooms.length) out.push('nothing on it');
-      return out;
-    })).forEach(x => bad.push((i + 1) + ' found: ' + x));
-    n++;
+  const turns = await page.evaluate(() => { const g = window.__cadeKeepers._current()._game, L = g.state.lanes || ['A']; return L.map(x => [x, false]).concat(g.story.open != null ? [[L[0], true]] : []); });
+  for (const [x, whole] of turns) {
+    if (turns.length > 1 && !(await page.$('.kp-seat.is-on[data-seat="' + x + '"]'))) { await page.click('.kp-seat[data-seat="' + x + '"]'); await page.waitForSelector('.kp-seat.is-on[data-seat="' + x + '"]'); }
+    const ids = await page.evaluate(([x, whole]) => {
+      const g = window.__cadeKeepers._current()._game, R = g.story.rooms;
+      if (whole) g.state.ch = g.story.open;
+      return Object.keys(R).filter(r => R[r].pos && !g.state.p[x].seen[r] && (whole || !R[r].of || [].concat(R[r].of).includes(x)));
+    }, [x, whole]);
+    for (let i = -1; i < ids.length; i++) {
+      if (i >= 0) await page.evaluate(([x, r]) => { window.__cadeKeepers._current()._game.state.p[x].seen[r] = 1; }, [x, ids[i]]);
+      await page.click('.kp-tabs [data-tab="bag"]'); await page.click('.kp-tabs [data-tab="map"]');
+      (await page.evaluate(() => {
+        const box = e => { const b = e.getBoundingClientRect(); return { t: e.textContent || e.parentNode.textContent, l: b.left, r: b.right, o: b.top, u: b.bottom }; }, out = [];
+        const areas = [...document.querySelectorAll('.kp-map-area')].map(box), rooms = [...document.querySelectorAll('.kp-mr > rect')].map(box), M = box(document.querySelector('.kp-map'));
+        const hit = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.u, b.u) - Math.max(a.o, b.o) > 1;
+        rooms.forEach((a, k) => rooms.slice(k + 1).forEach(b => { if (hit(a, b)) out.push(a.t + ' on ' + b.t); }));
+        areas.forEach((a, k) => { areas.slice(k + 1).concat(rooms).forEach(b => { if (hit(a, b)) out.push(a.t + ' on ' + b.t); }); if (a.l < M.l - 1 || a.r > M.r + 1 || a.o < M.o - 1) out.push(a.t + ' off the map'); });
+        if (!areas.length || !rooms.length) out.push('nothing on it');
+        if (!document.querySelector('.kp-mr.is-me')) out.push('you aren’t on it');
+        return out;
+      })).forEach(q => bad.push((turns.length > 1 ? x + (whole ? ', all of it' : '') + ': ' : '') + (i + 1) + ' found: ' + q));
+      n++;
+    }
+    if (process.env.SHOTS) await (await page.$('.kp-map')).screenshot({ path: path.join(process.env.SHOTS, 'map-' + story + (turns.length > 1 ? '-' + x + (whole ? '-all' : '') : '') + '.png') });
   }
-  if (process.env.SHOTS) await (await page.$('.kp-map')).screenshot({ path: path.join(process.env.SHOTS, 'map-' + story + '.png') });
   eq(bad, [], story + ': no name on the map covers another'); eq(errors, [], story + ': no errors'); await context.close();
 }
 const PHONE = { isMobile: true, hasTouch: true }, SIZES = [Object.assign({ viewport: { width: 390, height: 844 } }, PHONE), Object.assign({ viewport: { width: 844, height: 390 } }, PHONE), { viewport: { width: 1280, height: 860 } }];

@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — CHAT PORTRAITS, GRAPHIC STYLE
-114 people and 1 stranger
+119 people and 1 stranger
 
 An alternative to the painted <story>/people/<id>.png portraits: these match the drawings the chat uses now.
 File names: <story>/avatars/<id>-graphic.png (and shared/avatars/stranger-graphic.png). Every name ends in
@@ -165,6 +165,13 @@ knell/avatars/r_kit-graphic.png — Kit Marrow · accent #EC8E8E on the muffler 
 knell/avatars/r_her-graphic.png — Tansy, for herself · accent #F3CF6B on the slate on her knees — An emblem in place of a portrait: a girl with chopped-off hair and a jacket too big for her, seen from the side, sitting with her knees drawn up and a slate on them, one wrist held up by a loop of rope from above.
 knell/avatars/r_bell-graphic.png — Nobody · accent #A9CDB0 on the bell — An emblem in place of a portrait: one church bell swung over to the side, its clapper showing, three short curved lines of sound on either side of it. No face, no rope, no hand.
 knell/avatars/r_us-graphic.png — The three of us · accent #F5D98A on the three window panes — An emblem in place of a portrait: three small windows side by side, one with a pointed top, one round, one square, in each the plain outline of a head with one hand held to the ear, and one thin dashed line joining the three.
+
+== Quartet for an Empty House
+quartet/avatars/felix-graphic.png — Felix Ormerod · accent #E6A9A0 on his fingerless gloves — A thin, straight man of fifty-four with a long face and gray hair to his collar in wet strands, a wide velvet coat collar (solid ink). The neck and scroll of a violin stand up before one shoulder, a gloved hand with bare fingertips around it. One eyebrow up, about to say something funny.
+quartet/avatars/dovey-graphic.png — Arthur Dovey · accent #B7D3C2 on the lozenge tin in his hand — A thin, soft man of fifty-two, hair combed flat over a high forehead, a pencil behind each ear, a buttoned vest over shirtsleeves, a small flat tin held up at the bottom of the frame. Worried eyebrows.
+quartet/avatars/fairfax-graphic.png — Sir Julian Fairfax · accent #C9B3E0 on the ribbon at his neck — A handsome man of fifty-two, hair swept back with a pale streak at each temple, a white wing collar and shirt front between dark lapels (solid ink), a small medal on a ribbon. Heavy-lidded, very tired eyes.
+quartet/avatars/char-graphic.png — the charwoman · accent #AFC3D6 on the bib of her apron — A woman of forty-five who looks older: gray hair pinned up anyhow with a pencil stuck through it, sleeves rolled up, a coarse apron with a bib and two straps. Closed mouth, watchful eyes.
+quartet/avatars/ada-graphic.png — Ada Cade · accent #F0C27A on her violin — The same woman as char-graphic.png: the same gray hair with the same pencil through it, sitting very straight, no apron, a violin under her chin with its edge against her teeth. Her eyes closed.
 
 == Shared
 shared/avatars/stranger-graphic.png — Somebody you haven’t met yet · no accent — A head-and-shoulders figure in a coat with the collar turned up, the face left blank (no eyes, nose, or mouth), drawn in the same line as everyone else.

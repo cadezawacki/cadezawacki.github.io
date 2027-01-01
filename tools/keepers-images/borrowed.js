@@ -1,7 +1,7 @@
 /* The pictures a story shows of another's (BORROWED.txt), for the lists beside this:
  *   { 'knell/people/dorcas': 'vigil/people/dorcas', … }
- * They are painted already, under the other story's name, so the lists leave them out. One that only
- * stands in for a painting of its own is in DRAWN.txt as well: that one stays on the list (wanted()). */
+ * They are painted already, or asked for, under the other name, so the lists leave them out. One that only
+ * stands in for a painting of its own is in DRAWN.txt as well: that one stays on the list (paid()). */
 'use strict';
 var fs = require('fs'), path = require('path');
 function lines(f) { f = path.join(__dirname, f); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(function (l) { return l && l[0] !== '#'; }) : []; }

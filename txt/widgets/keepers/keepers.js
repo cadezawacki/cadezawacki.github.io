@@ -107,7 +107,10 @@
       art: { portrait: 'cosmo' }, length: 'About 2–3 hours', level: 4, players: 1, both: true, pair: ['Alma', 'Reuben'], isNew: true },
     { id: 'knell', file: 'keepers-story-knell.js', hero: 'a_nave', heroAt: 62, artFile: 'keepers-art-knell.js', title: 'Ring for No One Living', kicker: 'Three places, three years, and one bell that got there early',
       blurb: 'New Year’s Eve. A clerk in 1893, a young lighthouse keeper in 1936 and a radio operator in 1974 each have a piece of the same old bell, and at nine o’clock all three pieces ring for somebody who has died. Nobody has. Not yet. You can hear one another through the bronze, and you have until midnight.',
-      art: { portrait: 'tansy' }, length: 'About 3–4 hours', level: 4, players: 3, isNew: true }
+      art: { portrait: 'tansy' }, length: 'About 3–4 hours', level: 4, players: 3, isNew: true },
+    { id: 'quartet', file: 'keepers-story-quartet.js', hero: 'stalls-iron', heroAt: 46, artFile: 'keepers-art-quartet.js', title: 'Quartet for an Empty House', kicker: 'Four chairs, and nobody in the seats',
+      blurb: 'A Sunday night in a shut theater, 1912. Four strangers have been hired to play a famous quartet, once, to nobody. It stops in the dark before the end, as it always has; and when somebody strikes a match, the iron curtain is down between you, and someone in this house knows why. You each have a quarter of the music. It was never going to be enough.',
+      art: { portrait: 'felix' }, length: 'About 3–4 hours', level: 4, players: 4, isNew: true }
   ];
   // The practice case: for two people (an invite link), or one, with Sam (keepers-bot.js) as the
   // partner — played on this device, never touching the network.
@@ -269,6 +272,7 @@
     nutshell: ['#8a4b32', '<path d="M8 3v18M16 3v10.6M8 6.2h8M8 9.9h8M6.4 14h11.2M15.6 14l2.9 7"/>'],
     vanishing: ['#8a2f7d', '<path d="M3.4 17.4c3 2.2 14.2 2.2 17.2 0M7 18.4L6 6.2c3.4-1.7 8.6-1.7 12 0l-1 12.2M6.6 13.8c3.2 1.3 7.6 1.3 10.8 0"/>'],
     knell: ['#3d4f8f', '<circle cx="8.2" cy="14.8" r="4.7"/><circle cx="15.8" cy="14.8" r="4.7"/><circle cx="12" cy="8.4" r="4.7"/>'],   // three rings that meet
+    quartet: ['#bb7f06', '<circle cx="12" cy="12" r="1.7"/><path d="M8.8 3.4h6.4M9.4 3.4v3.4h5.2V3.4M8.8 20.6h6.4M9.4 20.6v-3.4h5.2v3.4M3.4 8.8v6.4M3.4 9.4h3.4v5.2H3.4M20.6 8.8v6.4M20.6 9.4h-3.4v5.2h3.4"/>'],   // four chairs around a lamp
     practice: ['#56667a', '<path d="M10 3.8a2 2 0 0 1 4 0M8 6h8M9 6v11M15 6v11M7.5 17h9M8.5 20.5h7M12 9.5v3.6"/>']   // a lantern
   };
   function storyMark(info) {
@@ -2354,17 +2358,27 @@
       if (away) renderNav();
       follow();
     }
-    // What the others are about, in a story for three or four: one quiet line each, with the last thing they did. So
-    // however much happens around you, your page does not run away with it.
-    function small4(m) { return (m.k === 'act' || m.k === 'move') && m.by && m.by !== pl && !m.item; }
-    function row4(m) { return '<i style="background:' + colorVar(m.by) + '"></i><span>' + rich(m.text) + '</span>'; }
+    // What the others are about, in a story for three or four: one quiet line each, with the last thing they did and
+    // what they solved and pinned meanwhile (by name while it is one, then how many). So however much happens around
+    // you, your page does not run away with it.
+    var NEWS4 = { clue: 1, solved: 1 };
+    function small4(m) { return !!m.by && m.by !== pl && (!!NEWS4[m.k] || ((m.k === 'act' || m.k === 'move') && !m.item)); }
+    function row4(d, m) {
+      var r = d.querySelector('[data-by="' + m.by + '"]');
+      if (!r) { r = h('div', 'kp-acts-r'); r.setAttribute('data-by', m.by); r._n = { act: '', solved: [], clue: [] }; }
+      var n = r._n;
+      if (!NEWS4[m.k]) n.act = m.text; else if (n[m.k].indexOf(m.text) < 0) n[m.k].push(m.text);
+      r.innerHTML = '<i style="background:' + colorVar(m.by) + '"></i><span>' + (n.act ? rich(n.act) : '<b>' + esc(nameOf(m.by)) + '</b>') +
+        (n.solved.length ? ' <em>' + icon('check', 12) + '<span>' + esc(n.solved.length > 1 ? n.solved.length + ' puzzles' : n.solved[0]) + '</span></em>' : '') +
+        (n.clue.length ? ' <button type="button" data-do="pane" data-v="board" aria-label="' + esc((n.clue.length > 1 ? n.clue.length + ' cards' : n.clue[0]) + ' on the case board') + '"><span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span>' + esc(n.clue.length > 1 ? n.clue.length + ' cards' : n.clue[0]) + '</span></button>' : '') + '</span>';
+      d.appendChild(r);
+      return r;
+    }
     function quiet4(m) {
       if (!small4(m)) return false;
       var d = ui.log.lastElementChild;
       if (!d || !d.classList.contains('kp-acts')) return false;
-      var r = d.querySelector('[data-by="' + m.by + '"]');
-      if (!r) { r = h('div', 'kp-acts-r'); r.setAttribute('data-by', m.by); }
-      r.innerHTML = row4(m); d.appendChild(r);
+      var r = row4(d, m);
       r.classList.remove('is-new'); void r.offsetWidth; r.classList.add('is-new');
       return true;
     }
@@ -2590,6 +2604,7 @@
     }
     function msgEl(m) {
       var d, k = m.k;
+      if (MANY && small4(m)) { d = h('div', 'kp-m kp-acts'); row4(d, m); return { el: d }; }
       switch (k) {
         case 'room':
           if (m.why === 'pass') return { el: h('div', 'kp-m kp-pass', '<span>' + icon('right', 12) + '</span> ' + esc(m.text)) };
@@ -2638,9 +2653,8 @@
         case 'sys': if (m.duo && lone()) return null; d = h('div', 'kp-m kp-sys' + (m.tip ? ' is-tip' : '')); return { el: d, text: m.text };
         case 'sub': d = h('div', 'kp-m kp-sub'); return { el: d, text: m.text };
         case 'att': return attEl(m);
-        case 'act': if (MANY && small4(m)) { d = h('div', 'kp-m kp-acts', '<div class="kp-acts-r" data-by="' + m.by + '">' + row4(m) + '</div>'); return { el: d }; }
-          d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
-        case 'move': if (MANY && small4(m)) { return { el: h('div', 'kp-m kp-acts', '<div class="kp-acts-r" data-by="' + m.by + '">' + row4(m) + '</div>') }; } return { el: h('div', 'kp-m kp-move', esc(m.text)) };
+        case 'act': d = h('div', 'kp-m kp-act'); d.style.borderColor = colorVar(m.by); return { el: d, text: m.text };
+        case 'move': return { el: h('div', 'kp-m kp-move', esc(m.text)) };
         case 'talk': return null;   // who you turned to: their own words say so
         case 'chat': return null;   // what's said lives in the Chat panel; the story shows signals only
         case 'ping': return { el: pingEl(m) };
@@ -2769,10 +2783,10 @@
           break;
         case 'xfer': if (m.by !== pl && !paneVisible('chat')) { st.unread++; renderNav(); } break;
         case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); if (stage && m.text === 'look' && m.target) stage.point(m.target.id); break;
-        case 'clue': sfx('pin'); pulse('board'); break;
+        case 'clue': if (!(MANY && small4(m))) sfx('pin'); pulse('board'); break;
         case 'note': sfx('page'); pulse('notes'); break;
         case 'chapter': sfx('reveal'); break;
-        case 'solved': sfx('solve'); award(m.pid); if (st.pz && st.pz.pid === m.pid) { st.pz.ctl.markSolved(); st.pz.layer.solved(); } break;
+        case 'solved': if (!(MANY && small4(m)) || (st.pz && st.pz.pid === m.pid)) sfx('solve'); award(m.pid); if (st.pz && st.pz.pid === m.pid) { st.pz.ctl.markSolved(); st.pz.layer.solved(); } break;
         case 'hint': sfx('hint'); if (st.pz && m.key === 'p:' + st.pz.pid) pzHints(); break;
         case 'turn': sfx('chime'); break;
         case 'act': if (m.item) { sfx('pickup'); pulse('bag'); } break;
@@ -4080,7 +4094,7 @@
       // the room's painted picture, as it looks now (night, a lamp in hand, the flood …), if there is one
       var I = Img(), sk = st.selRoom && I && I.scene ? I.scene(story.id, st.selRoom, function (c) { return game.cond(pl, c); }) : null;
       var who4 = md.who || [], has4 = function (id) { return who4.filter(function (w) { return w.room === id; }); };
-      var sig = JSON.stringify([md.me, MANY ? who4 : md.them, md.rooms.length, md.links.length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; }), pd, sk, prefs().room]);
+      var sig = JSON.stringify([md.me, MANY ? who4 : md.them, md.rooms.length, md.links.length, md.links.filter(function (l) { return l.shut; }).length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; }), pd, sk, prefs().room]);
       if (p._sig === sig) return;
       var first = !p._sig;
       p._sig = sig;
@@ -4103,6 +4117,8 @@
         if (b) {
           var pb = P(b.pos), vert = l.d === 'u' || l.d === 'd';
           svg += '<line class="kp-map-link' + (vert ? ' is-vert' : '') + '" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + pb[0].toFixed(1) + '" y2="' + pb[1].toFixed(1) + '"/>';
+          // a way that’s shut just now: a bar across it
+          if (l.shut) { var dx4 = pb[0] - pa[0], dy4 = pb[1] - pa[1], n4 = 15 / (Math.sqrt(dx4 * dx4 + dy4 * dy4) || 1), mx4 = (pa[0] + pb[0]) / 2, my4 = (pa[1] + pb[1]) / 2; svg += '<line class="kp-map-shut" x1="' + (mx4 - dy4 * n4).toFixed(1) + '" y1="' + (my4 + dx4 * n4).toFixed(1) + '" x2="' + (mx4 + dy4 * n4).toFixed(1) + '" y2="' + (my4 - dx4 * n4).toFixed(1) + '"/>'; }
         } else {
           var v = DV[l.d] || [0, 0];
           svg += '<line class="kp-map-link is-stub" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + (pa[0] + v[0] * Ux * 0.5).toFixed(1) + '" y2="' + (pa[1] + v[1] * U * 0.5).toFixed(1) + '"/>';
@@ -4948,8 +4964,8 @@
       };
       var ctl;
       try { ctl = Mini.open(hostEl, spec, api); } catch (x) { console.error('[keepers]', x); return; }
-      var tl = hostEl.querySelector('.kpm-title'), bare = function (x) { return String(x || '').toLowerCase().replace(/^the |[^a-z0-9]+/g, ''); };
-      if (tl && bare(tl.textContent) === bare(pz.title)) tl.hidden = true;   // the sheet has said it
+      var tl = hostEl.querySelector('.kpm-title'), bare = function (x) { return String(x || '').toLowerCase().replace(/^(the |[ivx]+\. )|[^a-z0-9]+/g, ''); };
+      if (tl && bare(pz.title).indexOf(bare(tl.textContent)) === 0) tl.hidden = true;   // the sheet has said it
       st.pz = { pid: pid, ctl: ctl, ta: ta, out: out, hints: notes.querySelector('.kp-pz-hints'), layer: layer };
       if (S().solved[pid]) ctl.markSolved();
       pzHints();
@@ -5135,12 +5151,18 @@
       var opt = (story.choices && story.choices.options || []).filter(function (o) { return o.id === chosen(); })[0];
       // of several: a column for everybody
       var in4 = MANY ? LANES.filter(function (x) { return s.p[x].joined; }) : [];
+      // and what they said of it once, over the whole width, with the names only where they differ
+      var acc4 = function () {
+        var by = {}, all = [];
+        in4.forEach(function (x) { var c = accLine(s.p[x].co || x); if (!by[c]) { by[c] = []; all.push(c); } by[c].push(nameOf(x)); });
+        return all.map(function (c, i) { return '<tr><td>' + (i ? '' : esc(U('accuseRow', 'Accusation'))) + (all.length > 1 ? '<span class="kp-small kp-acc-by">' + esc(SE.names(by[c])) + '</span>' : '') + '</td>' + c.replace('<td', '<td colspan="' + in4.length + '"') + '</tr>'; }).join('');
+      };
       var body = h('div', 'kp-end' + (MANY ? ' is-many' : ''));
       body.innerHTML = '<div class="kp-end-hero">' + endFace(U('endPortrait', 'stranger'), 72) + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + (MANY ? esc(SE.names(in4.map(nameOf))) : esc(nameOf('A')) + (solo ? '' : ' and ' + esc(nameOf('B')))) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
         '<div class="kp-readouts' + (bag ? ' is-4' : '') + '"><div><span class="kp-micro">' + (one ? 'Played for' : 'Together for') + '</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div>' + (bag ? '<div><span class="kp-micro">Buttons</span><b>' + bag.buttons(SET) + '</b></div>' : '') + '</div>' + (keep ? CB.offer(KIT, story.id) : '') +
         '<table class="kp-stats"><thead><tr><th></th>' + (MANY ? in4.map(function (x) { return '<th style="color:' + colorVar(x) + '">' + esc(nameOf(x)) + '</th>'; }).join('') : '<th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th>' + (solo ? '' : '<th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th>')) + '</tr></thead><tbody>' +
         rows.filter(function (r) { return !one || (r[0] !== 'chats' && r[0] !== 'pings'); }).map(function (r) { return '<tr><td>' + r[1] + '</td>' + (MANY ? in4.map(function (x) { return '<td>' + (stx[x][r[0]] || 0) + '</td>'; }).join('') : '<td>' + (stx.A[r[0]] || 0) + '</td>' + (solo ? '' : '<td>' + (stx.B[r[0]] || 0) + '</td>')) + '</tr>'; }).join('') +
-        (story.accuse ? '<tr><td>' + esc(U('accuseRow', 'Accusation')) + '</td>' + (MANY ? (one ? accLine(myVoice()).replace('<td', '<td colspan="' + in4.length + '"') : in4.map(function (x) { return accLine(s.p[x].co || x); }).join('')) : both ? accLine('A').replace('<td', '<td colspan="2"') : accLine('A') + (solo ? '' : accLine('B'))) + '</tr>' : '') + '</tbody></table>' +
+        (story.accuse && MANY && !one ? acc4() : story.accuse ? '<tr><td>' + esc(U('accuseRow', 'Accusation')) + '</td>' + (MANY ? accLine(myVoice()).replace('<td', '<td colspan="' + in4.length + '"') : both ? accLine('A').replace('<td', '<td colspan="2"') : accLine('A') + (solo ? '' : accLine('B'))) + '</tr>' : '') + '</tbody></table>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">' + esc(U('stay', 'Stay a while')) + '</button><button type="button" class="kp-btn' + (keep ? '' : ' is-primary') + '" data-a="lobby">Your stories</button>' + (keep ? '<button type="button" class="kp-btn is-primary" data-a="keep">Put it in the cabinet</button>' : '') + '</div>';
       var sh = openSheet({ title: 'The end', kicker: 'Epilogue', body: body, cls: 'is-wide' });
       body.addEventListener('click', function (ev) {
