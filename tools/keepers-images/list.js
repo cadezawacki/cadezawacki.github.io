@@ -10,7 +10,7 @@
 'use strict';
 var path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
-var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js'), sentences = require('./sentences.js');
+var E = require(D + 'keepers-engine.js'), PICS = require(D + 'keepers-pics.js'), sentences = require('./sentences.js'), LENT = require('./borrowed.js');
 
 var STORIES = [
   ['practice', 'cozy detective office on a rainy evening, mid-century; warm lamplight, green and cream',
@@ -38,7 +38,9 @@ var STORIES = [
   ['nutshell', 'a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows',
     'A model house on a table in a dark tower room at night, open along its front like a cupboard, with every tiny lamp lit: slate roofs, a square tower in the middle, a blue bedroom, a landing with a stained-glass window, a glass garden room, a red dining room, a black-and-white hall with a staircase and a tall clock, a green study, a yellow kitchen, a cellar with a coal bin and a cot. In front of it a big brass magnifying glass with a red handle is held over the tower, and in the glass is the little workshop, much larger: a window with stars, a lit model of the same house on a table, and a chalk outline on the floor. Beyond it, a window on a cold starry night.'],
   ['vanishing', 'a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes',
-    'A tall black conjuror’s cabinet with thin gold lines, alone on a bare stage in a cone of white limelight, its doors standing open on an empty warm-brown inside with one hair-thin bright line down the back of it; a cloth painted with huge orange marigolds behind, a silk top hat, a single marigold and a torn ticket on the boards in front, dark red curtains on both sides.']
+    'A tall black conjuror’s cabinet with thin gold lines, alone on a bare stage in a cone of white limelight, its doors standing open on an empty warm-brown inside with one hair-thin bright line down the back of it; a cloth painted with huge orange marigolds behind, a silk top hat, a single marigold and a torn ticket on the boards in front, dark red curtains on both sides.'],
+  ['knell', 'one New Year’s Eve in three places and three years: an English fen parish in hard frost, 1893; a lighthouse rock in the rain, 1936; a drowned village on a gray North Sea island under the stars, 1974; black water, lamplight and old green bronze',
+    'A bronze church bell hanging on a wet rope over still black water at night, green with age, a small curl missing from its lip, and under it rings spreading on the water as if it had just been struck. Far off behind it three lights: on the left a drowned church tower standing in the water with one lit belfry window, in the middle a huddle of low stone houses with a single candle in one window, on the right a white lighthouse with its beam going out. The three lights run together in the water under the bell.']
 ];
 
 // where the story's own description doesn't paint the thing well enough on its own
@@ -147,6 +149,42 @@ var SAY = {
   'vanishing/marguerite': 'A slight young woman of twenty-two with dark hair coming down out of its pins, a gray shawl pulled close over a spangled lilac stage costume, the stage paint wiped off one half of her face and not the other.',
   'vanishing/ignatius': 'A lean, stooped craftsman of sixty-one in a long canvas apron over a collarless shirt, cropped white hair, steel spectacles pushed up on his forehead, scarred knuckles, a stub of blue chalk behind his right ear.',
   'vanishing/plum': 'A small, round doorkeeper of seventy in a buttoned vest and a flat cap, white side whiskers, a pencil on a string round his neck, a large tabby cat asleep in his arms.',
+  'knell/garrow': 'A round, comfortable man of fifty-five with a kind, pink, indoor face, thin fair hair brushed flat and gray side whiskers, a good brown tweed coat over a mustard checked waistcoat, three rings on the hand he has laid on it, and a small folding brass steelyard (a hand scale with a hook) hanging from the waistcoat on a chain where another man would have a watch. He looks at you kindly, and works out what you would fetch by the pound. 1893.',
+  'knell/kit': 'A boy of fourteen with a long face, long arms and big hands, soaked to the waist, in his father’s black pilot coat with the cuffs turned back twice, a flat cap askew on wet dark hair, a fresh cut going straight up through his left eyebrow (on the right of the picture), his arms wrapped round himself and his breath smoking. Frightened, and ashamed of it. 1893. He is the same person as hale.png and krist.png, young: the same long face, the same ears that stick out, the cut where they have a scar.',
+  'knell/hale': 'A boatswain of fifty-seven, long in the face and long in the arms, clean-shaven, gone gray all at once a long time ago, in streaming yellow oilskins and a sou’wester that he never takes off, an old white scar going straight up through his left eyebrow (on the right of the picture). He looks past you, at something behind your shoulder. 1936. The boy of kit.png, forty-three years on: the same long face and the same ears.',
+  'knell/strake': 'A thin antiquary of forty-eight in two cardigans, one over the other, and a wound green scarf, wisps of hair round a bald crown, round glasses pushed up on his forehead and a smear of black wax beside them, his fingers black with it, a sheet of thin paper held to his chest with old raised letters rubbed on it white on black, too few to read. A whisperer, delighted and cold. 1936.',
+  'knell/loam': 'A very neat, small, straight-backed woman of fifty-five in a gray coat buttoned to the neck, dark hair going gray and cut as short as a boy’s, ink on one finger, a black cord round her neck that goes in under her collar. Bright, exact eyes that are counting something, and the beginning of a smile. 1936. She is the girl of the picture vigil/people/tansy.png, forty-three years on: give her the same eyes and the same chin.',
+  'knell/krist': 'A very old man of ninety-five, long in the arms, folded up on a plain kitchen chair: bald, with big ears that stick out and a face like a walnut, a white scar going up through his left eyebrow (on the right of the picture) into nothing, frost on the shoulders of a dark wool coat, his cap on his knee, candlelight on his face from below. He watches the flame, in case it does something. 1974. The same person as kit.png and hale.png.',
+  'knell/oldtansy': 'A tiny old woman of ninety-three, the size of a twelve-year-old, sitting up in bed in a man’s old brown jacket over her nightgown, white hair cut as short as a boy’s, a pencil behind one ear, ink on one finger, a thousand wrinkles, and two extremely bright eyes that have just caught you at something. 1974. The same person as loam.png and as the girl of vigil/people/tansy.png, grown very old.',
+  'knell/r_thirteen': 'An emblem, not a portrait: four village people of 1868 in a row, seen from behind from the waist up, men and women, one of them half grown, each with both hands on a bell rope that goes up out of the picture, black water shining round them and one lantern on a nail. No faces.',
+  'knell/r_kit': 'An emblem, not a portrait: the same man three times, shoulder behind shoulder, like three ages on one playing card: the wet boy of kit.png, the gray boatswain of hale.png in his sou’wester, the bald old man of krist.png, with the cut, the scar and the scar through the same left eyebrow.',
+  'knell/r_her': 'An emblem, not a portrait: a girl of twelve with chopped-off dark hair and a man’s jacket, seen from behind, sitting on a plank floor with her knees up, a thin bell rope looped round her wrist and going up into the dark over her head, a slate covered in tally marks beside her.',
+  'knell/r_bell': 'An emblem, not a portrait: a small green-bronze church bell alone in the dark, swung right over to one side in the middle of a stroke, with no rope on it, no frame, and nobody near it.',
+  'knell/r_us': 'An emblem, not a portrait: three small lit windows, one above the other, in one dark night, each a different one: a crooked casement under thatch, a narrow deep window in a white tower, a square window in a stone wall with turf above it; in each the black outline of somebody with one hand held up to the ear.',
+  'knell/chip': 'A curl of bronze the size of a silver dollar and a good deal thicker, like one heavy wood shaving, cut out of the lip of a bell: dull brown-green on the outside, bright gold along the fresh cut.',
+  'knell/weirbook': 'A thin penny exercise book with a soft gray-blue paper cover, dog-eared and a little damp, “THE WEIR” across it in big uneven pencil capitals with lines ruled under them by somebody who owns no ruler.',
+  'knell/can': 'A round tin can with a lid and a wire handle, pulled into a thick gray knitted stocking to keep the heat in, a wisp of steam at the lid.',
+  'knell/medal': 'A small round medal of cheap white metal on a snapped end of black cord: St. Christopher up to his knees in a river, leaning on a staff, with a child on his back.',
+  'knell/daybook': 'A fat little leather account book with a strap and a brass stud, lying open at its inside cover, where “MONEY TALKS” is stamped on the brown lining in gold, the leaves beside it swollen with use and covered in round, easy handwriting too small to read.',
+  'knell/shawl': 'A small shawl of soft gray wool, so fine that it could be pulled through a ring, folded into a square with a band of blue knitted pattern showing along the folded edge, too small and too folded over to make out.',
+  'knell/clapper': 'The clapper of a church bell: a foot and a half of dark oiled wrought iron, an eye at one end, and at the other a ball like a fist with one side worn flat and bright.',
+  'knell/blacklog': 'A rough log: a thick pocket notebook in black oilcloth covers, spotted with salt and lamp oil, a flat pencil on a string tied round it, open at a page of hurried pencil lines too small to read.',
+  'knell/rep94': 'Two sheets of foolscap pinned at the corner, covered in the quick brown-ink handwriting of a clerk, too small to read, browned along the folds by forty years in a tin box.',
+  'knell/drawing': 'A sheet of drawing linen folded twice and opened again: five sluice gates in a row, seen from the front, in neat blue ink, and under them a small ruled table too faint to read.',
+  'knell/chart': 'An old chart that has come apart along its folds: twelve stiff squares of linen-backed paper lying out of order, thin blue ruled squares on them, bits of a churchyard plan in brown ink, here and there the corner of a red pencil mark, no letters and no figures.',
+  'knell/shackle': 'A big iron shackle as thick as a thumb, with its pin in, black with grease, “10 CWT” stamped on the bow.',
+  'knell/knives': 'Three knives side by side: an old sheath knife with a cork stuck on its point, a small penknife with pencil dust on the blade, and a seaman’s folding clasp knife on a lanyard of tarred cord, tied in a round knot with one turn more on it than it needs.',
+  'knell/unionnote': 'A printed form, filled in with brown ink too small to read, that has been folded in four and unfolded so many times that it is really four soft little papers held together at the edges by a few threads.',
+  'knell/lump': 'A broken piece of an old bell, the size and the curve of the heel of a loaf: green on the outside, gold where a sleeve has rubbed it, one long edge smooth and rounded and three edges broken.',
+  'knell/skedpad': 'A gray message pad glued along the top, its page of printed boxes half filled with block capitals in soft pencil, too small to read, and a stub of pencil lying across it.',
+  'knell/photo': 'A cutting from a newspaper of 1951, gone as soft as cloth: one big gray photograph taken from an airplane, a drained lake bed with the low broken walls of a village on it and a church tower standing at the top, printed in coarse dots, and one corner of the paper worn right through.',
+  'knell/rep37': 'Two typed sheets of thin official paper under a printed heading, the type too small to read, with the brown rust mark of a paper clip at the top corner.',
+  'knell/boathook': 'A boat hook: nine feet of weathered ash pole with an iron point and beak on its end, lying slantwise so that all of it fits.',
+  'knell/darned': 'A square of gray knitting no bigger than a hand, darned so often with other grays that there is hardly any of the first wool left in it, frayed along one side.',
+  'knell/ledger': 'A thick ledger bound in green cloth, its corners rubbed, “1974” on its spine in white ink, a pencil lying in the fold.',
+  'knell/register': 'A small, thick church book that has been under the sea and dried out again: brown leather gone hard and wavy, the leaves swollen and rippled and all one brown, a white tide line of salt across the cover.',
+  'knell/nine': 'A flat wooden numeral off a hymn board, as long as a finger, black and shining from eighty years of pockets, with a small round peg hole through the middle of its round part, lying so that it reads as a 6.',
+  'knell/parcel': 'A flat, soft parcel in brown paper, tied with string in a neat cross, the knot with one turn more on it than it needs, a name on it in pencil too faint to read.'
 };
 
 // the two people you play in a story for two, and the partner a story plays for you: no npcs, but
@@ -235,11 +273,13 @@ STORIES.forEach(function (st) {
   lines.push('== ' + S.title + ' — ' + st[1]);
   lines.push(id + '/cover.png — ' + st[2]); n.covers++;
   Object.keys(S.npcs || {}).forEach(function (k) {
+    if (LENT.paid(id + '/people/' + k)) return;   // (painted already, in the story it is borrowed from)
     var p = S.npcs[k]; n.people++;
     lines.push(id + '/people/' + k + '.png — ' + p.name + (p.title ? ', ' + p.title : '') + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ': ' + (SAY[id + '/' + k] || person(looks(S, null, plain(p.desc)))));
   });
   Object.keys(PARTNERS[id] || {}).forEach(function (k) { n.people++; lines.push(id + '/people/' + k + '.png — ' + PARTNERS[id][k][0] + ': ' + PARTNERS[id][k][1]); });
   Object.keys(S.items || {}).forEach(function (k) {
+    if (LENT.paid(id + '/things/' + k)) return;
     var it = S.items[k]; n.things++;
     lines.push(id + '/things/' + k + '.png — ' + it.name + (AGAIN.indexOf(id + '/' + k) >= 0 ? ' (again)' : '') + ': ' + (SAY[id + '/' + k] || looks(S, it, plain(it.desc))));
   });

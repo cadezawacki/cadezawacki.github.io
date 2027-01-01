@@ -844,7 +844,7 @@
     },
     garrow: {
       name: 'Mr. Garrow', proper: true, title: 'dealer in old metals', art: 'kn_garrow', nouns: 'garrow, mr garrow, dealer, stout man, scrap dealer, metal dealer',
-      about: { age: 'forty-odd', role: 'dealer in old metals', where: 'Hask, 1893, until the bell’s paid for' },
+      about: { age: '55', role: 'dealer in old metals', where: 'Hask, 1893, until the bell’s paid for' },
       desc: 'A round, comfortable man of fifty-five, with a kind face, three rings, and a folding brass steelyard hanging from his waistcoat where another man would have a watch. He looks at you exactly as he looks at the fire irons. He isn’t rude about it. He’s only seeing what you’d fetch.',
       loc: [{ if: 'garrow_shut', room: null }, { room: 'a_inn' }],
       greet: [
@@ -1012,7 +1012,7 @@
     },
     strake: {
       name: 'Mr. Lionel Strake', proper: true, title: 'who writes about bells', art: 'kn_strake', nouns: 'strake, mr strake, lionel, antiquary, bell man, lionel strake',
-      about: { age: '61', role: 'antiquary, and author of “Some Tenor Bells”', where: 'Fennick Rock, 1936, on sufferance' },
+      about: { age: '48', role: 'antiquary, and author of “Some Tenor Bells”', where: 'Fennick Rock, 1936, on sufferance' },
       desc: 'Forty-eight, in two cardigans, with black wax all over his fingers and a smear of it where he’s pushed up his glasses. He talks in a whisper. He started it in a church somewhere, you suppose, and nobody told him that he could stop.',
       loc: [{ room: 'b_engine' }],
       greet: [

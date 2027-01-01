@@ -1,4 +1,5 @@
 # pictures the game drew itself, or that were made out of the paintings, or that don’t fit their story, and stand in for painted ones, with their size in bytes (cover.js writes the covers here, block.js reads it)
+knell/cover 12366
 meridian/scenes/ballroom-show 28318
 meridian/scenes/corridor-sherry 128478
 meridian/scenes/corridor-tray 130970
@@ -51,3 +52,8 @@ vanishing/scenes/stalls-up 118734
 vanishing/scenes/stalls_bar-late 50948
 vanishing/scenes/trap_room-open 104094
 vanishing/scenes/trap_room-set 106366
+knell/scenes/a_causeway 76876
+knell/scenes/b_gully 159908
+knell/scenes/c_village 112468
+knell/scenes/c_village-lit 119038
+knell/scenes/c_harbor-dry 108862

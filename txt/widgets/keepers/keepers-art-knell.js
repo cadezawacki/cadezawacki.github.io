@@ -606,4 +606,44 @@
   };
 
   Art.add('knell', { portraits: portraits, items: items });
+
+  // ================================================================ THE COVER
+  // the bell, hung from nothing, over black water: behind it a tower up to its belfry in a mere, four houses with one
+  // candle, and a light on a rock. In the water the three lights meet. (The lobby shows the middle of it, 80 to 280.)
+  var Scene = root.__KeepersScene;
+  if (!Scene || !Scene.add) return;
+  function n1(v) { return Math.round(v * 10) / 10; }
+  function pa(d, c, more) { return '<path d="' + d + '" fill="' + (c || 'none') + '"' + (more ? ' ' + more : '') + '/>'; }
+  function li(d, c, w, more) { return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + (w || 1) + '" stroke-linecap="round" stroke-linejoin="round"' + (more ? ' ' + more : '') + '/>'; }
+  function bx(x, y, w, h, c, more) { return '<rect x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '" fill="' + c + '"' + (more ? ' ' + more : '') + '/>'; }
+  function el(x, y, rx, ry, c, more) { return '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(rx) + '" ry="' + n1(ry) + '" fill="' + c + '"' + (more ? ' ' + more : '') + '/>'; }
+  function dice(seed) { var q = seed; return function () { q = (q * 16807) % 2147483647; return (q - 1) / 2147483646; }; }
+  function stars(seed, count) { var r = dice(seed), s = '', i; for (i = 0; i < count; i++) s += el(-120 + r() * 600, -30 + r() * 150, 0.35 + r() * 0.7, 0.35 + r() * 0.7, '#f4efdf', 'opacity="' + n1(0.3 + r() * 0.6) + '"'); return s; }
+  // a light, let down into the water: short strokes that widen and wander
+  function glint(x, c, seed, k) { var r = dice(seed), s = '', i; for (i = 0; i < 15; i++) { var y = 137 + i * 4.3, w = (2 + i * 0.75) * (0.6 + r() * 0.7) * (k || 1), q = x + (r() - 0.5) * (2 + i * 0.9) + (180 - x) * i * 0.021; s += li('M' + n1(q - w) + ' ' + n1(y) + 'H' + n1(q + w), c, 1.5, 'opacity="' + n1(0.95 - i * 0.05) + '"'); } return s; }
+  function halo(x, y, r, c) { return [1, 0.78, 0.58, 0.4, 0.25].map(function (k) { return el(x, y, r * k, r * k * 0.86, c, 'opacity=".075"'); }).join(''); }
+  function cover() {
+    var s = bx(-360, -200, 1080, 600, '#0c1229') + el(180, 128, 330, 96, '#1a2850', 'opacity=".55"') + el(180, 132, 250, 54, '#2f4470', 'opacity=".55"') + el(180, 134, 190, 26, '#5b6f95', 'opacity=".4"') + stars(23, 190);
+    // what the bell gives out, before anybody has touched it
+    s += [56, 77, 99, 122, 147].map(function (r, i) { return '<circle cx="180" cy="78" r="' + r + '" fill="none" stroke="#f3d9a0" stroke-width="' + (1.5 - i * 0.2) + '" opacity="' + n1(0.5 - i * 0.08) + '"' + (i % 2 ? ' stroke-dasharray="1 5" stroke-linecap="round"' : '') + '/>'; }).join('');
+    // the water, as far as it goes
+    s += bx(-360, 133, 1080, 300, '#070c1a') + bx(-360, 133, 1080, 7, '#1d2b4c', 'opacity=".8"') + li('M-360 133H720', '#7f93b8', 0.7, 'opacity=".6"');
+    // Hask: the tower, and a lantern in its belfry
+    s += halo(110, 101, 30, '#ffc46a') + pa('M98 134V92L110 77L122 92V134Z', '#10172b') + li('M98 92H122M110 77V71', '#2c3a5c', 1.2) + pa('M106 108V99Q106 95 110 95T114 99V108Z', '#ffcf7d') + li('M106 100.500H114M106 104H114', '#8a5a24', 0.9) + pa('M84 134L90 127H97V134ZM123 134V129L130 125L134 134Z', '#10172b');
+    // Skarth: four houses on the edge of things, and a candle in the last
+    s += pa('M138 134L142 130H224L232 134Z', '#0f172c') + [0, 1, 2, 3].map(function (i) { var x = 205 + i * 9.5, y = 124 + (i % 2); return pa('M' + x + ' 134V' + y + 'L' + (x + 3.8) + ' ' + (y - 4) + 'L' + (x + 7.6) + ' ' + y + 'V134Z', '#141d36'); }).join('') + halo(237.3, 128.5, 13, '#ffb07a') + bx(235.9, 127, 2.8, 3.4, '#ffc892');
+    // Fennick: the light on its rock, and the beam going round behind the bell
+    s += pa('M261 70L-360 -76V28Z', '#f6f1d6', 'opacity=".1"') + pa('M261 70L-360 -48V4Z', '#fff9df', 'opacity=".1"') + pa('M244 134Q250 124 258 123H270Q280 126 286 134Z', '#0f172c') + pa('M257 124L259 75H269L271 124Z', '#1b2746') + li('M258.300 92H269.700M257.700 108H270.300', '#3d4f78', 1.4) + bx(258.6, 66, 10.8, 9, '#fff3c0') + pa('M257 66L264 58L271 66Z', '#1b2746') + li('M256.500 75.500H271.500', '#3d4f78', 1.8) + halo(264, 70.5, 24, '#fff3c0');
+    // the rope, and the bell: a chip gone out of its lip, and a bigger piece
+    s += li('M180 -60V21', '#b79a68', 2.2) + li('M180 -60V21', '#6e5734', 0.8, 'stroke-dasharray="2 3"');
+    s += pa('M171 33Q169 21 180 20.500T189 33Z', '#8b5a2c') + pa('M176 31Q175.500 25 180 25T184 31Z', '#0c1229');
+    s += pa('M180 31C198 31 205 39 207 53C209.500 75 213 90 226 103L224.500 108.500H214L210.500 103.500L206 108.500H151L148.500 104.800L145 108.500H135.500L134 103C147 90 150.500 75 153 53C155 39 162 31 180 31Z', '#b97a3b');
+    s += pa('M180 31C198 31 205 39 207 53C209.500 75 213 90 226 103L224.500 108.500H214L210.500 103.500L206 108.500H190C199 90 200 62 180 31Z', '#7f4d25', 'opacity=".75"') + pa('M164 36C158 42 157 50 156 58C154.500 76 150 92 141 104H150C158 92 160 76 161.500 58C162 48 163.500 41 168 35Z', '#f1c987', 'opacity=".8"');
+    s += li('M154.300 50Q180 56 205.700 50M153.600 56Q180 62 206.400 56', '#5e3819', 1.2) + li('M143 95Q180 104 217 95M139.500 99.500Q180 109 220.500 99.500', '#5e3819', 1.1) + li('M161 54.800l1.500 3M167 55.800l1.300 3M173 56.300l1 3.200M180 56.600v3.200M187 56.300l-1 3.200M193 55.800l-1.300 3M199 54.800l-1.500 3', '#f1c987', 1) ;
+    s += el(180, 108.5, 27, 3.4, '#2b1a10') + li('M180 110V117', '#73808f', 2.6) + '<circle cx="180" cy="120" r="5.200" fill="#73808f"/>' + '<circle cx="178.400" cy="118.400" r="1.500" fill="#dfe7ee"/>';
+    // and all three lights, in one place
+    s += glint(110, '#ffcf7d', 5) + glint(264, '#f8f0c8', 9) + glint(237, '#ffb98a', 12, 0.7) + el(180, 139.5, 30, 2.6, '#c98d4a', 'opacity=".4"') + el(181, 146, 22, 2, '#c98d4a', 'opacity=".28"') + el(179, 152, 15, 1.6, '#c98d4a', 'opacity=".2"');
+    return s;
+  }
+  Scene.add('knell', { cover: { wall: '#0c1229', paper: 'none', floor: 'none', floorc: '#070c1a', y: 133, skirt: '#070c1a', night: 0.001, put: [['svg', 0, 0, 360, 200, { svg: cover() }]], ways: {}, stand: [[110, 176]] } });
 })(typeof window !== 'undefined' ? window : globalThis);

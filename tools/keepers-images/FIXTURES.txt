@@ -1,5 +1,5 @@
 THE KEEPERS OF FORGOTTEN THINGS — WHAT THE ROOMS HOLD
-497 images still to paint (practice 0, ambry 30, linden 93, aurelia 80, vigil 1, deadair 21, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 0); 1436 more listed below them are painted already
+659 images still to paint (practice 0, ambry 30, linden 93, aurelia 80, vigil 1, deadair 21, beacon 109, numbers 127, likeness 22, longquiet 14, meridian 0, nutshell 0, vanishing 0, knell 162); 1436 more listed below them are painted already
 
 Style for all of them: a hand-painted storybook illustration, ink line and soft watercolor or gouache, muted period colors, gentle light from one side; grounded and a little melancholy, never cartoonish or glossy. No words or lettering unless its line asks for them, no border, no signature.
 Every story keeps its own era and palette (under its heading).
@@ -2132,3 +2132,191 @@ vanishing/things/tube_prompt.png — speaking tube: A brass speaking tube coming
 vanishing/things/passage.png — the passage (place): The foot of an iron shutter across a low brick passage, with a dark gap under it and something small and white on the stones beyond.
 vanishing/things/seat_lift.png — the iron screw: An iron screw as thick as a leg, going up into a square hole in a ceiling, with a long-handled crank on it.
 vanishing/things/label.png — crate label: A paper carrier’s label with “HULL PARAGON. TO BE CALLED FOR. SUNDAY GOODS.” on it in heavy pencil, on a loop of green silk with a neat knot.
+
+== Ring for No One Living — one New Year’s Eve in three places and three years: an English fen parish in hard frost, 1893; a lighthouse rock in the rain, 1936; a drowned village on a gray North Sea island under the stars, 1974; black water, lamplight and old green bronze
+-- knell/scenes/a_room.png is the room of these, but doesn’t show them:
+knell/things/w_a_room_sampler.png — sampler: Dorcas’s sampler in its black frame, where it was last week: the alphabet in red, a house, a tree, and THOU GOD SEEST ME in green.
+knell/things/window_a.png — window (place): The fen, black, all the way to the edge. Somewhere out in it is the tower.
+knell/things/w_a_room_washstand.png — washstand: A pine washstand painted green, the green of a cabbage that has been kept too long. On it a basin, a jug with a crack through it, and the candle.
+knell/things/w_a_room_bed.png — bed: A narrow iron bed pushed in under the slope, so that you have to sit up carefully or hit your head, which you did twice last week and will do again. The bolster is stuffed with something that rustles.
+knell/things/w_a_room_painted_chest.png — painted chest: A pine chest at the foot of the bed, painted brown and grained to look like oak with a comb, by somebody who had never seen oak. It fools nobody, and has stopped trying.
+knell/things/tansybox.png — Tansy’s box: Tansy’s box, of card.
+-- knell/scenes/a_inn.png is the room of these, but doesn’t show them:
+knell/things/stool.png — stool: Tansy’s stool. She’s about somewhere.
+knell/things/crocks.png — salt crocks: Six stone crocks with wooden lids, and a jar. She doesn’t believe in it any more, she says. She’d only rather not find out.
+knell/things/clock_a.png — long clock: It was made in Wendmouth and has never got over leaving.
+knell/things/w_a_inn_peat_fire.png — peat fire: A peat fire on a wide stone hearth, red all through and hardly any flame, the kind that has not been let out since the flood and does not intend to be. It paints the whole room the color of the inside of a hand held up to a lamp.
+knell/things/w_a_inn_settles.png — settles: Two high-backed oak settles either side of the fire, black with age. The nearer one has had a child asleep on it since Christmas, and there is a folded sack at one end for a pillow, and a dent.
+knell/things/w_a_inn_casks.png — casks: Three casks on a stillage behind the counter, chalked BEST, MILD, and a word that has been rubbed out by a thumb. The middle one has a drip.
+knell/things/w_a_inn_jezebel.png — gray tabby (animal): Jezebel, Dorcas’s tabby, asleep on the warm stones at the end of the hearth with her paws folded under. She has seen the Court before.
+knell/things/w_a_inn_tally_slate.png — tally slate: A school slate hung on a nail behind the counter, covered in Dorcas’s signs: not names, because half her debtors can’t read them, but pictures. A fish. A hat. A pair of scissors.
+knell/things/w_a_inn_stair.png — stair (place): The steep back stair in the corner past the long clock, more ladder than staircase, going up to the rooms under the eaves. A line of salt across the foot of it, as there is across every sill in the house. It’s only habit, Dorcas says.
+-- knell/scenes/a_causeway.png is the room of these, but doesn’t show them:
+knell/things/cart.png — dealer’s cart: You have to walk out to it. GARROW. OLD METALS. FAIR PRICES, it says along the side. And, lying on the sacks, two sledgehammers. One’s dry. The other has silt on it. Nobody needs a sledgehammer to lift a bell.
+knell/things/milestone.png — milestone: WENDMOUTH XI. HASK ½. It’s the only thing in the parish that Mr. Garrow hasn’t made an offer for.
+knell/things/w_a_causeway_posts.png — tarred posts: Black tarred posts, one every twenty paces, going off along the edge of the causeway into the dark. Tonight every one of them has a cap of frost.
+knell/things/w_a_causeway_reeds.png — reeds (place): Dead reeds along both sides of the causeway, gray and taller than you, each one furred with frost. When the wind comes they all whisper the same thing at once; tonight there’s no wind, and they stand and listen.
+-- knell/scenes/a_weir.png is the room of these, but doesn’t show them:
+knell/things/wheels.png — five wheels: Five wheels.
+knell/things/weirboard.png — painted board: A painted board. The bottom half of it has been scrubbed out with sand, down to the wood. What’s left is in chalk, in big slow capitals: CHAINS UNCROSSED ST. STEPHENS DAY. EACH WHEEL ITS OWN GATE NOW. OLD NAMES TOOK DOWN BECAUSE THEY WAS LIES. T. LOAM.
+knell/things/shed.png — tarred shed: Nets, traps, a tin of lead sheet and nails, and a candle. On the doorpost, in pencil, going up, are the heights of somebody called Annis, and the last of them is a good while ago. There’s a new one, a little higher, dated Wednesday. It says T.
+knell/things/w_a_weir_eel.png — eel (animal): A yellow eel a foot long, gold on the belly and gray on the back, lying very still in your palm and thinking very hard. It has a face like a disappointed magistrate.
+knell/things/w_a_weir_glaive.png — eel glaive: An eel glaive on two nails over the shed door: a long ash pole with a flat iron head of five blades, like a comb for a giant, for stabbing down into the mud where the eels lie up in winter.
+knell/things/w_a_weir_doorpost.png — doorpost: The post of the shed door, tarred up to the height of a man and bare above that. On the bare wood, going up in pencil a hand’s width at a time, somebody has been measured.
+-- knell/scenes/a_reeds.png is the room of these, but doesn’t show them:
+knell/things/punt.png — punt: Kit’s father’s. Somebody has brought it in fast, in the dark, and found the post with it. In the bottom, in the ice, there’s some blood. It isn’t a great deal. It’s more than a nosebleed.
+knell/things/ice.png — cat ice (place): Gray, with white veins in it.
+knell/things/w_a_reeds_mooring_post.png — mooring post: A black oak post driven into the bank for tying up at, rubbed pale in a ring by forty years of painters. There is a knot round it now with a great many turns on it, done by somebody in a hurry who didn’t trust it.
+knell/things/w_a_reeds_withy.png — withy (place): A willow withy stuck upright in the mud at the edge of the channel, with a rag tied to the top: Tobit’s mark for where the channel runs deep. The rag was red, once.
+knell/things/w_a_reeds_bittern.png — bittern (animal): You don’t see it. Then it is a reed again.
+-- knell/scenes/a_mere.png is the room of these, but doesn’t show them:
+knell/things/w_a_mere_roof_ridge.png — ridge tiles: The ridge of a cottage roof, standing out of the mud like the spine of something asleep: a row of red ridge tiles furred with weed, and a gap where the chimney pot was.
+knell/things/w_a_mere_chimney.png — brick chimney (place): A short brick chimney standing up by itself out of the mud, with no house left to go with it. A heron has been using the top of it, and has left its opinion.
+knell/things/w_a_mere_gravestones.png — gravestones: Old gravestones standing up to their knees in silt, leaning every way, like men who have been drinking and are trying not to show it. The nearest has a cherub on it with its face worn off, and a skull underneath to be going on with.
+knell/things/w_a_mere_silt_hollow.png — hollow by the chimney (place): A hollow in the mud at the foot of the chimney where the water has scoured it out: the hearthstone of a kitchen, flat and black, with the iron bar still across it where the kettle hung.
+-- knell/scenes/a_nave.png is the room of these, but doesn’t show them:
+knell/things/treble.png — treble bell: Six hundredweight of bronze, mouth up in the silt, green as a pond, and full to the brim. There are two fresh bright dents near the lip, where somebody has had a try at it with a hammer, and stopped. Words go around the shoulder. I MOURN THE DEAD.
+knell/things/pewheap.png — heap of pews: Oak pews, black as boots, the way the flood left them. They’re leaning on the bell.
+knell/things/hymnboard.png — hymn board: The hymns for the second Sunday in Lent, 1868, still up on their pillar in black wooden figures, each on a peg, through a hole at the top: 128, 34, 67, 412. Thirty-four? Somebody has written the list in chalk underneath, for the organist.
+knell/things/silt.png — silt by the bell: A silt by the bell, of bronze.
+knell/things/eagle.png — brass eagle: The lectern, on its back, with its wings out, looking as if it had been about to say something about the roof.
+knell/things/w_a_nave_candle_stand.png — candle stand: A tall iron candle stand, bent double by the weight of the water and left kneeling in the silt, with the stubs of four candles still on its spikes. They were lit for evensong on a Sunday in 1868. Nobody has been back to put them out.
+knell/things/w_a_nave_nave_window.png — tall window (place): The tall window over the chancel, its glass gone and its stone tracery full of moon, so that it lies on the silt in pale pointed shapes like a window laid down on the floor to dry.
+knell/things/w_a_nave_gallery_rail.png — singers’ gallery: Over the west end, the front of the old singers’ gallery, where the band played for the hymns before anybody in Hask had heard of an organ.
+knell/things/w_a_nave_chancel_steps.png — chancel steps: Three steps going up to the chancel, with the silt lying on them in tidy ledges like snow on a stair. A brass rail along the top has gone as green as a pea.
+-- knell/scenes/a_tower.png is the room of these, but doesn’t show them:
+knell/things/smallrope.png — bell rope: The rope of the small bell. She’s put it around her wrist and tied it there, so that if she went to sleep it would still go.
+knell/things/countboard.png — painted board: THE COUNT OF ST. HASK. RING FOR NO ONE LIVING, says the last line.
+knell/things/jacket.png — wet jacket: A man’s jacket, wrung out and folded, on the ledge. Dorcas has got at her, in a week. It’s as stiff as a tray.
+knell/things/w_a_tower_louvers.png — louvers: The belfry windows, filled with wooden slats set slantwise to let the sound out and keep the rain from coming in. They are better at one than the other.
+knell/things/w_a_tower_bell_frame.png — bell frame: Up in the dark over your head, the bell frame: black oak beams pinned with oak pegs, holding up the two bells that the flood left. The great one hangs mouth down in the shadows, the size of a copper. It is not a night for that.
+knell/things/w_a_tower_jackdaws.png — jackdaws (animal): Jackdaws up in the bell frame, a dozen at least, sitting in a row along a beam with their shoulders up.
+knell/things/w_a_tower_ledge.png — window ledge: A deep stone ledge under the louvers, where somebody once set a jug for the ringers’ beer and where the jackdaws have been setting things ever since.
+knell/things/w_a_tower_stair_candle.png — candle stub: A stub of candle in a niche in the stair wall, burned down to a thumb, with a long tail of tallow hanging from the niche like an icicle. It lights four stairs and a patch of wall, and that is all it has ever promised.
+-- knell/scenes/b_kitchen.png is the room of these, but doesn’t show them:
+knell/things/calendar_b.png — Board’s calendar: The Board of Lights’ calendar for 1936, by the dresser. There’s one leaf left on it, and one day left on the leaf: Thursday. Somebody at the Board has had to paste a slip across the King, twice in the one year, and has given it up.
+knell/things/card29.png — first-aid card: A card on a nail over the range, printed by the Board in 1929: TREATMENT OF PERSONS TAKEN FROM THE SEA OR PERISHED WITH COLD. 1. Strip off all wet things, at once. 2. BRANDY, as soon as they can swallow. 3. 4. 5. Hot sweet tea. 6. They will wish to sleep.
+knell/things/paper_b.png — newspaper: The Saltby Gazette. Fat stock prices; a lost dog, found. There’s a dark ring in the middle, in the shape of a fist.
+knell/things/w_b_kitchen_black_range.png — black range: The black range, blacked every Saturday and not out since 1911, when a principal keeper let it out and was moved to a light with no range at all. Its brass rail is hung with a tea towel and a sock.
+knell/things/w_b_kitchen_windsor_chair.png — Windsor chair: The Windsor chair by the range, with a cushion worn to the shape of Mr. Tregar. Nobody else sits in it. Nobody has said so.
+knell/things/w_b_kitchen_slate.png — kitchen slate: A slate screwed to the wall by the yard door, for the watches and whatever else wants saying. Mr. Tregar writes on it in capitals, as if he were carving.
+knell/things/w_b_kitchen_soot.png — Soot (animal): Soot, the station cat, asleep on the fender in a shape like a loaf, with one eye open for the cocoa. He came out eleven years ago in a herring box and has run the station since.
+knell/things/w_b_kitchen_sink_window.png — sink window (place): A stone sink with a hand pump, and over it the kitchen window, small and deep in the granite, with the rain going at it in handfuls.
+knell/things/loamcase.png — Miss Loam’s case: A leather case, older than you are, as neat inside as a honeycomb. In the lid, under the strap, there’s one paper that’s been folded and unfolded until it’s gone soft.
+-- knell/scenes/b_engine.png is the room of these, but doesn’t show them:
+knell/things/tinbox.png — black tin box: A black japanned box, a foot long, with the Board’s white lettering on the lid: ONE BELL, EX ST. HASK. PAPERS. OPENS TO THE NUMBER OF THE FACULTY. Below that are four small brass wheels with figures on them.
+knell/things/rubbings.png — rubbings: Sheets of thin paper, rubbed all over with black wax, so that letters have come up white. He’s had to do it in the rain. I CALL THE LIV, says one. OURN THE DE, says another.
+knell/things/w_b_engine_fog_engines.png — two green engines: Two oil engines painted Board green, shoulder to shoulder, with brass oilers and flywheels as high as your chest. They drive the compressors for the fog signal, and they have had nothing to do since October but be polished.
+knell/things/w_b_engine_workbench.png — bench: A long oak bench under the window, scarred by forty years of keepers doing things to metal. Mr. Strake has covered it with his rubbings and is sitting at the end of it like a man at a banquet.
+knell/things/w_b_engine_vise.png — vise: A heavy iron vise on the end of the bench. In its jaws, forgotten, a wooden clothes peg.
+knell/things/w_b_engine_spares_chest.png — spares chest: A pine chest by the door, stenciled SPARES — FOG, with the lid propped on a spanner. Inside: washers, gaskets, a spare flywheel key, cotton waste, and the particular mess of a box that every keeper has meant to sort.
+knell/things/w_b_engine_magnifying_glass.png — magnifying glass: Mr. Strake’s magnifying glass, in a horn handle, with a thumbprint of black wax on the lens that he looks through quite happily.
+knell/things/w_b_engine_engine_window.png — window (place): A small deep window over the bench, black, with rain running down it in ropes.
+-- knell/scenes/b_yard.png is the room of these, but doesn’t show them:
+knell/things/w_b_yard_tank.png — rain tank: An iron tank on stone feet, where the roofs drain, holding the station’s drinking water and most of tonight’s sky. It’s brimming.
+knell/things/w_b_yard_coal_house.png — coal house: A low granite coal house against the yard wall with a door of tarred boards. Inside, coal for the winter in a black hill, and a shovel, and the things nobody wanted in the kitchen.
+knell/things/w_b_yard_fog_horn.png — fog trumpets: Two great iron trumpets on the seaward wall, pointing out into the dark with their mouths open, like a pair of lions with nothing to say. On a foggy night they bellow every half minute and the cups walk along the dresser.
+knell/things/w_b_yard_yard_wall.png — yard wall: The wall round the yard, chest high and as thick as a bed, with the sea going off white on the other side of it every few seconds and a taste of salt coming over the top.
+knell/things/w_b_yard_washing_line.png — washing line: A washing line from the coal house to the tower door, with one shirt still on it, forgotten this morning. It has been rained on since noon and blown straight out like a flag, and it will be the cleanest shirt on the rock.
+-- knell/scenes/b_stair.png is the room of these, but doesn’t show them:
+knell/things/lamphooks.png — row of hooks: Oilskins, dripping; and at the end, three of the station’s hand lamps, filled and trimmed.
+knell/things/w_b_stair_paraffin_tanks.png — paraffin tanks: Two iron tanks of paraffin on a wooden stage, painted red with the Board’s numbers on them, holding the winter’s oil for the light.
+knell/things/w_b_stair_brass_taps.png — brass taps: A brass tap on each tank, polished till it looks like gold and dripping very slowly into a drip tray, one drop in a minute. Over a year that is a great deal of paraffin, and the Board has opinions.
+knell/things/w_b_stair_weight_tube.png — weight tube: An iron tube going straight up the middle of the stair well, the way the clockwork’s weight comes down.
+-- knell/scenes/b_watch.png is the room of these, but doesn’t show them:
+knell/things/stationlog.png — station log: The fair log. He’s got as far as supper.
+knell/things/clockwork.png — clockwork: It lets two hundredweight of iron down a pipe, an inch at a time, and that turns four tons of glass. Every forty minutes somebody winds it back up, and it starts again.
+knell/things/line_b.png — message line: A rope on pulleys, that runs down from the gallery to the kitchen window, with a canvas bag on it. It’s for messages. It’s mostly for cocoa.
+knell/things/w_b_watch_green_lamp.png — green-shaded lamp: A brass lamp with a green glass shade over the log, making a green pool on the page and leaving the rest of the room to the light upstairs, which is busy.
+knell/things/w_b_watch_barometer.png — barometer: A brass aneroid barometer on the wall, its needle down in RAIN and trembling there, with the setting pointer Mr. Tregar moved at eight standing beside it like a witness.
+knell/things/w_b_watch_folding_cot.png — folding cot: A canvas cot folded down by the wall, with an army blanket squared off on it, for the keeper of the watch to not lie down on. Nobody has ever been caught lying on it, and the canvas has a dent the shape of a principal keeper.
+knell/things/w_b_watch_storm_windows.png — storm windows (place): Windows all the way round, in heavy brass frames, with the rain running up them as much as down. Every fifteen seconds the beam goes past outside and lights the water on the glass like a thousand small lamps.
+knell/things/w_b_watch_telescope.png — brass telescope: A long brass telescope on two brackets over the seaward window, with a leather cap on the big end against the salt.
+-- knell/scenes/b_landing.png is the room of these, but doesn’t show them:
+knell/things/tender.png — Board’s tender: She’ll take the bell off on the morning tide: six miles of this to Saltby, and then north, for the Skarth light. They’ve been asking the Board for a bell since 1881. The Board’s been considering it.
+knell/things/w_b_landing_hand_crane.png — hand crane: A cast-iron hand crane on the landing shelf, with a jib as long as a cart and a handle on each side, for swinging stores up from the boat. It has the Board’s name cast on its side and the year, 1853, as if it were proud of having come.
+knell/things/w_b_landing_green_steps.png — green steps: A flight of granite steps going down into white water, green with weed from the fourth step down, and the sea coming up over them and going back, every time as if it had forgotten something.
+knell/things/w_b_landing_lifebuoy.png — lifebuoy: A cork lifebuoy in red and white canvas on its bracket by the crane, with FENNICK ROCK L.H. painted round it and a line coiled on a hook below.
+knell/things/w_b_landing_tender_lines.png — tender’s lines: Two heavy lines going out from the rings to the tender, lifting out of the sea dripping as she rides back, and dropping into it again as she comes. Somebody has made them fast with knots that would hold a church.
+knell/things/w_b_landing_weed.png — weed (place): Bladder wrack on the lower steps, brown and slick and popping underfoot, and long ribbons of kelp wrapped round the crane’s foot where the last big sea left them.
+-- knell/scenes/b_boathouse.png is the room of these, but doesn’t show them:
+knell/things/shacklebox.png — box of shackles: Shackles, in grease, with their strength stamped on the bow in hundredweights. Mr. Hale had his pick of them for the strop.
+knell/things/packcase.png — packing case: An old packing case, full of blocks and twine, that goes everywhere the boatswain goes. The stencil on the side’s almost worn off: HALE & SON, CHANDLERS, WENDMOUTH. Mr. Hale says he’s no people. He has been asked. He says he never had any.
+knell/things/axe_b.png — ax: The boathouse ax, on its nail. It’s sharp. Mr. Tregar doesn’t hold with things that aren’t.
+knell/things/w_b_boathouse_slip_winch.png — hand winch: A hand winch at the head of the slip, with a drum as big as a barrel and a wire going down the slip to the boat, and two handles that take two men, or one keeper and an argument.
+knell/things/w_b_boathouse_coble.png — station boat: The station’s own boat, a clinker-built coble painted blue inside and white out, sitting on the slip in her cradle with her oars shipped, as if she were waiting to be asked.
+knell/things/w_b_boathouse_oars.png — oars: Four long oars laid across the beams overhead, with leather at the looms and the blades painted white, and the names of the keepers who mended them penciled on the shafts.
+knell/things/w_b_boathouse_gaff.png — gaff: A long ash pole with an iron hook and spike on the end, up with the oars, for fending off, and catching things, and reaching into places where a keeper’s arm would not be wise.
+-- knell/scenes/b_gully.png is the room of these, but doesn’t show them:
+knell/things/bell_b.png — bell: You lift a corner of the tarpaulin. I CALL THE LIVING, it says. There’s a small old bite out of the lip, and two small old dents beside it. Mr. Strake says that the bite’s the founder’s, for the assay. He can’t account for the dents.
+knell/things/strop.png — strop and shackle: A new rope strop, as thick as your wrist, over the hook of the crab; and below it, holding the bell, one shackle. It’s stamped 5 CWT. It’s a neat piece of work all the same. Mr. Hale has put a lanyard on the pin, so that it can’t work loose.
+knell/things/lamppost.png — iron post: Two iron posts, leaded into the rock. There’s a hook on the nearer one, that would take a lamp, if anybody had thought to bring one.
+knell/things/crabwinch.png — stores crab: The old stores crab: a winch on an iron bed, worked by air from the engine room, with a jib that swings out over the gully. It’s been here for fifty years and has had a good deal more oil than thanks.
+knell/things/w_b_gully_edge.png — edge: The edge of the gully, which you can only see every fifteen seconds.
+knell/things/w_b_gully_sea_pinks.png — sea pinks (place): Cushions of thrift in the cracks of the rock, brown and dead-looking now, with last summer’s flower heads gone to paper.
+-- knell/scenes/c_cottage.png is the room of these, but doesn’t show them:
+knell/things/chess.png — chessboard: Father Eskil’s about to beat you. It’s his move. It has been since Sunday.
+knell/things/almanac.png — tide almanac: A tide almanac, on a hook by the door, printed in very small type: 1974. DECEMBER. 31, Tuesday. High 16.48. LOW 23.02, 0.0. Somebody’s put a pencil ring around the last figure. There isn’t another nought in it.
+knell/things/manual.png — station manual: Volume six, SAFETY AND HEALTH, 1974. It’s the only one with a cracked spine. Under EXPOSURE, printed in a box: REMOVE WET CLOTHING. DRY INSULATION, SHARED WITH A SECOND PERSON. WARM THE TRUNK, NOT THE LIMBS. WARM SWEET DRINKS, IN SIPS, IF CONSCIOUS.
+knell/things/w_c_cottage_bunk.png — bunk: A pine bunk against the inside wall, the warm one, with a sleeping bag on it, two blankets on that, and your coat on those, because Skarth in December doesn’t believe in just the one of anything.
+knell/things/w_c_cottage_iron_stove.png — iron stove: A squat iron stove on four feet, burning peat with a low red grumble, its pipe going up through the roof with a collar of tin round it that ticks as it warms. It eats a creel of turf a day and asks for more.
+knell/things/w_c_cottage_radio_set.png — radio set: The set on the desk, gray steel, with its dials lit a soft orange and its needle resting in the hiss between two stations. Tonight there is nothing on it but the whole sky.
+knell/things/w_c_cottage_desk.png — desk: A pine desk under the window, with the set at one end, the chessboard at the other, and in between a ring from every mug of coffee ever drunk at it, overlapping, like a map of a great many small islands.
+knell/things/w_c_cottage_wall_clock.png — wall clock: A plain station clock on the wall over the desk, with a second hand that goes round in little jerks, as if it were thinking about every second separately. It is always right.
+-- knell/scenes/c_village.png is the room of these, but doesn’t show them:
+knell/things/fourthfront.png — fourth house: It’s been boarded up since the war, or before it. Halvard says that somebody from the Board of Lights was going to have it, once, when she retired. Some woman. She never came.
+knell/things/w_c_village_halvards_step.png — Halvard’s step: Halvard’s front step, worn into a dip in the middle by a hundred years of boots, with a folded sack on it for a cushion. It is the best place on Skarth for counting lights, and it has been taken.
+knell/things/w_c_village_peat_stack.png — peat stack: A peat stack built against the gable of Halvard’s house like a second wall, every turf laid herringbone so that the rain runs off. It is the winter, standing up.
+knell/things/w_c_village_herring_barrel.png — herring barrel: An old herring barrel by Halvard’s door, used for rainwater since the herring stopped coming.
+-- knell/scenes/c_halvard.png is the room of these, but doesn’t show them:
+knell/things/drawings.png — Tova’s drawings: As high as she can reach, in crayon: gulls, boats, the village with everybody in front of it. There’s one from today. It’s the chapel, with a candle in it; and above the candle, in yellow, there’s a person with no face.
+knell/things/tidetable.png — tide table: In Halvard’s pencil, underneath: LOWEST OF YEAR 31 DEC ABT 23.00. STAY HOME. And under that, in crayon: WHY.
+knell/things/netknot.png — heap of net: Halvard’s nets. Halvard’s knots are like everybody’s knots. Old Kristoffer’s have one more turn on them than they need.
+knell/things/w_c_halvard_peat_stove.png — peat stove: A black stove with a rail round it hung with socks, all of them Tova’s, all of them different colors, as though she had been issued one from each of several countries.
+knell/things/w_c_halvard_scrubbed_board.png — scrubbed table top: Halvard’s kitchen table, scrubbed white with sand, with a cloth laid for New Year on one end of it and a newspaper weighted with a flat iron on the other, because a fisherman’s table is for more than one thing.
+knell/things/w_c_halvard_souwester.png — sou’wester: A yellow sou’wester on the peg by the door, gone the color of old butter, with a rip in the brim stitched in red wool by somebody who has only just learned.
+knell/things/w_c_halvard_sea_chest.png — sea chest: A painted sea chest under the window with rope handles and HALVARD RASK on the lid in white, and underneath in smaller letters, older and half painted out, another man’s name and a port on the mainland.
+-- knell/scenes/c_light.png is the room of these, but doesn’t show them:
+knell/things/w_c_light_photographs.png — wedding portraits: Photographs along the mantel in frames: a big man laughing on the gallery of the light in a jersey; the same man, younger, in a suit, looking as if the suit had been his idea of a joke; a wedding party on the rocks in a wind; the light itself, new-pa
+knell/things/boardbox.png — Board’s tin box: Board’s tin box, of card.
+knell/things/cards_c.png — game of cards: They’ve been playing since eight.
+knell/things/w_c_light_rocking_chair.png — rocking chair: Dagny’s rocking chair by the range, with a cushion stuffed thin and a knitted blanket over the back. It rocks a little by itself when the stair door opens, as if somebody had just got up.
+knell/things/w_c_light_gramophone.png — gramophone: A wind-up gramophone in a walnut case, with a brass horn like a great flower. The lid is down. It is not a night for it, Dagny says, and then says nothing about what night it would be.
+knell/things/w_c_light_barometer.png — barometer: A banjo barometer in a mahogany case, its glass gone cloudy from tapping. Dagny says it only ever says CHANGE.
+knell/things/w_c_light_leifs_pipe.png — pipe in a saucer: A briar pipe on a saucer on the mantel, the bowl black, the stem bitten flat, with a pinch of tobacco in a twist beside it, as if somebody might want it. Nobody has smoked it since 1956.
+knell/things/w_c_light_window_book.png — window book: A school exercise book by Dagny’s elbow, ruled in columns, in which she writes down every lit window on Skarth, every night, at every winding. She says it’s for the light. It is not for the light.
+knell/things/sampler.png — sampler: A square of linen under glass, worked in blue wool, by somebody of ten, in 1874, with her tongue out. THE HOUSES OF SKARTH AND THEIR BORDERS. Every house had its own, to know their drowned by.
+knell/things/regbook.png — church register: A church register, of paper.
+-- knell/scenes/c_chapel.png is the room of these, but doesn’t show them:
+knell/things/candles.png — candle: A candle in a jam jar. He lights one every year, on this night. Everybody knows that. Nobody knows who it’s for. He’s saying it now, under his breath. He stops.
+knell/things/hookwall.png — font: The font. There’s ice on it as thick as a plate. The last baby that was done in here had it over with under somebody’s umbrella.
+knell/things/w_c_chapel_kitchen_chair.png — kitchen chair: A plain kitchen chair set square in front of the altar slab, carried up from the village. It has been carried up and down that path a good many times, by the look of the legs.
+knell/things/w_c_chapel_arched_window.png — arched window (place): A tall arched window in the east wall with no glass in it and never much stone, full to the top with stars. Somebody has set a shell on the sill, and the frost has furred it.
+knell/things/w_c_chapel_aisle_grass.png — grass (place): Grass down the middle where the floor was, frozen stiff, so that it crunches like sugar under your boot. Sheep have kept it short, and left their opinion of the church in small round heaps.
+knell/things/w_c_chapel_lichen.png — lichen (place): Yellow and gray lichen on the stones in coins and maps, some of them older than the chapel, which is saying something. It grows a finger’s width in a lifetime and doesn’t see what the hurry is.
+knell/things/w_c_chapel_doorway.png — doorway: The doorway in the west wall, with no door and a threshold worn into a dip by the feet of a parish that drowned. There are two holes in the stone where the hinges were.
+knell/things/w_c_chapel_gravestones.png — gravestones: A few old gravestones outside the walls, leaning toward the sea as if they were listening to it. The names have gone. Some of them have a little carved boat, where the name was.
+-- knell/scenes/c_harbor.png is the room of these, but doesn’t show them:
+knell/things/stone81.png — tall stone: A tall gray stone, on the shingle, with its face to the water. It’s carved: SKARTH. 3 JAN 1881. 81 SOULS. There were names once. The wind’s had those. Father Eskil knows twelve of them by heart, and is ashamed of it.
+knell/things/wreckboat.png — old boat: It’s been there since before anybody, and it has grass in it. Somebody small has put a cushion in it too.
+knell/things/w_c_harbor_harbor_hut.png — roofless hut: A little stone hut by the water with no roof and one window, that was the harbor master’s, when there was a harbor and a master. There is a fireplace inside it the size of a cupboard, with a crab shell in the grate.
+knell/things/w_c_harbor_harbor_wall.png — broken wall: The old harbor wall going out into the water and down into it, broken off in the middle like a sentence nobody finished.
+knell/things/w_c_harbor_gulls.png — gulls (animal): A raft of gulls asleep on the water far out, white in the starlight, heads under their wings, rising and falling together as if they were all breathing the one breath.
+-- knell/scenes/c_street.png is the room of these, but doesn’t show them:
+knell/things/bell_c.png — bell: It went down on the bar with the Board’s tender, on the third of January, 1937, on its way to a light that had been asking for one for fifty-six years. And the sea brought it up here to the door. It’s green and black, and weed hangs off it like hair.
+knell/things/doorstep.png — doorsteps: A dozen of them, worn in the middle. There’s a pattern cut in the edge of every one, and no two are the same.
+knell/things/w_c_street_well.png — well: A round stone well head in the middle of the street, full to the brim with sea, as if the sea had come to draw water and stayed. An iron bar goes across the top of it where the bucket hung.
+knell/things/w_c_street_cart.png — cart: A cart with no wheels, lying on its belly in the sand with its shafts up, black and soft and furred with weed, as if it had knelt down to let somebody climb in and was still waiting.
+knell/things/w_c_street_crabs.png — crabs (animal): Shore crabs in the hearths, green and small, backing into the corners where the fires were and holding up their claws at you like people arguing about a bill.
+knell/things/w_c_street_starfish.png — starfish (animal): A starfish lying across a doorstep, orange even in the starlight, one arm a little lifted, like somebody about to knock.
+knell/things/w_c_street_kettle.png — rusted kettle: An iron kettle in one of the hearths, rusted to lace, with its lid still on and a limpet on the lid, right where somebody hung it to boil on the last night.
+knell/things/w_c_street_gatepost.png — gatepost: A stone gatepost at the top of the street with an iron hinge pin still leaded into it, and no gate, and no wall, as if the gate had been the only thing there was worth keeping out.
+-- knell/scenes/c_house.png is the room of these, but doesn’t show them:
+knell/things/ledgerwall.png — wall of ledgers: They start low down, by the door, with a row of penny exercise books. 1893. Then it’s eels, for years. Then there’s the Board’s gray cloth; and then, from 1946, whatever the shop at Ostra had. She’s never missed a day. There’s a gap, where the green one goes.
+knell/things/sill_c.png — window sill: A blue jug, a candle, and a line of salt as straight as a ruled margin.
+knell/things/letterbox.png — box with letters: It was an orange box, once. Somebody has put hinges on it, and a brass lock that opens to letters instead of a key.
+knell/things/w_c_house_low_bed.png — low bed: A low bed pulled right up to the stove, with a patchwork quilt of every color that was ever going and a pile of pillows, and the oldest woman you have ever seen sitting up in them as if she were a clerk at a desk.
+knell/things/w_c_house_iron_stove.png — iron stove: A small iron stove roaring away with its door open, as hot as a baker’s, with a kettle on it and a rail round it where a pair of woolen stockings hang like two flags.
+knell/things/w_c_house_lamp.png — oil lamp: A brass oil lamp on the table with its wick turned up high, the way somebody turns a lamp up who has got tired of saving paraffin and means to see.
+knell/things/w_c_house_clock.png — clock: A little clock on the shelf over the stove, facing the bed, ticking fast, as clocks do near a stove.
+knell/things/w_c_house_rag_rug.png — rag rug: A rag rug by the bed, hooked out of strips of old coats and petticoats: blue, black, a great deal of gray, and one red that must have been somebody’s best.

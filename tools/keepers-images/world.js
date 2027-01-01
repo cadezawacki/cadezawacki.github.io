@@ -12,7 +12,7 @@
 'use strict';
 var path = require('path');
 var D = path.join(__dirname, '..', '..', 'txt', 'widgets', 'keepers') + path.sep;
-var E = require(D + 'keepers-engine.js'), sentences = require('./sentences.js');
+var E = require(D + 'keepers-engine.js'), sentences = require('./sentences.js'), LENT = require('./borrowed.js');
 
 // the same stories, in the same order and palettes, as IMAGES.txt
 var STORIES = [
@@ -28,7 +28,8 @@ var STORIES = [
   ['longquiet', 'an old sleeper ship between the stars, kept like a lighthouse, 2391; worn steel, brass and scrubbed wood, small green lamps, amber light, frost'],
   ['meridian', 'a grand hotel on a snowbound hill, its last night, New Year’s Eve 1929; burgundy, tarnished gilt and cream, lamplight inside and snow blue out'],
   ['nutshell', 'a tall, thrifty house over an old mill town, November 1947; larkspur blue, brown wood, oil lamps, and the gold light of very small windows'],
-  ['vanishing', 'a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes']
+  ['vanishing', 'a London variety theater on a wet Saturday night, November 1912; worn red plush and gilt, limelight and gaslight, brick and rain behind the scenes'],
+  ['knell', 'one New Year’s Eve in three places and three years: an English fen parish in hard frost, 1893; a lighthouse rock in the rain, 1936; a drowned village on a gray North Sea island under the stars, 1974; black water, lamplight and old green bronze']
 ];
 
 // the text a thing has before anything about the story's progress: 'text', or [ 'text' | { if, say } … ]
@@ -198,6 +199,7 @@ STORIES.forEach(function (st) {
   Object.keys(W._things).sort().forEach(function (k) {
     var th = W._things[k], o = th.o, cls = th.constructor.name;
     if (!/^w_/.test(k) || /^w__/.test(k)) return;
+    if (LENT.paid(id + '/' + (cls === 'Picture' ? 'pictures' : 'things') + '/' + k)) return;   // (painted already, in the story it is borrowed from)
     var d = plain(o.desc), say = SAY[id + '/' + k], what = say || (d ? looks(d) : cap(th.a) + (th.material.name ? ', of ' + th.material.name : '') + '.');
     if (say && (cls === 'Picture' || o.t === 'item')) SAID[id + '/' + k] = 1;
     if (cls === 'Picture') pictures.push(id + '/pictures/' + k + '.png — ' + o.name + ': ' + what);
