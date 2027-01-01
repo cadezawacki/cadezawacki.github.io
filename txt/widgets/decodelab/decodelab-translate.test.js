@@ -330,7 +330,7 @@ function FakeWorker(url, env) {
     TextDecoder: TextDecoder, TextEncoder: TextEncoder, WebAssembly: WebAssembly, URL: URL, Blob: Blob, Response: Response,
     crypto: require('crypto').webcrypto, caches: env.caches, fetch: env.fetch, Uint8Array: Uint8Array, Int8Array: Int8Array, ArrayBuffer: ArrayBuffer,
     importScripts: function () { throw new Error('importScripts not used'); },
-    location: new URL('https://cadezawacki.github.io/txt/widgets/decodelab/decodelab-translate-worker.js?v=1'),
+    location: new URL(env.at || 'https://cadezawacki.github.io/txt/widgets/decodelab/decodelab-translate-worker.js?v=1'),
   };
   ctx.self = ctx;
   ctx.postMessage = function (m) { setImmediate(function () { if (self.onmessage) self.onmessage({ data: m }); }); };
@@ -339,6 +339,51 @@ function FakeWorker(url, env) {
   this.postMessage = function (m) { setImmediate(function () { ctx.onmessage({ data: JSON.parse(JSON.stringify(m)) }); }); };
   this.terminate = function () { ctx.onmessage = function () {}; };
 }
+// ---- the app's GitLab address never loads anything from GitHub ------------------------------
+var GITLAB = 'https://someone-pages-1a2b3c.gitlab.io/txt/widgets/decodelab/decodelab-translate-worker.js?v=1';
+function translateAt(host) {   // the module as a page on that host gets it
+  var mod = { exports: {} }, src = fs.readFileSync(path.join(__dirname, 'decodelab-translate.js'), 'utf8');
+  new Function('module', 'exports', 'self', 'window', 'globalThis', src).call({ location: { hostname: host } }, mod, mod.exports, { location: { hostname: host } }, { location: { hostname: host } }, { location: { hostname: host } });
+  return mod.exports;
+}
+test('on GitLab: no address on GitHub among what would be fetched; on GitHub nothing changes', function () {
+  var G = translateAt('someone-pages-1a2b3c.gitlab.io'), H = translateAt('cadezawacki.github.io');
+  G.LANGS.forEach(function (L) {
+    Object.keys(L.files).forEach(function (k) { assert.strictEqual(L.files[k].m, ''); assert.ok(!/github/.test(L.files[k].u), L.files[k].u); });
+    assert.strictEqual(L.to.shut, true, L.code);
+  });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(H.LANGS)), JSON.parse(JSON.stringify(T.LANGS)));
+  assert.ok(H.LANGS.every(function (L) { return L.to.shut === false; }));
+});
+test('on GitLab: English -> X works with what is on the device, is not offered otherwise, and nothing asks GitHub', async function () {
+  var G = translateAt('someone-pages-1a2b3c.gitlab.io'), asked = [], env = { at: GITLAB, caches: new FakeCaches(), fetch: function (u) { asked.push(u); return Promise.reject(new Error('offline')); } };
+  global.caches = env.caches;
+  global.Worker = function (url) { return new FakeWorker(url, env); };
+  try {
+    var m = G.create({ workerUrl: 'x', core: core }), es = m.lang('es');
+    var s = await m.status('en', 'es');
+    assert.deepStrictEqual([s.engine, s.ready, s.needs], ['', false, undefined]);
+    assert.ok(/^English → Spanish can only be downloaded in the GitHub version/.test(s.why), s.why);
+    assert.strictEqual((await m.status('fr', 'es')).engine, '');            // through English: the second half is missing
+    assert.strictEqual((await m.status('es')).needs, 'download');           // into English goes on as before
+    await assert.rejects(m.download('en', null, 'es'), /GitHub version/);
+    await assert.rejects(m.download('es', null, 'en', ['en>es']), /GitHub version/);
+    assert.deepStrictEqual(asked, []);
+    await assert.rejects(m.download('es'));
+    assert.ok(asked.length && asked.every(function (u) { return !/github/.test(u); }), asked.join(' '));
+    // the worker itself refuses, whatever it is handed
+    asked.length = 0;
+    var w = new FakeWorker('x', env), back = await new Promise(function (ok) { w.onmessage = function (e) { if (e.data.type !== 'progress') ok(e.data); }; w.postMessage({ type: 'download', id: 1, files: [{ u: es.to.files.model.u, m: '', s: 5, h: 'x' }] }); });
+    assert.strictEqual(back.type, 'error');
+    assert.deepStrictEqual(asked, []);
+    // what was downloaded before stays usable
+    var c = await env.caches.open(G.CACHE), all = [G.ENGINE.glue, G.ENGINE.wasm].concat(Object.keys(es.to.files).map(function (k) { return es.to.files[k]; }));
+    for (var i = 0; i < all.length; i++) await c.put(all[i].u, new Response(new Uint8Array(4)));
+    var m2 = G.create({ workerUrl: 'x', core: core }), s2 = await m2.status('en', 'es');
+    assert.deepStrictEqual([s2.engine, s2.ready], ['bergamot', true]);
+    m.dispose(); m2.dispose();
+  } finally { delete global.caches; delete global.Worker; }
+});
 if (process.env.DECODELAB_E2E) {
   test('end-to-end: download + verify + translate with the Bergamot worker', async function () {
     this.timeout = 600000;

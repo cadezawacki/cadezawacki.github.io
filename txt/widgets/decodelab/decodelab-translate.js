@@ -48,6 +48,11 @@
     M: 'https://cadezawacki.github.io/txt-models-a/',
     T: 'https://cadezawacki.github.io/txt-models-b/',
   };
+  // The app's GitLab address never loads anything from GitHub (the other way
+  // round is fine). There X -> English comes straight from Hugging Face, and
+  // English -> X, which exists only in the copies on GitHub Pages, works with
+  // the models that are on the device already ("shut": not to be fetched here).
+  var ON_GITLAB = /(^|\.)gitlab\.io$/i.test((root && root.location && root.location.hostname) || '');
   var ENG = 'https://cdn.jsdelivr.net/npm/@browsermt/bergamot-translator@0.4.9/worker/';
   var ENGINE = {
     glue: { u: ENG + 'bergamot-translator-worker.js', s: 80474, h: '748b2418418a2ffc6e70721aeb10098d8e6fb589ea156b91f4ae8bc3490d8f7a' },
@@ -166,7 +171,7 @@
     var files = {}, size = 0;
     Object.keys(r[4]).forEach(function (k) {
       var f = r[4][k];
-      files[k] = { u: BASES[f[0]] + f[1], m: SELF[f[0]] ? SELF[f[0]] + f[1] : '', s: f[2], h: f[3] };
+      files[k] = { u: BASES[f[0]] + f[1], m: SELF[f[0]] && !ON_GITLAB ? SELF[f[0]] + f[1] : '', s: f[2], h: f[3] };
       size += f[2];
     });
     return { code: r[0], name: r[1], native: r[2], version: r[3], files: files, size: size, key: r[0] + '>en', to: null };
@@ -182,7 +187,7 @@
       files[k] = { u: TO_BASES[f[0]] + f[1], m: '', s: f[2], h: f[3] };
       size += f[2];
     });
-    L.to = { key: 'en>' + r[0], version: r[1], files: files, size: size, pre: !!r[3] };
+    L.to = { key: 'en>' + r[0], version: r[1], files: files, size: size, pre: !!r[3], shut: ON_GITLAB };
   });
   // The models a translation needs, in order: [X->en], [en->Y] or [X->en, en->Y]
   // (null: not possible on device).
@@ -482,6 +487,8 @@
         if (ca === 'available') return { engine: 'chrome', ready: true, label: 'On-device · Chrome' };
         if (berg && !engineMissing && !missing.length) return { engine: 'bergamot', ready: true, label: label, route: rt };
         if (ca === 'downloadable' || ca === 'downloading') return { engine: 'chrome', ready: false, needs: 'chrome-download', label: 'On-device · Chrome', size: 0 };
+        var shut = missing.filter(function (m) { return m.shut; })[0];
+        if (berg && shut) return { engine: '', ready: false, label: '', why: shutWhy(shut) };
         if (berg) {
           var size = engineMissing ? ENGINE_SIZE : 0;
           missing.forEach(function (m) { size += m.size; });
@@ -512,6 +519,7 @@
         return total;
       });
     }
+    function shutWhy(m) { return 'English → ' + langName(m.key.slice(3)) + ' can only be downloaded in the GitHub version of the app'; }
     // A self-hosted model that isn't up yet answers 404.
     function friendly(e, models) {
       if (!/HTTP 404/.test(e && e.message)) return e;
@@ -546,8 +554,12 @@
     function fetchModels(models, onProgress) {
       var list = [ENGINE.glue, ENGINE.wasm];
       models.forEach(function (m) { list = list.concat(filesOf(m)); });
-      return call({ type: 'download', files: list }, function (m) { if (onProgress && m.total) onProgress(m.loaded / m.total, m.stage); })
-        .then(function () { invalidate(); }, function (e) { invalidate(); throw friendly(e, models); });
+      return cached().then(function (set) {
+        var shut = models.filter(function (m) { return m.shut && !hasAll(set, filesOf(m)); })[0];
+        if (shut) throw new Error(shutWhy(shut));
+        return call({ type: 'download', files: list }, function (m) { if (onProgress && m.total) onProgress(m.loaded / m.total, m.stage); })
+          .then(function () { invalidate(); }, function (e) { invalidate(); throw friendly(e, models); });
+      });
     }
     // remove(code, which = 'from'): 'from' = X -> English, 'to' = English -> X, 'both'
     function remove(code, which) {
