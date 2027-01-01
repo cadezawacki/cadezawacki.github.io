@@ -81,7 +81,7 @@
 .kp-ban.is-gather b { margin-right: 4px; color: var(--kp-ink); }
 
 /* ---------------------------------------------------------------- who will you be? */
-.kp-pick { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
+.kp-pick { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 calc(24px + var(--kp-foot)); }
 .kp-pick-in { max-width: 600px; margin: 0 auto; background: var(--kp-surface); }
 .kp-pick .kp-story-pic { height: clamp(150px, 42vw, 240px); }
 .kp-pick-b { padding: 8px 16px 18px; }

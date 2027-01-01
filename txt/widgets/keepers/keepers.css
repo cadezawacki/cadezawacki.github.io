@@ -2,6 +2,8 @@
  * under .kp; colors are --kp-* tokens (keepers-mini.css reads them too). */
 
 html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
+/* (keepers.js, under: an iPhone that took its window for too low shows this below it) */
+html.kp-low, html.kp-low body { background: var(--kp-under); transition: none; }
 
 .kp {
   --kp-bg: #fafbfa; --kp-surface: #fff; --kp-surface-2: #f4f6f5; --kp-surface-3: #edf1ef;
@@ -22,8 +24,11 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
   --kp-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --kp-fs: 16.5px;
   --kp-clock: env(safe-area-inset-top, 0px);
+  /* what the phone's own line at the bottom needs; less where the window ends above it (--kp-low: by how much) */
+  --kp-low: 0px;
+  --kp-foot: max(min(env(safe-area-inset-bottom, 0px), 10px), calc(env(safe-area-inset-bottom, 0px) - var(--kp-low)));
   --kp-cA: #2a9d8f; --kp-cB: #e05d5d;
-  position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh; z-index: 7060;
+  position: fixed; inset: 0; z-index: 7060;   /* (the window, as the browser has it: what is taller is cut off) */
   display: flex; flex-direction: column; isolation: isolate;
   background: var(--kp-chrome); color: var(--kp-text);
   font-family: var(--kp-font); font-size: 14px; line-height: 1.45;
@@ -149,7 +154,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 @keyframes kp-blink { 50% { opacity: .35; } }
 
 /* ---------------------------------------------------------------- the invitation, and kept games (the lobby is in keepers-lobby.css) */
-.kp-invite { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 20px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+.kp-invite { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 20px 16px calc(28px + var(--kp-foot)); }
 .kp-invite > div { max-width: 640px; margin: 0 auto 18px; }
 .kp-invite p { margin: 0 0 10px; }
 .kp-invite-card { background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 10px; overflow: hidden; }
@@ -190,7 +195,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp.is-pane .kp-side { display: flex; flex: 1 1 auto; }
 .kp-nav {
   flex: 0 0 auto; display: flex; background: var(--kp-chrome); color: var(--kp-chrome-muted);
-  padding: 2px calc(4px + env(safe-area-inset-right, 0px)) calc(2px + env(safe-area-inset-bottom, 0px)) calc(4px + env(safe-area-inset-left, 0px));
+  padding: 2px calc(4px + env(safe-area-inset-right, 0px)) calc(2px + var(--kp-foot)) calc(4px + env(safe-area-inset-left, 0px));
 }
 .kp-nav:empty { display: none; }
 .kp-nav button, .kp-tabs button {
@@ -231,7 +236,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-kbd[hidden] { display: none; }
 .kp.has-kbd .kp-canvas { border-radius: 14px; }
 .kp.has-kbd .kp-nav { display: none; }
-.kp-kbd { touch-action: none; padding: 8px calc(3px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(3px + env(safe-area-inset-left, 0px)); }
+.kp-kbd { touch-action: none; padding: 8px calc(3px + env(safe-area-inset-right, 0px)) calc(6px + var(--kp-foot)) calc(3px + env(safe-area-inset-left, 0px)); }
 .kpk { max-width: 560px; margin: 0 auto; touch-action: none; }
 .kpk-layer { display: flex; flex-direction: column; gap: 7px; }
 .kpk-row { display: flex; gap: 5px; }
@@ -674,7 +679,7 @@ html.kp-open, html.kp-open body { overflow: hidden; overscroll-behavior: none; }
 .kp-sheet {
   width: 100%; max-height: 92%; display: flex; flex-direction: column; background: var(--kp-bg); color: var(--kp-text);
   border-radius: 14px 14px 0 0; box-shadow: var(--kp-shadow); transform: translateY(24px); opacity: 0; transition: transform .2s ease-out, opacity .18s;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--kp-foot);
 }
 .kp-sheet-wrap.is-in .kp-sheet { transform: none; opacity: 1; }
 .kp-sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 8px 8px 16px; border-bottom: 1px solid var(--kp-line); }

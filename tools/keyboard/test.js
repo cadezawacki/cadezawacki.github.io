@@ -138,7 +138,8 @@ async function tapFields(page, id, where, told, bad) {
       if (!el || document.activeElement !== el) { __keyboardDown(); await nap(400); return null; }
       const s = __seen(el), typing = __panel(el), was = window.__was, moved = __phone.moved;
       __keyboardDown();
-      await nap(620);
+      for (let i = 0; i < 100 && __phone.up; i++) await nap(20);   // (on a busy computer the keyboard itself takes longer to go)
+      await nap(500);
       return { s, typing, was, moved, after: el.isConnected && was ? __panel(el) : null, left: __phone.top };
     }, f.n).catch(() => null);
     if (!r) continue;
