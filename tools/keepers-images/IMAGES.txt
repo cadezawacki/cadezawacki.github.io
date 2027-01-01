@@ -508,8 +508,8 @@ quartet/things/ticket.png — return half: The return half of a small green card
 quartet/things/title_page.png — title page: The top sheet of a piece of written music that has been rolled up for years and won’t lie flat: heavy cream paper curling at both ends, ruled staves, and across the middle, in brown ink in a clear upright hand, “Quartet, on seven notes”.
 quartet/things/agreement.png — agreement: Half a sheet of thick club notepaper with a small printed crest, folded once, a few lines of easy, sloping handwriting too faint to read, and a signature with a flourish.
 quartet/things/deskkey.png — small brass key: A small brass key, worn bright, with a card tag on a loop of string that says “PROMPT DESK” in ink.
-quartet/things/glasses.png — opera glasses: Small opera glasses in black leather and brass, “MARIGOLD” stamped small in gold between the barrels.
-quartet/things/program.png — Mr. Hallett’s program: An old theater program of 1891, one folded sheet gone brown at the edges, the print too small to read, with little groups of penciled music notes all down the margin.
+quartet/things/glasses.png — opera glasses: Small opera glasses in black leather and brass, “MARIGOLD” stamped small in gold between the barrels and, smaller, under it, “STOLEN FROM THE”.
+quartet/things/program.png — Mr. Hallett’s program: An old theater program of 1891, one folded sheet gone brown at the edges, the print too small to read, and all down its margin a column of small, square pencil handwriting, too small to read as well.
 quartet/things/lightcard.png — card from the drawer: A gentleman’s white visiting card, a little bent, the engraved name on it scratched out with the point of a knife until the surface is rough.
 quartet/things/plan.png — rolled plan: A roll of tracing paper tied with a bit of string, a few smudged words in blue chalk on the outside.
 quartet/things/cagecard.png — florist’s card: A florist’s card with a gilt edge, a twist of rusty wire through its corner, one line of thin, careful ink too faint to read, and a crumb of dried orange petal stuck to it.

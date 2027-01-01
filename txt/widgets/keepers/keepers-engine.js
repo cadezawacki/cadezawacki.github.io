@@ -2727,7 +2727,7 @@
     var ev = { type: 'act', v: v, text: raw }, fixed = null;
     // nothing here by that name: a person you know of is somewhere else
     function notHere(w) {
-      var q = String(w).toLowerCase().replace(/^(the|a|an|my|your|old|young|mr|mrs|miss|ms|dr)\s+/, '').trim();
+      var q = String(w).toLowerCase().replace(/^(the|a|an|my|your|old|young|mr|mrs|miss|ms|dr)\.?\s+/, '').trim();
       // the bag on the screen is what you carry, not a bag you have
       if (/^(bag|backpack|rucksack|satchel|knapsack|haversack|kitbag|holdall|sack)$/.test(q)) return 'You have no ' + q + ' to put things in. Small things go in your pockets; anything bigger takes a hand, and you have two.';
       for (var nid in st.npcs) {
@@ -2799,7 +2799,11 @@
       if (full.join(' ') === ws.join(' ') || full.join('') === ws0.join('')) s = 100;
       else if (ws.every(function (w) { return nm.indexOf(w) >= 0; })) s = 40 + ws.length;
       // (of two offices: the one that is called just that, then the one you have been in, then the one next door)
-      if (S.lanes && s) s = (s < 90 && rm.short && words(rm.short).join(' ') === ws.join(' ') ? 90 : s) + (S.p[pl].seen[rid] ? 20 : next[rid] ? 15 : seenRm ? 10 : far[rid] ? 5 : s < 100 ? -s : 0);
+      if (S.lanes && s) {
+        if (s < 90 && rm.short && words(rm.short).join(' ') === ws.join(' ')) s = 90;
+        var near = S.p[pl].seen[rid] ? 20 : next[rid] ? 15 : seenRm ? 10 : far[rid] ? 5 : 0;
+        s = near || s >= 100 ? s + near : 0;
+      }
       else if (s && seenRm) s += 20;
       else if (s && next[rid]) s += 10;
       else if (s && s < 100) s = 0;   // an unseen place farther off only by its full name
