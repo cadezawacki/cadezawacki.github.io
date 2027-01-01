@@ -1823,6 +1823,8 @@
       case 'ask': marked(ctx, SCENE, function () { askAbout(ctx, o, ev.topic, ev.x); }); return;
       case 'show': marked(ctx, SCENE, function () { showTo(ctx, o, o2); }); return;
       case 'watch': {
+        // a place where somebody can be watched from (the box across the way)
+        if (S.lanes && o && o.t !== 'npc') { var wr = verbRules(e1, 'watch'); if (wr && runRules(ctx, wr)) return; }
         if (!o || o.t !== 'npc') { sys(ctx, 'Watch whom?'); ctx.ok = false; return; }
         P.watching = o.id;
         var wn = st.npcs[o.id];
@@ -1874,6 +1876,8 @@
       case 'give': {
         if (!o) { sys(ctx, 'Give what?'); ctx.ok = false; return; }
         if (o2 && o2.t === 'partner') { giveItem(ctx, o.id, mate(ctx, o2)); return; }
+        // not a thing that anybody carries about, but to be handed to somebody all the same (a violin on its chair)
+        if (S.lanes && o && o.t !== 'item' && o2 && o2.t === 'npc') { var gv = verbRules(e1, 'give'); if (gv && runRules(ctx, gv)) return; }
         if (o2 && o2.t === 'npc') { giveItem(ctx, o.id, o2.id); return; }
         sys(ctx, 'Give it to whom?'); ctx.ok = false; return;
       }
@@ -2210,7 +2214,7 @@
   var IN_HAND = { use: 1, combine: 1, unlock: 1, light: 1, wind: 1, write: 1, play: 1, wear: 1, ring: 1, set: 1, weigh: 1, measure: 1 };
   // verbs of attention, as likely meant for the place as for a pocket
   var ATTEND = { examine: 1, search: 1, smell: 1, feel: 1, listen: 1, taste: 1 };
-  function resolve(S, st, pl, phrase, ctx, prefer, withClues) {
+  function resolve(S, st, pl, phrase, ctx, prefer, withClues, who) {
     var ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
     while (ws0.length > 1 && PREPS.indexOf(ws0[0]) >= 0) ws0.shift();
     if (!ws0.length) return { none: true };
@@ -2251,6 +2255,11 @@
       // and where both merely answer to it, ask
       var also = named.length ? named : cands.filter(function (c) { return c.w === 1 && c.raw >= 100; });
       if (also.length) return { amb: [best[0]].concat(also), sc: bestScore };
+    }
+    // one of several players, called by what they play (the cello): the thing itself comes first, unless somebody is meant
+    if (S.lanes && best.length > 1) {
+      var bySeat = best.filter(function (c) { return c.t === 'partner' && !c.exact; });
+      if (bySeat.length && bySeat.length < best.length) { best = who ? bySeat : best.filter(function (c) { return bySeat.indexOf(c) < 0; }); if (best.length === 1) return { o: best[0], sc: bestScore }; }
     }
     if (best.length > 1) {
       // Prefer something carried, then items over scenery.
@@ -2548,19 +2557,19 @@
         for (var k = 0; k < pron.length; k++) if (pron[k] && inScope(ctx, pron[k], 'examine')) return { o: pron[k], sc: 100 };
         return { none: true, pron: p };
       }
-      var r = resolve(S, st, pl, p, ctx, prefer, withClues);
+      var r = resolve(S, st, pl, p, ctx, prefer, withClues, who);
       if (!r.none) return r;
       // "sheets" for a sheet, "matches" for a match
       var sing = p.replace(/(?:ies|([sxz]|[cs]h)es|([^s])s)$/, function (m, a, b) { return a ? a : b ? b : 'y'; });
       var tries = [sing, /[^s]s$/.test(p) ? p.slice(0, -1) : p].filter(function (x, i, a) { return x !== p && x.length > 2 && a.indexOf(x) === i; });
-      for (var ti = 0; ti < tries.length; ti++) { r = resolve(S, st, pl, tries[ti], ctx, prefer, withClues); if (!r.none) return r; }
+      for (var ti = 0; ti < tries.length; ti++) { r = resolve(S, st, pl, tries[ti], ctx, prefer, withClues, who); if (!r.none) return r; }
       var changed = false;
       if (who) {
         // somebody is meant: the names of those who are here, and not one that somebody elsewhere goes by
         var all = Object.keys(st.npcs || {}).map(function (n) { return words(st.npcs[n].name); }).reduce(function (a, b) { return a.concat(b); }, []), here = [];
         scope(S, st, pl, ctx, false).forEach(function (c) { if (c.t === 'npc' || c.t === 'partner') c.names.forEach(function (nm) { nm.forEach(function (x) { if (here.indexOf(x) < 0) here.push(x); }); }); });
         var ws1 = p.split(/\s+/).map(function (w) { var n = all.indexOf(w) >= 0 ? null : nearName(w, here); if (n) changed = true; return n || w; }).join(' ');
-        if (changed) { r = resolve(S, st, pl, ws1, ctx, prefer, withClues); if (!r.none && !r.amb) { r.fixed = ws1; return r; } changed = false; }
+        if (changed) { r = resolve(S, st, pl, ws1, ctx, prefer, withClues, who); if (!r.none && !r.amb) { r.fixed = ws1; return r; } changed = false; }
       }
       var ws2 = p.split(/\s+/).map(function (w) {
         if (w.length < 3 || ARTICLES[w] || PREPS.indexOf(w) >= 0 || (W && W.knows(w))) return w;
@@ -2569,7 +2578,7 @@
         if (n) { changed = true; return n; }
         return w;
       });
-      if (changed) { r = resolve(S, st, pl, ws2.join(' '), ctx, prefer, withClues); if (!r.none) { r.fixed = ws2.join(' '); return r; } }
+      if (changed) { r = resolve(S, st, pl, ws2.join(' '), ctx, prefer, withClues, who); if (!r.none) { r.fixed = ws2.join(' '); return r; } }
       if (wordOk && W) { var wd = W.wordHere(S, pl, p); if (wd) return { o: { t: 'word', id: wd }, sc: 1 }; }
       return { none: true };
     };
