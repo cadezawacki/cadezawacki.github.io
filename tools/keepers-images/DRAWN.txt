@@ -40,7 +40,6 @@ nutshell/scenes/workshop-class 135390
 nutshell/scenes/workshop-dark 32240
 nutshell/scenes/workshop-evening 120316
 nutshell/scenes/workshop-out 10594
-quartet/things/gastable 58702
 vanishing/scenes/circle-dark 22556
 vanishing/scenes/circle-lime 22710
 vanishing/scenes/circle-up 122088
