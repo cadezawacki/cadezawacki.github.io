@@ -4094,7 +4094,7 @@
       // the room's painted picture, as it looks now (night, a lamp in hand, the flood …), if there is one
       var I = Img(), sk = st.selRoom && I && I.scene ? I.scene(story.id, st.selRoom, function (c) { return game.cond(pl, c); }) : null;
       var who4 = md.who || [], has4 = function (id) { return who4.filter(function (w) { return w.room === id; }); };
-      var sig = JSON.stringify([md.me, MANY ? who4 : md.them, md.rooms.length, md.links.length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; }), pd, sk, prefs().room]);
+      var sig = JSON.stringify([md.me, MANY ? who4 : md.them, md.rooms.length, md.links.length, md.links.filter(function (l) { return l.shut; }).length, st.selRoom, md.rooms.map(function (r) { return r.npcs.length; }), pd, sk, prefs().room]);
       if (p._sig === sig) return;
       var first = !p._sig;
       p._sig = sig;
@@ -4117,6 +4117,8 @@
         if (b) {
           var pb = P(b.pos), vert = l.d === 'u' || l.d === 'd';
           svg += '<line class="kp-map-link' + (vert ? ' is-vert' : '') + '" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + pb[0].toFixed(1) + '" y2="' + pb[1].toFixed(1) + '"/>';
+          // a way that’s shut just now: a bar across it
+          if (l.shut) { var dx4 = pb[0] - pa[0], dy4 = pb[1] - pa[1], n4 = 15 / (Math.sqrt(dx4 * dx4 + dy4 * dy4) || 1), mx4 = (pa[0] + pb[0]) / 2, my4 = (pa[1] + pb[1]) / 2; svg += '<line class="kp-map-shut" x1="' + (mx4 - dy4 * n4).toFixed(1) + '" y1="' + (my4 + dx4 * n4).toFixed(1) + '" x2="' + (mx4 + dy4 * n4).toFixed(1) + '" y2="' + (my4 - dx4 * n4).toFixed(1) + '"/>'; }
         } else {
           var v = DV[l.d] || [0, 0];
           svg += '<line class="kp-map-link is-stub" x1="' + pa[0].toFixed(1) + '" y1="' + pa[1].toFixed(1) + '" x2="' + (pa[0] + v[0] * Ux * 0.5).toFixed(1) + '" y2="' + (pa[1] + v[1] * U * 0.5).toFixed(1) + '"/>';
@@ -5149,12 +5151,18 @@
       var opt = (story.choices && story.choices.options || []).filter(function (o) { return o.id === chosen(); })[0];
       // of several: a column for everybody
       var in4 = MANY ? LANES.filter(function (x) { return s.p[x].joined; }) : [];
+      // and what they said of it once, over the whole width, with the names only where they differ
+      var acc4 = function () {
+        var by = {}, all = [];
+        in4.forEach(function (x) { var c = accLine(s.p[x].co || x); if (!by[c]) { by[c] = []; all.push(c); } by[c].push(nameOf(x)); });
+        return all.map(function (c, i) { return '<tr><td>' + (i ? '' : esc(U('accuseRow', 'Accusation'))) + (all.length > 1 ? '<span class="kp-small kp-acc-by">' + esc(SE.names(by[c])) + '</span>' : '') + '</td>' + c.replace('<td', '<td colspan="' + in4.length + '"') + '</tr>'; }).join('');
+      };
       var body = h('div', 'kp-end' + (MANY ? ' is-many' : ''));
       body.innerHTML = '<div class="kp-end-hero">' + endFace(U('endPortrait', 'stranger'), 72) + '<div><b>' + esc(story.title) + '</b><span class="kp-muted">' + (MANY ? esc(SE.names(in4.map(nameOf))) : esc(nameOf('A')) + (solo ? '' : ' and ' + esc(nameOf('B')))) + (opt ? ' · ' + esc(opt.label) : '') + '</span></div></div>' +
         '<div class="kp-readouts' + (bag ? ' is-4' : '') + '"><div><span class="kp-micro">' + (one ? 'Played for' : 'Together for') + '</span><b>' + dur(stx.ms) + '</b></div><div><span class="kp-micro">Clues</span><b>' + Object.keys(s.clues).length + '<small>/' + nClues + '</small></b></div><div><span class="kp-micro">Puzzles</span><b>' + Object.keys(s.solved).length + '<small>/' + nPz + '</small></b></div>' + (bag ? '<div><span class="kp-micro">Buttons</span><b>' + bag.buttons(SET) + '</b></div>' : '') + '</div>' + (keep ? CB.offer(KIT, story.id) : '') +
         '<table class="kp-stats"><thead><tr><th></th>' + (MANY ? in4.map(function (x) { return '<th style="color:' + colorVar(x) + '">' + esc(nameOf(x)) + '</th>'; }).join('') : '<th style="color:' + colorVar('A') + '">' + esc(nameOf('A')) + '</th>' + (solo ? '' : '<th style="color:' + colorVar('B') + '">' + esc(nameOf('B')) + '</th>')) + '</tr></thead><tbody>' +
         rows.filter(function (r) { return !one || (r[0] !== 'chats' && r[0] !== 'pings'); }).map(function (r) { return '<tr><td>' + r[1] + '</td>' + (MANY ? in4.map(function (x) { return '<td>' + (stx[x][r[0]] || 0) + '</td>'; }).join('') : '<td>' + (stx.A[r[0]] || 0) + '</td>' + (solo ? '' : '<td>' + (stx.B[r[0]] || 0) + '</td>')) + '</tr>'; }).join('') +
-        (story.accuse ? '<tr><td>' + esc(U('accuseRow', 'Accusation')) + '</td>' + (MANY ? (one ? accLine(myVoice()).replace('<td', '<td colspan="' + in4.length + '"') : in4.map(function (x) { return accLine(s.p[x].co || x); }).join('')) : both ? accLine('A').replace('<td', '<td colspan="2"') : accLine('A') + (solo ? '' : accLine('B'))) + '</tr>' : '') + '</tbody></table>' +
+        (story.accuse && MANY && !one ? acc4() : story.accuse ? '<tr><td>' + esc(U('accuseRow', 'Accusation')) + '</td>' + (MANY ? accLine(myVoice()).replace('<td', '<td colspan="' + in4.length + '"') : both ? accLine('A').replace('<td', '<td colspan="2"') : accLine('A') + (solo ? '' : accLine('B'))) + '</tr>' : '') + '</tbody></table>' +
         '<div class="kp-row-btns"><button type="button" class="kp-btn" data-a="stay">' + esc(U('stay', 'Stay a while')) + '</button><button type="button" class="kp-btn' + (keep ? '' : ' is-primary') + '" data-a="lobby">Your stories</button>' + (keep ? '<button type="button" class="kp-btn is-primary" data-a="keep">Put it in the cabinet</button>' : '') + '</div>';
       var sh = openSheet({ title: 'The end', kicker: 'Epilogue', body: body, cls: 'is-wide' });
       body.addEventListener('click', function (ev) {

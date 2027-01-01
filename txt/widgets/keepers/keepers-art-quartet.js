@@ -695,6 +695,11 @@
         P('M9.6 24.2C9.6 21.4 12 19.8 16 19.8C20 19.8 22.4 21.4 22.4 24.2Z', { sw: 1.3 }) +
         P('M7.6 24.2H24.4V29.4H7.6Z') + thin('M10.6 26.8h1.6M13.8 26.8h1.6M16.8 26.8h1.6M19.8 26.8h1.6', 1);
     },
+    qt_beads: function () {
+      var s = P('M4.6 6.4H27.4', { sw: 2 }) + P('M4.6 4.6V8.2M27.4 4.6V8.2', { sw: 1.4 }), i, k, x;
+      for (i = 0; i < 6; i++) { x = 7.4 + i * 3.44; s += thin('M' + x.toFixed(1) + ' 7V' + (i === 2 || i === 3 ? 23 : 28), 0.7); for (k = 0; k < (i === 2 || i === 3 ? 5 : 6); k++) s += C(x.toFixed(1), (9.8 + k * 3.4 + (i % 2) * 1.2).toFixed(1), 1.25, (i + k) % 3 ? { sw: 0.9 } : { sw: 0.9, f: '#c9a44c' }); }
+      return s;
+    },
   };
 
   Art.add('quartet', { portraits: portraits, items: items });

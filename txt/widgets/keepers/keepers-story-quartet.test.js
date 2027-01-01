@@ -289,7 +289,7 @@ function step(s, x, id, fn, quiet) {
     var h = STORY.hints.filter(function (q) { return q.id === id; })[0]; ok(!!h, 'there is a hint ' + id);
     for (var i = 0; h && i < h.tiers.length; i++) { var m = hintOf(s, x); ok(m && m.key === 'h:' + id && !/undefined|NaN|\{/.test(m.text), x + ' should be told “' + id + '”, and is told ' + (m && m.key)); }
     hinted[id] = 1;
-    calm(s);
+    calm(s); onMap(s);
   }
   fn();
   var g = STORY.goals.filter(function (q) { return q.id === 'g_' + id; })[0];
@@ -297,6 +297,18 @@ function step(s, x, id, fn, quiet) {
 }
 // nobody has more than two things to do, and the page only ever shows the newest
 function calm(s) { ALL.forEach(function (x) { if (!s.g.state.p[x].joined || s.g.state.ended) return; var o = s.g.view(x).goals.filter(function (q) { return !q.done; }); most = Math.max(most, o.length); ok(o.length <= 2, x + ' has ' + o.length + ' errands at once: ' + o.map(function (q) { return q.id; }).join()); o.forEach(function (q) { ok(q.text && !/undefined|\{/.test(q.text), 'goal ' + q.id + ' can be read: ' + q.text); }); }); }
+// … and everybody finds their own room on their own map, and whoever is on the same side of the iron; the bar across
+// the way to the stage is there as long as the iron is down
+var maps = 0;
+function onMap(s) { ALL.forEach(function (x) {
+  var S = s.g.state; if (!S.p[x].joined) return;
+  var m = s.g.map(x), ids = m.rooms.map(function (r) { return r.id; }), ch = S.ch; maps++;
+  ok(ids.indexOf(m.me) >= 0, x + ' is on their own map, in ' + m.me + ' (chapter ' + ch + ')');
+  ok(!m.links.some(function (l) { return l.a === 'stage_door' && l.b === 'street'; }), 'and no way is drawn that nobody can go');
+  if (ch === 1 || ch === 2) ok(m.who.some(function (w) { return w.lane === { A: 'B', B: 'A', C: 'D', D: 'C' }[x]; }), x + ' sees on the map where the other one on this side is');
+  if (ch >= 3) ok(m.who.length === 3, x + ' sees all the others on the map');
+  var l = m.links.filter(function (q) { return q.a === 'stage' && q.b === 'stalls'; })[0]; if (l && l.known) ok(!!l.shut === !!S.flags.iron, 'the bar across the way to the stage (chapter ' + ch + ')');
+}); }
 function tiers(s, x, pid) {
   for (var i = 0; i < 3; i++) { s.ev(x, { type: 'hint', pid: pid }); var h = s.g.msgsFor(x).filter(function (m) { return m.k === 'hint'; }).pop(); ok(h && h.key === 'p:' + pid && h.tier === i + 1 && !/undefined|NaN|\{/.test(h.text), 'puzzle hint ' + pid + ' ' + (i + 1)); }
 }

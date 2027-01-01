@@ -46,7 +46,11 @@
 .kp-game.is-many:not(.is-wide):not(.is-side) .kp-seat { max-width: none; height: 36px; gap: 7px; padding: 0 6px; }
 .kp-game.is-many:not(.is-wide):not(.is-side).has-kbd .kp-seats { display: none; }
 .kp-game.is-many:not(.is-wide):not(.is-side) .kp-toasts { top: calc(86px + env(safe-area-inset-top, 0px)); }
-@media (max-width: 420px) { .kp-seats[style*="--n: 4"] .kp-disc { width: 24px; height: 24px; } .kp-seats[style*="--n: 4"] .kp-seat { gap: 6px; padding: 0 4px; } }
+@media (max-width: 460px) {   /* four of them: room for the name of a room */
+  .kp-game.is-many:not(.is-side) .kp-seats[style*="--n: 4"] .kp-disc { width: 24px; height: 24px; }
+  .kp-game.is-many:not(.is-side):not(.is-wide) .kp-seats[style*="--n: 4"] .kp-seat { gap: 5px; padding: 0 2px 0 4px; }
+  .kp-seats[style*="--n: 4"] .kp-seat-t span { font-size: 10px; letter-spacing: -.01em; }
+}
 /* on its side: the signs alone */
 .kp-game.is-many.is-side .kp-seat { height: 34px; padding: 0 5px; }
 .kp-game.is-many.is-side .kp-seat-t { display: none; }
@@ -118,5 +122,6 @@
 .kp-end.is-many .kp-stats { table-layout: fixed; }
 .kp-end.is-many .kp-stats th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kp-end.is-many .kp-stats th:first-child, .kp-end.is-many .kp-stats td:first-child { width: 31%; }
+.kp-acc-by { display: block; color: var(--kp-ink); }
 
 @media (prefers-reduced-motion: reduce) { .kp-seat-ok, .kp-acts-r.is-new, .kp-seat-tip, .is-turned-C .kp-body, .is-turned-D .kp-body { animation: none; } }
