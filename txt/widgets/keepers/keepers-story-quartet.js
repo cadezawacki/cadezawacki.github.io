@@ -552,7 +552,7 @@
       verbs: { read: [{ if: 'ch>=1', do: 'run:readcard' }, { say: 'There’s nothing on it yet but what you put there.' }], extinguish: 'You need them. And you’ve an idea that somebody would only light them again.', light: 'They’re lit.', blow: 'You need them.' }
     },
     lamp: {
-      room: 'stage', name: 'lamp on a stalk', nouns: 'lamp, gas lamp, lamp on a stalk, standing lamp, gas standard, t piece, light', desc: 'One bare gas jet, on an iron pipe as tall as a person, screwed into a tap in the floor. It’s what a theater leaves on for itself when everybody’s gone home. They say that it’s for the ghosts. Ignatius says that it’s for the man who comes in first and doesn’t want to fall in the pit.',
+      room: 'stage', name: 'lamp on a stalk', nouns: 'lamp, gas lamp, lamp on a stalk, standing lamp, gas standard, t piece, light', desc: 'One gas jet in a plain glass lantern, on an iron stalk a good deal taller than you are, screwed into a tap in the floor. It’s what a theater leaves on for itself when everybody’s gone home. They say that it’s for the ghosts. Ignatius says that it’s for the man who comes in first and doesn’t want to fall in the pit.',
       verbs: { extinguish: 'Then there’d be four people in the dark, with a hole in the floor somewhere. You’ve only just begun to suspect where.', turn: 'It comes up yellow, and it goes down blue. You leave it in the middle.' }
     },
     ironfront: {
@@ -2445,8 +2445,9 @@
 
   // the clocks that are painted with hands, at ten past ten: where their dials are, so that they show the time it is
   S.dials = { at: {
-    'scenes/office': { w: 960, h: 640, c: [96.8, 268.6], up: [0, -12.6], side: [10.5, 0], look: 'iron', marks: 'strokes', fat: 1.3, face: ['#f4b98a', '#dda271'] },
-    'scenes/box_office': { w: 960, h: 640, c: [735.6, 297.1], up: [2.6, -20], side: [19.2, 1.2], look: 'iron', marks: 'roman', fat: 1.2, face: ['#e5b988', '#c39a6c'] },
+    'scenes/office': { w: 960, h: 640, c: [95.6, 268.4], up: [0, -12.7], side: [10.8, 0], look: 'iron', fat: 1.3 },
+    'scenes/office-late': { w: 960, h: 640, c: [95.6, 268.4], up: [0, -12.7], side: [10.8, 0], look: 'iron', fat: 1.3 },
+    'scenes/box_office': { w: 960, h: 640, c: [736.3, 297.5], up: [1.9, -16.2], side: [15.7, 1.1], look: 'iron', fat: 1.2 },
     'things/w_box_office_time_clock': { w: 480, h: 480, c: [276.2, 106.8], up: [4.9, -64], side: [61.5, 5.8], look: 'iron', marks: 'roman', face: ['#ecd0a6', '#d8b48b'] }
   } };
 

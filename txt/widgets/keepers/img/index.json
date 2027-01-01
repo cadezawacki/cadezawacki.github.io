@@ -2004,6 +2004,7 @@
   "knell/things/medal": "knell/things/medal.webp?9e6278eef3",
   "knell/things/milestone": "vigil/things/w_causeway_milestone.webp?82c5d4d0d1",
   "knell/things/nine": "knell/things/nine.webp?8d61db3e4b",
+  "knell/things/nine-turned": "knell/things/nine-turned.webp?f23637899c",
   "knell/things/parcel": "knell/things/parcel.webp?724fd4d6ef",
   "knell/things/pewheap": "vigil/things/pews.webp?55656b1620",
   "knell/things/photo": "knell/things/photo.webp?fe907665b9",
@@ -4337,7 +4338,7 @@
   "quartet/scenes/pit": "quartet/scenes/pit.webp?33bda72b95",
   "quartet/scenes/prompt": "quartet/scenes/prompt.webp?476ad0bac6",
   "quartet/scenes/stage": "quartet/scenes/stage.webp?f8a774123f",
-  "quartet/scenes/stage-iron": "quartet/scenes/stage-iron.webp?879ec39b90",
+  "quartet/scenes/stage-iron": "quartet/scenes/stage-iron.webp?a4c04d2220",
   "quartet/scenes/stage-wet": "quartet/scenes/stage-wet.webp?88dad1b8c7",
   "quartet/scenes/stage_door": "quartet/scenes/stage_door.webp?c8cab40ba8",
   "quartet/scenes/stage_door-cat": "quartet/scenes/stage_door-cat.webp?e6da6ad032",
@@ -6947,6 +6948,7 @@
   "knell/things/medal": 43772,
   "knell/things/milestone": 53266,
   "knell/things/nine": 39600,
+  "knell/things/nine-turned": 39774,
   "knell/things/parcel": 31510,
   "knell/things/pewheap": 79152,
   "knell/things/photo": 47160,
@@ -9260,7 +9262,7 @@
   "quartet/scenes/pit": 85780,
   "quartet/scenes/prompt": 162408,
   "quartet/scenes/stage": 80938,
-  "quartet/scenes/stage-iron": 86758,
+  "quartet/scenes/stage-iron": 86960,
   "quartet/scenes/stage-wet": 86430,
   "quartet/scenes/stage_door": 127026,
   "quartet/scenes/stage_door-cat": 126916,
@@ -10253,6 +10255,7 @@
   "vanishing/things/sampler-done": "solved:sampler",
   "vanishing/things/passage-empty": "!iron_up ch<3|clue:glove",
   "vanishing/things/weight_bar-set": "bar_set",
+  "knell/things/nine-turned": "solved:one_man",
   "ambry/things/tower_lamp": "ch<2",
   "ambry/things/w_tower_base_match_stub": "ch>=2",
   "ambry/things/found_case": "!held:pell_key",
@@ -10366,6 +10369,9 @@
   "vanishing/things/weight_bar": "!bar_set",
   "vanishing/things/crate": "!solved:tank_lock",
   "vanishing/things/trunk": "!solved:trunk",
-  "vanishing/things/wig_block": "!clue:own_hat"
+  "vanishing/things/wig_block": "!clue:own_hat",
+  "knell/things/pewheap": "!solved:pews",
+  "quartet/things/promptdesk": "!held:lightcard",
+  "quartet/things/w_office_fire": "ch<4"
  }
 }
