@@ -69,6 +69,7 @@
     /*   words: [{ id, text, t: who|what|where|when|why|how|did, if }]   */
     /*   swap: [['x', 'y']] gaps whose words may change places           */
     /*   reuse: true — a word may fill more than one gap                 */
+    /*   cats: { what: ['Years of a life', 'how old?'] } — other headings */
     /* ---------------------------------------------------------------- */
     var CATS = { who: ['People', 'who?'], what: ['Things', 'what?'], where: ['Places', 'where?'], when: ['Times', 'when?'], why: ['Reasons', 'why?'], how: ['Ways', 'how?'], did: ['Deeds', 'did what?'] };
     function deduceBlanks(spec) {
@@ -88,6 +89,7 @@
     }
     function deduceAnswer(spec) { var f = {}; deduceBlanks(spec).forEach(function (b) { f[b] = arr(spec.blanks[b].a)[0]; }); return f; }
     Mini.add('deduce', function (ctx, spec) {
+      var cats = {}; [CATS, spec.cats || {}].forEach(function (from) { Object.keys(from).forEach(function (k) { cats[k] = from[k]; }); });
       var ids = deduceBlanks(spec), fill = {}, sel = ids[0], last = ids[0], word = {}, checked = '';   // last: the gap that a word was put in last
       var words = K.shuffled(arr(spec.words), K.rng(K.seedFor({ kind: 'deduce', seed: spec.seed != null ? spec.seed : spec.lines }, 'words')));
       words.forEach(function (w) { word[w.id] = w; });
@@ -102,7 +104,7 @@
       words.forEach(function (w) { if (cats.indexOf(w.t || 'what') < 0) cats.push(w.t || 'what'); });
       tray.innerHTML = cats.map(function (t) {
         var ws = words.filter(function (w) { return (w.t || 'what') === t; });
-        return '<div class="kpm-ded-cat" data-t="' + esc(t) + '"><div class="kpm-ml">' + esc((CATS[t] || [t])[0]) + '</div><div class="kpm-ded-chips">' +
+        return '<div class="kpm-ded-cat" data-t="' + esc(t) + '"><div class="kpm-ml">' + esc((cats[t] || [t])[0]) + '</div><div class="kpm-ded-chips">' +
           (ws.length ? ws.map(function (w) { return '<button type="button" class="kpm-ded-chip" data-w="' + esc(w.id) + '" data-t="' + esc(t) + '">' + esc(w.text) + '</button>'; }).join('') : '<span class="kpm-empty">Nothing yet.</span>') + '</div></div>';
       }).join('');
       var gaps = {}, chips = {};
@@ -114,10 +116,10 @@
         ids.forEach(function (b) {
           (gaps[b] || []).forEach(function (g) {
             var w = fill[b] && word[fill[b]];
-            g.textContent = w ? w.text : (CATS[typeOf(b)] || ['', '…'])[1];
+            g.textContent = w ? w.text : (cats[typeOf(b)] || ['', '…'])[1];
             g.classList.toggle('is-full', !!w); g.classList.toggle('is-on', sel === b && !ctx.solved);
             g.setAttribute('aria-pressed', sel === b ? 'true' : 'false');
-            g.setAttribute('aria-label', w ? w.text + ', tap to change' : 'A gap: ' + (CATS[typeOf(b)] || ['', 'what?'])[1]);
+            g.setAttribute('aria-label', w ? w.text + ', tap to change' : 'A gap: ' + (cats[typeOf(b)] || ['', 'what?'])[1]);
           });
         });
         Object.keys(chips).forEach(function (w) { chips[w].classList.toggle('is-used', used(w).length > 0); });

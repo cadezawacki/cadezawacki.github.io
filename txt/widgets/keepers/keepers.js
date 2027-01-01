@@ -1064,7 +1064,7 @@
       solved: function () { if (o.then) { notes.hidden = true; var box = h('div', 'kp-pz-then'); body.insertBefore(box, notes); o.then(box, function () { box.remove(); finish(); }, layer); } else finish(); },
       wrong: function () { layer.wrong(); },
       sfx: function (n) { sfx(n); }, haptic: function (ms) { vibrate(ms); },
-      note: function (n, d) { var a = audio(); if (a && unlocked) a.note(n, d); },
+      note: function (n, d, v) { var a = audio(); if (a && unlocked) a.note(n, d, v); },
       soundOn: function () { var a = audio(); return !!(a && unlocked && a.available && prefs().sfx > 0); }
     };
     var spec = {}; for (var k in o.spec) if (k !== 'title') spec[k] = o.spec[k];
@@ -4923,7 +4923,7 @@
           };
         },
         sfx: function (n) { sfx(n); },
-        note: function (n, d) { var a = audio(); if (a && unlocked) a.note(n, d); },
+        note: function (n, d, v) { var a = audio(); if (a && unlocked) a.note(n, d, v); },
         tune: function (notes2) { var a = audio(); return a && unlocked ? a.playTune(notes2, { voice: 'whistle' }) : null; },
         soundOn: function () { var a = audio(); return !!(a && unlocked && a.available && prefs().sfx > 0); },
         haptic: function (ms) { vibrate(ms); }
