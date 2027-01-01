@@ -1,7 +1,7 @@
 {
  "sw": 348,
  "version": "2027.01.01-5",
- "widgetBytes": 79512217,
+ "widgetBytes": 79512426,
  "files": {
   "./assets/cade-dialog.js": "35bcdc2b363e",
   "./assets/floorplan.jpeg": "b61e71f10515",
@@ -543,7 +543,7 @@
   "./txt/widgets/keepers/keepers-world-vigil.js": "200f8387d630",
   "./txt/widgets/keepers/keepers-world.js": "c3391ca6f1ec",
   "./txt/widgets/keepers/keepers.css": "5815746090e0",
-  "./txt/widgets/keepers/keepers.js": "fb28bb7ee3a1",
+  "./txt/widgets/keepers/keepers.js": "96a751d81f00",
   "./txt/widgets/keepers/sfx/airlock.mp3": "e07c47d7971d",
   "./txt/widgets/keepers/sfx/applause.mp3": "7eb4905ac6f1",
   "./txt/widgets/keepers/sfx/balance.mp3": "0e8a7d3bda10",
