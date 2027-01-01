@@ -1326,6 +1326,9 @@
           if (ev.bot) S.pf.B.bot = 1;
           if (S.lanes) { P.co = ev.co && S.p[ev.co] && ev.co !== me ? ev.co : null; be(ctx, me); }   // co: whoever plays this seat as well as their own
           if (st.onJoin) marked(ctx, SCENE, function () { runRules(ctx, st.onJoin); });
+          // with several players nobody is there yet when the story begins: each has its beginning on coming in (and,
+          // coming late, the beginning of the chapter that the others are in)
+          if (S.lanes) [0].concat(S.ch ? [S.ch] : []).forEach(function (n) { var c = (st.chapters || [])[n]; if (c && c.intro) marked(ctx, SCENE, function () { emit(ctx, me, c.intro); }); });
           describe(ctx, me, 'first');
           others(S, me).forEach(function (x) { msgTo(ctx, x, 'sys', fmt(ctx, seatOf(st, me).joins || '{me} has joined the story.'), { duo: 1 }); });
         } else {

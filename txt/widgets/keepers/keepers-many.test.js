@@ -235,4 +235,16 @@ ok(E.lint(Object.assign({}, WORDS, { triggers: [{ id: 'x', if: 'kept:nothing', s
   var g2 = new E.Game(WORDS, { debug: true }); g2.add([].concat(s.lanes.C, s.lanes.B, s.lanes.A));
   ok(g2.state.kept.word === 'creme' && g2.state.kept.line === s.g.state.kept.line && g2.msgsFor('B').length === s.g.msgsFor('B').length, 'and the moves alone bring it all back');
 })();
+// ---------------------------------------------------------------- everybody has a beginning
+(function () {
+  var S0 = JSON.parse(JSON.stringify(YEARS, function (k, v) { return typeof v === 'function' ? undefined : v; }));
+  S0.chapters = [{ title: 'Nine', intro: { A: 'The first beginning.', any: 'Another beginning, {me}.' } }, { title: 'Ten', intro: 'It is ten.' }];
+  S0.onJoin = { say: 'Before it all.' }; S0.items.coin.verbs = { clean: { do: 'ch:1', say: 'Time goes.' } };
+  var s = new K.Session(S0, t), said = function (x) { return s.g.msgsFor(x).filter(function (m) { return m.k === 'narr'; }).map(function (m) { return m.text; }); };
+  s.seat('A', 'B');
+  ok(said('A').slice(0, 2).join('|') === 'Before it all.|The first beginning.' && said('B').slice(0, 2).join('|') === 'Before it all.|Another beginning, Ben.', 'each has it on coming in: ' + said('B').slice(0, 2).join('|'));
+  ok(said('A').filter(function (x) { return x === 'The first beginning.'; }).length === 1, 'and once');
+  s.cmd('A', 'clean coin'); s.seat('C');
+  ok(said('C').slice(0, 3).join('|') === 'Before it all.|Another beginning, Cleo.|It is ten.', 'who comes late hears both: ' + said('C').slice(0, 3).join('|'));
+})();
 t.done('keepers-many');

@@ -4870,7 +4870,7 @@
         });
       }
       var list = p.querySelector('.kp-chat-list');
-      if (MANY) { p.querySelector('.kp-emotes').hidden = !friends().length; p.querySelector('.kp-emotes [data-a="here"]').hidden = !callable(); p.querySelector('.kp-chat-form').hidden = !talks(); p.querySelector('.kp-text-in').placeholder = 'Say something to ' + themName(); }
+      if (MANY) { p.querySelector('.kp-emotes').hidden = !friends().length || !talks(); p.querySelector('.kp-emotes [data-a="here"]').hidden = !callable(); p.querySelector('.kp-chat-form').hidden = !talks(); p.querySelector('.kp-text-in').placeholder = 'Say something to ' + themName(); }
       if (list._n === msgs.length) return;
       list._n = msgs.length;
       list.innerHTML = msgs.length ? msgs.map(function (m) {
@@ -5393,9 +5393,9 @@
   };
   Cade.registerWidget({
     name: NAME,
-    description: 'Mysteries to look around in and tap through, with puzzles, brain teasers and voices: most for one player, some for two by invite link, and small cases every evening',
+    description: 'Mysteries to look around in and tap through, with puzzles, brain teasers and voices: most for one player, some for two or three by invite link, and small cases every evening',
     icon: ICON,
-    tags: 'game,two player,2 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,occult,horror,keepers,brain teaser,riddle,logic,daily',
+    tags: 'game,two player,2 player,three player,3 player,one player,1 player,single player,solo,cpu,multiplayer,co-op,coop,together,mystery,detective,text adventure,interactive fiction,zork,story,puzzle,invite,occult,horror,keepers,brain teaser,riddle,logic,daily',
     open: open
   });
 })();

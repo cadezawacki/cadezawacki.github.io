@@ -445,7 +445,8 @@
       { if: 'ch>=4 solved:' + ring, say: 'You’ve rung. Once was right.' },
       { say: 'You tap it, softly. In two other years, somebody looks up.', them: 'In your hand, one small tap: that’s {me}, seeing if you’re there.' }
     ];
-    return { ring: hit, knock: hit, use: hit, hit: hit, play: hit, listen: hark, smell: 'Old pennies.', break: 'It has been through a flood, and it’s in more pieces than it ought to be already.', drop: [{ say: 'You find that you can’t open your hand. Not tonight.' }] };
+    var rough = { if: function (S, ctx) { return /^(break|smash|crush)\b/i.test(ctx.ev && ctx.ev.text || ''); }, say: 'It has been through a flood, and it’s in more pieces than it ought to be already.' };   // the game files “break” under “hit”
+    return { ring: hit, knock: hit, use: hit, hit: [rough].concat(hit), play: hit, listen: hark, smell: 'Old pennies.', drop: [{ say: 'You find that you can’t open your hand. Not tonight.' }] };
   }
   var KEEP_IT = [{ then: function (ctx) { var v = (ctx.ev && ctx.ev.v) || ''; ctx.to(ctx.me, v === 'drop' || v === 'put' ? 'Better not put that down. It’s that sort of night.' : 'Better hang on to that. Nothing goes across but what you say.'); } }];
 
@@ -657,7 +658,7 @@
         { if: 'open_parcel', say: 'Brown paper, and string with the right number of turns. What was in it is in your other hand.' },
         { do: 'run:open_parcel' }
       ],
-      verbs: { open: [{ do: 'run:open_parcel' }], use: [{ do: 'run:open_parcel' }], untie: [{ do: 'run:open_parcel' }] }
+      verbs: { open: [{ do: 'run:open_parcel' }], use: [{ do: 'run:open_parcel' }] }
     }
   };
 
@@ -2158,7 +2159,7 @@
     chooseNote: 'It goes by what most of you want.',
     chooseTie: 'You don’t agree. Talk it over, and one of you choose again.'
   };
-  S.onStart = { say: 'Three places. The same night of the year, and the same minute of it: a minute to nine.\nBetween the first of them and the last there are eighty-one years.' };
+  S.onJoin = { say: 'Three places. The same night of the year, and the same minute of it: a minute to nine.\nBetween the first of them and the last there are eighty-one years.' };
 
   // ================================================================ REGISTER
   Object.keys(S.items).forEach(function (id) { if (!S.items[id].at) S.items[id].at = 'offstage'; });

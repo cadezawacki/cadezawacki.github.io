@@ -323,6 +323,12 @@ function night(quiet, word, choice, stopAt) {
   if (quiet) s.seat(); else { s.seat(A, B); ok(!s.g.state.p.C.joined, 'one chair is still empty'); s.cmd(A, 'look'); s.cmd(B, 'look'); s.seat(C); }
   chIs(s, 0);
   ok(s.room(A) === 'a_room' && s.room(B) === 'b_kitchen' && s.room(C) === 'c_cottage', 'three places');
+  // each of them has its own beginning, before anything else, and nobody else's
+  ['A', 'B', 'C'].forEach(function (x) {
+    var m = s.g.msgsFor(x).filter(function (q) { return q.k === 'narr' || q.k === 'room'; }), open = STORY.chapters[0].intro;
+    ok(/^Three places\./.test(m[0].text) && m[1].text === open[x].split('\n@')[0] && m[2].k === 'room', x + ' begins at the beginning: ' + m.slice(0, 3).map(function (q) { return q.text.slice(0, 30); }).join(' / '));
+    ok(['A', 'B', 'C'].every(function (y) { return y === x || !m.some(function (q) { return q.text === open[y]; }); }), 'and with its own');
+  });
   // before the pieces have been rung nobody hears anybody, and nobody leaves the room
   no(A, 'd'); no(B, 'e'); no(C, 'se');
   if (!quiet) {

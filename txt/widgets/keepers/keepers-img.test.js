@@ -331,6 +331,22 @@ chain.then(function () {
     G.caches = { open: function () { return Promise.resolve(cache); } };
     return I2.status('ambry').then(function (st) { ok(st.mb === 0, 'sizes that aren’t numbers count for nothing'); });
   }).then(function () {
+    // two stories that show one picture, because the one is set in the other's rooms
+    var nave = 'https://h/X/img/vigil/scenes/nave.webp?dddddd01', anna = 'https://h/X/img/vigil/people/anna.webp?dddddd02', bell = 'https://h/X/img/knell/things/bell.webp?eeeeee01';
+    I._reset({ files: { 'vigil/scenes/nave': 'vigil/scenes/nave.webp?dddddd01', 'vigil/people/anna': 'vigil/people/anna.webp?dddddd02', 'knell/scenes/a_nave': 'vigil/scenes/nave.webp?dddddd01', 'knell/things/bell': 'knell/things/bell.webp?eeeeee01' },
+      bytes: { 'vigil/scenes/nave': 300000, 'vigil/people/anna': 100000, 'knell/scenes/a_nave': 300000, 'knell/things/bell': 100000 } }, 'X/');
+    box.clear(); G.fetch = function () { return Promise.resolve(Res('img')); };
+    return I2.get('knell').then(function (r) {
+      ok(r.total === 2 && r.have === 2 && box.has(nave) && box.has(bell) && !box.has(anna), 'a story fetches what it borrows as well: ' + JSON.stringify(r));
+      return I2.remove('knell');
+    }).then(function () {
+      ok(!box.has(nave) && !box.has(bell), 'taken off the device, it takes the borrowed picture along when nobody else needs it');
+      return I2.get('vigil').then(function () { return I2.get('knell'); }).then(function () { return I2.remove('knell'); });
+    }).then(function () {
+      ok(box.has(nave) && box.has(anna) && !box.has(bell), 'but leaves it to a story that is kept here itself');
+      return I2.status('vigil');
+    }).then(function (st) { ok(st.have === 2 && st.total === 2, 'which is still whole: ' + JSON.stringify(st)); return I2.remove('vigil'); }).then(function () { ok(!box.size, 'and nothing is left behind in the end'); });
+  }).then(function () {
     // a network that takes its time: the copy kept here is used meanwhile, the list from the network when it comes
     var late = null, newer = JSON.parse(JSON.stringify(list));
     newer.files['ambry/things/lamp'] = 'ambry/things/lamp.webp?aaaaaa04';
