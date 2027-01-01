@@ -1314,7 +1314,7 @@
           if (ev.what === 'look' && ev.target && ev.target.t === 'item' && S.items[ev.target.id] === me && S.p[x].joined) S.p[x].peek = ev.target.id;
           msgTo(ctx, x, 'ping', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
         });
-        msgTo(ctx, me, 'pingout', String(ev.what || 'here'), { by: me, target: ev.target || null, room: P.room });
+        msgTo(ctx, me, 'pingout', String(ev.what || 'here'), S.lanes ? { by: me, target: ev.target || null, room: P.room, whom: ev.to && S.p[ev.to] ? ev.to : null } : { by: me, target: ev.target || null, room: P.room });
         return;
       }
       case 'note': { S.notes.shared = S.notes.shared || {}; S.notes.shared[String(ev.pid || 'x')] = String(ev.text || '').slice(0, 2000); return; }
@@ -1341,7 +1341,7 @@
           S.accuse[me] = { who: ev.who, how: ev.how, why: ev.why };
           S.pf[me].accused = 1;
           if (S.solo) { sys(ctx, uiText(st, 'accuseSolo', 'Your accusation is written down.')); if (acc.reveal) runRules(ctx, acc.reveal); return; }
-          var still = S.lanes ? others(S, me).filter(function (x) { return !S.accuse[x]; }) : S.accuse[OTHER[me]] ? [] : [OTHER[me]];
+          var still = S.lanes ? voters(S).filter(function (x) { return !S.accuse[x]; }) : S.accuse[OTHER[me]] ? [] : [OTHER[me]];
           (S.lanes ? others(S, me) : [OTHER[me]]).forEach(function (x) { msgTo(ctx, x, 'sys', P.name + ' has made an accusation.', { duo: 1 }); });
           sys(ctx, 'Your accusation is written down. ' + (!still.length ? '' : S.lanes ? 'It needs ' + listText(still.map(function (x) { return S.p[x].name + '’s'; })) + ' too.' : uiText(st, 'accuseWait', 'It needs your partner’s too — they must make theirs.')), { duo: 1 });
           if (!still.length && acc.reveal) runRules(ctx, acc.reveal);
@@ -1368,9 +1368,11 @@
     }
     ctx.ok = false;
   }
+  // Whoever plays two parts has one voice: the seat that isn't played on the side (p.co) speaks for both.
+  function voters(S) { var v = here4(S).filter(function (x) { return !S.p[x].co; }); return v.length ? v : here4(S); }
   // Three or four choose: what most of them want, once everyone has said; a tie settles nothing, and anyone may change their mind.
   function chooseMany(ctx, ch, ending) {
-    var S = ctx.S, st = ctx.story, me = ctx.me, all = here4(S), left = all.filter(function (x) { return !S.choice[x]; }), votes = {}, best = 0, top = [];
+    var S = ctx.S, st = ctx.story, me = ctx.me, all = voters(S), left = all.filter(function (x) { return !S.choice[x]; }), votes = {}, best = 0, top = [];
     others(S, me).forEach(function (x) { msgTo(ctx, x, 'sys', S.p[me].name + ' ' + uiText(st, 'choseThey', 'has chosen') + ' “' + label(ch, S.choice[me]) + '”.', { duo: 1 }); });
     if (left.length) { sys(ctx, uiText(st, 'choseMe', 'You choose') + ' “' + label(ch, S.choice[me]) + '”. ' + 'Still to say: ' + listText(left.map(function (x) { return S.p[x].name; })) + '.', { duo: 1 }); return; }
     all.forEach(function (x) { var c = S.choice[x]; votes[c] = (votes[c] || 0) + 1; if (votes[c] > best) best = votes[c]; });
@@ -1669,7 +1671,7 @@
       S.items[id] = o;
       say(ctx, 'You hand ' + theName(it) + ' to ' + Q.name + '.');
       msgTo(ctx, o, 'act', P.name + ' hands you ' + theName(it) + '.', { item: id });
-      if (S.lanes) [me, o].forEach(function (x) { msgTo(ctx, x, 'fx', '', { sfx: 'pickup' }); msgTo(ctx, x, 'xfer', it.name, { by: me, to: o, item: id, how: 'hand' }); });
+      if (S.lanes) [me, o].forEach(function (x) { msgTo(ctx, x, 'fx', '', { sfx: 'pickup' }); msgTo(ctx, x, 'xfer', it.name, { by: me, whom: o, item: id, how: 'hand' }); });
       else {
         msgTo(ctx, 'both', 'fx', '', { sfx: 'pickup' });
         msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'hand' });
@@ -1702,7 +1704,7 @@
     say(ctx, st.sendText ? fmt(ctx, st.sendText).replace('{item}', theName(it)) : 'You let ' + theName(it) + ' go. It will find ' + Q.name + '.');
     msgTo(ctx, o, 'act', (st.recvText || '{item} turns up in your coat pocket — from {me}.').replace('{item}', cap(theName(it))).replace('{me}', S.p[me].name), { item: id });
     msgTo(ctx, o, 'fx', '', { sfx: 'whoosh' });
-    if (S.lanes) [me, o].forEach(function (x) { msgTo(ctx, x, 'xfer', it.name, { by: me, to: o, item: id, how: 'send' }); });
+    if (S.lanes) [me, o].forEach(function (x) { msgTo(ctx, x, 'xfer', it.name, { by: me, whom: o, item: id, how: 'send' }); });
     else msgTo(ctx, 'both', 'xfer', it.name, { by: me, item: id, how: 'send' });
   }
 

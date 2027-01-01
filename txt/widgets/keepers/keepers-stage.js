@@ -3,7 +3,7 @@
  *   var stage = window.__KeepersStage.mount(host, env);
  *   stage.render();            after any change: draws what is different
  *   stage.focus(id);           a thing in the bar under the picture, with what can be done with it
- *   stage.aim(verb, id);       'use' | 'combine' (a thing on something), 'on' (something on this), 'show' | 'give' (to a person, or to '@mate')
+ *   stage.aim(verb, id);       'use' | 'combine' (a thing on something), 'on' (something on this), 'show' | 'give' (to a person, or to '@mate'; of several, '@' and the lane)
  *   stage.did(ev);             a command went out: the bar lets go of a thing the command is not about
  *   stage.shown();             the picture is in sight (the compass and the log's own picture stand down)
  *   stage.destroy();
@@ -324,7 +324,7 @@
     }
     // in a drawn room the people stand in it
     function figures(v) {
-      var ids = v.npcs.filter(function (n) { return S.npcs[n] && Sc.person(env.set, n); }), withYou = v.partner.same && v.partner.joined && Sc.person(env.set, v.them) ? [v.them] : [];
+      var ids = v.npcs.filter(function (n) { return S.npcs[n] && Sc.person(env.set, n); }), withYou = !env.many && v.partner.same && v.partner.joined && Sc.person(env.set, v.them) ? [v.them] : [];   // (of three or four, the row at the top says who is here)
       var spots = Object.keys(st.hot || {}).map(function (k) { return st.hot[k]; });
       var at = Sc.place(st.scene, ids.concat(withYou), {
         was: st.stood && st.stood.room === v.room ? st.stood.at : null,
@@ -357,7 +357,7 @@
         html += '<div class="kp-sv-c is-who' + (on ? ' is-on' : '') + '"><button type="button" class="kp-sv-who" data-npc="' + esc(n) + '" aria-label="' + esc((on ? 'Talking with ' : 'Talk to ') + nm) + '" title="' + esc(nm) + '"><span class="kp-sv-face">' + env.face(n, on ? 78 : 46) + '</span>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(capital(nm)) + '</span></button>' +
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '">?</button>' : '') + '</div>';
       });
-      if (v.partner.joined && v.partner.same && !(drawn && (Sc.person(env.set, v.them) || !env.wide()))) {
+      if (!env.many && v.partner.joined && v.partner.same && !(drawn && (Sc.person(env.set, v.them) || !env.wide()))) {
         tiles.push('@mate');
         html += '<div class="kp-sv-c is-who is-mate"><button type="button" class="kp-sv-who" data-mate="1" aria-label="' + esc(v.partner.name) + ', your partner" title="' + esc(v.partner.name) + '"><span class="kp-sv-face">' + env.mateFace(46) + '</span><span class="kp-sv-n">' + esc(v.partner.name) + '</span></button></div>';
       }
@@ -556,7 +556,7 @@
         return { title: (m.verb === 'give' ? 'Give ' : 'Show ') + who, list: list, none: 'There is nothing in your bag.' };
       }
       if (m.mate) {
-        var mn = env.mateName(), near = !!(v.partner && v.partner.same), how = m.verb === 'show' ? 'Show ' : near ? 'Hand ' : 'Send ';
+        var mn = env.mateName(m.who), near = env.many ? (v.others || []).some(function (q) { return q.lane === m.who && q.same; }) : !!(v.partner && v.partner.same), how = m.verb === 'show' ? 'Show ' : near ? 'Hand ' : 'Send ';
         ofBag(function (nm) { return (m.verb === 'show' ? 'show ' : near ? 'give ' : 'send ') + nm + ' to ' + mn.toLowerCase(); });
         return { title: how + mn, list: list, none: 'There is nothing in your bag.' };
       }
@@ -606,7 +606,7 @@
 
     // ------------------------------------------------------------------ taps
     function focus(id) { st.focus = id; st.aim = null; st.sig.hots = st.sig.row = null; render(); }
-    function aim(verb, id) { st.aim = id === '@mate' ? { verb: verb, mate: 1 } : S.npcs[id] ? { verb: verb, npc: id } : { verb: verb, id: id }; render(); if (st.size === 'slim' && !off()) layout(); }
+    function aim(verb, id) { st.aim = id.charAt(0) === '@' ? { verb: verb, mate: 1, who: id === '@mate' ? null : id.slice(1) } : S.npcs[id] ? { verb: verb, npc: id } : { verb: verb, id: id }; render(); if (st.size === 'slim' && !off()) layout(); }
     // the bar lets go of what is in it; with nothing in it but what one leans in to, one steps back
     function clear() {
       var had = st.focus || st.aim, back = st.lean && !st.aim && (!st.focus || st.focus === st.lean);

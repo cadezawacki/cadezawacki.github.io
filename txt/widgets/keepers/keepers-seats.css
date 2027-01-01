@@ -1,0 +1,112 @@
+/* Stories for three or four (keepers-seats.js): who plays whom, the row of everybody, what the others are about.
+ * Tokens come from keepers.css; a seat's own color is --c. */
+
+/* ---------------------------------------------------------------- a seat's sign */
+.kp-disc { flex: 0 0 auto; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #f3efe4; color: #2b3b36; box-shadow: 0 0 0 1.5px var(--c, #7c8b85); }
+.kp-disc { background: color-mix(in srgb, var(--c) 20%, #fbf8f0); color: color-mix(in srgb, var(--c) 52%, #16211d); }
+.kp-disc svg { width: 66%; height: 66%; }
+.kp-disc b { font-size: 12px; font-weight: 700; line-height: 1; }
+.kp-disc.is-big { width: 52px; height: 52px; }
+.kp-disc.is-big b { font-size: 22px; }
+.kp-disc.is-toast { width: 34px; height: 34px; }
+.kp-dk-goal .kp-disc { width: 24px; height: 24px; }
+
+/* ---------------------------------------------------------------- the row of everybody, under the title */
+.kp-seats { position: relative; flex: 0 0 auto; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, auto)); gap: 2px; }
+.kp .kp-seat {
+  -webkit-appearance: none; appearance: none; position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 172px; height: 40px; padding: 0 12px 0 7px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--kp-chrome-muted); text-align: left; cursor: pointer; touch-action: manipulation; transition: background-color .14s, color .14s, opacity .14s, box-shadow .14s;
+}
+.kp .kp-seat:hover { background: rgba(255, 255, 255, .08); color: var(--kp-chrome-ink); }
+.kp .kp-seat:active { transform: translateY(1px); }
+.kp .kp-seat:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, .75); }
+.kp .kp-seat.is-on { background: rgba(255, 255, 255, .15); color: var(--kp-chrome-ink); }
+.kp-seat-d { position: relative; flex: 0 0 auto; display: block; }
+.kp-seat:not(.is-on):not(:hover) .kp-disc { opacity: .86; }
+.kp-seat.is-free .kp-disc { background: transparent; color: inherit; box-shadow: none; outline: 1.5px dashed currentColor; outline-offset: -1px; }
+.kp-seat.is-away .kp-disc { opacity: .5; }
+.kp-seat-ok { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 50%; background: #5db562; color: #fff; box-shadow: 0 0 0 1.5px var(--kp-chrome); animation: kp-seat-ok .18s cubic-bezier(.2, .8, .2, 1); }
+.kp-seat-ok svg { stroke-width: 3; }
+@keyframes kp-seat-ok { from { opacity: 0; transform: scale(.4); } }
+.kp-seat-t { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.kp-seat-t b { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp-seat-t span { font-size: 10.5px; color: var(--kp-chrome-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp-seat.is-here .kp-seat-t span { color: #9fdcc7; }
+.kp-seat .kp-badge { position: absolute; left: 17px; top: -1px; right: auto; }
+.kp-seat-tip { position: absolute; z-index: 5; right: 8px; top: calc(100% + 9px); padding: 7px 12px; border-radius: 9px; background: var(--kp-surface); color: var(--kp-ink); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: var(--kp-shadow); pointer-events: none; animation: kp-drop .25s ease-out; }
+.kp-seat-tip::before { content: ''; position: absolute; right: 26px; top: -5px; width: 10px; height: 10px; background: inherit; transform: rotate(45deg); }
+/* somebody a thing could go to, while one is being dragged */
+.kp.is-dragging .kp-seat.is-can { box-shadow: inset 0 0 0 1.5px var(--c); color: var(--kp-chrome-ink); }
+.kp.is-dragging .kp-seat.is-over { background: var(--c); color: #fff; }
+.kp.is-dragging .kp-seat.is-over .kp-seat-t span { color: #fff; }
+
+/* a phone held upright: a line of its own, in equal parts; gone while the keys are up */
+.kp-game.is-many:not(.is-wide):not(.is-side) .kp-top { flex-wrap: wrap; padding-bottom: 4px; }
+.kp-game.is-many:not(.is-wide):not(.is-side) .kp-seats { order: 9; flex: 1 0 100%; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.kp-game.is-many:not(.is-wide):not(.is-side) .kp-seat { max-width: none; height: 36px; gap: 7px; padding: 0 6px; }
+.kp-game.is-many:not(.is-wide):not(.is-side).has-kbd .kp-seats { display: none; }
+.kp-game.is-many:not(.is-wide):not(.is-side) .kp-toasts { top: calc(86px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 420px) { .kp-seats[style*="--n: 4"] .kp-disc { width: 24px; height: 24px; } .kp-seats[style*="--n: 4"] .kp-seat { gap: 6px; padding: 0 4px; } }
+/* on its side: the signs alone */
+.kp-game.is-many.is-side .kp-seat { height: 34px; padding: 0 5px; }
+.kp-game.is-many.is-side .kp-seat-t { display: none; }
+.kp-game.is-many.is-side .kp-toasts { top: calc(46px + env(safe-area-inset-top, 0px)); }
+
+.is-turned-C .kp-body, .is-turned-D .kp-body { --from: 26px; animation: kp-turned .26s cubic-bezier(.2, .8, .2, 1); }
+
+/* ---------------------------------------------------------------- what the others are about: one quiet line each */
+.kp-acts { display: grid; gap: 4px; }
+.kp-acts-r { display: grid; grid-template-columns: 3px minmax(0, 1fr); gap: 9px; font-size: .86em; line-height: 1.42; color: var(--kp-muted); }
+.kp-acts-r > i { border-radius: 2px; opacity: .75; }
+.kp-acts-r.is-new { animation: kp-acts-new .7s ease-out; }
+@keyframes kp-acts-new { from { color: var(--kp-ink); } }
+.kp-ban.is-free { gap: 6px 10px; }
+.kp-ban-b { display: flex; gap: 6px; margin-left: auto; }
+.kp-ban-b .kp-btn { margin: 0; }
+.kp-ban.is-gather { background: var(--kp-accent-tint); color: var(--kp-text); }
+.kp-ban.is-gather b { margin-right: 4px; color: var(--kp-ink); }
+
+/* ---------------------------------------------------------------- who will you be? */
+.kp-pick { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 calc(24px + env(safe-area-inset-bottom, 0px)); }
+.kp-pick-in { max-width: 600px; margin: 0 auto; background: var(--kp-surface); }
+.kp-pick .kp-story-pic { height: clamp(150px, 42vw, 240px); }
+.kp-pick-b { padding: 8px 16px 18px; }
+.kp-pick-blurb { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
+.kp-pick-seats, .kp-table { display: grid; gap: 8px; }
+.kp-pick-seats { margin: 0 0 16px; }
+.kp .kp-pick-s {
+  -webkit-appearance: none; appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 12px; border: 1px solid var(--kp-line-strong); border-radius: 10px;
+  background: var(--kp-surface); color: var(--kp-text); text-align: left; cursor: pointer; touch-action: manipulation; transition: background-color .14s, border-color .14s, box-shadow .14s;
+}
+.kp .kp-pick-s:hover { border-color: var(--c); background: var(--kp-accent-50); }
+.kp .kp-pick-s:active { transform: translateY(1px); }
+.kp .kp-pick-s:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--kp-surface), 0 0 0 4px var(--kp-accent-2); }
+.kp .kp-pick-s.is-on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); background: var(--kp-accent-50); }
+.kp .kp-pick-s.is-taken { background: var(--kp-surface-2); border-color: var(--kp-line); }
+.kp-pick-s.is-taken .kp-disc, .kp-pick-s.is-taken .kp-pick-t { opacity: .6; }
+.kp-pick-s .kp-disc { width: 40px; height: 40px; }
+.kp-pick-s .kp-disc b { font-size: 17px; }
+.kp-pick-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.kp-pick-t b { font-size: 15px; color: var(--kp-ink); }
+.kp-pick-t span { font-size: 13px; line-height: 1.35; color: var(--kp-muted); }
+.kp-pick-w { flex: 0 0 auto; max-width: 34%; display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; font-weight: 600; color: var(--kp-ink); overflow: hidden; text-overflow: ellipsis; }
+.kp-pick-w svg { color: var(--c); }
+.kp-pick-w small { font-size: 11.5px; font-weight: 400; color: var(--kp-muted); }
+.kp-pick .kp-btn.is-big + .kp-btn.is-big { margin-top: 8px; }
+.kp-table .kp-btn { margin-top: 4px; }
+@media (min-width: 700px) {
+  .kp-pick { padding-top: 24px; }
+  .kp-pick-in { border: 1px solid var(--kp-line); border-radius: 12px; overflow: hidden; }
+}
+@media (max-height: 460px) and (min-width: 560px) {
+  .kp-pick-in { max-width: 860px; }
+  .kp-pick .kp-story-pic { height: 96px; }
+  .kp-pick-seats { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------------------------------------------------------------- the end, with a column for each */
+.kp-end.is-many .kp-stats { table-layout: fixed; }
+.kp-end.is-many .kp-stats th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kp-end.is-many .kp-stats th:first-child, .kp-end.is-many .kp-stats td:first-child { width: 31%; }
+
+@media (prefers-reduced-motion: reduce) { .kp-seat-ok, .kp-acts-r.is-new, .kp-seat-tip, .is-turned-C .kp-body, .is-turned-D .kp-body { animation: none; } }

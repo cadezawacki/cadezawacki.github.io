@@ -2893,6 +2893,8 @@
         "widgets/keepers/keepers-scene.js",
         "widgets/keepers/keepers-stage.js",
         "widgets/keepers/keepers-stage.css",
+        "widgets/keepers/keepers-seats.js",
+        "widgets/keepers/keepers-seats.css",
         "widgets/keepers/keepers-spots.js",
         "widgets/keepers/keepers-purse.js",
         "widgets/keepers/keepers-paper.js",

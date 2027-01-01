@@ -10,11 +10,11 @@
   // ------------------------------------------------------------------ the pure parts
   // 'About 4–6 hours' → '4–6 h'
   function short(length) { return String(length || '').replace(/^About /, '').replace(/ hours?$/, ' h').replace(/ minutes?$/, ' min'); }
-  // who can play it: 'one', 'two' (with a friend), or both
-  function fits(x) { return [x.players === 1 || x.cpu ? 'one' : '', x.both || x.players !== 1 ? 'two' : ''].filter(Boolean).join(' '); }
-  // the shelf: new one-player stories, the other one-player ones, the ones for two, and the practice case last
+  // who can play it: 'one', 'two' (with a friend), or both; 'more' for three or four
+  function fits(x) { return x.players > 2 ? 'more' : [x.players === 1 || x.cpu ? 'one' : '', x.both || x.players !== 1 ? 'two' : ''].filter(Boolean).join(' '); }
+  // the shelf: a new one for three or four, new one-player stories, the other one-player ones, the ones for two, for more, and the practice case last
   function order(stories) {
-    var rank = function (x) { return x.id === 'practice' ? 9 : (x.players === 1 ? 0 : 2) + (x.isNew ? 0 : 1); };
+    var rank = function (x) { return x.id === 'practice' ? 9 : x.players > 2 ? (x.isNew ? -1 : 4) : (x.players === 1 ? 0 : 2) + (x.isNew ? 0 : 1); };
     return stories.map(function (x, i) { return [rank(x), i, x]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (a) { return a[2]; });
   }
   // what the big card is about: { game } the latest one that isn't finished, { practice } for somebody new,
@@ -24,7 +24,7 @@
     if (open.length) return { game: open[0] };
     if (!games.length && practice) return { practice: true };
     var played = {}; games.forEach(function (g) { played[g.s] = 1; });
-    var next = shelf.filter(function (x) { return !played[x.id] && x.id !== 'practice'; })[0] || shelf[0];
+    var next = shelf.filter(function (x) { return !played[x.id] && x.id !== 'practice' && !(x.players > 2); })[0] || shelf[0];
     return { story: next };
   }
 
@@ -63,6 +63,9 @@
     return '<circle r="' + r + '" fill="#33465a"/><path d="' + d + '" fill="#f4ecd2"/>';
   }
 
+  // what a game with friends still waits for, while nobody has joined
+  function waits(g) { return !g.seats ? 'Waiting for your partner' : g.seats.length ? 'Waiting for the others' : 'Choose your part'; }
+
   // ------------------------------------------------------------------ the lobby
   var UI = { filter: 'all', more: false };
   function render(K) {
@@ -74,7 +77,7 @@
     var info = K.storyInfo;
 
     // the big card
-    var card = head ? big(head.id || head.key, head.s, head.at || '', [head.ch ? 'Chapter ' + head.ch : head.s === 'practice' ? 'Practice' : 'Just begun', head.where].filter(Boolean).join(' · '), info(head.s) ? info(head.s).title : 'A newer story', [head.mate ? 'With ' + head.mate : !head.local && !head.mate ? 'Waiting for your partner' : '', head.last ? K.ago(head.last) : ''].filter(Boolean).join(' · '), 'game', 'Continue')
+    var card = head ? big(head.id || head.key, head.s, head.at || '', [head.ch ? 'Chapter ' + head.ch : head.s === 'practice' ? 'Practice' : 'Just begun', head.where].filter(Boolean).join(' · '), info(head.s) ? info(head.s).title : 'A newer story', [head.mate ? 'With ' + head.mate : !head.local ? waits(head) : '', head.last ? K.ago(head.last) : ''].filter(Boolean).join(' · '), 'game', 'Continue')
       : top.practice ? big('practice', 'practice', 'front', 'New here?', K.PRACTICE.title, short(K.PRACTICE.length), 'practice', 'Play')
         : big(top.story.id, top.story.id, '', top.story.kicker, top.story.title, short(top.story.length), 'story', 'Open');
     function big(key, sid, room, kicker, title, sub, act, say) {
@@ -106,7 +109,7 @@
     el.innerHTML = K.topBar('<span class="kp-brand-mark">' + K.brand(26) + '</span>', '<b>Mysteries</b>', jar(K, 'cabinet') + K.ib('settings', 'gear', 'Settings') + K.ib('close', 'close', 'Close')) +
       '<div class="kp-canvas"><div class="kp-lobby"><section class="kp-front">' + card + '<div class="kp-nooks">' + nooks + '</div></section>' +
       (rows ? '<section class="kp-list">' + rows + '</section>' : '') +
-      '<section class="kp-shelf"><div class="kp-shelf-h"><h2>Stories</h2><div class="kp-seg" role="group" aria-label="Which stories">' + [['all', 'All'], ['one', 'For one'], ['two', 'For two']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (UI.filter === f[0]) + '" class="' + (UI.filter === f[0] ? 'is-on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
+      '<section class="kp-shelf"><div class="kp-shelf-h"><h2>Stories</h2><div class="kp-seg" role="group" aria-label="Which stories">' + [['all', 'All'], ['one', 'For one'], ['two', 'For two'], ['more', 'For 3–4']].map(function (f) { return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (UI.filter === f[0]) + '" class="' + (UI.filter === f[0] ? 'is-on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="kp-covers" data-show="' + UI.filter + '">' + covers + '</div></section>' +
       '<section class="kp-join">' + (K.offCan() ? '<button type="button" class="kp-btn is-quiet" data-a="downloads">' + icon('down', 15) + ' Download stories</button>' : '') + '<button type="button" class="kp-btn is-quiet" data-a="join-open">' + icon('link', 15) + ' Open an invite link</button><div class="kp-inline" hidden><input class="kp-text-in" data-a="paste" placeholder="Paste the link" aria-label="Invite link" inputmode="url" autocomplete="off"><button type="button" class="kp-btn is-primary" data-a="join">Open</button></div></section>' +
       '</div></div>';
@@ -155,20 +158,20 @@
   // a game you have kept, as a row; title: false where the story's name is already above it
   function row(K, g, title) {
     var info = K.storyInfo(g.s), esc = K.esc, name = title === false ? '' : info ? info.title : 'A newer story';
-    var sub = g.gone ? 'Ended by the host' : g.ended ? 'Finished' + (g.mate ? ' with ' + g.mate : '') : !g.local && g.role === 'A' && !g.mate ? 'Waiting for your partner to join' : [g.mate ? 'With ' + g.mate : '', g.ch ? 'Chapter ' + g.ch : g.local ? 'Just begun' : '', g.where].filter(Boolean).join(' · ');
+    var sub = g.gone ? 'Ended by the host' : g.ended ? 'Finished' + (g.mate ? ' with ' + g.mate : '') : !g.local && !g.mate && (g.seats || g.role === 'A') ? waits(g) + (g.seats && !g.seats.length ? '' : ' to join') : [g.mate ? 'With ' + g.mate : '', g.ch ? 'Chapter ' + g.ch : g.local ? 'Just begun' : '', g.where].filter(Boolean).join(' · ');
     var when = g.last ? K.ago(g.last) : '';
     return '<div class="kp-game-row' + (g.gone ? ' is-gone' : '') + (g.local ? ' is-local' : '') + '"' + (g.local ? ' data-local="' + esc(g.key) + '"' : ' data-id="' + esc(g.id) + '"') + '>' +
       (title === false ? '' : '<span class="kp-game-art" data-cover="' + esc(g.s) + '" data-size="40"></span>') +
       '<button type="button" class="kp-game-main" data-a="open"><span class="kp-game-t"><span>' + esc(name || sub) + '</span><span class="kp-vflag" hidden></span></span><span class="kp-game-s">' + esc((name ? [sub, when] : [when]).filter(Boolean).join(' · ') + (g.m === 'turns' ? ' · taking turns' : '')) + '</span></button>' +
-      (!g.local && g.role === 'A' && !g.gone ? K.ib('copy', 'link', 'Copy the invite link') : '') + K.ib('remove', 'trash', g.local ? 'Forget this game' : g.role === 'A' && !g.gone ? 'End this story for both of you' : 'Remove from your list') + '</div>';
+      (!g.local && (g.seats || g.role === 'A') && !g.gone ? K.ib('copy', 'link', 'Copy the invite link') : '') + K.ib('remove', 'trash', g.local ? 'Forget this game' : K.hosts(g) && !g.gone ? 'End this story for ' + (g.seats ? 'everybody' : 'both of you') : 'Remove from your list') + '</div>';
   }
   function forgetLocal(K, g, then) {
     var info = K.storyInfo(g.s);
     K.confirmSheet('Forget this game of ' + (info ? info.title : 'the story') + '?', 'Everything you’ve done in it on this device is forgotten. Your other games stay.', 'Forget it', true).then(function (y) { if (y) K.dropLocal(g.s, g.slot); if (y || then.always) then(y); });
   }
   function forgetShared(K, g, then) {
-    var mine = g.role === 'A' && !g.gone;
-    K.confirmSheet(mine ? 'End this story?' : 'Remove it from your list?', mine ? 'It ends for both of you and can’t be continued. Your partner will see that you closed it.' : 'You can open it again from the invite link, as long as the story is still running.', mine ? 'End the story' : 'Remove', true).then(function (y) {
+    var mine = K.hosts(g) && !g.gone;
+    K.confirmSheet(mine ? 'End this story?' : 'Remove it from your list?', mine ? (g.seats ? 'It ends for everybody and can’t be continued. The others will see that you closed it.' : 'It ends for both of you and can’t be continued. Your partner will see that you closed it.') : 'You can open it again from the invite link, as long as the story is still running.', mine ? 'End the story' : 'Remove', true).then(function (y) {
       if (!y) return;
       var N = K.N();
       if (mine) K.rootFor(g.d).then(function (r) { return N.cancelNode({ db: g.d, id: g.id }, r); }).catch(function () { /* queued */ });
@@ -181,7 +184,9 @@
     var x = K.storyInfo(id), esc = K.esc, icon = K.icon, bag = K.purse(); if (!x) return;
     if (bag) bag.seen('story:' + id, true);
     var shared = K.games().filter(function (g) { return g.s === id; }), locals = K.localGames(id), kept = shared.concat(locals).sort(function (a, b) { return (b.last || 0) - (a.last || 0); });
-    var open = locals.filter(function (g) { return !g.ended; })[0], two = K.forTwo(x), kind = K.playersKind(x);
+    var open = locals.filter(function (g) { return !g.ended; })[0], two = K.forTwo(x), more = K.crowd(x), kind = K.playersKind(x);
+    // for three or four: with friends first, or every part yourself
+    var all = 'Play all ' + (x.players === 4 ? 'four' : 'three') + ' parts', friends = '<button type="button" class="kp-btn' + (more && !open ? ' is-primary is-big' : '') + '" data-a="friend">' + icon('people', more && !open ? 18 : 15) + (more ? ' With friends' : ' With a friend') + '</button>';
     var body = K.h('div', 'kp-story');
     var chip = function (fam, ic, t, title) { return '<span class="kp-chip2 is-' + fam + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + icon(ic, 13) + esc(t) + '</span>'; };
     var solo = x.players === 1 || x.cpu || x.pair;
@@ -189,9 +194,10 @@
       '<div class="kp-story-b"><div class="kp-chips2">' + chip(x.players === 1 ? 'pos' : 'info', x.players === 1 ? 'person' : 'people', K.PLAYERS[kind], K.PLAYERS_LONG[kind]) + chip('acc', 'clock', short(x.length)) + chip('caut', 'star', K.LEVELS[x.level]) + '</div>' +
       '<p class="kp-story-s">' + esc(x.blurb) + '</p>' +
       (kept.length ? '<div class="kp-story-kept">' + kept.slice(0, 6).map(function (g) { return row(K, g, false); }).join('') + '</div>' : '') +
-      '<div class="kp-story-go"><button type="button" class="kp-btn is-primary is-big" data-a="go">' + icon('play', 18) + (open ? ' Continue' : ' Play') + '</button>' +
+      '<div class="kp-story-go">' + (more && !open ? friends + '<button type="button" class="kp-btn is-big" data-a="go">' + icon('play', 18) + ' ' + all + '</button>'
+        : '<button type="button" class="kp-btn is-primary is-big" data-a="go">' + icon('play', 18) + (open ? ' Continue' : ' Play') + '</button>') +
       (open ? '<button type="button" class="kp-btn" data-a="fresh">' + icon('plus', 15) + ' New game</button>' : '') +
-      (two ? '<button type="button" class="kp-btn" data-a="friend">' + icon('people', 15) + ' With a friend</button>' : '') + '<button type="button" data-a="off"></button></div><div class="kp-story-two" hidden></div></div>';
+      ((more ? open : two) ? friends : '') + '<button type="button" data-a="off"></button></div><div class="kp-story-two" hidden></div></div>';
     var sh = K.openSheet({ title: x.title, body: body, cls: 'is-story' });
     hang(K, body);
     K.checkVersions(body, locals);
@@ -210,6 +216,7 @@
       else if (a === 'copy' && g) K.shareLink(g);
       else if (a === 'remove' && lg) forgetLocal(K, lg, Object.assign(again, { always: true }));
       else if (a === 'remove' && g) forgetShared(K, g, again);
+      else if (a === 'friend' && more && K.canHost()) { sh.close(); K.openGame(K.createGame('', 'free', id), { created: true }); }   // (names and parts are chosen there)
       else if (a === 'friend') { box.hidden = !box.hidden; if (!box.hidden) friend(); }
       else if (a === 'mode') { mode = b.getAttribute('data-v'); box.querySelectorAll('[data-a="mode"]').forEach(function (n) { n.classList.toggle('is-on', n === b); n.setAttribute('aria-pressed', n === b); }); }
       else if (a === 'sync') { K.closeAll(); if (window.openSettings) window.openSettings('devices'); }
@@ -223,7 +230,7 @@
       box.innerHTML = K.canHost() ? '<label class="kp-field"><span class="kp-micro">Your name</span><input class="kp-text-in" maxlength="24" autocomplete="off" value="' + esc(K.prefs().name) + '"></label>' +
         '<div class="kp-seg kp-seg-wide" role="group" aria-label="How you’ll play">' + [['free', 'Together'], ['turns', 'Taking turns']].map(function (m) { return '<button type="button" data-a="mode" data-v="' + m[0] + '" class="' + (mode === m[0] ? 'is-on' : '') + '" aria-pressed="' + (mode === m[0]) + '">' + m[1] + '</button>'; }).join('') + '</div>' +
         '<button type="button" class="kp-btn is-primary" data-a="create">' + icon('link', 15) + ' Make the invite link</button>'
-        : '<p>Playing with a friend goes through your own Sync.</p><button type="button" class="kp-btn is-primary" data-a="sync">Set up Sync</button>';
+        : '<p>Playing with ' + (more ? 'friends' : 'a friend') + ' goes through your own Sync.</p><button type="button" class="kp-btn is-primary" data-a="sync">Set up Sync</button>';
       box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       var i = box.querySelector('input'); if (i && !i.value) i.focus({ preventScroll: true });
     }

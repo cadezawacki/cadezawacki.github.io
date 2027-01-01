@@ -70,7 +70,7 @@
 .kp-shelf-h h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; color: var(--kp-ink); }
 .kp-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
 .kp .kp-cover { min-width: 0; display: flex; flex-direction: column; gap: 3px; border: 0; background: transparent; border-radius: 10px; }
-.kp-covers[data-show="one"] .kp-cover:not([data-for~="one"]), .kp-covers[data-show="two"] .kp-cover:not([data-for~="two"]) { display: none; }
+.kp-covers[data-show="one"] .kp-cover:not([data-for~="one"]), .kp-covers[data-show="two"] .kp-cover:not([data-for~="two"]), .kp-covers[data-show="more"] .kp-cover:not([data-for~="more"]) { display: none; }
 .kp-cover-pic { position: relative; display: block; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; background: var(--kp-surface-3); transition: box-shadow .14s, transform .14s; }
 .kp-cover-in { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; overflow: hidden; color: var(--kp-ink); }
 .kp .kp-cover:hover .kp-cover-pic { box-shadow: 0 0 0 2px var(--kp-bg), 0 0 0 4px var(--kp-accent-line); }

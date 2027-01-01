@@ -3,7 +3,7 @@
  * board sets --kpb-cA / --kpb-cB (string colors), --kpb-me / --kpb-them. */
 
 .kpb {
-  --kpb-cA: #2a9d8f; --kpb-cB: #e05d5d; --kpb-me: var(--kpb-cA); --kpb-them: var(--kpb-cB);
+  --kpb-cA: #2a9d8f; --kpb-cB: #e05d5d; --kpb-cC: #5a85e3; --kpb-cD: #c98a1b; --kpb-me: var(--kpb-cA); --kpb-them: var(--kpb-cB);
   --kpb-sticky: #fdf0a2; --kpb-sticky-ink: #3d3409; --kpb-paper: #fffdf8; --kpb-paper-ink: #3a4743;
   position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   background: var(--kp-bg); color: var(--kp-text);
@@ -27,6 +27,8 @@
 .kpb-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; }
 .kpb-legend i.is-A, .kpb-dot.is-str.is-A { background: var(--kpb-cA); }
 .kpb-legend i.is-B, .kpb-dot.is-str.is-B { background: var(--kpb-cB); }
+.kpb-legend i.is-C, .kpb-dot.is-str.is-C { background: var(--kpb-cC); }
+.kpb-legend i.is-D, .kpb-dot.is-str.is-D { background: var(--kpb-cD); }
 .kpb-tip { flex: 1 1 200px; min-width: 0; text-align: right; }
 
 /* ---------------------------------------------------------------- the board */
@@ -50,6 +52,8 @@
 .kpb-str { fill: none; stroke-width: 2.4; stroke-linecap: round; opacity: .92; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .28)); transition: stroke-width .15s; }
 .kpb-s.is-A .kpb-str { stroke: var(--kpb-cA); }
 .kpb-s.is-B .kpb-str { stroke: var(--kpb-cB); }
+.kpb-s.is-C .kpb-str { stroke: var(--kpb-cC); }
+.kpb-s.is-D .kpb-str { stroke: var(--kpb-cD); }
 .kpb-s.is-hot .kpb-str { stroke-width: 3.8; opacity: 1; }
 .kpb-s.is-new .kpb-str { animation: kpb-twang .9s ease-in-out 4; }
 @keyframes kpb-twang { 50% { stroke-width: 5; } }
@@ -58,6 +62,8 @@
 .kpb-pull { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 7 6; }
 .kpb-pull.is-A { stroke: var(--kpb-cA); }
 .kpb-pull.is-B { stroke: var(--kpb-cB); }
+.kpb-pull.is-C { stroke: var(--kpb-cC); }
+.kpb-pull.is-D { stroke: var(--kpb-cD); }
 .kpb-pull.is-over { stroke-dasharray: none; stroke-width: 3; }
 
 /* marker ink */
@@ -69,6 +75,8 @@
 /* pins: the knob every card has; drag one onto another card to tie a string */
 .kpb-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; pointer-events: auto; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; color: var(--kpb-cA); }
 .kpb-pin.is-B { color: var(--kpb-cB); }
+.kpb-pin.is-C { color: var(--kpb-cC); }
+.kpb-pin.is-D { color: var(--kpb-cD); }
 .kpb-pin::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: currentColor; opacity: 0; transform: scale(.5); transition: opacity .15s, transform .15s; }
 .kpb-pin::after {
   content: ""; position: absolute; left: 8px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: currentColor;

@@ -134,6 +134,35 @@ ok(E.lanes(HOUSE).join('') === 'ABCD' && E.lanes({ players: 3 }).join('') === 'A
   ok(JSON.stringify(g2.state) === JSON.stringify(g3.state) && JSON.stringify(g2.log) === JSON.stringify(g3.log), 'replayed in any order, the same game');
 })();
 
+// ---------------------------------------------------------------- two people, four parts: each of them has one voice
+(function () {
+  var s = new K.Session(HOUSE, t);
+  s.ev('A', { type: 'join', name: 'Ann' }); s.ev('B', { type: 'join', name: 'Ben' }); s.ev('C', { type: 'join', name: 'Viola', co: 'A' }); s.ev('D', { type: 'join', name: 'Cello', co: 'B' });
+  ok(s.g.state.p.C.co === 'A' && !s.g.state.p.A.co && s.g.view('A').others[1].co === 'A', 'a part says who plays it as well');
+  s.ev('A', { type: 'accuse', who: 'plum' });
+  ok(!s.saw('A', /Everyone has said/), 'one of the two has not accused yet');
+  s.ev('B', { type: 'accuse', who: 'plum' });
+  ok(s.saw('A', /Everyone has said/) && s.saw('D', /Everyone has said/), 'the parts played as well are not waited for');
+  s.ev('A', { type: 'choose', choice: 'no' });
+  ok(!s.g.state.ended, 'nor does one decide alone');
+  s.ev('B', { type: 'choose', choice: 'yes' });
+  ok(!s.g.state.ended, 'one against one is no majority');
+  s.ev('A', { type: 'choose', choice: 'yes' });
+  ok(s.g.state.ended && s.g.state.flags['chose:yes'], 'two voices are enough for four parts');
+})();
+(function () {
+  var s = new K.Session(HOUSE, t); s.seat();
+  var out = function (p) { return s.g.msgsFor(p).filter(function (m) { return m.k === 'ping' || m.k === 'pingout'; }); };
+  s.ev('A', { type: 'ping', what: 'here', to: 'B' });
+  ok(out('A')[0].whom === 'B' && out('B').length === 1 && !out('C').length && !out('D').length, 'asked of one, only that one hears, and you know whom you asked');
+  s.ev('A', { type: 'chat', text: 'x' });
+  s.cmd('B', 'take page'); s.cmd('B', 'give page to ann');
+  var xs = function (p) { return s.g.msgsFor(p).filter(function (m) { return m.k === 'xfer'; }); };
+  ok(xs('A').length === 1 && xs('B').length === 1 && xs('B')[0].whom === 'A' && xs('A')[0].by === 'B' && !xs('C').length, 'a thing handed over is noted once with each of the two, and nobody else');
+  s.ev('A', { type: 'ping', what: 'here' });
+  ok(out('A')[1].whom == null && out('B').length === 2 && out('C').length === 1 && out('D').length === 1, 'asked of all, all of them do');
+})();
+
 // ---------------------------------------------------------------- three, each in a place and a year of their own
 var YEARS = {
   id: 'years3', title: 'Years', players: 3,
