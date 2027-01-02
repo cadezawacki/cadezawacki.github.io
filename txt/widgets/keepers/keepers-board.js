@@ -16,7 +16,7 @@
  *   talkingTo(),                npc id the player is talking to, or null
  *   profile(npcId),             { met, known, lvl, word, pts, rows: [[label, text]] } for a person (optional)
  *   onShowClue(clueId, npcId),  "show <clue> to <npc>"
- *   onAskLook(clueId),          ask the partner to look at a card
+ *   onAskLook(cardId),          show the partner a card (on their board it is brought up and lit)
  *   alone,                      one person plays it all: nobody else to ask
  *   shared,                     false: no other person sees this board
  *   baseSvg(base, by)           SVG text for a sketch's base picture, or ''
@@ -374,7 +374,7 @@
         }
         var cls = 'kpb-card is-' + kind + (!wh && sz !== 'M' ? ' is-' + sz : '') + (B.x && B.x[id] ? ' is-x' : '') + (c.hl || '') + (V.edit && V.edit.id === id ? ' is-edit' : '') +
           (V.tie && V.tie.from === id ? ' is-from' : '') + (dragging ? ' is-drag' : '') + (V.menu && V.menu.id === id ? ' is-menu' : '') + (V.drawer === id ? ' is-open' : '') +
-          (V.tf && V.tf.id === id ? ' is-tf' : '') + (sizing ? ' is-rs' : '');
+          (V.tf && V.tf.id === id ? ' is-tf' : '') + (sizing ? ' is-rs' : '') + (V.shown && V.shown.id === id ? ' is-shown' : '');
         if (c.el.className !== cls) c.el.className = cls;
         var pc = 'kpb-pin is-' + ownerOf(s, id);
         if (c.pinCls !== pc) { c.pinCls = pc; c.pin.className = pc + (c.covered ? ' is-under' : ''); }
@@ -635,6 +635,36 @@
       if (y < sc.scrollTop + 30 || y > sc.scrollTop + ch - 30) sc.scrollTop = Math.max(0, y - ch / 2);
       if (flash) { c.el.classList.remove('is-flash'); void c.el.offsetWidth; c.el.classList.add('is-flash'); later(function () { c.el.classList.remove('is-flash'); }, 1300); }
     }
+    // Somebody shows you a card: it comes to the middle, large enough to read, and is lit up while the others step back.
+    // (false: it isn't here. A board that has no size yet does it as soon as it has one.)
+    function show(id) {
+      var c = V.cards[id], sc = ui.scroll;
+      if (!c) return false;
+      if (!V.restored) { V.want = id; return true; }
+      V.want = null;
+      if (V.edit) endEdit(true);
+      closeMenu(); closeDrawer(); setTf(null);
+      if (V.tie) setTie(null);
+      if (V.pen) setPen(false);
+      var z = clamp(Math.min(1, (sc.clientWidth - 40) / c.w, (sc.clientHeight - 40) / c.h), ZMIN, ZMAX);
+      if (V.z < Math.min(z, 0.9)) setZoom(z);
+      sc.scrollLeft = Math.max(0, (c.x + c.w / 2) * V.z - sc.clientWidth / 2);
+      sc.scrollTop = Math.max(0, (c.y + c.h / 2) * V.z - sc.clientHeight / 2);
+      unshow();
+      V.shown = { id: id, t: setTimeout(unshow, 5200) };
+      void c.el.offsetWidth;
+      c.el.classList.add('is-shown'); el.classList.add('is-showing');
+      return true;
+    }
+    function unshow() {
+      if (!V.shown) return;
+      var c = V.cards[V.shown.id];
+      clearTimeout(V.shown.t); V.shown = null;
+      if (c) c.el.classList.remove('is-shown');
+      el.classList.remove('is-showing');
+    }
+    // in the middle of something: a card isn't brought here over it
+    function busy() { return !!(V.edit || V.drag || V.pull || V.rs || V.tf || V.tie || V.pen || V.menu || V.drawer); }
     var scrollRaf = 0;
     ui.scroll.addEventListener('scroll', function () {
       if (scrollRaf) return;
@@ -654,6 +684,7 @@
       V.restored = true;
       if (!z0) setZoom(ui.scroll.clientWidth < 520 ? 0.8 : 1, 0, 0);
       ui.scroll.scrollLeft = view.sx; ui.scroll.scrollTop = view.sy;
+      if (V.want) show(V.want);
     }
 
     // ---------------------------------------------------------------- the context menu
@@ -663,7 +694,7 @@
       if (kind === 'question') items.push(['ans', own('answer', 16), B.q[id].a ? 'Edit the answer' : 'Answer it']);
       if (isClue(kind) || kind === 'sketch') items.push(['open', own('open', 16), kind === 'person' ? 'About ' + titleOf(s, id) : 'Details']);
       if (isClue(kind) && tk && story.npcs[tk]) items.push(['show', icon('hand', 16), 'Show it to ' + story.npcs[tk].name]);
-      if (isClue(kind) && company(s)) items.push(['look', icon('eye', 16), 'Ask ' + company(s) + ' to look']);
+      if (company(s)) items.push(['look', icon('eye', 16), 'Show ' + company(s)]);
       items.push(['x', own(x ? 'restore' : 'cross', 16), x ? 'Restore' : kind === 'person' ? 'Cross out (ruled out)' : 'Cross out']);
       items.push(['tie', icon('string', 16), 'Tie string from here']);
       items.push(['size']);
@@ -946,7 +977,7 @@
         return '<li><button type="button" data-go="' + esc(o) + '"><i class="kpb-dot is-str is-' + cls(l.by) + '"></i>' + esc(short(titleOf(s, o), 44)) + '</button><button type="button" class="kpb-untie" data-untie="' + esc(l.id) + '" aria-label="Untie">' + own('cross', 14) + '</button></li>';
       }).join('') + '</ul>';
       if (isClue(kind) && tk && story.npcs[tk]) acts.push('<button type="button" class="kp-btn is-sm is-primary" data-d="show">' + icon('hand', 15) + ' Show it to ' + esc(story.npcs[tk].name) + '</button>');
-      if (isClue(kind) && company(s)) acts.push('<button type="button" class="kp-btn is-sm" data-d="look">' + icon('eye', 15) + ' Ask ' + esc(company(s)) + ' to look</button>');
+      if (company(s)) acts.push('<button type="button" class="kp-btn is-sm" data-d="look">' + icon('eye', 15) + ' Show ' + esc(company(s)) + '</button>');
       acts.push('<button type="button" class="kp-btn is-sm" data-d="tie">' + icon('string', 15) + ' Tie a string</button>');
       acts.push('<button type="button" class="kp-btn is-sm" data-d="x">' + own(x ? 'restore' : 'cross', 15) + (x ? ' Restore' : ' Cross out') + '</button>');
       if (kind === 'sketch') acts.push('<button type="button" class="kp-btn is-sm is-danger" data-d="del">' + icon('trash', 15) + ' Remove</button>');
@@ -961,7 +992,7 @@
       if (b.hasAttribute('data-untie')) { send({ op: 'unstr', sid: b.getAttribute('data-untie') }); sfx('click'); return; }
       if (d === 'close') { closeDrawer(); return; }
       if (d === 'show') { var tk = call(host.talkingTo); if (tk) call(host.onShowClue, id, tk); return; }
-      if (d === 'look') { call(host.onAskLook, id); b.disabled = true; b.lastChild.textContent = ' Asked'; return; }
+      if (d === 'look') { call(host.onAskLook, id); b.disabled = true; b.lastChild.textContent = ' Shown'; return; }
       if (d === 'tie') { if (V.narrow) closeDrawer(); setTie(id); return; }
       if (d === 'x') { send({ op: 'x', id: id, on: !(S().board.x && S().board.x[id]) }); sfx('pin'); return; }
       if (d === 'del') { if (!b.classList.contains('is-arm')) { b.classList.add('is-arm'); b.lastChild.textContent = ' Tap again to remove'; return; } closeDrawer(); send({ op: 'del', id: id }); }
@@ -1508,6 +1539,7 @@
       if (V.restored) { view.sx = ui.scroll.scrollLeft; view.sy = ui.scroll.scrollTop; view.z = V.z; }
       V.dead = true;
       V.timers.forEach(clearTimeout); V.timers = [];
+      if (V.shown) clearTimeout(V.shown.t);
       if (V.auto) cancelAnimationFrame(V.auto.raf);
       if (V.rs && V.rs.raf) cancelAnimationFrame(V.rs.raf);
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
@@ -1523,7 +1555,7 @@
     setZoom(z0 || 1, 0, 0);
     update();
     restore();
-    return { update: update, destroy: destroy, escape: escape, el: el };
+    return { update: update, destroy: destroy, escape: escape, show: show, busy: busy, el: el };
   }
 
   root.__KeepersBoard = { mount: mount };

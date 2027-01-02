@@ -94,7 +94,7 @@
   background: var(--kp-surface); border: 1px solid var(--kp-line); border-radius: 4px; box-shadow: var(--kp-lift);
   pointer-events: auto; cursor: grab; touch-action: pan-x pan-y; outline: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
-  transition: box-shadow .16s, transform .16s;
+  transition: box-shadow .16s, transform .16s, opacity .3s;
 }
 .kpb-card.is-person, .kpb-card.is-note, .kpb-card.is-sketch { transform: rotate(var(--kpb-tilt, 0deg)); }
 .kpb-card.is-tf { transform: none; touch-action: none; }
@@ -112,6 +112,12 @@
 @keyframes kpb-ring { 0%, 40% { box-shadow: 0 0 0 3px var(--kpb-them), var(--kp-lift); } 100% { box-shadow: 0 0 0 3px transparent, var(--kp-lift); } }
 .kpb-card.is-flash { animation: kpb-flash 1.2s ease-out; }
 @keyframes kpb-flash { 0%, 30% { box-shadow: 0 0 0 4px var(--kp-accent-2), var(--kp-shadow); } 100% { box-shadow: 0 0 0 4px transparent, var(--kp-lift); } }
+/* shown by somebody: it glows, on top of the rest, which steps back meanwhile */
+.kpb-strs, .kpb-ink { transition: opacity .3s; }
+.kpb.is-showing .kpb-card:not(.is-shown) { opacity: .3; }
+.kpb.is-showing .kpb-strs, .kpb.is-showing .kpb-ink { opacity: .25; }
+.kpb.is-showing .kpb-card.is-shown { z-index: 99999; opacity: 1; box-shadow: 0 0 0 4px var(--kp-accent-2), 0 0 0 9px color-mix(in srgb, var(--kp-accent-2) 32%, transparent), var(--kp-shadow); animation: kpb-shown 1.3s ease-in-out 4; }
+@keyframes kpb-shown { 50% { box-shadow: 0 0 0 4px var(--kp-accent-2), 0 0 0 17px color-mix(in srgb, var(--kp-accent-2) 10%, transparent), var(--kp-shadow); } }
 .kpb-card.is-edit, .kpb-card.is-draft { cursor: text; transform: none; box-shadow: 0 0 0 2px var(--kp-accent-2), var(--kp-shadow); }
 .kpb-card.is-pending { opacity: .75; }
 
@@ -352,5 +358,5 @@ button.kpb-mi:hover, button.kpb-mi:focus-visible { outline: none; background: va
 
 @media (prefers-reduced-motion: reduce) {
   .kpb-drawer, .kpb-drawer.is-in { transition: none; }
-  .kpb-card, .kpb-banner, .kpb-penbar, .kpb-menu { animation: none; transition: none; }
+  .kpb-card, .kpb.is-showing .kpb-card.is-shown, .kpb-strs, .kpb-ink, .kpb-banner, .kpb-penbar, .kpb-menu { animation: none; transition: none; }
 }

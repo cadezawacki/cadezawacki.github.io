@@ -46,7 +46,9 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden && openP) keepOpen(openP); });
   var PREF_KEY = 'cade-keepers-prefs';
-  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: 'built', feel: 'on', compass: 'on', full: 'on', narr: 'big', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'graphic', bag: 'cat', room: 'pic', stage: 'normal' };
+  var DEF = { music: 0.45, sfx: 0.7, speed: 'normal', size: 'm', cA: '#2a9d8f', cB: '#e05d5d', name: '', practice: '', keys: '', feel: 'on', compass: 'on', full: '', narr: 'big', chars: 'off', own: 'off', voice: 'hd', narrator: 'm1', bg: 'off', faces: 'photo', bag: 'cat', room: 'pic', stage: 'normal' };
+  var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var HOME = IOS && navigator.standalone === true;   // opened from the Home Screen
   var SPEEDS = { slow: 1.1, normal: 2.6, fast: 7, instant: 0 };   // characters per frame
   var SIZES = { s: 15, m: 16.5, l: 18.5, xl: 21 };
   var esc = function (s) { return Cade.escapeHtml(String(s == null ? '' : s)); };
@@ -558,14 +560,17 @@
     if (!SIZES[o.size]) o.size = DEF.size;
     if (!/^#[0-9a-f]{6}$/i.test(o.cA)) o.cA = DEF.cA;
     if (!/^#[0-9a-f]{6}$/i.test(o.cB)) o.cB = DEF.cB;
-    if (o.keys !== 'phone') o.keys = 'built';
+    // Typing on a phone: 'own', the built-in keys, or 'phone', its own keyboard. Not chosen, it is the phone's, with its
+    // suggestions, its swiping and its ticks (Firefox on Android lets no page vibrate); on an iPhone, whose keyboard
+    // leaves the window too short, the built-in ones.
+    if (!/^(own|phone)$/.test(o.keys)) o.keys = IOS ? 'own' : 'phone';
     if (!/^(off|light|strong)$/.test(o.feel)) o.feel = 'on';   // the keys, and on Android every pulse: felt, and how much
     if (o.compass !== 'off') o.compass = 'on';
-    if (o.full !== 'off') o.full = 'on';
+    if (!/^(on|off)$/.test(o.full)) o.full = o.keys === 'phone' ? 'off' : 'on';   // (in full screen, Firefox on Android doesn't say that its keyboard covers the page)
     if (o.narr !== 'on' && o.narr !== 'off') o.narr = 'big';   // the narrator reads everything, nothing, or the big scenes (keepers-voice.js: scene)
     if (o.chars !== 'on') o.chars = 'off';
     if (o.bg !== 'on') o.bg = 'off';
-    if (o.faces !== 'photo') o.faces = 'graphic';
+    if (o.faces !== 'drawn') o.faces = 'photo';   // (what was 'graphic' once, when that was what everybody had)
     if (o.bag !== 'az') o.bag = 'cat';   // the bag: by kind, or A–Z
     if (o.room !== 'plan') o.room = 'pic';   // the map's room card: its picture, or its floorplan
     if (o.voice !== 'device') o.voice = 'hd';
@@ -804,6 +809,9 @@
     el.setAttribute('data-cade-full', '');   // (shown when the page was opened by the mysteries' own link)
     document.body.appendChild(el);
     L = { el: el, screen: null, offs: [] };
+    // a note that is typed in on a phone lets go of the keyboard, which would stay up over the game
+    var note = document.activeElement;
+    if (note && note !== document.body && note.blur && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) note.blur();
     el.addEventListener('error', onImgError, true);
     document.documentElement.classList.add('kp-open');
     applyPrefs();
@@ -866,14 +874,13 @@
     // On a phone the page goes full screen at the first tap (where the browser can).
     FS.declined = false;
     el.addEventListener('click', fsAuto, true);
+    el.addEventListener('focusin', fsYield);
     document.addEventListener('fullscreenchange', onFs);
     L.offs.push(function () { document.removeEventListener('fullscreenchange', onFs); });
     return L;
   }
 
   var FIXED = / kp-(canvas|body|story|logwrap|side|stage|top|sheet-wrap) /;
-  var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var HOME = IOS && navigator.standalone === true;   // opened from the Home Screen
   // a box that has the phone's own keyboard
   function takesText(a) { return (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|number|tel|url|email|password|)$/.test(a.getAttribute('type') || ''))) && a.getAttribute('inputmode') !== 'none'; }
   // How tall the window is when all is well: the tallest it was at this width, since the page was opened
@@ -933,7 +940,7 @@
       if (b.getAttribute('data-a') === 'go') openLobby();
     });
   }
-  var FS = { declined: false, mine: false };
+  var FS = { declined: false, mine: false, want: false };   // want: asked for with the button
   function fsCan() { var d = document.documentElement; return !!(d.requestFullscreen && document.fullscreenEnabled !== false); }
   function fsIs() { return !!document.fullscreenElement; }
   function fsEnter() {
@@ -949,17 +956,21 @@
     if (mine && fsIs() && document.exitFullscreen) { try { var r = document.exitFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) { /* ignore */ } }
   }
   function fsToggle() {
-    if (fsIs()) { FS.declined = true; FS.mine = true; fsExit(); }
-    else { FS.declined = false; fsEnter(); }
+    if (fsIs()) { FS.declined = true; FS.want = false; FS.mine = true; fsExit(); }
+    else { FS.declined = false; FS.want = true; fsEnter(); }
   }
   function fsAuto() {
-    if (FS.declined || fsIs() || prefs().full === 'off') return;
+    if (FS.declined || fsIs() || (!FS.want && prefs().full === 'off') || phoneKeys()) return;
     if (!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) return;
     fsEnter();
   }
+  // the phone's own keyboard is up, as far as one can tell
+  function phoneKeys() { var a = document.activeElement; return !!(a && L && L.el.contains(a) && takesText(a) && window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
+  // It covers the foot of a page in full screen, and Firefox on Android doesn't tell the page: so there is none while one types.
+  function fsYield() { if (fsIs() && phoneKeys()) { FS.mine = true; fsExit(); } }
   // Leaving full screen by the browser's own way is respected until the game is opened again.
   function onFs() {
-    if (!fsIs() && FS.mine) { FS.mine = false; FS.declined = true; }
+    if (!fsIs() && FS.mine) { FS.mine = FS.want = false; FS.declined = true; }
     if (L && L.el) L.el.classList.toggle('is-fs', fsIs());
   }
   var FS_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -1475,7 +1486,7 @@
         (vo.hd().supported ? '<div class="kp-field"><span class="kp-micro">Voices</span>' + seg('voice', [['hd', 'HD'], ['device', 'This device’s']]) + '<div class="kp-vo-hd" hidden></div></div>' : '') : '') +
       '<div class="kp-field"><span class="kp-micro">Text speed</span>' + seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">Text size</span>' + seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']]) + '</div>' +
-      '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['built', 'Built-in keys'], ['phone', 'Phone’s keyboard']]) +
+      '<div class="kp-field"><span class="kp-micro">Typing on a phone</span>' + seg('keys', [['phone', 'Phone’s keyboard'], ['own', 'Built-in keys']]) +
       '</div>' +
       (how === 'buzz' ? '<div class="kp-field"><span class="kp-micro">Haptics</span>' + seg('feel', [['off', 'Off'], ['light', 'Light'], ['on', 'Medium'], ['strong', 'Strong']]) + '</div>' :
         how ? '<div class="kp-field"><span class="kp-micro">Key haptics</span>' + seg('feel', [['on', 'On'], ['off', 'Off']]) + '</div>' : '') +
@@ -1483,7 +1494,7 @@
       '<div class="kp-field"><span class="kp-micro">The room, in a picture</span><div class="kp-seg" data-k="stage">' + [['normal', 'Show'], ['off', 'Hide']].map(function (o) { return '<button type="button" data-v="' + o[0] + '"' + ((p.stage === 'off') === (o[0] === 'off') ? ' class="is-on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="kp-field"><span class="kp-micro">Compass, without the picture</span>' + seg('compass', [['on', 'Show'], ['off', 'Hide']]) +
       '</div>' +
-      '<div class="kp-field"><span class="kp-micro">Faces in the chat</span>' + seg('faces', [['graphic', 'Graphic'], ['photo', 'Photo']]) + '</div>' +
+      '<div class="kp-field"><span class="kp-micro">Faces of the characters</span>' + seg('faces', [['photo', 'Photo'], ['drawn', 'Graphic']]) + '</div>' +
       '<div class="kp-field"><span class="kp-micro">String colors on the case board</span><div class="kp-colors">' +
       '<label><input type="color" data-k="cA" value="' + p.cA + '"> Player one</label>' +
       '<label><input type="color" data-k="cB" value="' + p.cB + '"> Player two</label>' +
@@ -1547,7 +1558,7 @@
     games: games, localGames: localGames, findGame: findGame, startLocal: startLocal, newLocal: newLocal, dropLocal: dropLocal, dropGame: dropGame, openGame: openGame, openLink: openLink, shareLink: shareLink, linkOf: linkOf, createGame: createGame, copyText: copyText,
     canHost: canHost, N: N, rootFor: rootFor, openSheet: openSheet, closeSheet: closeSheet, confirmSheet: confirmSheet, puzzleSheet: puzzleSheet, closeAll: closeAll, openSettings: openSettings, openDownloads: openDownloads, offWas: offWas, offButton: offButton, offMarks: offMarks, offCan: offCan, checkVersions: checkVersions, VFLAG: VFLAG,
     jar: function (act) { return window.__KeepersLobby.jar(KIT, act); }, openLobby: openLobby, openNight: openNight, openCabinet: openCabinet, openStory: function (id) { window.__KeepersLobby.sheet(KIT, id); },
-    refreshLobby: function () { if (L && L.screen === 'lobby') window.__KeepersLobby.render(KIT); }
+    refreshLobby: function () { if (!L || L.screen !== 'lobby') return; var up = SH && SH.wrap; window.__KeepersLobby.render(KIT); if (up) L.el.appendChild(up); }   // (an open sheet stays: the page under it is made anew)
   };
   function renderLobby() { KIT.night = window.__KeepersNight; window.__KeepersCabinet.keepAll(KIT); window.__KeepersLobby.render(KIT); }
   function openNight(date) {
@@ -1889,11 +1900,11 @@
       '<div class="kp-canvas"><div class="kp-banners"></div><div class="kp-body">' +
       '<section class="kp-story"><div class="kp-stage"></div><div class="kp-logwrap"><div class="kp-log" role="log"></div>' +
       '<button type="button" class="kp-below" aria-label="Read on" hidden><i>' + icon('down', 18) + '</i></button></div><div class="kp-compass" hidden></div>' +
-      '<div class="kp-ref" hidden></div>' +
+      '<div class="kp-dockbar"></div><div class="kp-ref" hidden></div>' +
       '<div class="kp-chipbar"><button type="button" class="kp-ref-btn" data-a="ref" aria-expanded="false" title="What can I type?">' + icon('help', 18) + '</button><div class="kp-chips"></div></div>' +
       '<form class="kp-cmd" autocomplete="off"><div class="kp-sugg" role="listbox" hidden></div>' +
       '<input class="kp-in" type="text" enterkeyhint="send" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="What do you do?" aria-label="Command">' +
-      '<button type="submit" class="kp-send" aria-label="Do it">' + icon('right', 18) + '</button></form><div class="kp-dockbar"></div></section>' +
+      '<button type="submit" class="kp-send" aria-label="Do it">' + icon('right', 18) + '</button></form></section>' +
       '<aside class="kp-side"><nav class="kp-tabs"></nav><div class="kp-pane"></div></aside>' +
       '</div></div><div class="kp-kbd" hidden></div><nav class="kp-nav"></nav><div class="kp-toasts"></div>';
     var $ = function (s) { return el.querySelector(s); };
@@ -2395,9 +2406,10 @@
       if (!r) { r = h('div', 'kp-acts-r'); r.setAttribute('data-by', m.by); r._n = { act: '', solved: [], clue: [] }; }
       var n = r._n;
       if (!NEWS4[m.k]) n.act = m.text; else if (n[m.k].indexOf(m.text) < 0) n[m.k].push(m.text);
+      if (m.k === 'clue') n.card = m.clue;
       r.innerHTML = '<i style="background:' + colorVar(m.by) + '"></i><span>' + (n.act ? rich(n.act) : '<b>' + esc(nameOf(m.by)) + '</b>') +
         (n.solved.length ? ' <em>' + icon('check', 12) + '<span>' + esc(n.solved.length > 1 ? n.solved.length + ' puzzles' : n.solved[0]) + '</span></em>' : '') +
-        (n.clue.length ? ' <button type="button" data-do="pane" data-v="board" aria-label="' + esc((n.clue.length > 1 ? n.clue.length + ' cards' : n.clue[0]) + ' on the case board') + '"><span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span>' + esc(n.clue.length > 1 ? n.clue.length + ' cards' : n.clue[0]) + '</span></button>' : '') + '</span>';
+        (n.clue.length ? ' <button type="button" data-do="card" data-v="' + esc(n.card) + '" aria-label="' + esc((n.clue.length > 1 ? n.clue.length + ' cards' : n.clue[0]) + ' on the case board') + '"><span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span>' + esc(n.clue.length > 1 ? n.clue.length + ' cards' : n.clue[0]) + '</span></button>' : '') + '</span>';
       d.appendChild(r);
       return r;
     }
@@ -2514,17 +2526,33 @@
     // on it moves it from there: a finger, with what rolls on after it, the wheel, the keys, the bar at its
     // side. Whatever else moves it (the keys that come and go, a picture that has loaded, a row of topics,
     // the browser of itself) it goes back. st.free: the reader has gone back; what is new doesn't move the page.
-    var hand = { on: false, till: 0, t: 0 };
-    function byHand() { return hand.on || Date.now() < hand.till; }
-    function handOn() { hand.on = true; stopGlide(); }
-    function handOff() { if (!hand.on) return; hand.on = false; rolls(300); }
-    function rolls(ms) { hand.till = Math.max(hand.till, Date.now() + ms); clearTimeout(hand.t); hand.t = setTimeout(rest, ms + 20); }
+    // hand.at: where it stood as the hand came down; hand.sel: some of the story is selected, to be copied, and
+    // nothing moves the page then; hand.was: so it was as the finger came down
+    var hand = { on: false, till: 0, t: 0, at: 0, sel: false, was: false, long: 0 };
+    function byHand() { return hand.on || hand.sel || Date.now() < hand.till; }
+    function grab() { if (!byHand()) hand.at = ui.log.scrollTop; }
+    function handOn(ev) {
+      grab(); hand.on = true; hand.was = hand.sel; stopGlide();
+      // a finger that stays on the words is about to take some: they are all there then, and stay as they are
+      clearTimeout(hand.long);
+      if (st.typer.length && !(ev && ev.target.closest && ev.target.closest('[data-do]'))) hand.long = setTimeout(function () { if (hand.on && Math.abs(ui.log.scrollTop - hand.at) < 3) finishTyping(); }, ev && ev.type === 'mousedown' ? 0 : 200);
+    }
+    function handOff() { if (!hand.on) return; clearTimeout(hand.long); rolls(300); hand.on = false; }
+    function rolls(ms) { grab(); hand.till = Math.max(hand.till, Date.now() + ms); clearTimeout(hand.t); hand.t = setTimeout(rest, ms + 20); }
     // the hand is off it, and it has come to rest: what stands at the top now stays there
     function rest() {
       if (byHand() || st.closed || !ui.log.clientHeight) return;
-      st.hold = st.free ? topmost() : null;
+      if (Math.abs(ui.log.scrollTop - hand.at) > 2) st.hold = st.free ? topmost() : null;
       follow();
     }
+    function onPick() {
+      var s = document.getSelection ? document.getSelection() : null, on = !!s && !s.isCollapsed && ui.log.contains(s.anchorNode);
+      if (on === hand.sel) return;
+      if (on) grab(); else rolls(250);
+      hand.sel = on;
+    }
+    document.addEventListener('selectionchange', onPick);
+    L.offs.push(function () { document.removeEventListener('selectionchange', onPick); });
     // the first thing in sight, and how far under the top it begins (above it, mostly)
     function topmost() {
       var kids = ui.log.children, top = ui.log.getBoundingClientRect().top, lo = 0, hi = kids.length - 1;
@@ -2574,20 +2602,23 @@
     // a page that is still rolling after a finger goes on over whatever it is told, unless it is stopped first
     function stopRoll() {
       if (!byHand()) return;
+      if (hand.sel) { hand.sel = false; try { document.getSelection().removeAllRanges(); } catch (x) { /* ignore */ } }
       hand.on = false; hand.till = 0; clearTimeout(hand.t);
       ui.log.style.overflowY = 'hidden'; void ui.log.offsetHeight; ui.log.style.overflowY = '';
     }
     ui.below.addEventListener('click', readOn);
     ui.log.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-do]');
-      // a tap on the words: all of them at once, then the next page; with nothing more to read, the keys make way for the picture
-      if (!b) { if (st.typer.length) finishTyping(); else if (st.touch && !readOn()) tuckKeys(); return; }
+      // a tap on the words: all of them at once; else the keys make way for the picture. (The page is turned at its foot.)
+      // One that lets go of what was selected does nothing else.
+      if (!b) { if (hand.was) return; if (st.typer.length) finishTyping(); else if (st.touch) tuckKeys(); return; }
       var a = b.getAttribute('data-do'), v = b.getAttribute('data-v');
       if (a === 'puzzle') openPuzzle(v);
       else if (a === 'cmd') submit(v);
       else if (a === 'word') tapWord(v);
       else if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + (story.rooms[v] ? story.rooms[v].name.toLowerCase() : v) });
       else if (a === 'pane') showPane(v);
+      else if (a === 'card') showCard(v);
       else if (a === 'insert') { setInput(v); }
       else if (a === 'end') openEnd();
       else if (a === 'say') replay(b);
@@ -2689,7 +2720,7 @@
         case 'xfer': return null;
         case 'clue': {
           var c = story.clues[m.clue] || {};
-          return { el: h('div', 'kp-m kp-cluemsg', '<button type="button" data-do="pane" data-v="board"><span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span class="kp-micro">Pinned to the case board · ' + esc(KIND_LABEL[c.kind] || 'Clue') + '</span><b>' + esc(m.text) + '</b></button>') };
+          return { el: h('div', 'kp-m kp-cluemsg', '<button type="button" data-do="card" data-v="' + esc(m.clue) + '"><span class="kp-pin" style="background:' + colorVar(m.by) + '"></span><span class="kp-micro">Pinned to the case board · ' + esc(KIND_LABEL[c.kind] || 'Clue') + '</span><b>' + esc(m.text) + '</b></button>') };
         }
         case 'note': return { el: h('div', 'kp-m kp-notemsg', '<button type="button" data-do="pane" data-v="notes">' + icon('notebook', 14) + ' <span>In your notebook: <b>' + esc(m.text) + '</b></span></button>') };
         case 'chapter': {
@@ -2753,10 +2784,13 @@
       ui.wx.setAttribute('aria-label', 'The weather: ' + ui.wx.title);
       ui.wx.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + WX_IC[ic] + '</svg>';
     }
+    // a card of the players' own: what it is (a clue's card has its title)
+    function cardKind(id) { var B = S().board; return B.q && B.q[id] ? 'question' : B.sk && B.sk[id] ? 'sketch' : 'note'; }
     function thingName(t) {
       if (!t) return 'something';
       if (t.t === 'item' && story.items[t.id]) return story.items[t.id].name;
       if (t.t === 'clue' && story.clues[t.id]) return '“' + story.clues[t.id].title + '”';
+      if (t.t === 'card') return 'a ' + cardKind(t.id) + ' on the board';
       if (t.t === 'room' && story.rooms[t.id]) return story.rooms[t.id].name;
       if (t.t === 'feat' && (story.features || {})[t.id]) return 'the ' + story.features[t.id].name.replace(/^the /i, '');
       if (t.t === 'npc' && story.npcs[t.id]) return story.npcs[t.id].name;
@@ -2785,10 +2819,10 @@
         return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon(em[1], 20) + '</span><span><b>' + who + '</b> ' + em[2] + '.</span>');
       }
       if (w === 'look' && m.target) {
-        var t = m.target, nm = t.t === 'item' && story.items[t.id] ? story.items[t.id].name : t.t === 'clue' && story.clues[t.id] ? story.clues[t.id].title : t.t === 'room' && story.rooms[t.id] ? story.rooms[t.id].name : t.t === 'feat' && (story.features || {})[t.id] ? story.features[t.id].name : t.t === 'npc' && story.npcs[t.id] ? story.npcs[t.id].name : '';
+        var t = m.target, nm = t.t === 'card' ? thingName(t) : t.t === 'item' && story.items[t.id] ? story.items[t.id].name : t.t === 'clue' && story.clues[t.id] ? story.clues[t.id].title : t.t === 'room' && story.rooms[t.id] ? story.rooms[t.id].name : t.t === 'feat' && (story.features || {})[t.id] ? story.features[t.id].name : t.t === 'npc' && story.npcs[t.id] ? story.npcs[t.id].name : '';
         var act = t.t === 'feat' ? '<button type="button" class="kp-btn is-sm" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Look</button>'
           : t.t === 'npc' ? '<button type="button" class="kp-btn is-sm" data-do="cmd" data-v="talk to ' + esc(nm.toLowerCase()) + '">Talk</button>'
-          : t.t === 'clue' ? '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>'
+          : t.t === 'clue' || t.t === 'card' ? '<button type="button" class="kp-btn is-sm" data-do="card" data-v="' + esc(t.id) + '">See it</button>'
           : t.t === 'room' ? '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(t.id) + '">Go there</button>'
             : t.t === 'item' && canRead(t.id) ? '<button type="button" class="kp-btn is-sm" data-read="' + esc(t.id) + '" data-do="cmd" data-v="examine ' + esc(nm.toLowerCase()) + '">Read it</button>' : '';
         return h('div', 'kp-m kp-pingmsg', '<span class="kp-emote">' + icon('eye', 20) + '</span><span><b>' + who + '</b>: “Look at this — ' + esc(nm) + '.”</span>' + act);
@@ -2809,7 +2843,9 @@
           }
           break;
         case 'xfer': if (m.by !== pl && !paneVisible('chat')) { st.unread++; renderNav(); } break;
-        case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); if (stage && m.text === 'look' && m.target) stage.point(m.target.id); break;
+        case 'ping': sfx('ping'); vibrate(30); popToast(pingEl(m)); if (stage && m.text === 'look' && m.target) stage.point(m.target.id);
+          if (m.text === 'look' && m.target && /^(clue|card)$/.test(m.target.t) && paneVisible('board') && boardOf() && !boardOf().busy()) showCard(m.target.id);
+          break;
         case 'clue': if (!(MANY && small4(m))) sfx('pin'); pulse('board'); break;
         case 'note': sfx('page'); pulse('notes'); break;
         case 'chapter': sfx('reveal'); break;
@@ -2824,7 +2860,7 @@
     // What is said, as it was said; a partner whom the story plays can say what to do (*watch Teddy*), to tap
     function saidHtml(m) { return m.by !== pl && S().pf[m.by] && S().pf[m.by].bot ? rich(m.text, !S().ended) : esc(m.text); }
     function chatToast(m) {
-      var d = h('div', 'kp-m kp-saidmsg' + (m.by === them && botFace ? ' has-face' : ''), (m.by === them && botFace ? '<span class="kp-mate-dot is-face">' + mateFace(32) + '</span>' : '<span class="kp-pin" style="background:' + colorVar(m.by) + '"></span>') + '<span><b>' + esc(m.by === pl ? 'You' : nameOf(m.by)) + '</b> ' + saidHtml(m) + '</span>');
+      var d = h('div', 'kp-m kp-saidmsg' + (m.by === them && botFace ? ' has-face' : ''), (m.by === them && botFace ? '<span class="kp-mate-dot is-face">' + mateFace(32) + '</span>' : '<span class="kp-pin" style="background:' + colorVar(m.by) + '"></span>') + '<span><b>' + esc(m.by === pl ? 'You' : nameOf(m.by)) + '</b> ' + saidHtml(m) + '</span>' + (talks() ? '<button type="button" class="kp-btn is-sm kp-reply" data-do="reply">Reply</button>' : ''));
       d.setAttribute('data-do', 'pane'); d.setAttribute('data-v', 'chat');
       return d;
     }
@@ -2836,10 +2872,14 @@
       ui.toasts.style.top = b && b.height ? Math.round(b.bottom - el.getBoundingClientRect().top + 6) + 'px' : '';
     }
     function popToast(node, ms) {
-      if (!st.wide && ui.toasts.children.length) {
-        if (node.classList.contains('kp-saidmsg')) toastQ = toastQ.filter(function (x) { return !x[0].classList.contains('kp-saidmsg'); });   // of things said, the last one waits: the chat has them all
-        toastQ.push([node, ms, Date.now()]); if (toastQ.length > 4) toastQ.shift();
-        var up = ui.toasts.lastChild; if (up._stay) up._stay();
+      var said = node.classList.contains('kp-saidmsg'), up = ui.toasts.lastChild;
+      // somebody goes on talking: in the same notice, which has the last two things said (the chat has them all)
+      if (said && up && up._more && up.querySelector('.kp-saidmsg')) { up._more(node, ms); return; }
+      if (!st.wide && up) {
+        if (said) { toastQ = toastQ.filter(function (x) { return !x[0].classList.contains('kp-saidmsg'); }); toastQ.unshift([node, ms, Date.now()]); }   // (people go first)
+        else toastQ.push([node, ms, Date.now()]);
+        if (toastQ.length > 4) toastQ.pop();
+        if (up._stay) up._stay();
         return;
       }
       while (ui.toasts.children.length > 1) ui.toasts.firstChild.remove();
@@ -2851,7 +2891,7 @@
       ui.toasts.appendChild(t);
       t.addEventListener('click', function (ev) {
         var b = ev.target.closest('[data-do]');
-        if (b) { var a = b.getAttribute('data-do'), v = b.getAttribute('data-v'); if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + story.rooms[v].name.toLowerCase() }); if (a === 'pane') showPane(v); if (a === 'cmd') submit(v); }
+        if (b) { var a = b.getAttribute('data-do'), v = b.getAttribute('data-v'); if (a === 'goto') send({ type: 'go', to: v, text: 'go to ' + story.rooms[v].name.toLowerCase() }); if (a === 'pane') showPane(v); if (a === 'reply') typeChat(); if (a === 'card') showCard(v); if (a === 'cmd') submit(v); }
         gone();
       });
       var gone = function () {
@@ -2862,7 +2902,11 @@
       };
       // it stays as long as it was meant to, or three seconds in all if another waits
       var since = t._at = Date.now(), tm = 0;
-      t._stay = function () { clearTimeout(tm); tm = setTimeout(function () { t.classList.add('is-out'); setTimeout(gone, 300); }, Math.max(0, since + (toastQ.length ? Math.min(ms || 4200, 3000) : ms || 4200) - Date.now())); };
+      t._more = function (n, for4) {
+        t.appendChild(n); while (t.children.length > 2) t.firstChild.remove();
+        t.classList.remove('is-out'); since = t._at = Date.now(); ms = for4; t._stay();
+      };
+      t._stay = function () { clearTimeout(tm); clearTimeout(t._off); tm = setTimeout(function () { t.classList.add('is-out'); t._off = setTimeout(gone, 300); }, Math.max(0, since + (toastQ.length ? Math.min(ms || 4200, 3000) : ms || 4200) - Date.now())); };
       t._stay();
     }
     // notices that are no longer news: gone, whether they wait or show (read: only what has been there for so long)
@@ -2935,7 +2979,6 @@
     // with the phone's keyboard, focusing the box is what brings that up, and only right in the tap that asked for it.
     function typeHere() {
       if (builtIn()) { if (kb.tucked) { kb.tucked = false; syncKeys(); } return; }
-      el.classList.add('is-line');
       try { ui.input.focus({ preventScroll: true }); } catch (x) { ui.input.focus(); }
       var n = ui.input.value.length;
       ui.input.scrollLeft = ui.input.scrollWidth;
@@ -2958,9 +3001,16 @@
       if (st.typer.length) finishTyping();
       if (VO && VO.busy) VO.busy();   // (the HD narrator, which works hard on its next words, waits for a pause in the typing)
       clearTimeout(suggT);
-      suggT = setTimeout(renderSugg, 70);
+      suggT = setTimeout(renderSugg, st.thumb ? 180 : 70);
+      if (!ui.input.value) hideSugg();
       paintLine();
     });
+    // what one may be typing: worked out once for a text, as long as nothing happens in the story
+    var said4 = { v: null, n: -1, list: [] };
+    function suggest(v) {
+      if (said4.v !== v || said4.n !== game.log.length) { said4 = { v: v, n: game.log.length, list: [] }; try { said4.list = game.suggest(pl, v) || []; } catch (x) { said4.list = []; } }
+      return said4.list;
+    }
     ui.input.addEventListener('focus', function () { paintLine(); renderSugg(); });
     ui.input.addEventListener('blur', function () { setTimeout(function () { if (!typingIn(ui.input)) hideSugg(); paintLine(); }, 160); });
     ui.input.addEventListener('keydown', function (ev) {
@@ -2988,15 +3038,13 @@
     function renderSugg() {
       var v = ui.input.value;
       if (!v.trim() || !typingIn(ui.input)) { hideSugg(); return; }
-      var list = [];
-      try { list = game.suggest(pl, v) || []; } catch (x) { list = []; }
-      st.sugg = list.slice(0, 12);   // the list scrolls: room for what you carry after what is here
+      st.sugg = suggest(v).slice(0, st.thumb ? 8 : 12);   // the list scrolls: room for what you carry after what is here
       if (!st.sugg.length) { hideSugg(); return; }
       if (st.sa >= st.sugg.length) st.sa = -1;
       ui.sugg.innerHTML = st.sugg.map(function (s, i) {
         return '<button type="button" role="option" data-i="' + i + '" class="kp-sg is-' + esc(s.kind || 'word') + (s.at ? ' is-' + esc(s.at) : '') + (i === st.sa ? ' is-on' : '') + '"><span>' + esc(s.label) + '</span><span class="kp-sg-k">' + esc(s.at ? AT_NAME[s.at] : kindName(s.kind)) + '</span></button>';
       }).join('');
-      ui.sugg.hidden = false;
+      ui.sugg.hidden = false; ui.sugg.scrollLeft = 0;
     }
     // a thing's place, by its suggestion: on you, here, or your partner's
     var AT_NAME = { mine: 'yours', here: 'here', theirs: 'theirs' };
@@ -3019,8 +3067,18 @@
     }
 
     // ---------------------------------------------------------- chips (quick actions)
+    // What there is to ask somebody, in an order that stays for as long as the talk goes on: what has been asked only turns
+    // pale where it is, and what comes up in the talk comes last. (The next time, what is still to ask is first again.)
+    function topicChips(v) {
+      var T = st.tops, by = {}, late = !!T && T.who === v.talking;
+      if (!late) T = st.tops = { who: v.talking, keys: [], up: {} };
+      v.topics.forEach(function (t) { by[t.key] = t; });
+      [true, false].forEach(function (fresh) { v.topics.forEach(function (t) { if (!!t.fresh === fresh && T.keys.indexOf(t.key) < 0) { T.keys.push(t.key); if (late) T.up[t.key] = 1; } }); });
+      return T.keys.filter(function (k) { return by[k]; }).map(function (k) { var t = by[k]; return { label: t.label, insert: 'ask about ' + t.label.toLowerCase(), kind: t.fresh ? 'topic' : 'topic-old', send: true, up: t.fresh && T.up[k] }; });
+    }
     function renderChips() {
       if (S().ended) { ui.chips._html = ui.chips.innerHTML = ''; return; }
+      hintLine(S().p[pl].talking);
       if (ui.input.value.trim()) return;
       var list = [];
       try { list = game.chips(pl) || []; } catch (x) { list = []; }
@@ -3038,6 +3096,7 @@
       if (!pic && me.talking && story.npcs[me.talking] && Q.talking !== me.talking && watchable(me.talking) === 1) list.unshift({ label: 'Watch ' + story.npcs[me.talking].name, insert: 'watch ' + story.npcs[me.talking].name.toLowerCase(), kind: 'watch', send: true });
       if (!pic) list.push({ label: 'Hint', insert: 'hint', kind: 'hint', send: true });
       var wv = game.view(pl);
+      if (wv.talking) list = topicChips(wv).concat(list.filter(function (c) { return !/^topic/.test(c.kind); })); else st.tops = null;
       // while one types, how most of it begins
       if (el.classList.contains('is-typing') && !wv.talking) {
         ['Take', 'Open', 'Use'].concat(wv.npcs.length ? ['Talk to', 'Show'] : [], 'Go to', 'Search').forEach(function (w) { if (!list.some(function (c) { return c.label === w; })) list.push({ label: w, insert: w.toLowerCase() + ' ', kind: 'verb' }); });
@@ -3063,7 +3122,7 @@
       // what is here: a look round the room, a tap away
       if (!pic && game.world && game.around) pill += '<button type="button" class="kp-chip kp-here-chip" data-here="1" title="What’s here" aria-label="What’s here: the people and things around you">' + icon('eye', 15) + '<span>Here</span></button>';
       var html = pill + list.map(function (c, i) {
-        return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + '" data-i="' + i + '" data-k="' + esc(c.insert) + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
+        return '<button type="button" class="kp-chip is-' + esc(c.kind || 'verb') + (c.up ? ' is-up' : '') + '" data-i="' + i + '" data-k="' + esc(c.insert) + '" title="' + esc(c.send ? 'Do it: ' + c.insert : 'Start typing: ' + c.insert) + '">' + esc(c.label) + '</button>';
       }).join('');
       ui.chips._list = list;
       ui.chips.classList.toggle('is-talk', !!wv.talking);
@@ -3073,10 +3132,14 @@
       // A row that only reorders (a topic asked goes to the back) slides into its new order.
       var was = {}, kept = 0;
       Array.prototype.forEach.call(ui.chips.querySelectorAll('.kp-chip[data-k]'), function (b) { was[b.getAttribute('data-k')] = b.getBoundingClientRect().left; });
-      ui.chips._html = html;
+      var had = ui.chips.querySelectorAll('.is-up').length, same = wv.talking && ui.chips._who === wv.talking, x0 = ui.chips.scrollLeft, y0 = ui.chips.scrollTop;
+      ui.chips._html = html; ui.chips._who = wv.talking;
       ui.chips.innerHTML = html;
-      ui.chips.scrollLeft = 0;
-      var now = ui.chips.querySelectorAll('.kp-chip[data-k]');
+      requestAnimationFrame(moreChips);
+      ui.chips.scrollLeft = same ? x0 : 0; ui.chips.scrollTop = same ? y0 : 0;
+      var now = ui.chips.querySelectorAll('.kp-chip[data-k]'), up = ui.chips.querySelectorAll('.is-up');
+      // something new to ask: it comes into view
+      if (same && up.length > had) { var u = up[up.length - 1]; ui.chips.scrollTop = Math.max(0, u.offsetTop + u.offsetHeight - ui.chips.clientHeight + 4); ui.chips.scrollLeft = Math.max(0, u.offsetLeft + u.offsetWidth - ui.chips.clientWidth + 12); }
       Array.prototype.forEach.call(now, function (b) { if (was[b.getAttribute('data-k')] != null) kept++; });
       if (!now.length || kept < now.length / 2 || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
       Array.prototype.forEach.call(now, function (b) {
@@ -3114,6 +3177,10 @@
         var t = b.querySelector('.kp-dis-t'); if (t) t.textContent = Math.ceil(left / 1000) + 's';
       }, 250);
     }
+    // more to ask about than there is room for: the last row in sight fades
+    function moreChips() { var c = ui.chips; c.classList.toggle('is-more', c.scrollHeight - c.clientHeight - c.scrollTop > 6); }
+    ui.chips.addEventListener('scroll', moreChips, { passive: true });
+    if (window.ResizeObserver) { var chipRo = new ResizeObserver(moreChips); chipRo.observe(ui.chips); L.offs.push(function () { chipRo.disconnect(); }); }
     ui.chips.addEventListener('click', function (ev) {
       var b = ev.target.closest('.kp-chip'); if (!b) return;
       if (b.hasAttribute('data-dis')) { setInput('take '); return; }
@@ -3150,6 +3217,7 @@
     function syncKeys() {
       if (st.closed) return;
       var on = builtIn(), ci = chatIn(), a = keyLine(ui.input, on), b = keyLine(ci, on), t = null, o = null;
+      manners(ui.input); manners(ci, true);
       if (on && st.story) { t = a; o = { label: 'Go', enter: function () { sendForm(ui.form); } }; }
       else if (on && st.pane === 'chat' && ci) { t = b; o = { label: 'Send', autoCap: true, enter: function () { sendForm(ci.form); } }; }
       if (t && !kb.k) kb.k = window.__KeepersKeys.mount(ui.kbd, { onHide: tuckKeys, haptics: keyPulse(), next: nextKeys });
@@ -3157,20 +3225,37 @@
       el.classList.toggle('has-kbd', !!t && !kb.tucked);
       paintLine();
     }
-    // On a phone the line to type in is there while it is typed in, or as long as something stands in it.
+    // While one types on a phone the rest of the foot makes room: what there is to ask or do is one row.
     function paintLine() {
       var up = st.story && (keysOn(ui.input) || document.activeElement === ui.input), c = el.classList;
       c.toggle('is-thumb', st.thumb);
-      var was = c.contains('is-typing');
-      if (c.toggle('is-typing', st.thumb && up) !== was) renderChips();
-      c.toggle('is-line', !st.thumb || up || !!ui.input.value);
+      var was = c.contains('is-typing'), on = st.thumb && up;
+      if (on === was) return;
+      if (on && st.hold && logMax() - ui.log.scrollTop <= 26) st.hold = null;   // the end was in sight: with the keys up it still is
+      c.toggle('is-typing', on);
+      renderChips();
+    }
+    // what the line is for just now: whom one talks to
+    function hintLine(who) {
+      var t = who && story.npcs[who] ? 'Ask ' + story.npcs[who].name + ' about…' : 'What do you do?', i = ui.input;
+      if (i.placeholder === t) return;
+      i.placeholder = t;
+      if (i._line) i._line.hint(t);
+    }
+    // A box for the phone's own keyboard is an ordinary one: with its corrections, its suggestions, and writing by
+    // sliding over the keys. (Firefox leaves corrections out at autocorrect="off", Chrome suggestions at autocomplete="off".)
+    function manners(inp, caps) {
+      var own = st.touch && !builtIn(), set = function (n, k, v) { if (v == null) n.removeAttribute(k); else n.setAttribute(k, v); };
+      if (!inp || inp._own === own) return;
+      inp._own = own;
+      set(inp, 'autocomplete', own ? null : 'off'); set(inp.form, 'autocomplete', own ? null : 'off');
+      set(inp, 'autocorrect', own ? 'on' : 'off'); set(inp, 'spellcheck', own ? null : 'false');
+      set(inp, 'autocapitalize', own && caps ? 'sentences' : 'none');
     }
     // which letters may come next, for a touch between two keys: by the words that go on from here
     function nextKeys(text, at, line) {
       if (line.input !== ui.input || at !== text.length || S().ended) return null;
-      var v = text.toLowerCase(), list = [];
-      try { list = game.suggest(pl, text) || []; } catch (x) { return null; }
-      var words = list.map(function (s) { return String(s.insert).toLowerCase(); }).filter(function (w) { return w.lastIndexOf(v, 0) === 0; });
+      var v = text.toLowerCase(), words = suggest(text).map(function (s) { return String(s.insert).toLowerCase(); }).filter(function (w) { return w.lastIndexOf(v, 0) === 0; });
       return v ? window.__KeepersKeys.likely(words, v) : null;
     }
     function tuckKeys() {
@@ -3216,6 +3301,7 @@
       if (!t.closest || t === a || t.closest('input, textarea, select, [contenteditable]')) return;
       if (!t.closest('.kp-story, .kp-pane.is-chat')) return;
       if (!a.closest('.kp-story, .kp-pane.is-chat')) return;
+      if (t.closest('.kp-log, .kp-chat-list') && !t.closest('button, [data-do], .kp-w')) return;   // (the words can be selected, and copied)
       ev.preventDefault();
     }, true);
 
@@ -3332,10 +3418,10 @@
         esc: esc, icon: icon, rich: function (t) { return rich(t); }, goal: goalHtml, wide: function () { return st.wide; }, side: function () { return st.side; },
         pref: function (k) { return prefs()[k]; }, setPref: setPref, sfx: function (n) { sfx(n); },
         relayout: function () { el.classList.toggle('has-stage', !!stage && stage.shown()); follow(true); },
-        bar: function () { return st.thumb && !st.side ? ui.dockbar : null; }, type: function () { return st.thumb ? typeHere : null; },
+        bar: function () { return st.thumb && !st.side ? ui.dockbar : null; }, talks: function () { return st.thumb && !st.side; },
         view: function () { return game.view(pl); }, around: around, cond: function (c) { return game.cond(pl, c); }, mins: function () { return dialMins(null); }, dial: dialOf,
         fresh: function (n) { return S().ended ? 0 : game.fresh(pl, n); }, touched: touched,
-        face: faceArt, art: tileArt, look: function (n) { var v = game.view(pl), w = v.world && v.world.people[n]; return w ? '<button type="button" class="kp-dk-mood' + (w.known ? '' : ' is-new') + '" data-dk="mood" title="' + esc(w.known ? story.npcs[n].name + ' is ' + w.word + ' toward you' : 'What does ' + story.npcs[n].name + ' make of you?') + '">' + gauge(w.lvl, w.known) + '</button>' : ''; },
+        face: faceArt, art: tileArt, look: function (n, say) { var v = game.view(pl), w = v.world && v.world.people[n]; return w ? '<button type="button" class="kp-dk-mood' + (w.known ? '' : ' is-new') + '" data-dk="mood" title="' + esc(w.known ? story.npcs[n].name + ' is ' + w.word + ' toward you' : 'What does ' + story.npcs[n].name + ' make of you?') + '">' + gauge(w.lvl, w.known) + (say ? '<span>' + (w.known ? esc(cap(w.word)) : 'What do they make of you?') + '</span>' : '') + '</button>' : ''; },
         mood: function (n) { submit('ask ' + story.npcs[n].name.toLowerCase() + ' about me'); },
         watch: watchable,
         act: tapThing, acts: dockActs, say: function (c) { submit(c); }, go: function (d) { submit('go ' + CDIR[d]); }, talk: function (n) { submit('talk to ' + story.npcs[n].name.toLowerCase()); },
@@ -3385,6 +3471,13 @@
         if (g) { st.next4 = x; return { name: nameOf(x), text: g.text }; }
       }
       return null;
+    }
+    // the chat, with the line ready to type in (the phone's keyboard only comes up right in the tap that asked for it)
+    function typeChat() {
+      showPane('chat');
+      var i = chatIn(); if (!i) return;
+      if (builtIn()) { if (kb.tucked) { kb.tucked = false; syncKeys(); } return; }
+      try { i.focus({ preventScroll: true }); } catch (x) { i.focus(); }
     }
     // just turned to: what has happened to them since is at the top of the page, and their face says who you are
     function turnedTo(had) {
@@ -3559,6 +3652,13 @@
       renderPane();
     }
     function paneVisible(p) { return st.pane === p && (st.wide || !st.story); }
+    // the case board, at one of its cards
+    function boardOf() { return ui.pane._for === 'board' && ui.pane._cur ? ui.pane._cur._mod : null; }
+    function showCard(id) {
+      if (!paneVisible('board')) showPane('board');
+      var b = boardOf();
+      if (b && b.show) b.show(id);
+    }
     function pulse(p) {
       if (paneVisible(p)) return;
       st.pulse[p] = 1;
@@ -4708,7 +4808,7 @@
       if (loose.length) html += '<h3 class="kp-micro">About the room</h3><div class="kp-here-row">' + loose.map(hereTile).join('') + '</div>';
       holders.forEach(function (b) {
         var how = HOW_ON[b.kids[0].on ? 'in' : (b.kids[0].how || 'on')] || 'On ';
-        html += '<h3 class="kp-micro kp-here-at">' + esc(how) + '<button type="button" class="kp-here-link" data-th="' + esc(b.id) + '">' + esc((/^(the|a|an)\s/i.test(b.name) ? '' : 'the ') + b.name) + '</button></h3><div class="kp-here-row">' + b.kids.map(hereTile).join('') + '</div>';
+        html += '<h3 class="kp-micro kp-here-at">' + esc(how) + '<button type="button" class="kp-here-link" data-th="' + esc(b.id) + '">' + esc((/^(the|an?|your|my|his|her|its|our|their|\S+[’']s?)\s/i.test(b.name) ? '' : 'the ') + b.name) + '</button></h3><div class="kp-here-row">' + b.kids.map(hereTile).join('') + '</div>';
       });
       if (rest.length) html += '<h3 class="kp-micro">The room</h3><div class="kp-here-row is-quiet">' + rest.map(hereTile).join('') + '</div>';
       body.innerHTML = html || '<p class="kp-muted">Nothing here that you can see.</p>';
@@ -4849,7 +4949,7 @@
         },
         onAskLook: function (cid) {
           if (!MANY && !S().p[them].joined) { toast('Your partner hasn’t joined yet.'); return; }
-          send({ type: 'ping', what: 'look', target: { t: 'clue', id: cid } }); toast('Sent to ' + themName());
+          send({ type: 'ping', what: 'look', target: { t: story.clues[cid] ? 'clue' : 'card', id: cid } }); toast('Shown to ' + themName());
         },
         baseSvg: function (base, by) { return baseSvg(base, by) || ''; }
       };
@@ -4911,25 +5011,39 @@
           if (dd === 'goto') { send({ type: 'go', to: dv, text: 'go to ' + story.rooms[dv].name.toLowerCase() }); showStory(); return; }
           if (dd === 'cmd') { submit(dv); showStory(); return; }
           if (dd === 'pane') { showPane(dv); return; }
+          if (dd === 'card') { showCard(dv); return; }
           var em = b.getAttribute('data-em');
           if (em) { send({ type: 'ping', what: 'emote:' + em }); sfx('ping'); }
           if (b.getAttribute('data-a') === 'here') { send({ type: 'ping', what: 'here' }); sfx('ping'); }
         });
       }
       var list = p.querySelector('.kp-chat-list');
+      if (!list._on) {
+        // the last of it stays in sight when the keyboard takes its room; whoever reads further up is left there
+        list._on = true; list._low = true;
+        list.addEventListener('scroll', function () { list._low = list.scrollHeight - list.scrollTop - list.clientHeight < 60; }, { passive: true });
+        if (window.ResizeObserver) new ResizeObserver(function () { if (list._low) list.scrollTop = list.scrollHeight; }).observe(list);
+      }
       if (MANY) { p.querySelector('.kp-emotes').hidden = !friends().length || !talks(); p.querySelector('.kp-emotes [data-a="here"]').hidden = !callable(); p.querySelector('.kp-chat-form').hidden = !talks(); p.querySelector('.kp-text-in').placeholder = 'Say something to ' + themName(); }
-      if (list._n === msgs.length) return;
-      list._n = msgs.length;
-      list.innerHTML = msgs.length ? msgs.map(function (m) {
-        if (m.k === 'chat') return '<div class="kp-chat' + (m.by === pl ? ' is-mine' : '') + '"><span class="kp-micro" style="color:' + colorVar(m.by) + '">' + esc(nameOf(m.by)) + '</span><div class="kp-bubble">' + saidHtml(m) + '</div></div>';
+      // What is drawn stays, so that it can be selected, and read, in peace. Only what comes after it is new; or, when something
+      // that was said earlier comes in late, all from there on.
+      var keys = msgs.map(function (m) { return [m.ev, m.k, m.text].join(' '); }), had = list._keys || [], from = 0;
+      while (from < keys.length && had[from] === keys[from]) from++;
+      if (list._keys && from === keys.length && from === had.length) return;
+      var low = list._low || !had.length, last = msgs[msgs.length - 1], mine = !!last && last.by === pl && had[had.length - 1] !== keys[keys.length - 1];
+      list._keys = keys;
+      while (list.children.length > from) list.lastElementChild.remove();
+      list.insertAdjacentHTML('beforeend', msgs.length ? msgs.slice(from).map(function (m, i) {
+        var was = msgs[from + i - 1], run = !!was && was.k === 'chat' && was.by === m.by;   // whose words they are is said once
+        if (m.k === 'chat') return '<div class="kp-chat' + (m.by === pl ? ' is-mine' : '') + (run ? ' is-run' : '') + '">' + (m.by === pl || run ? '' : '<span class="kp-micro" style="color:' + colorVar(m.by) + '">' + esc(nameOf(m.by)) + '</span>') + '<div class="kp-bubble">' + saidHtml(m) + '</div></div>';
         var txt = m.k === 'xfer' ? xferText(m) : signalText(m), ic = m.k === 'xfer' ? (m.how === 'send' ? 'send' : 'hand') : m.text.indexOf('emote:') === 0 ? (EMOTES.filter(function (x) { return 'emote:' + x[0] === m.text; })[0] || EMOTES[0])[1] : m.text === 'look' ? 'eye' : 'ping';
         var act = '';
         if (m.k === 'ping' && m.text === 'here' && m.room && m.room !== S().p[pl].room) act = '<button type="button" class="kp-btn is-sm" data-do="goto" data-v="' + esc(m.room) + '">Go there</button>';
         if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'item' && canRead(m.target.id)) act = '<button type="button" class="kp-btn is-sm" data-read="' + esc(m.target.id) + '" data-do="cmd" data-v="examine ' + esc(thingName(m.target).toLowerCase()) + '">Read it</button>';
-        if (m.k === 'ping' && m.text === 'look' && m.target && m.target.t === 'clue') act = '<button type="button" class="kp-btn is-sm" data-do="pane" data-v="board">Open the board</button>';
+        if (m.k === 'ping' && m.text === 'look' && m.target && /^(clue|card)$/.test(m.target.t)) act = '<button type="button" class="kp-btn is-sm" data-do="card" data-v="' + esc(m.target.id) + '">See it</button>';
         return '<div class="kp-chat-ev' + (m.by === pl ? ' is-mine' : '') + '">' + icon(ic, 14) + '<span>' + esc(txt) + '</span>' + act + '</div>';
-      }).join('') : '<div class="kp-empty">Nothing said yet. Typing a line that starts with " in the story box says it, too.</div>';
-      list.scrollTop = list.scrollHeight;
+      }).join('') : '<div class="kp-empty">Nothing said yet. Typing a line that starts with " in the story box says it, too.</div>');
+      if (low || mine) { list.scrollTop = list.scrollHeight; list._low = true; }
       if (!MANY) p.querySelector('.kp-emotes').hidden = !S().p[them].joined;
     }
 
@@ -5422,7 +5536,7 @@
       voRec: function () { ui.log.querySelectorAll('[data-mi]').forEach(function (n) { voiced(n, game.msgsFor(pl)[+n.getAttribute('data-mi')], +n.getAttribute('data-mi')); }); },
       prefsChanged: function () {
         tint();
-        if (ui.faces !== prefs().faces) { ui.faces = prefs().faces; refaces(); }
+        if (ui.faces !== prefs().faces) { ui.faces = prefs().faces; if (ui.mate) ui.mate.classList.remove('has-face'); refaces(); refresh(); }
         el.classList.toggle('is-narr', prefs().narr === 'on');
         el.classList.toggle('is-big', prefs().narr !== 'off');
         el.classList.toggle('is-chars', prefs().chars === 'on');

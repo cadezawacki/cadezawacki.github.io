@@ -7,7 +7,8 @@
  * Set CHROMIUM to use an existing Chromium binary.
  *   night  one phone begins and the others come in by its link; then the whole night of the story's own test, with
  *          some of the puzzles done by finger. All of them end in the same place, without an error, and nobody's page
- *          fills up with what the others are doing
+ *          fills up with what the others are doing. Half way one shows the others a card: each of them comes to it by
+ *          a tap, and nobody is taken there without one
  *   lone   one person plays every part on one phone, and turns from one to the next */
 'use strict';
 const assert = require('node:assert/strict');
@@ -141,8 +142,20 @@ const TESTS = {
     const step = async k => { for (let i = 0; i < 400; i++) { if ((await Promise.all(L.map(x => P[x].count()))).every(v => v >= k)) return; await P.A.page.waitForTimeout(20); } throw new Error('the phones are not in step: ' + k + ' / ' + await Promise.all(L.map(x => P[x].count()))); };
     await step(seats);
     for (const x of L) { const t = await P[x].page.evaluate(() => document.querySelector('.kp-seats').innerText); ok(NAMES.slice(0, seats).every(m => t.includes(m)), story + ', ' + x + ': everybody is there: ' + t.replace(/\n/g, ' ')); }
-    let done = await P.A.count(), by = {}, most = 0;
+    let done = await P.A.count(), by = {}, most = 0, half = false;
+    const show = async () => {
+      const at = p => p.page.evaluate(() => { const c = [...document.querySelectorAll('.kpb .is-shown')].find(x => x.getClientRects().length), B = c && c.closest('.kpb').getBoundingClientRect(), r = c && c.getBoundingClientRect(); return c ? [c.getAttribute('data-id'), r.left >= B.left && r.right <= B.right && r.top >= B.top && r.bottom <= B.bottom] : null; });
+      const ids = await P.A.page.evaluate(() => Object.keys(__cadeKeepers._current()._game.state.clues)), id = ids[ids.length >> 1]; ok(id, story + ': there are cards');
+      for (const x of L) { await P[x].closeUp(); await P[x].page.evaluate(() => { document.querySelector('.kp-nav [data-tab="story"]').click(); document.querySelectorAll('.kp-toast').forEach(t => t.remove()); }); }
+      await P.A.page.evaluate(x => { __cadeKeepers._current()._sess.push({ type: 'ping', what: 'look', target: { t: 'clue', id: x } }); }, id); await step(++done);
+      for (const x of L.slice(1)) {
+        await P[x].page.waitForSelector('.kp-toast [data-do="card"]'); eq(await at(P[x]), null, story + ', ' + x + ': shown a card, they stay where they are');
+        await P[x].press('.kp-toast [data-do="card"]'); await P[x].page.waitForTimeout(900); eq(await at(P[x]), [id, true], story + ', ' + x + ': the card itself, in sight and lit up');
+        await P[x].page.evaluate(() => document.querySelector('.kp-nav [data-tab="story"]').click());
+      }
+    };
     for (let i = 0; i < script.length;) {
+      if (!half && i > script.length / 2) { half = true; await show(); }
       const e = script[i], p = P[e.by], hand = e.type === 'solve' && !by[e.pid] ? await openHand(p, e.pid) : null;
       const sort = hand && hand.kind + (hand.spec.type || '');
       if (hand && HANDS[hand.kind] && (by[sort] = (by[sort] || 0) + 1) <= 2) {

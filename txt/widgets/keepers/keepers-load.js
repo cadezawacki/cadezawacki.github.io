@@ -10,7 +10,10 @@
  * The app is on two addresses. On GitHub's, recordings come from GitLab's as well, which makes it
  * faster. Never the other way round: on GitLab's nothing may be asked of GitHub.
  * Plain browser script (UMD), registers window.__KeepersLoad:
- *   job(moved)     → what a download belongs to: { stopped, stop() }; moved(n) is told of every n bytes
+ *   job(moved, quiet) → what a download belongs to: { stopped, stop(), loud() }; moved(n) is told of every
+ *                    n bytes. quiet: nobody asked for it, so it brings one file at a time, and none while
+ *                    somebody types, taps or scrolls; loud(): now somebody did ask
+ *   still(job)     → Promise, once a quiet download may go on (at once for another)
  *   file(job, cache, url, look) → Promise, once url is in the cache. look: another download may have
  *                    brought it meanwhile, so the cache is asked first. Rejected when the job is stopped,
  *                    when there is no room (QuotaExceededError), or when it can't be had
@@ -22,7 +25,7 @@
   'use strict';
   var SLOTS = 12, EACH = 4;     // requests at a time: of all downloads together, and of one list of files
   var TRIES = 4, ROW = 12;      // for one file; so many files in a row that can't be had, and the rest isn't asked for
-  var T = { quiet: 15000, rest: 500, away: 10000, busy: 8000, store: 30000, probe: 8000, stale: 4000, twin: 60000 };   // ms
+  var T = { quiet: 15000, rest: 500, away: 10000, busy: 8000, store: 30000, probe: 8000, stale: 4000, twin: 60000, still: 1600 };   // ms
 
   // The second address, only when this is the first. Only for recordings: they are named after what is
   // in them, so a copy that is a version behind has the right one or none.
@@ -55,8 +58,10 @@
   function within(p, ms) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(err('no answer')); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); }); }); }
 
   // ---------------------------------------------------------------- a download
-  function job(moved) {
-    var j = { stopped: false, moved: moved || null, asks: [], naps: [] };
+  function job(moved, quiet) {
+    var j = { stopped: false, moved: moved || null, quiet: !!quiet, asks: [], naps: [] };
+    j.loud = function () { j.quiet = false; j.naps.slice().forEach(function (wake) { wake(); }); };
+    if (quiet) mind();
     j.over = new Promise(function (ok) {
       j.stop = function () {
         if (j.stopped) return;
@@ -72,6 +77,22 @@
   var jobs = [];   // those with something under way (see wake)
   function under(j) { if (jobs.indexOf(j) < 0) jobs.push(j); }
   function idle(j) { if (!j.asks.length && !j.naps.length) jobs = jobs.filter(function (x) { return x !== j; }); }
+
+  // ---------------------------------------------------------------- quietly
+  // On a phone even one small file on its way in is felt under the fingers: a letter typed just then is
+  // late. So what nobody asked for waits until the hands have been still for a moment.
+  var touched = 0, minding = false;
+  function mind() {
+    if (minding || !root || !root.addEventListener) return;
+    minding = true;
+    ['pointerdown', 'pointermove', 'touchmove', 'scroll', 'wheel', 'keydown', 'input'].forEach(function (n) {
+      root.addEventListener(n, function () { touched = Date.now(); }, { capture: true, passive: true });
+    });
+  }
+  function still(j) {
+    var ms = j.quiet && !j.stopped ? touched + T.still - Date.now() : 0;
+    return ms > 0 ? nap(j, ms).then(function () { return still(j); }) : Promise.resolve();
+  }
 
   // ---------------------------------------------------------------- taking turns
   var busy = 0, line = [], hold = 0, holdT = 0;   // hold: until then the server wants to be left alone
@@ -192,9 +213,11 @@
     return again();
   }
   function all(j, cache, urls, each, look) {
-    var q = urls.slice(), failed = 0, row = 0, full = false;
-    var worker = function () {
-      if (j.stopped || full || row >= ROW || !q.length) return Promise.resolve();
+    var q = urls.slice(), failed = 0, row = 0, full = false, at = 0, end = null, done = new Promise(function (ok) { end = ok; });
+    var over = function () { return j.stopped || full || row >= ROW || !q.length; };
+    var worker = function () { return over() ? Promise.resolve() : j.quiet ? still(j).then(take) : take(); };
+    var take = function () {
+      if (over()) return Promise.resolve();
       var u = q.shift();
       return file(j, cache, u, !!look && look(u)).then(function () {
         row = 0;
@@ -205,11 +228,13 @@
         if (e && e.name === 'QuotaExceededError') full = true;
       }).then(worker);
     };
-    var ws = []; for (var i = 0; i < EACH; i++) ws.push(worker());
-    return Promise.race([Promise.all(ws), j.over]).then(function () { return { failed: failed, full: full }; });
+    var more = function (n) { while (n--) { at++; worker().then(function () { if (!--at) end(); }); } }, loud = j.loud;
+    if (j.quiet) j.loud = function () { var was = j.quiet; loud(); if (was) more(EACH - 1); };
+    more(j.quiet ? 1 : EACH);
+    return Promise.race([done, j.over]).then(function () { return { failed: failed, full: full }; });
   }
 
-  var api = { job: job, file: file, all: all, back: back, fetch: function (url, o) { return ask(job(), url, o); }, _t: T, _wake: wake };
+  var api = { job: job, still: still, file: file, all: all, back: back, fetch: function (url, o) { return ask(job(), url, o); }, _t: T, _wake: wake };
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.__KeepersLoad = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null));

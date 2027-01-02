@@ -11,6 +11,7 @@
  *     l.put(text, at)                      written by the keys: the input's 'input' event follows once it is on the screen
  *     l.use(bool)                          this, or the input itself
  *     l.live(bool)                         its caret shows
+ *     l.hint(text)                         what it says while nothing is in it
  *     l.onTap = function () {}             it was tapped (the caret goes there by itself)
  *   input.value can be set as ever: the line shows it.
  *
@@ -195,6 +196,7 @@
       if (v === get() && c === at) return;
       own.set.call(input, v);
       at = Math.max(0, Math.min(c == null ? v.length : c, v.length));
+      if (menu) shut();
       paint();
       if (telling) return;
       telling = true;
@@ -220,15 +222,53 @@
       go(lo);
     }
     function go(i) { i = Math.max(0, Math.min(i, get().length)); if (i !== at) { at = i; paint(); } }
+    // held for a moment: paste, copy and clear. The phone's own menu knows nothing of this line.
+    var clip = (root.navigator && root.navigator.clipboard) || {}, menu = null, holdT = 0, held = 0;
+    function shut() { clearTimeout(holdT); if (!menu) return; menu.remove(); menu = null; doc.removeEventListener('pointerdown', away, true); }
+    function away(e) { if (menu && !menu.contains(e.target)) shut(); }
+    function offer(x) {
+      shut();
+      var v = get(), acts = (clip.readText ? ['Paste'] : []).concat(v && clip.writeText ? ['Copy'] : [], v ? ['Clear'] : []), p = el.parentNode;
+      if (!acts.length || !p) return;
+      drag = null;
+      menu = doc.createElement('div'); menu.className = 'kp-line-menu'; menu.setAttribute('role', 'menu');
+      acts.forEach(function (t) { var q = menu.appendChild(doc.createElement('button')); q.type = 'button'; q.setAttribute('role', 'menuitem'); q.textContent = t; });
+      p.appendChild(menu);
+      var r = p.getBoundingClientRect(), w = menu.offsetWidth;
+      menu.style.left = Math.max(8, Math.min(x - r.left - w / 2, r.width - w - 8)) + 'px';
+      menu.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      menu.addEventListener('click', function (e) {
+        var q = e.target.closest('button'), t = q && q.textContent; if (!t) return;
+        shut();
+        if (t === 'Paste') clip.readText().then(paste, function () { /* not allowed: as it was */ });
+        else if (t === 'Copy') clip.writeText(get()).catch(function () { /* not allowed */ });
+        else put('', 0);
+      });
+      doc.addEventListener('pointerdown', away, true);
+    }
+    // (in one line, and no more of it than fits)
+    function paste(t) {
+      var v = get(), n = input.maxLength > 0 ? input.maxLength - v.length : 1e4;
+      t = String(t || '').replace(/\s+/g, ' ').replace(at ? /\s$/ : /^\s|\s$/g, '').slice(0, Math.max(0, n));
+      if (!t) return;
+      var r = edit(v, at, at, t, input.maxLength);
+      put(r.value, r.caret);
+    }
     el.addEventListener('pointerdown', function (e) {
       if (e.button) return;
       e.preventDefault();
-      drag = e.pointerId;
+      drag = e.pointerId; held = e.clientX;
       if (api.onTap) api.onTap();
       place(e.clientX);
+      clearTimeout(holdT); holdT = setTimeout(function () { offer(held); }, 460);
     });
-    el.addEventListener('pointermove', function (e) { if (drag === e.pointerId) place(e.clientX); });
-    ['pointerup', 'pointercancel'].forEach(function (k) { el.addEventListener(k, function () { drag = null; }); });
+    el.addEventListener('pointermove', function (e) {
+      if (drag !== e.pointerId) return;
+      if (Math.abs(e.clientX - held) > 8) clearTimeout(holdT);
+      place(e.clientX);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (k) { el.addEventListener(k, function () { drag = null; clearTimeout(holdT); }); });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     el.addEventListener('mousedown', function (e) { e.preventDefault(); });
     el.addEventListener('click', function (e) { if (!e.detail && api.onTap) api.onTap(); });   // (a screen reader's)
     var api = {
@@ -239,9 +279,12 @@
         used = !!yes;
         if (used) { if (!el.parentNode) input.parentNode.insertBefore(el, input); at = get().length; paint(); }
         el.hidden = !used; input.hidden = used;
+        if (!used) shut();
       },
+      hint: function (t) { input.placeholder = t; ph.textContent = t; },
       live: function (yes) { if (on === !!yes) return; on = !!yes; el.classList.toggle('is-kbd', on); if (on) paint(); },
-      destroy: function () { delete input.value; input.hidden = false; clearTimeout(blinkT); if (look) root.cancelAnimationFrame(look); el.remove(); }
+      paste: paste,
+      destroy: function () { shut(); delete input.value; input.hidden = false; clearTimeout(blinkT); if (look) root.cancelAnimationFrame(look); el.remove(); }
     };
     return api;
   }
@@ -334,11 +377,12 @@
     if (ro) ro.observe(wrap);
 
     // what may come next, worked out between two letters
-    var like = null, guessing = false;
+    // (only once there is a pause: between two quick letters there is no time for it)
+    var like = null, guessT = 0;
     function guess() {
-      if (!opts.next || guessing) return;
-      guessing = true;
-      shown(function () { guessing = false; like = null; if (T.line && layer === 'abc' && !box.hidden) { try { like = opts.next(T.line.get(), T.line.at(), T.line) || null; } catch (x) { like = null; } } });
+      if (!opts.next) return;
+      clearTimeout(guessT);
+      guessT = setTimeout(function () { like = null; if (T.line && layer === 'abc' && !box.hidden) { try { like = opts.next(T.line.get(), T.line.at(), T.line) || null; } catch (x) { like = null; } } }, 140);
     }
     function insert(t) {
       var l = T.line; if (!l) return;
@@ -484,7 +528,7 @@
         if (!on) { hidePop(true); stopRep(); held = {}; order = []; wrap.classList.remove('is-lead'); }
       },
       destroy: function () {
-        stopRep(); clearTimeout(popT); if (root && root.removeEventListener) root.removeEventListener('resize', onResize);
+        stopRep(); clearTimeout(popT); clearTimeout(guessT); if (root && root.removeEventListener) root.removeEventListener('resize', onResize);
         if (ro) ro.disconnect();
         if (T.line) T.line.live(false); T.line = null; box.innerHTML = ''; }
     };

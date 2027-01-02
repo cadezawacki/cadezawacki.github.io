@@ -50,11 +50,15 @@
 @keyframes kp-fire { from { opacity: .72; } to { opacity: 1; } }
 
 /* the weather over an open place */
-.kp-sv-wx { position: absolute; inset: 0; pointer-events: none; }
-.kp-sv-wx.is-snow { background-image: radial-gradient(circle, rgba(255, 255, 255, .9) 0 1.2px, transparent 1.8px), radial-gradient(circle, rgba(255, 255, 255, .7) 0 .9px, transparent 1.5px), radial-gradient(circle, rgba(255, 255, 255, .55) 0 .7px, transparent 1.2px); background-size: 90px 110px, 64px 78px, 46px 58px; animation: kp-sv-snow 9s linear infinite; }
-@keyframes kp-sv-snow { from { background-position: 0 0, 20px 0, 40px 0; } to { background-position: 36px 330px, -12px 312px, 58px 290px; } }
-.kp-sv-wx.is-rain { background-image: linear-gradient(101deg, transparent 47%, rgba(214, 228, 236, .3) 49%, rgba(214, 228, 236, .3) 50.5%, transparent 52%), linear-gradient(101deg, transparent 47%, rgba(214, 228, 236, .2) 49%, rgba(214, 228, 236, .2) 50.5%, transparent 52%); background-size: 34px 60px, 23px 44px; animation: kp-sv-rain .8s linear infinite; opacity: .55; }
-@keyframes kp-sv-rain { from { background-position: 0 0, 10px 0; } to { background-position: -12px 60px, 1px 88px; } }
+.kp-sv-wx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* (two sheets of it, larger than the picture, which only ever move by one of their tiles: nothing has to be painted anew for it) */
+.kp-sv-wx:is(.is-snow, .is-rain)::before, .kp-sv-wx:is(.is-snow, .is-rain)::after { content: ""; position: absolute; inset: -130px -60px; will-change: transform; animation: kp-sv-fall linear infinite; }
+.kp-sv-wx.is-snow::before { --t: 110px; --a: -6deg; background-image: radial-gradient(circle, rgba(255, 255, 255, .9) 0 1.2px, transparent 1.8px), radial-gradient(circle, rgba(255, 255, 255, .55) 0 .7px, transparent 1.2px); background-size: 90px 110px, 47px 55px; background-position: 0 0, 20px 12px; animation-duration: 3s; }
+.kp-sv-wx.is-snow::after { --t: 78px; --a: 6deg; background-image: radial-gradient(circle, rgba(255, 255, 255, .7) 0 .9px, transparent 1.5px); background-size: 64px 78px; animation-duration: 2.4s; }
+.kp-sv-wx.is-rain { opacity: .6; }
+.kp-sv-wx.is-rain::before { --t: 60px; --a: 11deg; background-image: radial-gradient(ellipse 1px 25px, rgba(214, 228, 236, .55) 40%, transparent 100%); background-size: 31px 60px; animation-duration: .7s; }
+.kp-sv-wx.is-rain::after { --t: 46px; --a: 11deg; background-image: radial-gradient(ellipse .8px 18px, rgba(214, 228, 236, .4) 40%, transparent 100%); background-size: 19px 46px; background-position: 9px 20px; animation-duration: .66s; }
+@keyframes kp-sv-fall { from { transform: rotate(var(--a)) translate3d(0, 0, 0); } to { transform: rotate(var(--a)) translate3d(0, var(--t), 0); } }
 .kp-sv-wx.is-fog { background: linear-gradient(180deg, rgba(214, 221, 219, .1), rgba(214, 221, 219, .4)); animation: kp-sv-fog 7s ease-in-out infinite alternate; }
 @keyframes kp-sv-fog { from { opacity: .5; } to { opacity: 1; } }
 
@@ -138,6 +142,30 @@
 .kp-stage.is-low .kp-sv-ti { width: 36px; height: 36px; }
 .kp-stage.is-low .kp-sv-c.is-who.is-on .kp-sv-face { width: 62px; height: 62px; }
 
+/* talking to somebody on a phone held upright: of the picture there is left whom one talks to */
+.kp-sv-talk { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; gap: 11px; padding: 0 9px 0 7px; background: linear-gradient(90deg, rgba(20, 32, 29, .5), rgba(20, 32, 29, .84) 45%); color: var(--sv-ink); cursor: pointer; }
+.kp-sv-talk[hidden], .kp-stage.is-talking :is(.kp-sv-foot, .kp-sv-ways, .kp-sv-free, .kp-sv-on, .kp-sv-tools, .kp-sv-wx, .kp-sv-hots) { display: none; }
+.kp-stage.is-still .kp-sv { transition: none; }
+.kp-sv-tf { flex: 0 0 auto; width: 58px; height: 58px; border-radius: 13px; overflow: hidden; background: #d9e2de; box-shadow: 0 0 0 2px #74d1b6; }
+.kp-sv-tf > svg, .kp-sv-tf > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.kp-sv-tb { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.kp-sv-tb > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 1.3; letter-spacing: -.01em; color: #fff; }
+.kp-stage .kp-sv-tb .kp-dk-mood { display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 26px; padding: 0 8px 0 0; border: 0; background: transparent; color: inherit; font-size: 12.5px; cursor: pointer; }
+.kp-sv-tb .kp-dk-mood > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .86; }
+/* held sideways: over their face, in the picture */
+.kp-sv-md { position: absolute; top: -9px; left: 0; right: 0; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.kp-stage .kp-sv-md .kp-dk-mood { position: relative; display: flex; align-items: center; height: 18px; padding: 0 7px; border: 1px solid var(--sv-line); border-radius: 999px; background: rgba(20, 32, 29, .86); color: var(--sv-ink); pointer-events: auto; cursor: pointer; }
+.kp-sv-md .kp-dk-mood::after { content: ""; position: absolute; inset: -4px -8px; }
+.kp-stage :is(.kp-sv-tb, .kp-sv-md) .kp-gauge i { background: rgba(234, 242, 239, .34); }
+.kp-stage :is(.kp-sv-tb, .kp-sv-md) .kp-gauge.is-unknown i { border-color: rgba(234, 242, 239, .6); background: transparent; }
+.kp-stage :is(.kp-sv-tb, .kp-sv-md) .kp-gauge.is-l0 i.is-on { background: #ef8f8f; } .kp-stage :is(.kp-sv-tb, .kp-sv-md) .kp-gauge.is-l1 i.is-on { background: #f2b46c; } .kp-stage :is(.kp-sv-tb, .kp-sv-md) .kp-gauge.is-l2 i.is-on { background: #eaf2ef; }
+.kp-stage :is(.kp-sv-tb, .kp-sv-md) .kp-gauge:is(.is-l3, .is-l4) i.is-on { background: #7ddba6; box-shadow: none; }
+.kp-sv-talk > .kp-sv-b { flex: 0 0 auto; }
+.kp-stage.is-talking.is-timed .kp-sv-talk > .kp-sv-b { align-self: flex-end; margin-bottom: 6px; }
+.kp-stage.is-talking.is-timed .kp-sv-tb { margin-right: 46px; }
+.kp-stage.is-talking.is-timed .kp-sv-tb .kp-dk-mood { max-width: calc(100% + 46px); }
+.kp-stage.is-talking .kp-sv-clock { z-index: 4; top: 6px; left: auto; right: 9px; height: 26px; }
+
 /* the corner buttons, the hour */
 .kp-sv-tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
 .kp-stage .kp-sv-b { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--sv-line); border-radius: 8px; background: var(--sv-back); color: var(--sv-ink); cursor: pointer; }
@@ -170,13 +198,11 @@
 .kp-sv-grip:hover i, .kp-sv-grip:focus-visible i, .kp-stage.is-drag .kp-sv-grip i { background: var(--kp-accent-2); }
 .kp-dock { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 11px 8px 7px 12px; color: var(--kp-text); font-size: 13px; line-height: 1.35; }
 .kp-dk-in { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 9px; }
-/* on a phone it is down by the thumb, with the button that brings up the line to type in */
+/* on a phone it is under the story, over what there is to ask or do and the line to type in */
 .kp-dockbar { flex: 0 0 auto; }
 .kp-dockbar:empty { display: none; }
-.kp-dockbar > .kp-dock { min-height: 58px; padding: 7px 10px 7px 12px; border-top: 1px solid var(--kp-line); background: var(--kp-surface); }
-.kp-dock .kp-dk-type { flex: 0 0 auto; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--kp-accent); color: var(--kp-on-accent); cursor: pointer; transition: background-color .14s ease-out; }
-.kp-dock .kp-dk-type[hidden] { display: none; }
-.kp-dock .kp-dk-type:active { transform: scale(.95); }
+.kp-dockbar > .kp-dock { min-height: 42px; padding: 5px 10px 2px 12px; }
+.kp-dockbar > .kp-dock:is(.is-thing, .is-aim) { min-height: 60px; }
 .kp-stage.is-off .kp-dock { padding-top: 7px; }
 /* the story is told: the picture is only to look at */
 .kp-stage.is-told .kp-sv-tools, .kp-stage.is-told .kp-sv-grip, .kp-game.is-told .kp-dock { display: none; }
@@ -198,6 +224,7 @@
 .kp-dock .kp-dk-a.is-main { background: var(--kp-accent-tint); border-color: var(--kp-accent-line); color: var(--kp-accent); font-weight: 600; }
 .kp-dock .kp-dk-a.is-watch { display: inline-flex; align-items: center; gap: 5px; padding-left: 9px; }
 .kp-dock .kp-dk-a.is-watch.is-on { background: var(--kp-accent-tint); border-color: var(--kp-accent-line); color: var(--kp-accent); font-weight: 600; cursor: default; }
+.kp-dock > .kp-dk-in > .kp-dk-a.is-bye { background: var(--kp-surface-2); }
 .kp-dock .kp-dk-a.is-more { border-color: transparent; background: transparent; color: var(--kp-muted); }
 .kp-dock .kp-dk-x { flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--kp-muted); cursor: pointer; }
 .kp-dk-aim { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px 10px; }
@@ -220,11 +247,13 @@
   .kp-dk-acts, .kp-dk-ts { flex: 0 0 auto; }
   .kp-stage > .kp-dock { min-height: 58px; }
   .kp-dock.is-talk .kp-dk-n { display: none; }
-  .kp-dock.is-talk { gap: 6px; padding-left: 9px; }
-  .kp-dock.is-talk .kp-dk-a { padding: 0 9px; }
-  .kp-dock.is-talk .kp-dk-mood.is-new { order: 9; }
+  .kp-dock.is-talk { gap: 6px; }
+  .kp-dock.is-talk .kp-dk-a { height: 32px; }
+  .kp-dock.is-talk .kp-dk-hint { width: 32px; height: 32px; }
+  .kp-dock.is-talk .kp-dk-in { gap: 7px; }
   .kp-stage .kp-sv-way { max-width: 148px; }
 }
+@media (max-width: 380px) { .kp-dock.is-talk .kp-dk-a { padding: 0 9px; } .kp-dock.is-talk .kp-dk-a.is-watch { padding-left: 7px; } }
 /* the picture has the ways out and the rest: the compass stands down */
 .kp.has-stage .kp-compass { display: none; }
 
@@ -259,6 +288,13 @@
 .kp.has-stage .kp-xits, .kp.has-stage .kp-meta.is-xits { display: none; }
 /* what there is to ask somebody, all of it at once */
 .kp-chipbar .kp-chips.is-talk { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 124px; -webkit-mask-image: none; mask-image: none; }
+.kp-game.is-thumb .kp-chipbar .kp-chips.is-talk { gap: 6px; max-height: 162px; padding-bottom: 0; }
+.kp-game.is-thumb .kp-chips.is-talk > .kp-chip { height: 30px; }
+@media (max-height: 700px) { .kp-game.is-thumb .kp-chipbar .kp-chips.is-talk { max-height: 126px; } }
+.kp-chipbar .kp-chips.is-talk.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+/* while one types they are one row, as high as what one might mean (keepers.css) */
+.kp-game.is-thumb.is-typing .kp-chipbar .kp-chips.is-talk { padding-bottom: 2px; }
+.kp-game.is-thumb.is-typing .kp-chips.is-talk > .kp-chip { height: 32px; }
 @media (max-width: 899px) { .kp.has-stage:not(.is-typing) .kp-chipbar.is-bare { display: none; } }
 .kp-crop { display: block; border-radius: 7px; background-repeat: no-repeat; overflow: hidden; }
 .kp-crop > .kp-dial { display: block; width: 100%; height: 100%; }
@@ -301,4 +337,4 @@
 .kp-game.is-side .kp-line { --ln: 36px; }
 .kp-game.is-side.is-typing .kp-sugg { left: 100%; right: auto; width: 100%; top: 0; bottom: 0; }
 .kp-game.is-side.is-typing .kp-pic:not(.is-thing) img { width: auto; max-height: 92px; }
-.kp-game.is-side .kp-dock .kp-dk-type { width: 38px; height: 38px; }
+.kp-game.is-side 
