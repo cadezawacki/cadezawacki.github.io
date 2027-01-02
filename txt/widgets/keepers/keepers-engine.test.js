@@ -151,7 +151,15 @@ ok(s.room(A) === 'guest_rooms' && s.room(B) === 'guest_rooms', 'both wake in the
 // Chapter 1: the Mayor, Ansel, the keepers.
 s.cmd(A, 'd'); s.cmd(A, 'e');
 s.cmd(B, 'd'); s.cmd(B, 'e');
+// What is typed to somebody is put to them, in whatever words; what is a command stays one.
+var typed = function (x) { var p = s.g.parse(A, x); return p.ev ? p.ev.v + '|' + (p.ev.o ? p.ev.o.id : '') + '|' + (p.ev.x || '') : 'error'; };
+ok(typed('who are you?') === 'ask|beatrix|you', 'a question with “you” in it goes to the only one there: ' + typed('who are you?'));
+ok(typed('the law') === 'error', 'but no more than that, before one talks to her: ' + typed('the law'));
 s.cmd(A, 'talk to beatrix');
+['the law', 'What is the oldest law?', 'tell me about the law', 'whats the law'].forEach(function (x) { ok(typed(x) === 'ask|beatrix|the law of two witnesses', '“' + x + '” asks her about the law: ' + typed(x)); });
+ok(typed('What about Ansel?') === 'ask|beatrix|ansel', 'about somebody: ' + typed('What about Ansel?'));
+['can I have the key', 'why did you lie to me?', 'is the tower open'].forEach(function (x) { ok(/^ask\|beatrix\|./.test(typed(x)), '“' + x + '” is for her: ' + typed(x)); });
+['look', 'go west', 'examine desk', 'where is the bell', 'thank you', 'wait', 'i', 'help me'].forEach(function (x) { ok(!/^ask/.test(typed(x)), '“' + x + '” is still a command: ' + typed(x)); });
 ok(s.has(A, 'press_a') && s.has(B, 'press_b'), 'press passes for both');
 s.cmd(A, 'ask about the law');
 ok(s.saw(B, /oldest law/), 'B overhears the answer in the same room');

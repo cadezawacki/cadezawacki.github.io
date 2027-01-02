@@ -99,24 +99,26 @@
   //   act(id) → the first thing to do with it { cmd }, acts(id) → [{ label, cmd } or { label, aim } or { label, run }],
   //   say(cmd), go(dir), talk(npc), mate() (the partner was tapped), mateFace(size), all() (the list of everything here),
   //   more(id) (its own sheet), hint(), notes(), bag() → [ids],
-  //   bar() → where the bar goes on a phone, under the story by the thumb, or null: above it, type() → what brings up the line to type in, or null,
+  //   bar() → where the bar goes on a phone, under the story by the thumb, or null: above it,
+  //   talks() → on a phone held upright, where a talk has a low header of its own in the place of the picture,
   //   ask(kind, id) → a riddle they have for you, or null, asked(riddle), coin(x, y, r) → true when one is there, clock() → { label, title } or null, clockTap() }
   var LENS = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14M7 5.2v3.6M5.2 7h3.6"/></svg>';
   var COIN = '<svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#d9a441" stroke="#8a5f17" stroke-width="1.4"/><circle cx="12" cy="12" r="7" fill="none" stroke="#f3d58a" stroke-width="1.2"/><path d="M12 7.4l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#f7e3ac"/></svg>';
-  var KEYS = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2.6"/><path d="M6.5 9.6h.01M10.2 9.6h.01M13.8 9.6h.01M17.5 9.6h.01M6.5 12.6h.01M10.2 12.6h.01M13.8 12.6h.01M17.5 12.6h.01M8.6 15.5h6.8"/></svg>';
+  var HEAD = 72;   // how high the header of a talk is
+  var ROOM = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"/><path d="M2.2 11.2l3.4-3.3 2.5 2.3 2-1.8 3.6 3.2"/><circle cx="10.6" cy="6" r="1"/></svg>';
   function mount(host, env) {
     var esc = env.esc, S = env.story, I = env.I, Sc = env.Scene, reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)');
     var st = { size: env.pref('stage') || 'normal', focus: null, aim: null, lean: null, near: {}, parts: {}, lost: [], pan: 0.55, room: null, sig: {}, exits: [], drawn: false, pic: null, flashT: 0, dead: false, h: -1, talk: null };
     host.className = 'kp-stage';
     host.innerHTML = '<div class="kp-sv" role="group" aria-label="The room"><div class="kp-sv-pics"></div><div class="kp-sv-wx" hidden></div>' +
       '<div class="kp-sv-ways"><div class="kp-sv-g is-left"></div><div class="kp-sv-g is-top"></div><div class="kp-sv-g is-right"></div></div><div class="kp-sv-free"></div>' +
-      '<div class="kp-sv-foot"><div class="kp-sv-row"></div><div class="kp-sv-g is-foot"></div></div>' +
+      '<div class="kp-sv-foot"><div class="kp-sv-row"></div><div class="kp-sv-g is-foot"></div></div><div class="kp-sv-talk" hidden></div>' +
       '<button type="button" class="kp-sv-clock" hidden></button>' +
       ['left', 'right'].map(function (d) { return '<button type="button" class="kp-sv-on is-' + d + '" data-on="' + (d === 'left' ? -1 : 1) + '" aria-label="More of the room to the ' + d + '" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (d === 'left' ? 'M10 3L5 8l5 5' : 'M6 3l5 5-5 5') + '"/></svg></button>'; }).join('') +
       '<div class="kp-sv-tools"><button type="button" class="kp-sv-b kp-sv-more" data-sv="all" aria-label="Everything here" title="Everything here" hidden></button><button type="button" class="kp-sv-b" data-sv="eye" aria-label="Show what can be tapped" title="Show what can be tapped">' + env.icon('eye', 17) + '</button></div></div>' +
-      '<button type="button" class="kp-sv-grip" aria-label="Make the picture bigger or smaller" title="Bigger or smaller"><i></i></button><div class="kp-dock"><div class="kp-dk-in"></div><button type="button" class="kp-dk-type" data-dk="type" aria-label="Type" title="Type" hidden>' + KEYS + '</button></div>';
+      '<button type="button" class="kp-sv-grip" aria-label="Make the picture bigger or smaller" title="Bigger or smaller"><i></i></button><div class="kp-dock"><div class="kp-dk-in"></div></div>';
     var $ = function (s) { return host.querySelector(s); };
-    var view = $('.kp-sv'), pics = $('.kp-sv-pics'), row = $('.kp-sv-row'), dock = $('.kp-dock'), inner = $('.kp-dk-in'), wx = $('.kp-sv-wx'), free = $('.kp-sv-free'), grip = $('.kp-sv-grip'), clock = $('.kp-sv-clock');
+    var view = $('.kp-sv'), pics = $('.kp-sv-pics'), row = $('.kp-sv-row'), dock = $('.kp-dock'), inner = $('.kp-dk-in'), wx = $('.kp-sv-wx'), free = $('.kp-sv-free'), grip = $('.kp-sv-grip'), clock = $('.kp-sv-clock'), talkBox = $('.kp-sv-talk');
     var side = { left: $('.kp-sv-g.is-left'), top: $('.is-top'), right: $('.kp-sv-g.is-right'), foot: $('.is-foot') }, ons = host.querySelectorAll('.kp-sv-on');
 
     function off() { return st.size === 'off'; }
@@ -132,7 +134,7 @@
       if (st.dead) return;
       var w = host.clientWidth, sec = env.section, h = sec ? sec.clientHeight : 600;
       if (!w || !h) return;
-      var z = sizes(w, h, st.drawn ? 1.8 : 1.5, env.wide()), to = off() ? 0 : z[st.size] == null ? z.normal : z[st.size];
+      var z = sizes(w, h, st.drawn ? 1.8 : 1.5, env.wide()), to = off() ? 0 : st.head ? HEAD : z[st.size] == null ? z.normal : z[st.size];
       berth();
       if (env.side && env.side() && !off()) to = Math.max(0, h - dock.offsetHeight);   // a phone on its side: the picture has the left half to itself
       if (st.drag != null) to = Math.max(0, Math.min(z.full, st.drag));
@@ -146,14 +148,22 @@
     function berth() {
       var to = (env.bar && env.bar()) || host;
       if (dock.parentNode !== to) to.appendChild(dock);
-      if (env.type) dock.lastChild.hidden = !env.type();
+    }
+    // While one talks to somebody on a phone held upright, the words need the room more than the picture does: of the
+    // picture a low strip is left, with their face, their name and what they make of you. A tap on it, or on the grip,
+    // brings the room back for as long as the talk goes on (st.room4: with whom), and a tap on their face this.
+    function heads(v) { return !off() && !v.ended && !!v.talking && !!S.npcs[v.talking] && !!(env.talks && env.talks()) && st.room4 !== v.talking; }
+    function roomy() { st.room4 = st.head ? st.talk : null; render(); }
+    function header(v) {
+      var n = v.talking, nm = esc(S.npcs[n].name);
+      return '<span class="kp-sv-tf">' + env.face(n, 60) + '</span><div class="kp-sv-tb"><b>' + nm + '</b>' + (env.look(n, true) || '') + '</div><button type="button" class="kp-sv-b" data-dk="room" aria-label="Show the room" title="Show the room">' + ROOM + '</button>';
     }
     function place() {
       if (!st.pic || !st.h) return;
       var w = view.clientWidth;
       // from close to: as much as can be of what is in the picture is to be seen, what is new in it first
-      if (st.pan == null) st.pan = w / 1.5 - st.h < 8 ? 0.55 : across(Object.keys(st.hot || {}).map(function (id) { var q = st.hot[id], ph = w / 1.5; return [(q.y + q.h / 2) / 100 * ph, q.h / 200 * ph, env.touched(id) ? 2 : 4]; }), w / 1.5, st.h);
-      var b = fit(w, st.h, st.drawn ? 1.8 : 1.5, st.drawn, st.pan), p = st.pic.style;
+      if (st.pan == null && !st.head) st.pan = w / 1.5 - st.h < 8 ? 0.55 : across(Object.keys(st.hot || {}).map(function (id) { var q = st.hot[id], ph = w / 1.5; return [(q.y + q.h / 2) / 100 * ph, q.h / 200 * ph, env.touched(id) ? 2 : 4]; }), w / 1.5, st.h);
+      var b = fit(w, st.h, st.drawn ? 1.8 : 1.5, st.drawn, st.pan == null ? 0.4 : st.pan), p = st.pic.style;
       if (b.w - w > 8) b.x = (w - b.w) * look(b, w); else st.on = null;
       // an arrow, where a good deal of the picture is beyond the edge, or something of the story's own is
       Array.prototype.forEach.call(ons, function (x, i) { x.hidden = !(st.on != null && ((i ? b.x + b.w - w : -b.x) > 36 || st.past[i])); });
@@ -355,6 +365,7 @@
         tiles.push(n);
         var r = env.ask && !inRoom ? env.ask('by', n) : null, news = on ? 0 : env.fresh(n), nm = S.npcs[n].name;
         html += '<div class="kp-sv-c is-who' + (on ? ' is-on' : '') + '"><button type="button" class="kp-sv-who" data-npc="' + esc(n) + '" aria-label="' + esc((on ? 'Talking with ' : 'Talk to ') + nm) + '" title="' + esc(nm) + '"><span class="kp-sv-face">' + env.face(n, on ? 78 : 46) + '</span>' + (news ? '<i class="kp-sv-new"></i>' : '') + '<span class="kp-sv-n">' + esc(capital(nm)) + '</span></button>' +
+          (on && env.side && env.side() && env.look(n) ? '<div class="kp-sv-md">' + env.look(n) + '</div>' : '') +   // (there the bar has no room for it)
           (r ? '<button type="button" class="kp-sv-q" data-ask="' + esc(r.id) + '" aria-label="A puzzle from ' + esc(nm) + '">?</button>' : '') + '</div>';
       });
       if (!env.many && v.partner.joined && v.partner.same && !(drawn && (Sc.person(env.set, v.them) || !env.wide()))) {
@@ -527,17 +538,19 @@
       } else if (v.talking && S.npcs[v.talking]) {
         mode = 'talk';
         var n = v.talking, lk = env.look(n), wt = env.watch ? env.watch(n) : 0;   // 1: could be watched as they answer, 2: is
-        html = '<div class="kp-dk-b"><b class="kp-dk-n">' + esc(S.npcs[n].name) + '</b><div class="kp-dk-acts">' + (lk || '') +
+        html = '<div class="kp-dk-b"><b class="kp-dk-n">' + esc(S.npcs[n].name) + '</b><div class="kp-dk-acts">' + (env.talks && env.talks() || env.side && env.side() ? '' : lk || '') +
           (wt ? '<button type="button" class="kp-dk-a is-watch' + (wt > 1 ? ' is-on' : '') + '" data-dk="watch" aria-pressed="' + (wt > 1) + '" title="' + (wt > 1 ? 'You are watching their face and hands' : 'Watch their face and hands as they answer') + '">' + env.icon('eye', 14) + (wt > 1 ? 'Watching' : 'Watch') + '</button>' : '') +
           (bag.length ? '<button type="button" class="kp-dk-a" data-dk="show">Show…</button><button type="button" class="kp-dk-a" data-dk="give">Give…</button>' : '') +
-          '<button type="button" class="kp-dk-a" data-dk="bye">Goodbye</button></div></div>' +
-          '<button type="button" class="kp-dk-hint is-icon" data-dk="hint" aria-label="Hint" title="Hint">' + env.icon('hint', 15) + '</button>';
+          '</div></div><button type="button" class="kp-dk-hint is-icon" data-dk="hint" aria-label="Hint" title="Hint">' + env.icon('hint', 15) + '</button>' +
+          '<button type="button" class="kp-dk-a is-bye" data-dk="bye">Goodbye</button>';   // (never cut off, whatever else there is)
       } else {
         var open = v.goals.filter(function (g) { return !g.done; }), g = env.goalNow(open), ot = !g && env.other ? env.other() : null;
         // nothing left for this one of the two to do: what the other is after, and a tap makes you them
         html = ot ? '<button type="button" class="kp-dk-goal is-mate" data-dk="mate">' + env.mateFace(24) + '<span><b>' + esc(ot.name) + '</b> ' + env.rich(ot.text) + '</span></button><button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>' : '<button type="button" class="kp-dk-goal" data-dk="notes" title="What you’re after">' + env.icon('flag', 14) + '<span>' + (g ? (env.goal || env.rich)(g.text).replace(/ role="button" tabindex="0"/g, '') : 'Look around.') + '</span>' + (open.length > 1 ? '<i>+' + (open.length - 1) + '</i>' : '') + '</button>' +
           '<button type="button" class="kp-dk-hint" data-dk="hint">' + env.icon('hint', 15) + '<span>Hint</span></button>';
       }
+      var hd = st.head ? header(v) : '';
+      if (hd !== st.sig.talk) { st.sig.talk = hd; talkBox.innerHTML = hd; talkBox.hidden = !hd; }
       if (html === st.sig.dock) return;
       st.sig.dock = html;
       dock.className = 'kp-dock is-' + mode;
@@ -582,6 +595,12 @@
       if (st.room !== v.room) { st.lean = null; if (st.room != null) { st.aim = null; if (env.bag().indexOf(st.focus) < 0) st.focus = null; } }
       if (v.talking && v.talking !== st.talk) { st.focus = null; st.aim = null; st.lean = null; }
       st.talk = v.talking;
+      if (v.talking !== st.room4) st.room4 = null;
+      var hd = heads(v);
+      if (hd !== !!st.head) {
+        // at once: a page of words that is laid out anew for a fifth of a second is no help to anybody
+        st.head = hd; host.classList.toggle('is-talking', hd); host.classList.add('is-still'); clearTimeout(st.stillT); st.stillT = setTimeout(function () { host.classList.remove('is-still'); }, 60);
+      }
       if (v.ended) st.focus = st.aim = null;
       host.classList.toggle('is-told', !!v.ended);
       nearBy(v, by); host.classList.toggle('is-near', !!st.lean);
@@ -589,7 +608,7 @@
         picture(v, by); st.room = v.room;
         hots(v, by); rows(v, a); ways(v); sky(v); clocks();
         var c = env.clock ? env.clock() : null, ch = c ? env.icon('clock', 14) + '<b>' + esc(c.label) + '</b>' : '';
-        clock.hidden = !c;
+        clock.hidden = !c; host.classList.toggle('is-timed', !!c);
         if (ch !== st.sig.clock) { st.sig.clock = ch; clock.innerHTML = ch; if (c) { clock.title = c.title || ''; clock.setAttribute('aria-label', c.title || c.label); } }
       } else st.room = v.room;
       bar(v, by);
@@ -625,6 +644,7 @@
     }
     function clearAim() { st.aim = null; }
     function person(n) {
+      if (n === st.talk && env.talks && env.talks() && !st.aim) { roomy(); return; }   // (whom one talks to already: their header again)
       if (st.aim && st.aim.id && st.aim.verb === 'use') { var m = st.aim, a = env.around(); clearAim(); env.say('use ' + nameOf(m.id, a && a.by).toLowerCase() + ' on ' + S.npcs[n].name.toLowerCase()); return; }
       st.focus = st.aim = null;
       env.talk(n);
@@ -674,6 +694,8 @@
       if (st.panned) { st.panned = false; return; }
       var t = ev.target, b = t.closest('[data-ask]');
       if (b) { env.asked(b.getAttribute('data-ask')); return; }
+      if ((b = t.closest('.kp-sv-md button'))) { does(b); return; }
+      if ((b = t.closest('.kp-sv-talk'))) { if ((b = t.closest('button')) && b.getAttribute('data-dk') !== 'room') does(b); else roomy(); return; }
       if ((b = t.closest('[data-sv]'))) { var what = b.getAttribute('data-sv'); if (what === 'eye') flash(); else if (what === 'back') lean(null); else env.all(); return; }
       if ((b = t.closest('.kp-sv-clock'))) { env.clockTap(); return; }
       if ((b = t.closest('[data-on]'))) { along(+b.getAttribute('data-on')); return; }
@@ -687,8 +709,12 @@
     dock.addEventListener('click', function (ev) {
       var b = ev.target.closest('button'); if (!b) return;
       var w = ev.target.closest('.kp-w'); if (w) { env.say(w.getAttribute('data-v')); return; }   // something to do, written in the goal
-      var cmd = b.getAttribute('data-cmd'), k = b.getAttribute('data-dk'), i = b.getAttribute('data-act');
+      var cmd = b.getAttribute('data-cmd');
       if (cmd) { clearAim(); env.say(cmd); render(); return; }
+      does(b);
+    });
+    function does(b) {
+      var k = b.getAttribute('data-dk'), i = b.getAttribute('data-act');
       if (i != null) {
         var a = (dock._acts || [])[+i], id = st.focus; if (!a) return;
         if (a.aim) aim(a.aim, id); else if (a.run) a.run(); else env.say(a.cmd);
@@ -697,17 +723,16 @@
       if (k === 'x') clear();
       else if (k === 'more') env.more(st.focus);
       else if (k === 'hint') env.hint();
-      else if (k === 'type') env.type()();
       else if (k === 'notes') env.notes();
       else if (k === 'mate') env.mate();
       else if (k === 'bye') env.say('bye');
       else if (k === 'mood') env.mood(st.talk);
       else if (k === 'watch') { if (env.watch(st.talk) === 1) env.say('watch ' + S.npcs[st.talk].name.toLowerCase()); }
       else if (k === 'show' || k === 'give') aim(k, st.talk);
-    });
+    }
     // a drag on a picture bigger than its box moves it: up and down, or from side to side
     view.addEventListener('pointerdown', function (ev) {
-      if (!st.box || (ev.pointerType === 'mouse' && ev.button) || ev.target.closest('.kp-sv-row')) return;
+      if (!st.box || st.head || (ev.pointerType === 'mouse' && ev.button) || ev.target.closest('.kp-sv-row')) return;
       var tall = st.drawn ? 0 : st.box.h - st.h, wide = st.box.w - view.clientWidth, moved = false, a0 = st.on, p0 = st.pan, x0 = ev.clientX, y0 = ev.clientY;
       if (tall < 8 && wide <= 8) return;
       var at = function (v0, d, over) { return Math.max(0, Math.min(1, v0 - d / over)); };
@@ -734,6 +759,7 @@
         root.removeEventListener('pointermove', mv); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up);
         host.classList.remove('is-drag');
         if (!moved) { if (e.type === 'pointerup') bigger(); return; }
+        if (st.head) { var far = st.drag > HEAD + 24; st.drag = null; st.skip = Date.now(); if (far) roomy(); else layout(); return; }
         var z = sizes(host.clientWidth, env.section.clientHeight, st.drawn ? 1.8 : 1.5, env.wide()), at = st.drag; st.drag = null; st.skip = Date.now();
         setSize(at < z.normal * 0.55 ? 'slim' : at > (z.normal + z.full) / 2 ? 'full' : 'normal');
       };
@@ -741,6 +767,7 @@
       st.skip = Date.now();
     });
     function bigger() {
+      if (st.talk && env.talks && env.talks()) { roomy(); return; }
       var z = sizes(host.clientWidth, env.section.clientHeight, st.drawn ? 1.8 : 1.5, env.wide());
       setSize(st.size === 'normal' && z.full > z.normal + 12 ? 'full' : st.size === 'normal' ? 'slim' : 'normal');
     }
@@ -756,7 +783,7 @@
       tap: thing, person: person, crop: crop, box: function () { return st.box; },
       did: function (ev) { var id = st.focus; st.aim = null; if (id && !((ev.o && ev.o.id === id) || (ev.o2 && ev.o2.id === id))) st.focus = null; var to = [ev.o2, ev.o].filter(function (o) { return o && o.id && (st.near[o.id] || st.parts[o.id]); })[0] || ev.o; if (to && to.id) bring(to.id); st.sig.hots = st.sig.row = null; },
       redraw: function () { st.sig = {}; render(); },
-      destroy: function () { st.dead = true; dock.remove(); clearTimeout(st.flashT); clearTimeout(st.glideT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
+      destroy: function () { st.dead = true; dock.remove(); clearTimeout(st.flashT); clearTimeout(st.glideT); clearTimeout(st.stillT); if (ro) ro.disconnect(); root.removeEventListener('resize', layout); }
     };
   }
 

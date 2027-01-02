@@ -2,13 +2,20 @@
  * Run with Playwright and Chromium installed:
  *
  *   node tools/keepers-stage/play.js              all of it
- *   node tools/keepers-stage/play.js page keys    only these: page, keys, feel, leave, frame, again, desk
+ *   node tools/keepers-stage/play.js page keys    only these: page, keys, paste, phone, copy, talk, board, feel, leave, frame, again, desk
  *
  * Set CHROMIUM to use an existing Chromium binary.
  *   page   what comes of a command is in sight, from its first line on; "read on" turns whole pages; what one has
  *          scrolled to stays, whatever arrives meanwhile, and one's own next command goes on from the end
  *   keys   every letter of quick and of overlapping touches, in order; a wrong one put right by sliding; delete, by
  *          letters and by words; the caret, by a tap and by the space bar; and no key moves anything on the page
+ *   paste  the built-in line, held: a small menu that pastes, copies and clears
+ *   phone  the phone's own keyboard, which an Android phone begins with: a box with all that keyboard can do. With it up,
+ *          the line and the last thing said are in sight, and what one might mean is looked up in a pause, not at every letter
+ *   copy   a finger held on the story's words moves nothing and says nothing; the page stays while some of them are selected
+ *   talk   whom one talks to is at the top, photographed; what there is to ask keeps its place; at the foot nothing is cut off
+ *   board  with a friend: a card shown to them, one's own note as well, is the one they come to, lit up; what is said to
+ *          them has a way to answer, and two things said are one notice
  *   feel   on Android every key gives a pulse long enough to be felt, as strong as chosen in the settings, or none
  *   leave  no single touch leaves a story, nor two quick ones; the phone's own "back" asks as well
  *   frame  a window that an iPhone has left too low is filled all the same
@@ -35,13 +42,17 @@ const ok = (c, m) => { n++; assert.ok(c, m); }, eq = (a, b, m) => { n++; assert.
 
 async function phone(browser, o) {
   o = o || {};
-  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: o.android ? ANDROID : IPHONE });
+  const context = o.context || await browser.newContext({ serviceWorkers: 'block', viewport: o.size ? { width: o.size[0], height: o.size[1] } : { width: 402, height: 874 }, isMobile: true, hasTouch: true, userAgent: o.android ? ANDROID : IPHONE, permissions: o.may || [] });
   const page = await context.newPage(), cdp = await context.newCDPSession(page), errors = [];
   page.on('pageerror', e => errors.push(e.message)); page.setDefaultTimeout(15000);
-  await page.addInitScript(([speed, home]) => {
-    if (!localStorage.getItem('cade-keepers-prefs')) localStorage.setItem('cade-keepers-prefs', JSON.stringify({ speed, music: 0, sfx: 0, full: 'off', practice: 'skip' }));
+  await page.addInitScript(([speed, home, keys, me]) => {
+    if (me) {   // several phones in one browser, so that the stand-in for the server reaches them all: each with a memory of its own
+      const P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem, k = x => /cade-blob:keepers|keepers-prefs|keepers-open/.test(x) ? me + '~' + x : x;
+      P.getItem = function (x) { return g.call(this, k(x)); }; P.setItem = function (x, v) { return s.call(this, k(x), v); }; P.removeItem = function (x) { return r.call(this, k(x)); };
+    }
+    if (!localStorage.getItem('cade-keepers-prefs')) localStorage.setItem('cade-keepers-prefs', JSON.stringify(Object.assign({ speed, music: 0, sfx: 0, full: 'off', practice: 'skip' }, keys && { keys })));
     if (home) Object.defineProperty(navigator, 'standalone', { value: true });
-  }, [o.speed || 'normal', !!o.home]);
+  }, [o.speed || 'normal', !!o.home, o.keys || '', o.me || '']);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 62, topMax: 62, bottom: 34, bottomMax: 34 } });
   const go = async () => {
     await page.goto('http://127.0.0.1:' + server.address().port + '/txt.html', { waitUntil: 'domcontentloaded' });
@@ -69,14 +80,20 @@ async function phone(browser, o) {
   const still = async () => { let a = '', b = null; for (let i = 0; i < 60; i++) { b = await log(); const t = JSON.stringify(b); if (t === a && !b.held) return b; a = t; await page.waitForTimeout(120); } return b; };
   // what has its place on the screen and must keep it
   const places = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll('.kp, .kp-top, .kp-canvas, .kp-log, .kp-chipbar, .kp-line, .kp-send, .kp-kbd')].map(e => { const r = e.getBoundingClientRect(); return [e.className.split(' ')[0], Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; }).concat([['page', scrollX, scrollY]])));
-  return { page, context, errors, go, story, T, at, tap, key, type, swipe, line, log, still, places, end: async what => { eq(errors, [], what + ': no errors in the page'); await context.close(); } };
+  const say = t => page.evaluate(x => __cadeKeepers._current()._submit(x), t);
+  // what there is of these, in full: on the screen from edge to edge, with nothing over it, and its words not cut short
+  const whole = sel => page.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length).map(e => {
+    const r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return [e.textContent.trim() || e.getAttribute('aria-label') || '', r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !!u && (u === e || e.contains(u)) && [e, ...e.querySelectorAll('span')].every(x => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).overflowX === 'visible')];
+  }), sel);
+  return { page, context, cdp, errors, go, story, T, at, tap, key, type, swipe, line, log, still, places, say, whole, end: async what => { eq(errors, [], what + ': no errors in the page'); await context.close(); } };
 }
 
 const TESTS = {
   async page(browser) {
     for (const speed of ['normal', 'instant']) {
       const p = await phone(browser, { speed }); await p.go(); await p.story('meridian');
-      await p.tap('.kp-dk-type'); await p.page.waitForTimeout(200);
+      await p.tap('.kp-cmd .kp-line'); await p.page.waitForTimeout(200);
       for (const c of ['look', 'examine desk', 'examine chandelier', 'inventory', 'look']) {
         await p.type(c); await p.tap(await p.key('enter')); await p.page.waitForTimeout(speed === 'instant' ? 500 : 900);
         const s = await p.still();
@@ -102,7 +119,7 @@ const TESTS = {
   },
   async keys(browser) {
     const p = await phone(browser); await p.go(); await p.story('meridian');
-    await p.tap('.kp-dk-type'); await p.page.waitForTimeout(300);
+    await p.tap('.kp-cmd .kp-line'); await p.page.waitForTimeout(300);
     const rest = await p.places();
     await p.type('examine the lamp', 9); await p.page.waitForTimeout(150);
     eq(await p.line(), 'examine the lamp', 'quick touches'); eq(await p.places(), rest, 'and nothing has moved');
@@ -127,8 +144,124 @@ const TESTS = {
     await p.tap(await p.key('hide')); await p.page.waitForTimeout(200); ok(!await p.at('.kpk-layer [data-k="q"]') && await p.at('.kp-line') && await p.at('.kp-nav [data-tab="map"]'), 'put away, the line stays as long as something is in it');
     await p.end('keys');
   },
+  async paste(browser) {
+    const p = await phone(browser, { speed: 'instant', may: ['clipboard-read', 'clipboard-write'] }); await p.go(); await p.story('meridian');
+    const menu = () => p.page.evaluate(() => { const m = document.querySelector('.kp-line-menu'), r = m && m.getBoundingClientRect(); return !m ? '' : r.left < 0 || r.right > innerWidth || r.top < 0 ? 'off the screen' : [...m.children].map(x => x.textContent).join(' '); });
+    const pick = async t => { await p.tap(await p.page.evaluate(x => { const r = [...document.querySelectorAll('.kp-line-menu button')].find(b => b.textContent === x).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, t)); await p.page.waitForTimeout(150); };
+    const kept = () => p.page.evaluate(() => navigator.clipboard.readText()), line = '.kp-cmd .kp-line';
+    await p.page.evaluate(() => navigator.clipboard.writeText('examine  the\nclock '));
+    await p.tap(line); await p.page.waitForTimeout(300); ok(!await menu() && await p.at('.kpk-layer [data-k="q"]'), 'tapped: the keys, and no menu');
+    await p.tap(line, 600); eq(await menu(), 'Paste', 'held: what can be done with an empty line');
+    await pick('Paste'); eq([await p.line(), await menu()], ['examine the clock', ''], 'what was copied is in the line, as one line');
+    await p.tap(line, 600); eq(await menu(), 'Paste Copy Clear', 'and with something in it');
+    await p.type('s'); eq([await p.line(), await menu()], ['examine the clocks', ''], 'who types has no need of it');
+    await p.tap(line, 600); await pick('Copy'); eq([await kept(), await p.line()], ['examine the clocks', 'examine the clocks'], 'copied');
+    await p.tap(line, 600); await pick('Clear'); eq(await p.line(), '', 'cleared');
+    await p.tap(line, 600); await p.tap('.kp-log'); await p.page.waitForTimeout(150); eq(await menu(), '', 'a tap elsewhere closes it');
+    await p.end('paste');
+  },
+  async phone(browser) {
+    const i = await phone(browser, { speed: 'instant' }); await i.go(); await i.story('meridian'); ok(await i.at('.kp-cmd .kp-line'), 'an iPhone begins with the built-in keys'); await i.end('phone, an iPhone');
+    const p = await phone(browser, { android: true, speed: 'instant', size: [412, 785] }); await p.go(); await p.page.evaluate(() => document.querySelector('.cm-content').focus()); await p.story('meridian');
+    ok(await p.page.evaluate(() => !document.activeElement.closest('.cm-editor')), 'the note behind it lets go of the keyboard');
+    ok(!await p.at('.kp-cmd .kp-line') && await p.at('.kp-cmd input.kp-in'), 'an Android phone with its own');
+    eq(await p.page.evaluate(() => { const i = document.querySelector('input.kp-in'); return ['autocomplete', 'autocorrect', 'spellcheck'].map(k => i.getAttribute(k)).concat(i.form.getAttribute('autocomplete')); }), [null, 'on', null, null], 'which may correct, suggest and write by sliding');
+    await p.say('talk to abel finch'); await p.page.waitForTimeout(500);
+    // the keyboard comes: as much less of the window as it is high
+    await p.tap('input.kp-in'); await p.page.setViewportSize({ width: 412, height: 450 }); await p.page.waitForTimeout(500);
+    const s = await p.page.evaluate(() => { const b = e => document.querySelector(e).getBoundingClientRect(), l = document.querySelector('.kp-log'); return { focus: document.activeElement.className, line: b('input.kp-in').bottom <= innerHeight && b('input.kp-in').top > 0, rest: l.scrollHeight - l.clientHeight - l.scrollTop, log: l.clientHeight, foot: innerHeight - b('.kp-logwrap').bottom }; });
+    ok(/kp-in/.test(s.focus) && s.line && s.rest <= 26 && s.log >= 240 && s.foot <= 105, 'the line, one row over it, and the last thing said: ' + JSON.stringify(s));
+    await p.page.evaluate(() => { const g = __cadeKeepers._current()._game, f = g.suggest; window.__asked = 0; g.suggest = function () { window.__asked++; return f.apply(this, arguments); }; });
+    await p.page.keyboard.type('what about the clock key', { delay: 35 }); eq([await p.line(), await p.page.evaluate(() => window.__asked)], ['what about the clock key', 0], 'every letter, and nothing looked up between them');
+    await p.page.waitForFunction(() => document.querySelectorAll('.kp-sugg .kp-sg').length); ok(await p.page.evaluate(() => window.__asked) <= 2, 'and once at the end');
+    await p.page.keyboard.press('Enter'); await p.page.waitForTimeout(500);
+    const a = await p.page.evaluate(() => { const e = __cadeKeepers._current()._game.events.slice(-1)[0]; return [e.v, e.o && e.o.id, e.text, document.querySelector('input.kp-in').value, document.activeElement.className.includes('kp-in')]; });
+    eq(a, ['ask', 'abel', 'what about the clock key', '', true], 'asked of the one that is talked to, and the keyboard stays for the next question');
+    await p.end('phone');
+  },
+  async copy(browser) {
+    const p = await phone(browser, { android: true, size: [412, 785] }); await p.go(); await p.story('meridian'); await p.still();
+    await p.say('look'); await p.still(); await p.say('examine desk'); await p.still();
+    eq(await p.page.evaluate(() => [...document.querySelectorAll('.kp-log .kp-m, .kp-log .kp-m p, .kp-log .kp-w')].filter(e => getComputedStyle(e).userSelect === 'none' && !e.closest('button')).length), 0, 'every word can be selected');
+    // a place with words, in sight
+    const words = () => p.page.evaluate(() => { const l = document.querySelector('.kp-log').getBoundingClientRect(), e = [...document.querySelectorAll('.kp-log .kp-narr')].find(x => { const b = x.getBoundingClientRect(); return Math.min(b.bottom, l.bottom - 40) - Math.max(b.top, l.top) > 40; }), b = e.getBoundingClientRect(); e.id = 'here'; return [Math.round(b.left + 50), Math.round(Math.max(b.top, l.top) + 14)]; });
+    const count = () => p.page.evaluate(() => [__cadeKeepers._current()._game.events.length, window.__clicks]);
+    await p.page.evaluate(() => { window.__clicks = 0; document.addEventListener('click', () => window.__clicks++, true); });
+    await p.swipe(await p.at('.kp-log'), 160); await p.page.waitForTimeout(700);
+    const was = await p.log(), had = await count(), at = await words();
+    await p.cdp.send('Input.synthesizeTapGesture', { x: at[0], y: at[1], duration: 800, tapCount: 1, gestureSourceType: 'touch' }); await p.page.waitForTimeout(600);
+    eq([(await p.log()).top, await count()], [was.top, had], 'held, and let go: nothing has moved, and nothing was done');
+    // with some of it selected, whatever comes
+    await p.page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#here')); getSelection().removeAllRanges(); getSelection().addRange(r); }); await p.page.waitForTimeout(100);
+    await p.page.evaluate(() => { document.querySelector('.kp-log').appendChild(Object.assign(document.createElement('div'), { className: 'kp-m kp-narr', textContent: 'Somewhere a door closes. '.repeat(8) })); document.querySelector('.kp-stage').style.marginBottom = '9px'; });
+    await p.page.waitForTimeout(700); eq([(await p.log()).top, await p.page.evaluate(() => String(getSelection()).length > 10)], [was.top, true], 'selected: the page stays, and so does the selection');
+    await p.page.evaluate(() => getSelection().removeAllRanges()); await p.page.waitForTimeout(600); eq((await p.log()).top, was.top, 'let go of: still there');
+    await p.say('look'); await p.page.waitForTimeout(900); const s = await p.still(); ok(s.said === 'look' && s.echo >= -2 && s.echo < s.h - 60, 'and the story goes on: ' + JSON.stringify(s));
+    await p.end('copy');
+  },
+  async talk(browser) {
+    for (const size of [[412, 785], [360, 640], [785, 360]]) {
+      const p = await phone(browser, { android: true, speed: 'instant', size }), at = size.join(' by ') + ': ', up = size[1] > size[0]; await p.go(); await p.story('meridian'); await p.say('talk to abel finch'); await p.page.waitForTimeout(700);
+      const head = await p.page.evaluate(u => { const h = document.querySelector(u ? '.kp-sv-talk' : '.kp-sv-c.is-who.is-on'), i = h.querySelector('img'); return { name: h.querySelector(u ? 'b' : '.kp-sv-n').textContent, pic: i && i.getAttribute('src').replace(/^.*\/img\/|\..*$/g, ''), near: !!i && i.classList.contains('is-near') }; }, up);
+      eq(head, { name: 'Abel Finch', pic: 'meridian/people/abel', near: up }, at + 'who it is, as a photo, and where it is small taken close');
+      eq((await p.whole(up ? '.kp-sv-talk .kp-dk-mood' : '.kp-sv-md button')).concat(await p.whole('.kp-dock button')), [[up ? 'What do they make of you?' : '', true], ['Watch', true], ['Show…', true], ['Give…', true], ['Hint', true], ['Goodbye', true]], at + 'all there is to do, in full');
+      const tops = () => p.page.evaluate(() => [...document.querySelectorAll('.kp-chips .kp-chip[data-k]')].map(b => b.textContent.trim())), before = await tops(), more = () => p.page.evaluate(() => { const c = document.querySelector('.kp-chips'); return c.scrollHeight - c.clientHeight > 6 === c.classList.contains('is-more'); });
+      ok(before.length >= 5 && await more(), at + 'what there is to ask, and a sign when there is more of it: ' + before.join(', '));
+      for (const q of ['ask about the clock key', 'ask about tonight’s log']) { await p.say(q); await p.page.waitForTimeout(400); }
+      const after = await tops(); eq(after.slice(0, before.length), before, at + 'asked about, a topic stays where it was'); ok(await more(), at + 'with a sign for the rest');
+      if (up && size[1] > 700) for (const [v, pic] of [['drawn', 'meridian/avatars/abel-graphic'], ['photo', 'meridian/people/abel']]) {   // whoever likes the drawn faces better
+        await p.page.evaluate(() => document.querySelector('.kp-top [data-a="menu"], .kp-top [data-a="more"]').click()); await p.page.waitForTimeout(250);
+        await p.page.evaluate(() => [...document.querySelectorAll('.kp-sheet button, .kp-menu button, .kp-pop button')].find(x => /^Settings/.test(x.textContent.trim())).click()); await p.page.waitForSelector('.kp-settings [data-k="faces"]');
+        await p.page.evaluate(x => { document.querySelector('.kp-settings [data-k="faces"] [data-v="' + x + '"]').click(); __cadeKeepers._closeSheet(); }, v); await p.page.waitForTimeout(400);
+        eq(await p.page.evaluate(() => [...new Set([...document.querySelectorAll('.kp-sv-talk img, .kp-log .kp-face[data-npc] img')].map(i => i.getAttribute('src').replace(/^.*\/img\/|\..*$/g, '')))]), [pic], at + v + ', wherever the face is');
+      }
+      await p.tap('.kp-dock [data-dk="bye"]'); await p.page.waitForTimeout(500); ok(!await p.at('.kp-sv-talk, .kp-sv-c.is-who.is-on') && !await p.page.evaluate(() => __cadeKeepers._current()._game.state.p.A.talking), at + 'goodbye, and the room is back');
+      await p.end('talk, ' + size);
+    }
+  },
+  async board(browser) {
+    const a = await phone(browser, { android: true, speed: 'instant', size: [412, 785], me: 'a' }), b = await phone(browser, { context: a.context, android: true, speed: 'instant', me: 'b' }), P = { a, b }; await a.go(); await b.go();
+    for (const p of [a, b]) await p.page.evaluate(() => { Cade.store.set('cade-keepers-local', '1'); });
+    const playing = p => p.page.waitForFunction(() => window.__cadeKeepers && __cadeKeepers._current() && __cadeKeepers._current()._game), count = p => p.page.evaluate(() => __cadeKeepers._current()._game.events.length);
+    const step = async () => { for (let i = 0; i < 200; i++) { const [x, y] = [await count(a), await count(b)]; if (x === y) return; await a.page.waitForTimeout(25); } assert.fail('the phones are not in step'); };
+    // one begins, the other comes in by the link
+    await a.page.evaluate(async () => { (await _keepersModule()).open(); }); await a.page.click('.kp-cover[data-key="ambry"]'); await a.page.click('.kp-story-go [data-a="friend"]'); await a.page.fill('.kp-sheet .kp-field input', 'Ann'); await a.page.click('.kp-sheet [data-a="create"]');
+    await a.page.waitForTimeout(600); ok(await a.page.evaluate(() => { const i = document.querySelector('.kp-sheet .kp-link-box input'); return !!i && i.getClientRects().length > 0 && /#/.test(i.value); }), 'the link to send stays where it can be copied'); await a.page.click('.kp-sheet [data-b="play"]'); await playing(a);
+    const link = await a.page.evaluate(() => { const e = __cadeKeepers._games()[0]; return __KeepersNet.encodeLink('x', { db: e.d, id: e.id, key: e.k, mode: e.m, story: e.s }).split('#')[1].replace(/^.*?=/, ''); });
+    await b.page.evaluate(async l => { (await _keepersModule()).openLink(l); }, link); await b.page.fill('[data-a="myname"]', 'Ben'); await b.page.click('[data-a="join"]'); await playing(b); await step();
+    // the way in, as in keepers-engine.test.js, to the first cards
+    for (const l of ['a read letter', 'b x letter', 'a n', 'a n', 'b ring bell', 'b !ferrybell', 'b n', 'b step on stones', 'b !stones', 'b n', 'a turn rings', 'a !milestone', 'a n', 'a !birches', 'a n', 'a touch west stone', 'b touch east stone', 'a d', 'a e', 'b d', 'b e', 'a talk to beatrix', 'a ask about the law', 'a bye']) {
+      const p = P[l[0]], c = l.slice(2); if (c[0] === '!') await p.page.evaluate(x => { __cadeKeepers._current()._sess.push({ type: 'solve', pid: x }); }, c.slice(1)); else await p.say(c);
+      await step(); await p.page.evaluate(() => { const s = __cadeKeepers._sheet(); if (s) __cadeKeepers._closeSheet(s); });
+    }
+    await a.page.evaluate(() => { __cadeKeepers._current()._sess.push({ type: 'board', op: 'note', id: 'nx1', x: 1400, y: 1100, text: 'Ten to four. Why?' }); }); await step();
+    // from a's board, by finger: the card's own menu; what b sees of it
+    const shown = () => b.page.evaluate(() => { const B = document.querySelector('.kpb'), c = B && B.querySelector('.is-shown'); if (!c || !c.getClientRects().length) return null; const r = c.getBoundingClientRect(), q = B.getBoundingClientRect(); return [c.getAttribute('data-id'), r.left >= q.left && r.right <= q.right && r.top >= q.top && r.bottom <= q.bottom]; });
+    await a.page.waitForTimeout(250); await a.tap('.kp-nav [data-tab="board"]'); await a.page.waitForTimeout(500);   // (a sheet that closes takes no tap, and lets none through)
+    const cards = await a.page.evaluate(() => [...document.querySelectorAll('.kpb [data-id]')].map(c => c.getAttribute('data-id'))), ids = [cards.find(x => !/^n:/.test(x)), cards.find(x => /^n:/.test(x))]; ok(ids[0] && ids[1], 'cards on the board: ' + cards.join(' '));
+    for (const id of ids) {
+      await b.tap('.kp-nav [data-tab="story"]'); await b.page.waitForTimeout(300);
+      await a.page.evaluate(x => { const e = document.querySelector('.kpb [data-id="' + x + '"]'); e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: e.getBoundingClientRect().left + 20, clientY: e.getBoundingClientRect().top + 20 })); }, id); await a.page.waitForTimeout(250);
+      await a.page.evaluate(() => { [...document.querySelectorAll('.kpb-menu button, .kpb-pop button, [role="menu"] button, [role="menuitem"]')].find(x => x.textContent.trim() === 'Show Ben').click(); }); await step(); await b.page.waitForTimeout(350);
+      ok(!await shown(), id + ': shown, it does not take the other out of the story'); await b.tap('.kp-toast [data-do="card"]'); await b.page.waitForTimeout(900);
+      eq(await shown(), [id, true], id + ': the very card, in sight and lit up');
+    }
+    await b.page.waitForTimeout(5300); eq(await shown(), null, 'after a while it is a card like the others');
+    await a.page.evaluate(x => { __cadeKeepers._current()._sess.push({ type: 'ping', what: 'look', target: { t: 'clue', id: x } }); }, ids[0]); await step(); await b.page.waitForTimeout(900); eq(await shown(), [ids[0], true], 'with the board open already it comes to the card by itself');
+    // what is said
+    await b.tap('.kp-nav [data-tab="story"]'); await b.page.waitForTimeout(3500);
+    for (const t of ['hello', 'are you there?']) { await a.page.evaluate(x => { __cadeKeepers._current()._sess.push({ type: 'chat', text: x }); }, t); await a.page.waitForTimeout(200); } await step(); await b.page.waitForTimeout(400);
+    eq(await b.page.evaluate(() => [document.querySelectorAll('.kp-toast').length, [...document.querySelectorAll('.kp-toast .kp-saidmsg')].map(x => x.innerText.replace(/\s+/g, ' ').trim())]), [1, ['Ann hello', 'Ann are you there? Reply']], 'two things said, one notice, with a way to answer');
+    await b.tap('.kp-toast .kp-saidmsg:last-child .kp-reply'); await b.page.waitForTimeout(400);
+    eq(await b.page.evaluate(() => [document.activeElement.matches('.kp-pane input'), document.activeElement.getAttribute('autocapitalize'), [...document.querySelectorAll('.kp-chat-list .kp-chat')].map(x => x.classList.contains('is-run'))]), [true, 'sentences', [false, true]], 'the chat, ready to type in, and the name there once');
+    await b.page.keyboard.type('on my way'); await b.page.keyboard.press('Enter'); await step(); ok(await a.page.evaluate(() => __cadeKeepers._current()._game.events.slice(-1)[0].text) === 'on my way', 'and it is said');
+    // something said at the same moment as one's own words, and a little earlier, comes in late: both are there, once, in their order
+    await b.page.evaluate(() => { const g = __cadeKeepers._current()._game, e = g.events.slice(-1)[0]; g.add([{ by: 'A', n: 900, t: e.t - 1, type: 'chat', text: 'wait for me' }]); document.querySelector('.kp-nav [data-tab="map"]').click(); document.querySelector('.kp-nav [data-tab="chat"]').click(); });
+    await b.page.waitForTimeout(300); eq(await b.page.evaluate(() => [...document.querySelectorAll('.kp-chat-list .kp-bubble')].map(x => x.textContent)), ['hello', 'are you there?', 'wait for me', 'on my way'], 'two at once');
+    eq(b.errors, [], 'board: no errors in the other page'); await a.end('board');
+  },
   async feel(browser) {
-    const p = await phone(browser, { android: true, speed: 'instant' });
+    const p = await phone(browser, { android: true, speed: 'instant', keys: 'own' });
     // what the phone is asked for; as in Chrome, nothing before the first touch has ended
     await p.page.addInitScript(() => {
       let may = false; window.__felt = []; addEventListener('pointerup', () => { may = true; }, true);
@@ -136,7 +269,7 @@ const TESTS = {
     });
     const felt = async () => { await p.page.waitForTimeout(60); return p.page.evaluate(() => window.__felt.splice(0)); };
     await p.go(); await p.story('meridian');
-    await p.page.evaluate(() => document.querySelector('.kp-dk-type').click()); await p.page.waitForTimeout(300);
+    await p.page.evaluate(() => document.querySelector('.kp-cmd .kp-line').click()); await p.page.waitForTimeout(300);
     const l = await p.key('l'); await p.T('touchStart', [l]); eq(await felt(), [], 'the very first touch: not yet'); await p.T('touchEnd', []); eq(await felt(), [40], 'but as it ends');
     await p.T('touchStart', [await p.key('o')]); eq(await felt(), [40], 'from then on as the finger comes down'); await p.T('touchEnd', []); eq(await felt(), [], 'and only once');
     await p.type('ok', 16); eq(await felt(), [40, 40], 'every key'); eq(await p.line(), 'look', 'and every letter is there');
@@ -148,7 +281,7 @@ const TESTS = {
       const all = await p.page.evaluate(() => [...document.querySelectorAll('.kp-settings [data-k="feel"] button')].map(x => x.textContent + (x.className === 'is-on' ? '*' : ''))); await felt();
       await p.page.evaluate(x => document.querySelector('.kp-settings [data-k="feel"] [data-v="' + x + '"]').click(), v); const now = await felt();
       await p.page.evaluate(() => __cadeKeepers._closeSheet()); await p.page.waitForTimeout(300);
-      if (!await p.at('.kpk-layer [data-k="a"]')) { await p.page.evaluate(() => document.querySelector('.kp-dk-type').click()); await p.page.waitForTimeout(300); } await felt();
+      if (!await p.at('.kpk-layer [data-k="a"]')) { await p.page.evaluate(() => document.querySelector('.kp-cmd .kp-line').click()); await p.page.waitForTimeout(300); } await felt();
       await p.tap(await p.key('a')); return [all.join(' '), now, await felt()];
     };
     eq(await set('light'), ['Off Light Medium* Strong', [20], [20]], 'light: felt as it is chosen, and at every key');
@@ -171,6 +304,9 @@ const TESTS = {
       await p.page.evaluate(() => document.querySelector('.kp-top [data-a="lobby"]').addEventListener('click', () => { const t = performance.now(); setTimeout(() => { while (performance.now() - t < 700); }); }, { once: true }));
       const out = await p.at('.kp-top [data-a="lobby"]'); await p.T('touchStart', [out]); await p.T('touchEnd', []); p.T('touchStart', [out]).catch(() => {}); await p.T('touchEnd', []); await p.page.waitForTimeout(900);
       ok(await inStory() && await asked(), 'two quick taps on a slow phone: still asked'); await p.tap(await keep()); await p.page.waitForTimeout(400); ok(await inStory() && !await asked(), 'and on with the story');
+      // a menu on its way out takes no tap any more, not where "Back to your stories" was either
+      await p.tap('.kp-top [data-a="menu"]'); await p.page.waitForTimeout(400); const last = await p.at('.kp-sheet [data-m="lobby"]'); await p.page.evaluate(() => { __cadeKeepers._closeSheet(); }); await p.tap(last, 10); await p.page.waitForTimeout(500);
+      ok(last && await inStory() && !await asked(), 'a tap on a menu that closes: still in the story');
       // the phone's own way back
       if (!home) for (let i = 0; i < 3; i++) { await p.page.evaluate(() => window.history.back()); await p.page.waitForTimeout(450); ok(await inStory(), 'back, ' + (i + 1) + ' times: still in the story'); }
       if (!home && await asked()) { await p.tap(await keep()); await p.page.waitForTimeout(400); }
@@ -199,7 +335,7 @@ const TESTS = {
     const low = async (sel, what) => { const f = await foot(sel); ok(f.end === 0 && f.same && f.low, what + ': ' + JSON.stringify(f)); return f; };
     eq((await low('.kp-nav', 'the tabs')).words, 12, 'the tabs, just over the edge');
     for (const tab of ['map', 'bag', 'board', 'notes', 'tools']) { await p.tap('.kp-nav [data-tab="' + tab + '"]'); await p.page.waitForTimeout(450); await low('.kp-nav', tab); }
-    await p.tap('.kp-nav [data-tab="story"]'); await p.page.waitForTimeout(400); await p.tap('.kp-dk-type'); await p.page.waitForTimeout(400); await low('.kp-kbd', 'the keys');
+    await p.tap('.kp-nav [data-tab="story"]'); await p.page.waitForTimeout(400); await p.tap('.kp-cmd .kp-line'); await p.page.waitForTimeout(400); await low('.kp-kbd', 'the keys');
     await p.tap(await p.key('hide')); await p.page.waitForTimeout(300); await p.tap('.kp-top [data-a="lobby"]'); await p.page.waitForTimeout(700); await low('.kp-sheet', 'a sheet');
     await p.page.evaluate(() => [...document.querySelectorAll('.kp-sheet button')].find(x => x.textContent.trim() === 'Leave').click()); await p.page.waitForTimeout(700);
     const lobby = await p.page.evaluate(() => { const c = e => getComputedStyle(e).backgroundColor; let a = document.elementFromPoint(201, 810); while (/, 0\)$/.test(c(a))) a = a.parentElement; return [c(a) === c(document.body), Math.round(document.querySelector('.kp').getBoundingClientRect().bottom)]; });

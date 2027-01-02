@@ -174,7 +174,7 @@
   function tag(k, size, cls, alt) {
     var u = url(k);
     if (!u) return '';
-    var s = Math.max(1, Math.round(+size || 40)), c = 'kp-img' + (cls ? ' ' + esc(cls) : '');
+    var s = Math.max(1, Math.round(+size || 40)), c = 'kp-img' + (cls ? ' ' + esc(cls) : '') + (cls === 'kp-img-face' && s <= 64 && /\/people\//.test(k) ? ' is-near' : '');   // (a photo shown small is taken closer: keepers.css)
     rev[u] = k;
     if (alt != null) alts[k + '|' + s + '|' + c] = alt;
     return '<img class="' + c + '" src="' + esc(u) + '" width="' + s + '" height="' + s + '" alt="" decoding="async" draggable="false">';
@@ -347,18 +347,19 @@
     return haveOf(keys).then(out, no);
   }
   // fetch what is missing straight into the cache (past the service worker)
-  function get(story, onProgress) {
+  function get(story, onProgress, quiet) {
     var at = jobs[story];
     if (at) {   // (begun quietly when the story was opened, say)
+      if (!quiet) at.job.loud();
       if (onProgress) { at.tell.push(onProgress); try { onProgress(at.have, at.total, 0); } catch (e) { /* ignore */ } }
       return at.done;
     }
     var L = Load(), own = {}, keys = ownOf(story);
     at = jobs[story] = { have: 0, total: keys.length, tell: onProgress ? [onProgress] : [], job: null, done: null };
     var tell = function (n) { at.tell.forEach(function (f) { try { f(at.have, at.total, n); } catch (e) { /* ignore */ } }); };
-    var job = at.job = L.job(tell), out = function (r) { var o = { total: at.total, have: at.have, failed: r.failed, stopped: job.stopped }; if (r.full) o.full = true; return o; };
+    var job = at.job = L.job(tell, quiet), out = function (r) { var o = { total: at.total, have: at.have, failed: r.failed, stopped: job.stopped }; if (r.full) o.full = true; return o; };
     keys.forEach(function (k) { own[abs(base + 'img/' + files[k])] = 1; });
-    at.done = Promise.race([(listed() ? haveOf(setOf(story)) : Promise.reject(new Error('no list'))).then(function (h) {
+    at.done = Promise.race([L.still(job).then(function () { return listed() ? haveOf(setOf(story)) : Promise.reject(new Error('no list')); }).then(function (h) {
       var q = h.missing.map(function (k) { return abs(base + 'img/' + files[k]); }), mine = q.filter(function (u) { return own[u]; });
       at.have = at.total - mine.length;
       tell(0);
@@ -385,14 +386,15 @@
       return Promise.all(Object.keys(mine).map(function (f) { return r[0]['delete'](dir + f); }));
     }).then(function () { /* done */ });
   }
-  // the rest of a story's pictures, quietly, when it is opened with a connection to spare
+  // the rest of a story's pictures, quietly, once it has been open for a little while with a connection to
+  // spare: one at a time, and none while one types or taps (keepers-load.js, job)
   var soonDone = {};
   function soon(story) {
     if (soonDone[story] || !setOf(story).length) return;
     var nav = root && root.navigator, cn = nav && nav.connection;
     if ((nav && nav.onLine === false) || (cn && cn.saveData)) return;
     soonDone[story] = true;
-    setTimeout(function () { get(story).then(null, function () { soonDone[story] = false; }); }, 4000);
+    setTimeout(function () { get(story, null, true).then(null, function () { soonDone[story] = false; }); }, 12000);
   }
 
   // with a connection again, every picture is worth another try

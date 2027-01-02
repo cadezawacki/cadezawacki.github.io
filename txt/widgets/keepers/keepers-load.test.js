@@ -55,6 +55,33 @@ var tests = {
       assert.ok(w.most <= 4, 'at once: ' + w.most);
     });
   },
+  'what nobody asked for comes one at a time, and waits while somebody types': function () {
+    var w = page(function () { return wait(4).then(function () { return fine(); }); }), j = w.L.job(null, true), got = 0;
+    w.L._t.still = 60;
+    var done = w.L.all(j, w.cache, names(30), function () { got++; });
+    return (function some() { return got > 2 ? Promise.resolve() : wait(2).then(some); })().then(function () {
+      assert.ok(got < 30 && w.most === 1, 'quietly: ' + got + ' so far, ' + w.most + ' at once');
+      w.on.keydown(); var had = got, n = 0, keys = setInterval(function () { w.on.input(); n++; }, 10);
+      return wait(120).then(function () { clearInterval(keys); assert.ok(n > 5 && got <= had + 1, 'nothing while one types: ' + (got - had)); });
+    }).then(function () { return done; }).then(function (r) {
+      assert.deepStrictEqual(r, { failed: 0, full: false }); assert.strictEqual(got, 30); assert.strictEqual(w.most, 1);
+    });
+  },
+  'asked for after all, it goes on at full speed, whatever one does': function () {
+    var w = page(function () { return wait(3).then(function () { return fine(); }); }), j = w.L.job(null, true), got = 0;
+    w.L._t.still = 1e6;
+    w.on.pointerdown();
+    var done = w.L.all(j, w.cache, names(30), function () { got++; });
+    return wait(30).then(function () { assert.strictEqual(got, 0); j.loud(); j.loud(); return done; }).then(function (r) {
+      assert.deepStrictEqual(r, { failed: 0, full: false }); assert.strictEqual(got, 30); assert.ok(w.most > 2 && w.most <= 4, 'at once: ' + w.most);
+    });
+  },
+  'a quiet one can be stopped while it waits': function () {
+    var w = page(function () { return fine(); }), j = w.L.job(null, true);
+    w.L._t.still = 1e6; w.on.pointerdown();
+    var done = w.L.all(j, w.cache, names(5));
+    return wait(10).then(function () { j.stop(); return done; }).then(function () { assert.strictEqual(w.box.size, 0); });
+  },
   'five stories at once share twelve requests': function () {
     var w = page(function () { return wait(3).then(function () { return fine(); }); });
     return Promise.all([1, 2, 3, 4, 5].map(function (s) { return w.L.all(w.L.job(), w.cache, names(20).map(function (x) { return s + x; })); })).then(function () {

@@ -64,7 +64,7 @@ async function test(browser) {
   async function fail(file, fault) {
     if (fault) faults.set(base + file, fault);
     await get.click();
-    await page.waitForFunction(() => window.messages.length);
+    await page.waitForFunction(() => window.messages.length, null, { timeout: 90000 });  // the first time it is the whole story, thousands of files
     faults.clear();
     assert.deepEqual((await takeMessages()).map(m => m.type), ['error'], file);
     await get.waitFor();

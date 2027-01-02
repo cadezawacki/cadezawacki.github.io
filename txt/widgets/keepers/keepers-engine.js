@@ -2432,6 +2432,90 @@
     }
     return null;
   }
+  // ---- said to somebody. While you stand talking to a person, a question is for them and not for the narrator:
+  // "who are you", "what do you know about the log?", "leonie", "did you see anyone". What you can do stays what
+  // you can do (examine, take, show, go, bye), and so does a word the story steers by. All of this only where
+  // words are read: an event, once made, is played back as it was.
+  var SMALL = {};
+  ('who whom whose what whats when whens where wheres why whys how hows which is isnt are arent am was wasnt were werent be been being do does did dont doesnt didnt done has have had hasnt havent hadnt ' +
+    'can cant could couldnt would wouldnt will wont should shall may might must me us you your yours youre youve yourself i im ive id ill my mine we our he hes his him she shes her hers it its they them their theirs ' +
+    'there theres here this that thats these those the a an and or but if so not no any some each every much many more most all else even ever never still yet already again too very really quite just only also then than ' +
+    'about of to in on at for with by as from into out up down over like likes tell told say says said speak talk talked know knows knew known remember recall see sees saw seen hear hears heard notice noticed think thinks ' +
+    'thought believe mean means want wants get got go goes went gone come comes came make made let lets please ok okay well oh maybe perhaps exactly actually anyway sure explain describe show give ask asked').split(' ').forEach(function (w) { SMALL[w] = 1; });
+  // words of a question that is open, or only about them
+  var OPEN = /^(?:anything|something|everything|nothing|anyone|someone|everyone|anybody|somebody|everybody|nobody|happen|happens|happened|happening|strange|odd|unusual|suspicious|wrong|news|new|last|night|tonight|evening|today|yesterday|earlier|lately|thing|things|story|stories|help|useful|interesting|tonights)$/;
+  var SELF = /^(?:name|names|called|job|work|works|working|trade|profession|living|life|lives|live|family|old|age|feel|feeling|feelings|doing|fine|alright|right|day|business|self)$/;
+  var ASKING = /^(?:(?:who|whom|whose|what|when|where|why|how)(?:'?s|'?re|'?d|'?ll)?|which|is|isn't|are|aren't|was|wasn't|were|weren't|did|didn't|does|doesn't|has|hasn't|had|hadn't)\s|^(?:do|don't|have|haven't|would|wouldn't|should|shouldn't|shall|can|can't|could|couldn't|will|won't)\s+(?:you|he|she|they|it|we|there|anyone|anybody|somebody|someone|people)\s|^(?:any|anything|anyone|anybody|something|everything|tell me|show me|let me see|go on)\s|^(?:i|we)(?:'m|'ve|'d|'ll)?\s+(?:am|was|have|had|think|thought|know|knew|believe|hear|heard|saw|see|found|wonder|suppose|guess|like|love|hate|trust|mean|don't|didn't|can't|(?:want|need|would like|'d like|like) to (?:know|ask|hear|talk))\s|^(?:you|he|she|they|it|there|that)(?:'?s|'?re|'?ve|'?d|'?ll)?\s+\S+\s/;
+  // what a question turns out to be about: { x: the words for it, sure: one of their subjects, or somebody by name }
+  function subject(ctx, who, t, mem) {
+    var st = ctx.story, W = ctx.W, all = words(t), cw = all.filter(function (w) { return !SMALL[w]; }), you = /\b(?:you|your|yours|yourself)\b/.test(t), tps = topicsOf(ctx, who, true);
+    if (/\b(?:think|like|trust|hate|make|believe|mind)\s+(?:of\s+|in\s+)?(?:me|us)\b/.test(t)) return { x: 'what you think of me', sure: true };
+    // (him, her, it: whoever and whatever was spoken of last)
+    if (!cw.length && mem) {
+      if (mem.who && mem.who.id !== who && /\b(?:he|him|his|she|her)\b/.test(t) && st.npcs[mem.who.id]) cw = words(st.npcs[mem.who.id].name);
+      else if (mem.it && !you && /\b(?:it|this|that)$/.test(t) && entity(st, mem.it)) cw = words(entity(st, mem.it).name);
+    }
+    var hit = null, most = 0, whole = false;
+    tps.forEach(function (tp) {
+      var n = 0, sc = 0, lw = words(tp.label).filter(function (w) { return !ARTICLES[w]; });
+      cw.forEach(function (w) {
+        if (tp.words.indexOf(w) >= 0) { n++; sc += 2; }
+        else if (w.length > 3 && tp.words.some(function (h) { return h.indexOf(w) === 0 || (w.indexOf(h) === 0 && h.length > 3); })) { n++; sc += 1; }
+      });
+      // a subject called by little words only ("how he came here") goes by the whole of them
+      if (!sc && lw.length > 1 && lw.filter(function (w) { return all.indexOf(w) >= 0; }).length >= Math.max(2, lw.length * .7)) sc = 1;
+      if (sc > most || (sc && sc === most && tp.fresh && !hit.fresh)) { most = sc; hit = tp; whole = n === cw.length; }
+    });
+    if (hit) return { x: hit.label.toLowerCase(), sure: true, whole: whole };
+    // somebody else of this story, by name
+    var TITLE = { mr: 1, mrs: 1, miss: 1, ms: 1, dr: 1, sir: 1, lady: 1, lord: 1, madame: 1, old: 1, young: 1, the: 1 };
+    var other = Object.keys(st.npcs).filter(function (id) { return id !== who && words(st.npcs[id].name).some(function (w) { return !TITLE[w] && !SMALL[w] && w.length > 2 && cw.indexOf(w) >= 0; }); })[0];
+    if (other) return { x: st.npcs[other].name.toLowerCase(), sure: true };
+    var own = words(st.npcs[who].name);
+    if ((you && cw.every(function (w) { return SELF.test(w); })) || (cw.length && cw.every(function (w) { return own.indexOf(w) >= 0; }))) return { x: 'you', sure: true };
+    // an open question is answered with what they have not spoken of yet
+    if (cw.every(function (w) { return OPEN.test(w); })) {
+      var next = tps.filter(function (tp) { return tp.fresh && !tp.hidden; })[0];
+      if (next) return { x: next.label.toLowerCase(), sure: true };
+    }
+    return { x: cw.join(' ') || t, sure: !!(W && W.loreOf && cw.length && W.loreOf(cw)) };
+  }
+  // The question in `low`, as an event, or null where it is none. left: what the game made of it otherwise (an error).
+  function spoken(game, pl, who, raw, low, left) {
+    var S = game.state, st = game.story, W = game.world, P = S.p[pl], npc = st.npcs[who];
+    if (!npc || npcRoom(S, st, who) !== P.room) return null;
+    var ctx = { g: game, W: W, S: S, story: st, me: pl, them: otherOf(S, pl), out: [] }, mem = game.it[pl] || {};
+    var t = low.replace(/\s+/g, ' ').trim(), mark = /\?$/.test(t);
+    t = t.replace(/[.!?…]+$/, '').trim();
+    // their own name before it or after it, and the little words people begin with
+    var own = words(npc.name).filter(function (w) { return w.length > 2 && !/^(?:the|miss|mrs|old|young)$/.test(w); }).join('|');
+    if (own) t = t.replace(new RegExp('^(?:(?:mr|mrs|miss|ms|dr)\\.? )?(?:' + own + ')(?: (?:' + own + '))*, *(?=\\S)'), '').replace(new RegExp(', *(?:(?:mr|mrs|miss|ms|dr)\\.? )?(?:' + own + ')$'), '');
+    t = t.replace(/^(?:(?:so|and|but|well|ok|okay|oh|um|uh|er|excuse me|please|hey)[, ]+)+(?=\S)/, '');
+    var ws = t.split(' '), plain = tidy(t, W), first = ws[0].replace(/'/g, '');
+    if (!left && (rawVerbs(game)[first] || DIRW[t])) return null;
+    // "can you open the door" is still you, opening the door
+    var deed = /^(?:can|could|will|would|won't|shall) (?:you|we|i) (?:please )?(.+)$/.exec(t);
+    if (deed && !/^(?:tell|say|explain|describe|show|help|remember|recall|see|hear|think|speak|talk|ask|let|count|identify|recognize|recognise)\b/.test(deed[1]) && VERB_LIST.some(function (vl) { var dw = deed[1].split(' '); return vl.w.every(function (w, k) { return dw[k] === w; }); })) return null;
+    // about yourself, the hour, the sky: not theirs to answer
+    if (/^(?:time|weather|look|examine me|hands|inventory|hint|help|exits)$/.test(plain)) return null;
+    var verb = VERB_LIST.some(function (vl) { return vl.w.every(function (w, k) { return ws[k] === w; }) && !(vl.p === 'i' && ws.length > 2); });
+    var asks = ws.length > 1 && ASKING.test(t + ' ');
+    if (!asks && !mark && !left && verb) return null;
+    if (!asks && ws.length < 2 && !mark && SMALL[first] && !/^your?self$|^you$/.test(t)) return null;
+    var s = subject(ctx, who, t, mem);
+    if (!left) {
+      if (asks || mark) {
+        // what a look or a hand can tell, of a thing that is here: that is still yours to find out
+        var hand = /^(?:weigh|measure|count|material|feel|smell|taste|listen to|look (?:in|inside|under|behind)) /.test(plain) || /^(?:is|are) .+ (?:locked|unlocked|open|closed|shut|heavy|empty|full)$/.test(t);
+        // (and where somebody is, as far as you know: the story tells you, if it can)
+        if (/^find /.test(plain) && W && W.find && !/^(?:You don’t know|Find what)/.test(W.find(W.moment(ctx), plain.slice(5)))) return null;
+        if ((!s.sure || hand) && plain !== t) { var r = parse1(game, pl, plain, 1); if (r.ev && r.ev.type === 'act' && (r.ev.o || r.ev.v === 'find') && !(r.ev.o && r.ev.o.t === 'word')) return null; }
+        if (!s.sure && mark && !asks && verb) return null;
+      } else if (!s.sure || !s.whole) return null;   // (a bare name: only when it is one of their subjects, all of it)
+    }
+    mem.who = { t: 'npc', id: who }; game.it[pl] = mem;
+    return { ev: { type: 'act', v: 'ask', o: { t: 'npc', id: who }, x: s.x, text: raw } };
+  }
   function parse(game, pl, text, depth) {
     var raw = String(text || '').trim();
     if (!raw) return { error: '' };
@@ -2454,6 +2538,19 @@
         return first;
       }
     }
+    var who = game.state.p[pl].talking, word = raw, said = null;
+    // talking to nobody yet, with one person here: "who are you?" is for them
+    if (!who && /\b(?:you|your)\b/.test(low) && ASKING.test(low)) { var near = npcsIn(game.state, game.story, game.state.p[pl].room); if (near.length === 1) who = near[0]; }
+    // "I take the lamp" is taking it (and "i", on its own, what you carry)
+    if (/^i \S/.test(low) && verbOf(low.slice(2)) && !/^i (?:think|wonder|like|love|hate|mean|know|say|ask|can|do|hear|see|saw|find|found)\b/.test(low)) word = low = low.slice(2);
+    if (who) {
+      // "give me the key", said to somebody, is asking for it; "ok, thanks" is thanks
+      var low0 = low;
+      if (W) low = low.replace(/^(?:(?:can|could|will|would) you )?(?:please )?(?:give|lend|pass|hand|bring|fetch|sell) me (?:back )?/, 'ask for ');
+      low = low.replace(/^(?:ok|okay|well|oh|all right|alright|right|fine|no|yes)[, ]+(?=(?:thanks|thank you|sorry|bye|goodbye|good night)\b)/, '');
+      if (low !== low0) word = low;
+      else if ((said = spoken(game, pl, who, raw, low))) return said;
+    }
     var bare = low.replace(/[.!?]+$/, '').replace(/\s+/g, ' ').trim(), t = tidy(low, W);
     if (!t) return { error: '' };
     // Things people type to see what happens (never a word this story has a use for).
@@ -2471,8 +2568,14 @@
       }
       if (eg) return { ev: { type: 'act', v: 'egg', x: eg, text: raw } };
     }
-    var res = parse1(game, pl, t === bare ? raw : t, depth);
+    var res = parse1(game, pl, t === bare ? word : t, depth);
+    // no command after all, or only a word they go by themselves: then it was said to whoever you are talking to
+    if (who && ((res.error && !res.options && (res.unknownVerb || /^(?:i|we|you|he|she|they|it|there|that) /.test(low))) ||
+      (res.ev && res.ev.v === 'examine' && res.ev.o && res.ev.o.t === 'npc' && res.ev.o.id === who && !verbOf(bare) && words(game.story.npcs[who].name).indexOf(words(bare).filter(function (w) { return !ARTICLES[w]; })[0]) < 0))) {
+      said = spoken(game, pl, who, raw, low, res); if (said) return said;
+    }
     if (res.ev && res.ev.type === 'act') {
+      if (who && !res.ev.o && !res.ev.x && /^(?:thank|apologize|insult|compliment)$/.test(res.ev.v)) res.ev.o = { t: 'npc', id: who };
       if (res.ev.text != null) res.ev.text = raw;
       var mem = game.it[pl] || (game.it[pl] = {});
       [res.ev.o, res.ev.o2].forEach(function (o) { if (!o) return; if (o.t === 'npc') mem.who = o; else if (o.t === 'item' || o.t === 'feat') mem.it = o; });
@@ -2778,6 +2881,8 @@
     return fixed ? { ev: ev, fixed: fixed } : { ev: ev, sure: sure };
   }
   function strip(c) { return { t: c.t, id: c.id }; }
+  // the command a text begins with, if it begins with one
+  function verbOf(t) { var ws = t.split(' '); return VERB_LIST.filter(function (vl) { return vl.w.every(function (w, k) { return ws[k] === w; }); })[0] || null; }
   // loose: a word of a known place's name may have a slip in it
   function matchRoom(game, pl, phrase, loose) {
     var S = game.state, st = game.story, ws0 = words(phrase).filter(function (w) { return !ARTICLES[w]; });
@@ -2920,6 +3025,15 @@
     var out = [];
     var add = function (label, insert, kind) { if (out.length < 12 && !out.some(function (x) { return x.insert === insert; })) out.push({ label: label, insert: insert, kind: kind || 'word' }); };
     if (!ws.length) return chips(game, pl);
+    // a question begun to somebody: what they can tell of, by the words that matter in it
+    if (S.p[pl].talking && ws.length > 1 && ASKING.test(low.replace(/[’]/g, "'") + ' ')) {
+      var asked = ws.map(function (w) { return w.replace(/[^a-z0-9]/g, ''); }).filter(function (w, i) { return w && (!SMALL[w] || (!endsSpace && i === ws.length - 1)); });
+      var lastW = asked[asked.length - 1];
+      if (lastW) topicsOf(ctx, S.p[pl].talking, lastW.length >= 2).forEach(function (tp) {
+        if (out.length < 6 && tp.words.some(function (w) { return w.indexOf(lastW) === 0 && !ARTICLES[w] && !SMALL[w]; })) add(tp.label, 'ask about ' + tp.label.toLowerCase(), 'topic');
+      });
+      return out;
+    }
     // DISTRACT, TRADE, WHO OWNS (dealText): whom, with what, and what you are after
     if (game.world && (/^(distract|trade|swap)$/.test(ws[0]) || (ws[0] === 'who' && ws[1] === 'owns')) && (ws.length > (ws[0] === 'who' ? 2 : 1) || endsSpace)) {
       var dsc = scope(S, st, pl, ctx), dpart = endsSpace ? '' : ws[ws.length - 1], dhead = (endsSpace ? ws : ws.slice(0, -1)).join(' ') + ' ';

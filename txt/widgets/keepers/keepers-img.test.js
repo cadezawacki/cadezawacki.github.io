@@ -77,6 +77,9 @@ ok(I.has('practice/avatars/mabel-graphic') && I.has('practice/people/mabel') && 
 ok(!I.has('practice/things/umbrella') && !I.has('../escape') && !I.has('practice/people/gus') && !I.has('practice/people/"x') && !I.has('ambry/people/ida'), 'bad entries dropped (script, path, no hash, quote, another site)');
 ok(I.url('practice/cover') === 'B/img/practice/cover.webp?5fd47db73d', 'url under img/');
 var tg = I.tag('practice/avatars/mabel-graphic', 40, 'kp-img-face');
+var near = function (k, size, cls) { return / is-near/.test(I.tag(k, size, cls)); };
+ok(near('practice/people/mabel', 40, 'kp-img-face') && near('practice/people/mabel', 64, 'kp-img-face'), 'a photo of somebody, shown small, is taken closer');
+ok(!near('practice/people/mabel', 78, 'kp-img-face') && !near('practice/people/mabel', 40, 'kp-img-photo') && !near('practice/avatars/mabel-graphic', 40, 'kp-img-face'), 'a large one isn’t, nor a graphic');
 ok(tg === '<img class="kp-img kp-img-face" src="B/img/practice/avatars/mabel-graphic.webp?d6fd111a83" width="40" height="40" alt="" decoding="async" draggable="false">', 'tag: ' + tg);
 ok(I.tag('practice/cover', 43.6, 'a" onload="x').indexOf('onload="x"') < 0, 'class can’t break out of the tag');
 ok(I.pick(['practice/people/gus', 'practice/people/mabel', 'practice/avatars/mabel-graphic']) === 'practice/people/mabel', 'pick: the first that has a file');
